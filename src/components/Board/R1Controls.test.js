@@ -743,11 +743,38 @@ test('round header uses actual shuffled order and only completed turns have chec
     expect(players.map((p) => p.querySelector('.r1-sidebar-turn-label').textContent)).toEqual([
         'Turn completed',
         'Playing now',
-        'Waiting',
+        'Up next',
     ])
     expect(players[0].querySelector('.r1-player-played')).toBeInTheDocument()
     expect(players[1].querySelector('.r1-player-played')).toBeNull()
     expect(players[2].querySelector('.r1-player-played')).toBeNull()
+})
+test('sidebar shows fixed shuffled ordinals and live hand counts without card identities', () => {
+    const ctx = { numPlayers: 4, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
+    const G = setupR1(ctx)
+    G.order = [2, 0, 3, 1]
+    G.completedInRound = 1
+    G.players[2].cards = []
+    G.players[3].cards = createR1Deck().slice(0, 4)
+    const props = { G, ctx, moves: {}, selection: null, setSelection: () => {}, onTarget: () => {} }
+    const { rerender } = render(<R1Controls {...props} />)
+    const sidebar = screen.getByLabelText('Round play order')
+    const players = () => within(sidebar).getAllByRole('button')
+    const read = selector => players().map(p => p.querySelector(selector).textContent)
+    expect(read('.r1-sidebar-player-copy > strong')).toEqual(['Player 3', 'Player 1', 'Player 4', 'Player 2'])
+    expect(read('.r1-sidebar-turn-position')).toEqual(['1st', '2nd', '3rd', '4th'])
+    expect(read('.r1-sidebar-hand-count')).toEqual(['0', '2', '4', '2'])
+    expect(read('.r1-sidebar-turn-label')).toEqual(['Turn completed', 'Playing now', 'Up next', 'Waiting'])
+    expect(players()[2]).toHaveAccessibleName(/4 cards, Up next, 3rd in turn order/i)
+    expect(sidebar).not.toHaveTextContent(G.players[3].cards[0].Name)
+    G.players[0].cards = []
+    G.players[2].cards = createR1Deck().slice(0, 1)
+    G.completedInRound = 0
+    G.turn += 1
+    rerender(<R1Controls {...props} ctx={{ ...ctx, currentPlayer: '2' }} />)
+    expect(read('.r1-sidebar-turn-position')).toEqual(['1st', '2nd', '3rd', '4th'])
+    expect(read('.r1-sidebar-hand-count')).toEqual(['1', '0', '4', '2'])
+    expect(read('.r1-sidebar-turn-label')).toEqual(['Playing now', 'Up next', 'Waiting', 'Waiting'])
 })
 test('card rail distinguishes availability from confirmed use; repeat Drop In is not completion', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
