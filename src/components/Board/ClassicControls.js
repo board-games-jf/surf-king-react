@@ -19,7 +19,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 <strong aria-live="polite">{winner != null ? 'Player ' + (winner + 1) + ' wins!' :
                     'Round ' + G.turn + ' · Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose a hex for ' + selection.card.Name : phaseLabel)}</strong>
                 <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
-                {!botTurn && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
+                {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
                     winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
             </div>
             {rollingDrop && <div className="r1-roll-overlay" role="status" aria-label="Rolling dice"><div className="r1-roll-animation" aria-hidden="true"><span/><span/></div></div>}
