@@ -74,3 +74,13 @@
 .studio-inspector .board-catalog-surfer select { color: #e9f4ed; background: #102e35; border-color: #527078; }
 @media (max-width: 550px) { .studio-transport { max-height: 22dvh; } }
 @media (max-height: 480px) and (min-width: 551px) { .studio-layout { grid-template-columns: minmax(140px, 21%) minmax(0,1fr) minmax(150px, 25%); grid-template-rows: minmax(0,1fr); } .studio-library { grid-column: auto; grid-row: auto; display: flex; } .studio-library-results, .studio-library-results section, .studio-categories { display: grid; } .studio-library-results button { white-space: normal; } }
+
+/* Always-visible, task-oriented board controls; retain the library and inspector. */
+.studio-quick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 7px; background: #183b43; border: 1px solid #36565b; border-radius: 10px; flex: 0 0 auto; }
+.studio-quick-actions label { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.studio-quick-actions select, .studio-quick-actions button { border: 1px solid #527078; border-radius: 7px; padding: 7px 9px; color: #e9f4ed; background: #214850; font: inherit; font-size: 12px; }
+.studio-quick-actions button[aria-pressed="true"], .studio-inspector button[aria-pressed="true"] { background: #315d5d; border-color: #f1cf91; color: #ffe0a1; }
+.studio-quick-actions button:disabled { opacity: .45; cursor: default; }
+.studio-quick-actions p { margin: 0; flex: 1 1 180px; font-size: 12px; color: #f1cf91; }
+.studio-inspector .studio-action-primary { display: block; width: 100%; margin: 8px 0; color: #143b40; background: #f1cf91; border-color: #f1cf91; font-weight: 700; text-align: center; }
+@media (max-width: 550px) { .studio-quick-actions { padding: 5px; gap: 4px; } .studio-quick-actions button, .studio-quick-actions select { padding: 5px; font-size: 11px; } .studio-quick-actions p { flex-basis: 100%; } }

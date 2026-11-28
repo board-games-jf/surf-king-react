@@ -29,12 +29,14 @@ test('searches across categories, selects the effect and keeps only its playback
 
 test('opens the victory library and keeps preview appearance when returning to the board', () => {
   render(<MemoryRouter><BoardCatalogPage animationStudio /></MemoryRouter>)
+  fireEvent.click(screen.getByText('Appearance · Surfer 1'))
   fireEvent.change(screen.getByLabelText('Character'), { target: { value: 'female' } })
   fireEvent.click(screen.getByRole('button', { name: /Victory 5/ }))
   expect(screen.getByRole('slider', { name: 'Victory timeline' })).toBeInTheDocument()
   expect(screen.getByTestId('mock-board')).toHaveTextContent('female')
   fireEvent.change(screen.getByLabelText('Surfboard'), { target: { value: 'longboard' } })
   fireEvent.click(screen.getByRole('button', { name: /Animation Studio/ }))
+  fireEvent.click(screen.getByText('Appearance · Surfer 1'))
   expect(screen.getByLabelText('Surfboard')).toHaveValue('longboard')
   expect(localStorage.getItem('surf-king-local-surfer-profiles-v1')).toBeNull()
 })

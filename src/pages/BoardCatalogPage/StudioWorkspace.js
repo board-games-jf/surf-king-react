@@ -23,7 +23,7 @@ export function StudioLibrary({ selected, query, onQuery, onSelect }) {
   </aside>
 }
 
-export default function StudioWorkspace({ library, title, viewport, inspector, transport, onClose }) {
+export default function StudioWorkspace({ library, title, viewport, inspector, transport, onClose, toolbar }) {
   return <main className="board-catalog studio-workspace">
     <header className="studio-header">
       <div className="studio-brand"><img src={cardBack} alt="" /><div><h1>Surf King Studio</h1><small>Animation Lab</small></div></div>
@@ -32,6 +32,7 @@ export default function StudioWorkspace({ library, title, viewport, inspector, t
         <Link to="/catalog">Board catalog</Link><Link to="/customize">Customize</Link><Link to="/local">Local game</Link><Link to="/">Home</Link>
       </nav>
     </header>
+    {toolbar}
     <div className="studio-layout">
       {library}
       <div className="studio-center">
