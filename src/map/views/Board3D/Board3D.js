@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 // The heavy Three.js scene is imported only after the 3D view is selected.
-export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null }) {
+export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null, studioProfile = null, onStudioReady = null, studioTime = 0, previewProfiles = null }) {
     const container = useRef(null)
     const scene = useRef(null)
     const latestClick = useRef(onCellSelect)
@@ -10,16 +10,20 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
     const latestSnapshot = useRef(snapshot)
     const latestIds = useRef(true)
     const latestError = useRef(onUnavailable)
+    const latestStudioReady = useRef(onStudioReady)
+    const latestStudioTime = useRef(studioTime)
     const latestFocus = useRef(focusCellId)
     const latestPlayerFocus = useRef(focusPlayerRequest)
     const [error, setError] = useState(null)
-    const [showIds, setShowIds] = useState(true)
+    const [showIds, setShowIds] = useState(!studioProfile)
     latestClick.current = onCellSelect
     latestHover.current = onCellHover
     latestDiscardSelect.current = onDiscardSelect
     latestSnapshot.current = snapshot
     latestIds.current = showIds
     latestError.current = onUnavailable
+    latestStudioReady.current = onStudioReady
+    latestStudioTime.current = studioTime
     latestFocus.current = focusCellId
     latestPlayerFocus.current = focusPlayerRequest
 
@@ -35,9 +39,10 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
                     setError(message)
                     if (latestError.current) latestError.current(message)
                 },
-                { previewFemaleAthlete, athleteBoardType, onCellHover: id => latestHover.current?.(id), onDiscardSelect: () => latestDiscardSelect.current?.() }
+                { previewFemaleAthlete, athleteBoardType, studioProfile, previewProfiles, onStudioReady: ready => latestStudioReady.current?.(ready), onCellHover: id => latestHover.current?.(id), onDiscardSelect: () => latestDiscardSelect.current?.() }
             )
             scene.current = instance
+            instance.setStudioTime?.(latestStudioTime.current)
             instance.update(latestSnapshot.current)
             instance.toggleIds(latestIds.current)
             if (Number.isInteger(latestFocus.current)) instance.focusCell(latestFocus.current)
@@ -55,7 +60,9 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
         }
         // Mount the GPU scene once; update game state separately.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [previewFemaleAthlete, athleteBoardType])
+    }, [previewFemaleAthlete, athleteBoardType, studioProfile, previewProfiles])
+
+    useEffect(() => { scene.current?.setStudioTime?.(studioTime) }, [studioTime])
 
     useEffect(() => {
         if (scene.current) scene.current.update(snapshot)
@@ -128,7 +135,7 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
     return (
         <div className="surf-scene">
             <div ref={container} style={{ position: 'absolute', inset: 0 }} />
-            <div className="surf-camera-controls" role="group" aria-label="Camera controls">
+            {!studioProfile && <div className="surf-camera-controls" role="group" aria-label="Camera controls">
             {viewToggle}
             <div className="surf-map-controls">
                 <button type="button" aria-label="Reset view" title="Reset view" onClick={() => scene.current?.resetCamera()}>⌂</button>
@@ -142,7 +149,7 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
                 <button type="button" aria-label="Tilt toward horizon" title="Tilt toward horizon" onClick={() => scene.current?.orbit(0, Math.PI / 12)}>↑</button>
                 <button type="button" aria-label="Tilt toward overhead" title="Tilt toward overhead" onClick={() => scene.current?.orbit(0, -Math.PI / 12)}>↓</button>
             </div>
-            </div>
+            </div>}
             {error && <div role="alert" style={{ position: 'absolute', bottom: 12, background: 'white' }}>{error}</div>}
         </div>
     )

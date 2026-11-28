@@ -1,3 +1,5 @@
+import { PLAYER_BOARD_COLORS } from '../../../constants/playerBoardColors'
+
 // Cosmetic choices only. They never influence boardgame.io rules or movement.
 export const CHARACTER_TYPES = Object.freeze(['male', 'female'])
 export const HAIRSTYLES = Object.freeze(['short', 'wavy', 'ponytail'])
@@ -55,3 +57,16 @@ export const PRESET_SURFERS = Object.freeze([
     hairColor: 'auburn', skinTone: 'light', surfwear: 'green',
     boardType: 'shortboard', boardColor: 'green' })
 ])
+
+
+export function resolveBoardSurferStyle(playerId, profile = null) {
+  const id = Number(playerId)
+  const index = Number.isInteger(id) && id >= 0 ? id % PLAYER_BOARD_COLORS.length : 0
+  const preset = PRESET_SURFERS[index % PRESET_SURFERS.length]
+  if (!profile || typeof profile !== 'object') return preset
+  return {
+    ...preset,
+    character: CHARACTER_TYPES.includes(profile.character) ? profile.character : preset.character,
+    boardType: BOARD_TYPES.includes(profile.boardType) ? profile.boardType : preset.boardType
+  }
+}

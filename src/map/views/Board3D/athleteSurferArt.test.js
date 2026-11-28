@@ -3,7 +3,7 @@ import path from 'path'
 import crypto from 'crypto'
 import * as THREE from 'three'
 import { sampleRiderMotion, sampleRemount } from './surferMotion'
-import { inspectRiggedAsset, reviewStanceFrame, reviewKneeTarget, reviewSurfDirections, reviewStandingArmDirections, createAthleteSurferArt } from './athleteSurferArt'
+import { inspectRiggedAsset, reviewStanceFrame, reviewKneeTarget, reviewSurfDirections, reviewStandingArmDirections, reviewVictoryArmDirections, createAthleteSurferArt } from './athleteSurferArt'
 
 describe('isolated external GLB art review', () => {
   test('reports real skinning, distinct joints, triangles and actual clip names', () => {
@@ -409,4 +409,67 @@ test('a fallen island surfer sits lower with the board flat and returns to stand
   art.dispose()
   geometry.dispose()
   material.dispose()
+})
+
+test.each([0, Math.PI / 2, Math.PI])('victory arm stays on the anatomical left at yaw %s', yaw => {
+  const up = new THREE.Vector3(0, 1, 0)
+  const lateral = new THREE.Vector3(1, 0, 0).applyAxisAngle(up, yaw)
+  const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(up, yaw)
+  const pose = reviewVictoryArmDirections({ lateral, forward, up })
+  expect(pose.upperArm.dot(lateral)).toBeGreaterThan(.7)
+  expect(pose.forearm.dot(up)).toBeGreaterThan(.8)
+  expect(pose.forearm.dot(forward)).toBeGreaterThan(0)
+})
+
+test('victory keeps the free arm down and the celebrating arm up', () => {
+  const frame={lateral:new THREE.Vector3(1,0,0),forward:new THREE.Vector3(0,0,1),up:new THREE.Vector3(0,1,0)}
+  expect(reviewVictoryArmDirections(frame,false).upperArm.dot(frame.up)).toBeLessThan(-.7)
+  expect(reviewVictoryArmDirections(frame,false).forearm.dot(frame.lateral)).toBeLessThan(0)
+  expect(reviewVictoryArmDirections(frame,true).forearm.dot(frame.up)).toBeGreaterThan(.8)
+})
+
+test.each(['shortboard','fish','longboard'])('victory plants the same selected %s hull and stripe in sand', boardType => {
+  const {root,material,geometry}=makeAthleteRig()
+  const art=createAthleteSurferArt(root,{scale:.6,boardType,color:'#ffbb41',victoryPreview:true})
+  const board=art.surfboard
+  const hull=board.getObjectByName('premium-board-hull')
+  const stripe=board.getObjectByName('premium-deck-stripe')
+  const apply=(hero,gesture)=>{art.setBoardMotion({fall:0,travelBank:0});art.setVictoryMotion({hero,gesture,sway:0});art.display.updateMatrixWorld(true)}
+  apply(false,0)
+  const rideScale=board.scale.x
+  apply(true,0)
+  const position=board.position.clone()
+  const rotation=board.quaternion.clone()
+  expect(board.visible).toBe(true)
+  const points = art.getVictoryFramePoints()
+  expect(points).toHaveLength(16)
+  expect(points.every(point => point.toArray().every(Number.isFinite))).toBe(true)
+  const boardBounds = new THREE.Box3().setFromObject(board)
+  expect(points[0].distanceTo(boardBounds.min)).toBeLessThan(1e-6)
+  expect(points[7].distanceTo(boardBounds.max)).toBeLessThan(1e-6)
+  const longAxis=new THREE.Vector3(1,0,0).applyQuaternion(rotation)
+  const deckNormal=new THREE.Vector3(0,1,0).applyQuaternion(rotation)
+  expect(longAxis.y).toBeGreaterThan(.97)
+  expect(deckNormal.dot(new THREE.Vector3(0,0,1))).toBeGreaterThan(.9)
+  expect(board.scale.x).toBeCloseTo(rideScale)
+  const vertices=hull.geometry.attributes.position
+  let lowest=Infinity
+  for(let i=0;i<vertices.count;i++){
+    const v=new THREE.Vector3().fromBufferAttribute(vertices,i).multiply(board.scale).applyQuaternion(rotation).add(position)
+    lowest=Math.min(lowest,v.y)
+  }
+  expect(lowest).toBeLessThan(.12)
+  expect(lowest).toBeGreaterThan(.02)
+  apply(true,1)
+  expect(board.position.distanceTo(position)).toBeLessThan(1e-6)
+  expect(board.quaternion.angleTo(rotation)).toBeLessThan(1e-6)
+  expect(art.surfboard).toBe(board)
+  expect(board.getObjectByName('premium-board-hull')).toBe(hull)
+  expect(board.getObjectByName('premium-deck-stripe')).toBe(stripe)
+  expect(hull.material.color.getHexString()).toBe('ffbb41')
+  apply(false,0)
+  expect(board.scale.x).toBeCloseTo(rideScale)
+  apply(true,0)
+  expect(board.position.distanceTo(position)).toBeLessThan(1e-6)
+  art.dispose();geometry.dispose();material.dispose()
 })
