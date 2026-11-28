@@ -1,3 +1,4 @@
+import { editionMoveTargets, editionWinner, editionEnergyCap } from '../../game/editionPresentation'
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { HexGrid } from '../HexGrid'
@@ -70,6 +71,8 @@ const useKeyPress = function (targetKey) {
 
 const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }) => {
     const isR1 = G.ruleset === 'R1'
+    const winner = editionWinner(G)
+    const energyCap = editionEnergyCap(G)
     const [r1Selection, setR1Selection] = useState(null)
     const [rollingDrop, setRollingDrop] = useState(false)
     const [lastDropOrigin, setLastDropOrigin] = useState(null)
@@ -102,7 +105,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         setR1CardPreview(cardId == null ? null : { cardId, playerId: ctx.currentPlayer, turn: G.turn })
     const r1Targets = isR1 ? r1SelectionTargets(G, ctx, r1Selection) : []
     const r1PlayerTargets = isR1 ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
-    const targetHighlight = isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) : null
+    const targetHighlight = isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
+        { kind: 'move', cellIds: winner == null ? editionMoveTargets(G, ctx) : [], preview: false }
     const hexStatuses = isR1
         ? G.cells.map((cell, id) =>
               getHexStatus({
@@ -212,7 +216,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     const cellProps = (position) => {
         const cell = G.cells[position]
         const targetStyle =
-            isR1 &&
             (r1Targets.includes(position) ||
                 targetHighlight?.cellIds.includes(position) ||
                 targetHighlight?.attackCellIds?.includes(position))
@@ -258,14 +261,14 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
 
     const renderCell = (cellPosition) => {
         const cell = G.cells[cellPosition]
-        if (isR1) {
-            const occupants = r1Occupants(G, cellPosition)
+        {
+            const occupants = isR1 ? r1Occupants(G, cellPosition) : Object.values(G.players).filter(p => p.cellPosition === cellPosition)
             if (occupants.length)
                 return (
                     <>
                         {occupants.map((p, slot) => {
                             const x = occupants.length === 1 ? 200 : slot === 0 ? 115 : 285
-                            const current = G.winner == null && String(p.position) === String(ctx.currentPlayer)
+                            const current = winner == null && String(p.position) === String(ctx.currentPlayer)
                             const block = targetHighlight?.blocked?.find((item) => item.playerId === p.position)
                             const valid = targetHighlight?.playerIds?.includes(p.position)
                             return (
@@ -300,7 +303,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                         strokeWidth="2"
                                         textAnchor="middle"
                                     >
-                                        {p.energy}/5
+                                        {p.energy}/{energyCap}
                                     </text>
                                     {block && (
                                         <g aria-label={block.reason || getTargetBlockStyle(block.code).label}>
@@ -320,8 +323,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                             />
                                         </g>
                                     )}
-                                    {(G.winner === p.position || p.energy === 0) && (
-                                        <g aria-label={G.winner === p.position ? 'Winner' : 'Fallen'}>
+                                    {(winner === p.position || p.energy === 0) && (
+                                        <g aria-label={winner === p.position ? 'Winner' : 'Fallen'}>
                                             <rect
                                                 x="-82"
                                                 y="105"
@@ -330,7 +333,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                                 rx="12"
                                                 fill="#153640"
                                                 stroke={
-                                                    G.winner === p.position
+                                                    winner === p.position
                                                         ? '#ffcf53'
                                                         : block
                                                         ? getTargetBlockStyle(block.code).color
@@ -343,7 +346,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                                 fontSize="23"
                                                 fontWeight="bold"
                                                 fill={
-                                                    G.winner === p.position
+                                                    winner === p.position
                                                         ? '#ffcf53'
                                                         : block
                                                         ? getTargetBlockStyle(block.code).color
@@ -351,7 +354,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                                 }
                                                 textAnchor="middle"
                                             >
-                                                {G.winner === p.position
+                                                {winner === p.position
                                                     ? 'WINNER'
                                                     : block
                                                     ? getTargetBlockStyle(block.code).shortLabel
@@ -365,14 +368,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     </>
                 )
         }
-        if (!isR1 && cell.player) {
-            return (
-                <text x="50%" y="50%" fontSize={80} style={{ fill: 'black' }} textAnchor="middle">
-                    {`#${cell.player.position + 1}`}
-                </text>
-            )
-        }
-
         if (cell.obstacle) {
             if (cell.obstacle.Name === CardStone.Name) {
                 let elem = null
@@ -414,6 +409,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     }
 
     const onHexClickedHandle = (cell, corners) => {
+        if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (isR1) {
             if (!r1Selection) {
@@ -630,7 +626,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                           event: G.cardVisualEvent || null,
                                       },
                                   }
-                                : createPublicMapSnapshot(G, ctx, selectedCellId)
+                                : { ...createPublicMapSnapshot(G, ctx, selectedCellId), targetHighlight }
                         }
                         onDiscardSelect={isR1 ? () => setDiscardOpen((value) => !value) : undefined}
                         onCellHover={isR1 ? setHoveredHex : undefined}
