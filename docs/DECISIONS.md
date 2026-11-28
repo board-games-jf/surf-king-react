@@ -107,6 +107,7 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 | SK-DEC-062 | Accepted | R1 Cyclone redirection in 3D visibly carries the surfer and board upward in a spinning path before landing at the actual engine-selected hex. Preserve authoritative gameplay, RNG, Jumping immunity and reduced-motion behavior; choreography remains subject to visual review. | Owner requested a clearer Cyclone capture and release effect. | [#79](https://github.com/board-games-jf/surf-king-react/issues/79) |
 
 | SK-DEC-063 | Accepted | R1 local history groups actual terrain consequences with the triggering action: Cyclone redirect route, Shark/Stone/Storm loss, Island gain and terrain-caused fall. Reuse shared art and historical hex numbering. Preserve one history node per action, snapshot restore and RNG. | Owner approved the grouped effect timeline after reviewing Cyclone animation. | [#69](https://github.com/board-games-jf/surf-king-react/issues/69) |
+| SK-DEC-065 | Accepted | Support configurable local Human/Easy/Medium/Hard controllers and a Human/Medium/Easy/Hard four-player example, with a modular decision policy independent of UI and transport, using the adaptive playtest branch as the initial base. | Owner explicitly approved the example and requested an architecture that can evolve to online; actual online services and final difficulty tuning are not authorized by this decision. | [#84](https://github.com/board-games-jf/surf-king-react/issues/84) |
 
 ## Safeguards
 
