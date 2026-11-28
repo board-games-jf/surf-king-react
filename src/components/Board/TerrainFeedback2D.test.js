@@ -49,3 +49,13 @@ test('combat, fall and recovery use the same public cue in both views', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Recovered')
     expect(screen.getByRole('status')).toHaveTextContent('+1 energy')
 })
+
+test('victory notice distinguishes beach and Dominion in both views', () => {
+    const cue = { key: 'victory:0', kind: 'victory', playerId: 0, reason: 'beach' }
+    const { rerender } = render(<TerrainFeedback2D cue={cue}/>)
+    expect(screen.getByRole('status')).toHaveTextContent('Player 1 wins!')
+    expect(screen.getByRole('status')).toHaveTextContent('Reached the beach.')
+    rerender(<TerrainFeedback2D cue={{ ...cue, reason: 'dominion' }} viewMode="3d"/>)
+    expect(screen.getByRole('status')).toHaveTextContent('Last surfer standing.')
+    expect(screen.getByRole('status')).not.toHaveTextContent('Reached the beach.')
+})

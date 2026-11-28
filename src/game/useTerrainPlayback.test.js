@@ -51,3 +51,22 @@ test('a card notice and a newer route share one timer sequence across view chang
         expect(screen.getByText('idle')).toBeInTheDocument()
     } finally { jest.useRealTimers() }
 })
+
+test('victory waits for final travel, survives view switching and never replays a loaded result', () => {
+    jest.useFakeTimers()
+    try {
+        const start = { ruleset: 'R1', turn: 2, players: { 0: { position: 0, cellPosition: 43 } }, winner: null }
+        const finish = { ...start, players: { 0: { position: 0, cellPosition: 50 } }, winner: 0 }
+        const { rerender } = render(<Harness state={start}/>)
+        rerender(<Harness state={finish}/>)
+        expect(screen.getByText('wait')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(500))
+        rerender(<Harness state={finish} mode="3d"/>)
+        act(() => jest.advanceTimersByTime(450))
+        expect(screen.getByText('victory')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(2000))
+        expect(screen.getByText('idle')).toBeInTheDocument()
+        rerender(<Harness state={finish} timeline="history"/>)
+        expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})
