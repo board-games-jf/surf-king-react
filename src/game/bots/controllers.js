@@ -41,7 +41,7 @@ export function classicDecisionView(G, ctx) {
 
 // Stable variation without touching the gameplay RNG. Difficulty affects judgment, not legal moves.
 export function selectBotCommand(options, G, p, level) {
-    const spread = level === 'hard' ? .15 : level === 'medium' ? 2.2 : 6.5
+    const spread = level === 'hard' ? .15 : level === 'medium' ? 3.5 : 12
     let best = null, bestScore = -Infinity
     for (const a of options) {
         const key = a.move + ':' + JSON.stringify(a.args)
