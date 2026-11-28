@@ -17,7 +17,7 @@ import { createHexDepth } from './hexDepth'
 import { createTargetHighlights } from './createTargetHighlights'
 import { getTargetBlockStyle } from '../../contract/targetHighlight'
 import { createBoardViewportResize } from './resizeBoardViewport'
-import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, MOVE_SECONDS } from './surferMotion'
+import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, MOVE_SECONDS, CYCLONE_SECONDS, cycloneTravelMatches, sampleCycloneTravel } from './surferMotion'
 
 // This renderer receives public state and never validates moves or changes rules.
 const R = layoutManifest.hexRadius
@@ -354,7 +354,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   lossText.visible = false
   scene.add(lossText)
   let lossPreview = null
-  let terrainEventSeen = null, hasSnapshot = false
+  let terrainEventSeen = null, cycloneEventSeen = null, hasSnapshot = false
   let cardEventSeen = null, hasCardSnapshot = false
   function showEnergyLoss(playerId, amount, delay) {
     const context = lossCanvas.getContext('2d')
@@ -781,7 +781,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const actor = {
       protection, protection2, protectionVisibleAfter: 0, badge, badgeCanvas, badgeKey: null,
       g: group, legacy: model, avatar: null, id,
-      cellId: null, from: null, to: null, t: 1, onIsland: false, islandWeight: 0, islandSlot: null,
+      cellId: null, from: null, to: null, t: 1, cycloneTravel: null, onIsland: false, islandWeight: 0, islandSlot: null,
       anchor: new THREE.Vector3(), heading: 0, startHeading: 0, endHeading: 0,
       boardYaw: model.group.rotation.y + Math.PI / 2,
       rollAxis: new THREE.Vector3(Math.cos(model.group.rotation.y + Math.PI / 2),0,-Math.sin(model.group.rotation.y + Math.PI / 2)),
@@ -878,10 +878,11 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     })
     targetHighlights.update(snapshot.targetHighlight, true, new Set(snapshot.players.map(player => player.cellId).filter(id => id !== null)))
     targetHighlights.setStatuses(snapshot.hexStatuses?.filter(status => active(status.id)))
+    const cycloneEvent = snapshot.cycloneTravelEvent
     const live=new Set()
     for(const p of snapshot.players){live.add(p.id);let a=actors.get(p.id);if(!a){a=createSurfer(p.id);actors.set(p.id,a)}
       const cell=p.cellId===null?null:BOARD_LAYOUT[p.cellId];a.g.visible=!!cell
-      if(!cell){a.cellId=null;a.from=null;a.to=null;a.badge.visible=false;a.protection.visible=false;a.protection2.visible=false;continue}
+      if(!cell){a.cellId=null;a.from=null;a.to=null;a.cycloneTravel=null;a.badge.visible=false;a.protection.visible=false;a.protection2.visible=false;continue}
       const occupants = snapshot.players.filter(other => other.cellId === p.cellId).sort((a,b) => Number(a.id)-Number(b.id))
       const shared = occupants.length > 1
       const slot = occupants.findIndex(other => other.id === p.id)
@@ -964,8 +965,23 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.badgeKey = badgeKey
       }
       const immediate = a.cellId === null || reducedMotion.matches
-      a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
+      const redirected = !immediate && cycloneTravelMatches(cycloneEvent, cycloneEventSeen, hasSnapshot,
+        p.id, a.cellId, p.cellId, active)
+      if (immediate || a.cellId !== p.cellId) a.cycloneTravel = null
+      if (redirected) {
+        a.cycloneTravel = { via: BOARD_LAYOUT[cycloneEvent.via], heading: a.heading, fallen: p.fallen === true }
+        a.previewJump = false
+        a.previewChange = false
+        a.fallMotion = createFallMotion(false)
+      } else if (a.cycloneTravel) {
+        a.cycloneTravel.fallen = p.fallen === true
+      }
+      if (!a.cycloneTravel) a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
       if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1}
+      else if(a.cycloneTravel && !redirected) {
+        // A shared-cell offset can change while the rider is airborne.
+        a.to = target
+      }
       else if(a.cellId!==p.cellId || a.slotOffset!==offset){
         a.from=a.anchor.clone();a.to=target;a.t=0
         a.dx=target.x-a.from.x;a.dz=target.z-a.from.z
@@ -979,11 +995,12 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     }
     const terrainEvent = snapshot.terrainEnergyEvent
     if (hasSnapshot && terrainEvent && terrainEvent.id !== terrainEventSeen) {
-      const delay = reducedMotion.matches ? 0 : MOVE_SECONDS
+      const delay = reducedMotion.matches ? 0 : actors.get(String(terrainEvent.playerId))?.cycloneTravel ? CYCLONE_SECONDS : MOVE_SECONDS
       if (terrainEvent.direction === 'gain') {
         if (terrainEvent.amount > 0) playEnergy(terrainEvent.playerId, terrainEvent.amount, delay)
       } else showEnergyLoss(terrainEvent.playerId, terrainEvent.amount, delay)
     }
+    cycloneEventSeen = cycloneEvent?.id ?? null
     terrainEventSeen = terrainEvent?.id ?? null
     hasSnapshot = true
     for(const [id,a] of actors)if(!live.has(id)){removeSurfer(a);actors.delete(id)}
@@ -1019,6 +1036,39 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     for(const a of actors.values()){
       if(a.cellId===null) continue
       const phase=elapsed+Number(a.id)*.71
+      const cyclone = a.cycloneTravel
+      if (cyclone && a.from && a.to) {
+        a.t = reduce ? 1 : Math.min(1, a.t + dt / CYCLONE_SECONDS)
+        const travel = sampleCycloneTravel(a.t, a.from, cyclone.via, a.to, cyclone.heading, a.boardYaw, reduce)
+        a.anchor.set(travel.x, .13, travel.z)
+        a.heading = travel.heading
+        a.g.position.set(travel.x, .13 + travel.lift, travel.z)
+        a.g.rotation.set(0, travel.heading, 0)
+        a.g.rotateOnAxis(a.rollAxis, travel.bank)
+        const sample = sampleRiderMotion(0, a.t, phase, reduce, travel.bank)
+        a.animate(elapsed, Number(a.id), travel.bank)
+        a.avatar?.setBoardMotion?.(sample)
+        a.islandWeight = 0
+        a.avatar?.setIslandMotion?.(0, 0, 0)
+        if (a.badge.visible) { a.badge.position.copy(a.g.position); a.badge.position.y += 1.6 }
+        ;[a.protection, a.protection2].forEach((marker, i) => {
+          marker.visible = !!marker.material.map && a.g.visible && now >= a.protectionVisibleAfter
+          if (marker.visible) {
+            marker.position.copy(a.g.position)
+            marker.position.y += 1.72
+            if (a.protection2.material.map) marker.position.x += i ? .30 : -.30
+          }
+        })
+        a.g.userData.motionState = 'cyclone'
+        renderer.domElement.dataset['surferMotion'+a.id] = 'cyclone'
+        delete renderer.domElement.dataset['surferRemount'+a.id]
+        if (a.t >= 1) {
+          a.anchor.copy(a.to); a.from = null; a.to = null; a.cycloneTravel = null
+          a.previewChange = false; a.previewJump = false
+          a.fallMotion = targetFallMotion(a.fallMotion, cyclone.fallen, reduce)
+        }
+        continue
+      }
       a.fallMotion=stepFallMotion(a.fallMotion,dt,reduce)
       const fall=a.fallMotion.value
       if (a.from && a.to) {
