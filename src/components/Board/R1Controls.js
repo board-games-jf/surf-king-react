@@ -8,18 +8,20 @@ import {
     r1CardPlayable,
     r1DropPlayerTargets,
     r1MoveTargets,
-    HEX_CAPACITY,
     DROP_IN_RANGE,
     r1AttackUnavailableReason,
     r1MaxAttackDice,
 } from '../../game/r1/SurfKingR1'
-import { HexBadge, HexEffects, CardEffects, FeedbackIcon, terrainArt, compactHexAction } from './r1FeedbackVisuals'
+import { HexBadge, CardEffects, FeedbackIcon } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
 import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
 import CloseButton from './CloseButton'
 import { getDropInAdvantage } from './r1DropInOdds'
 import RoundStatus from './RoundStatus'
+import HexInspectionBody from './HexInspectionBody'
+import EnergyMeter from './EnergyMeter'
+export { default as HexInspectionBody } from './HexInspectionBody'
 import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
@@ -74,29 +76,6 @@ function DiceFace({ value, lost }) {
                       <i key={index} className="r1-die-pip" data-visible={DIE_PIPS[value]?.includes(index) || false} />
                   ))}
         </span>
-    )
-}
-
-function EnergyMeter({ energy, lost = 0, cap = 5 }) {
-    return (
-        <div
-            className="r1-energy-meter"
-            role="meter"
-            aria-label="Energy"
-            aria-valuemin={0}
-            aria-valuemax={cap}
-            aria-valuenow={energy}
-        >
-            {Array.from({ length: cap }, (_, i) => (
-                <span
-                    key={i}
-                    aria-hidden="true"
-                    data-filled={i < energy}
-                    data-lost={i >= energy && i < energy + lost}
-                />
-            ))}
-            <span className="r1-sr-only">{energy}/{cap} energy</span>
-        </div>
     )
 }
 
@@ -315,114 +294,6 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 <CloseButton className="r1-inspection-close"
                     label={selected ? 'Deselect card' : 'Close card information'} onClick={onClose} />
             )}
-        </div>
-    )
-}
-
-export function HexInspectionBody({ hexFeedback, expanded = false }) {
-    const capacity = hexFeedback.capacity ?? HEX_CAPACITY
-    const singleAmuletBlock =
-        hexFeedback?.occupants?.length === 1 &&
-        hexFeedback.occupants[0].blocked === 'Amulet' &&
-        hexFeedback.action === 'This opponent is protected.'
-    return (
-        <div className="r1-inspection-body r1-hex-elements">
-            <div className="r1-inspection-heading">
-                <strong>Hex {hexFeedback.number ?? hexNumber(hexFeedback.id)}</strong>
-                <span
-                    className="r1-hex-number"
-                    aria-label={(hexFeedback.occupants?.length || 0) + ' of ' + capacity + ' spaces occupied'}
-                >
-                    <span className="r1-hex-capacity" aria-hidden="true">
-                        {Array.from({ length: capacity }, (_, i) => (
-                            <i key={i} data-occupied={i < (hexFeedback.occupants?.length || 0)} />
-                        ))}
-                    </span>
-                    {hexFeedback.full ? ' Full' : ''}
-                </span>
-            </div>
-            <div className="r1-hex-terrain">
-                {terrainArt[hexFeedback.title] ? (
-                    <img className="r1-inspection-art" src={terrainArt[hexFeedback.title]} alt="" />
-                ) : (
-                    <span className="r1-inspection-symbol">
-                        <FeedbackIcon kind={hexFeedback.title === 'Beach' ? 'flag' : 'wave'} />
-                    </span>
-                )}
-                <div className="r1-hex-element-body">
-                    <strong>{hexFeedback.title}</strong>
-                    <HexEffects info={hexFeedback} />
-                    {hexFeedback.entry && <span className="r1-hex-entry">{hexFeedback.entry}</span>}
-                </div>
-            </div>
-            {hexFeedback.occupants?.map((p) => (
-                <div
-                    key={p.position}
-                    className="r1-hex-occupant"
-                    role="group"
-                    aria-label={'Player ' + (p.position + 1) + ' details'}
-                >
-                    <PlayerIcon playerId={p.position} variant="r1-hex-player-avatar" />
-                    <div className="r1-hex-element-body">
-                        <div className="r1-hex-player-line">
-                            <EnergyMeter energy={p.energy} cap={hexFeedback.energyCap ?? 5} />
-                        </div>
-                        {p.states
-                            ?.filter((state) => !(singleAmuletBlock && state === 'Amulet · Protected'))
-                            .map((state) => (
-                                <span key={state} className="r1-hex-player-status">
-                                    <FeedbackIcon
-                                        kind={
-                                            state.includes('Protected') || state.includes('shield')
-                                                ? 'shield'
-                                                : state === 'Winner' || state === 'Finished'
-                                                ? 'flag'
-                                                : 'wave'
-                                        }
-                                    />
-                                    {state}
-                                </span>
-                            ))}
-                        {p.eligible &&
-                            !(
-                                hexFeedback.occupants.length === 1 &&
-                                ['Attack here', 'Drop In'].includes(compactHexAction(hexFeedback))
-                            ) && (
-                                <span className="r1-hex-player-status" data-eligible="true">
-                                    <FeedbackIcon kind="target" />
-                                    Eligible target
-                                </span>
-                            )}
-                        {p.blocked &&
-                            !singleAmuletBlock &&
-                            !(
-                                hexFeedback.occupants.length === 1 && p.blocked.includes(compactHexAction(hexFeedback))
-                            ) && (
-                                <span className="r1-hex-player-status" title={p.blocked}>
-                                    <FeedbackIcon kind="blocked" />
-                                    {p.blocked}
-                                </span>
-                            )}
-                    </div>
-                </div>
-            ))}
-            {!expanded && (
-                <span className="r1-hex-action">
-                    <FeedbackIcon
-                        kind={
-                            hexFeedback.status === 'ready'
-                                ? 'active'
-                                : hexFeedback.status === 'preview'
-                                ? 'move'
-                                : 'lock'
-                        }
-                    />
-                    {singleAmuletBlock ? 'Amulet · Protected' : compactHexAction(hexFeedback)}
-                </span>
-            )}
-            <span className="r1-sr-only">
-                {hexFeedback.entry} {hexFeedback.occupantText} {hexFeedback.action} {hexFeedback.risk}
-            </span>
         </div>
     )
 }
