@@ -328,6 +328,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         if (client.store.getState() === expected && !isBot(controllerFor(controllers, expected.ctx.currentPlayer))) move(...args)
     }]))
     const boardMoves = selected || botTurn ? noMoves : humanMoves
+    const liveAction = nodes.find(item => item.id === cursor.current.node)
     return (
         <div className="bgio-client r1-local-history-game">
             <div className={selected ? 'r1-history-preview-board' : undefined}>
@@ -336,6 +337,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                         viewMode={viewMode} onViewModeChange={setViewMode} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
+                {hasBots && !selected && liveAction?.action.move && <div className="r1-bot-last-action" role="status" aria-label={formatAction(liveAction.action, liveAction.state.G.activeCellIds)}>
+                    <HistoryAction action={liveAction.action} activeCellIds={liveAction.state.G.activeCellIds} round={liveAction.round} />
+                </div>}
                 {hasBots && <div className="r1-bot-toolbar">
                     {botTurn && !boardState.ctx.gameover && boardState.G.winner == null && <span role="status">Player {Number(boardState.ctx.currentPlayer) + 1} · {botLabel(level)}{botError ? ' · Action failed' : botsPaused || selected ? ' · Paused' : botAction?.move === 'dropIn' ? ' · Drop In' : ' · Thinking'}</span>}
                     <button type="button" aria-pressed={botsPaused} onClick={() => setBotsPaused(value => !value)}>{botsPaused ? 'Resume bots' : 'Pause bots'}</button>
