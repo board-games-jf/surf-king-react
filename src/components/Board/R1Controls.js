@@ -20,7 +20,7 @@ import PanelHeader from './PanelHeader'
 import CloseButton from './CloseButton'
 import { getDropInAdvantage } from './r1DropInOdds'
 import { getR1RoundOrder } from './r1RoundOrder'
-import { getCardRailState, getRoundHudProgress, TURN_STATUS_LABELS, CARD_RAIL_LABELS } from './r1HudState'
+import { getCardRailState, getRoundHudProgress, getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
@@ -1023,8 +1023,10 @@ export default function R1Controls({
                 )}
             </div>
             <div className="r1-round-order" aria-label="Round play order">
-                {roundOrder.map(({ id, status }) => {
+                {roundOrder.map(({ id, status }, slot) => {
                     const p = G.players[id]
+                    const turnStatus = getPlayerHudStatus(roundOrder, slot)
+                    const turnPosition = getTurnPositionLabel(slot)
                     const state =
                         G.winner === p.position
                             ? 'Winner'
@@ -1047,6 +1049,7 @@ export default function R1Controls({
                             }}
                             data-current={status === 'now'}
                             data-order-status={status}
+                            data-turn-status={turnStatus}
                             data-attack-target={highlight.playerIds?.includes(p.position) || false}
                             aria-current={status === 'now' ? 'step' : undefined}
                             aria-label={
@@ -1057,7 +1060,8 @@ export default function R1Controls({
                                 ' of 5 energy, ' +
                                 p.cards.length +
                                 ' cards, ' +
-                                (status === 'now' ? 'current turn' : status === 'played' ? 'played' : 'up next') +
+                                (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
+                                ', ' + turnPosition + ' in turn order' +
                                 (state ? ', ' + state : '')
                             }
                             title={'Focus camera on Player ' + (p.position + 1)}
@@ -1067,15 +1071,19 @@ export default function R1Controls({
                                 <PlayerIcon playerId={p.position} />
                                 <span className="r1-sidebar-player-copy">
                                     <strong>Player {p.position + 1}</strong>
-                                    <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[status]}</small>
+                                    <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
-                                <span
-                                    className={status === 'played' ? 'r1-player-played' : 'r1-sidebar-status-icon'}
-                                    aria-hidden="true"
-                                >
-                                    <FeedbackIcon
-                                        kind={status === 'played' ? 'check' : status === 'now' ? 'active' : 'clock'}
-                                    />
+                                <span className="r1-sidebar-player-meta" aria-hidden="true">
+                                    <span className="r1-sidebar-player-rank">
+                                        <span className={status === 'played' ? 'r1-player-played' : 'r1-sidebar-status-icon'}>
+                                            <FeedbackIcon kind={status === 'played' ? 'check' : status === 'now' ? 'active' : turnStatus === 'upNext' ? 'move' : 'clock'} />
+                                        </span>
+                                        <span className="r1-sidebar-turn-position">{turnPosition}</span>
+                                    </span>
+                                    <span className="r1-sidebar-hand-count" title={p.cards.length + ' cards in hand'}>
+                                        <FeedbackIcon kind="cards" />
+                                        {p.cards.length}
+                                    </span>
                                 </span>
                             </span>
                             <span className="r1-player-compact-energy" aria-hidden="true">
