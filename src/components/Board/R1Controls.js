@@ -2,13 +2,12 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useRef, useState } from 'react'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
-import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
+import PlayerSidebar from './PlayerSidebar'
 import {
     r1PlayerCard,
     r1CardPlayable,
     r1DropPlayerTargets,
     r1MoveTargets,
-    isBeach,
     HEX_CAPACITY,
     DROP_IN_RANGE,
     r1AttackUnavailableReason,
@@ -21,7 +20,7 @@ import PanelHeader from './PanelHeader'
 import CloseButton from './CloseButton'
 import { getDropInAdvantage } from './r1DropInOdds'
 import { getR1RoundOrder } from './r1RoundOrder'
-import { getCardRailState, getRoundHudProgress, getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS, CARD_RAIL_LABELS } from './r1HudState'
+import { getCardRailState, getRoundHudProgress, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
@@ -1032,97 +1031,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            <div className="r1-round-order" aria-label="Round play order">
-                {roundOrder.map(({ id, status }, slot) => {
-                    const p = G.players[id]
-                    const turnStatus = getPlayerHudStatus(roundOrder, slot)
-                    const turnPosition = getTurnPositionLabel(slot)
-                    const state =
-                        G.winner === p.position
-                            ? 'Winner'
-                            : isBeach(p.cellPosition)
-                            ? 'Finished'
-                            : p.energy === 0
-                            ? 'Fallen'
-                            : p.activeCard.some((c) => c.Name === 'Amulet')
-                            ? 'Protected'
-                            : p.activeCard.some((c) => c.Name === 'Hang loose')
-                            ? 'Drop In shield'
-                            : ''
-                    return (
-                        <button
-                            type="button"
-                            key={p.position}
-                            className="surf-hand r1-player-badge r1-glass"
-                            style={{
-                                '--r1-player-color': PLAYER_BOARD_COLORS[p.position % PLAYER_BOARD_COLORS.length],
-                            }}
-                            data-current={status === 'now'}
-                            data-order-status={status}
-                            data-turn-status={turnStatus}
-                            data-attack-target={highlight.playerIds?.includes(p.position) || false}
-                            aria-current={status === 'now' ? 'step' : undefined}
-                            aria-label={
-                                'Focus camera on Player ' +
-                                (p.position + 1) +
-                                ', ' +
-                                p.energy +
-                                ' of 5 energy, ' +
-                                p.cards.length +
-                                ' cards, ' +
-                                (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
-                                ', ' + turnPosition + ' in turn order' +
-                                (state ? ', ' + state : '')
-                            }
-                            title={'Focus camera on Player ' + (p.position + 1)}
-                            onClick={() => onFocusPlayer(p.position)}
-                        >
-                            <span className="r1-sidebar-player-heading">
-                                <PlayerIcon playerId={p.position} />
-                                <span className="r1-sidebar-player-copy">
-                                    <strong>Player {p.position + 1}</strong>
-                                    <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
-                                </span>
-                                <span className="r1-sidebar-player-meta" aria-hidden="true">
-                                    <span className="r1-sidebar-player-rank">
-                                        <span className={status === 'played' ? 'r1-player-played' : 'r1-sidebar-status-icon'}>
-                                            <FeedbackIcon kind={status === 'played' ? 'check' : status === 'now' ? 'active' : turnStatus === 'upNext' ? 'move' : 'clock'} />
-                                        </span>
-                                        <span className="r1-sidebar-turn-position">{turnPosition}</span>
-                                    </span>
-                                    <span className="r1-sidebar-hand-count" title={p.cards.length + ' cards in hand'}>
-                                        <FeedbackIcon kind="cards" />
-                                        {p.cards.length}
-                                    </span>
-                                </span>
-                            </span>
-                            <span className="r1-player-compact-energy" aria-hidden="true">
-                                <FeedbackIcon kind="energy" />
-                                <span className="r1-player-energy-segments">
-                                    {Array.from({ length: 5 }, (_, i) => (
-                                        <span key={i} data-filled={i < p.energy} />
-                                    ))}
-                                </span>
-                                {p.energy}/5
-                            </span>
-                            {state && (
-                                <span className="r1-player-compact-state" aria-hidden="true" title={state}>
-                                    <FeedbackIcon
-                                        kind={
-                                            state === 'Protected' || state === 'Drop In shield'
-                                                ? 'shield'
-                                                : state === 'Winner' || state === 'Finished'
-                                                ? 'flag'
-                                                : 'warning'
-                                        }
-                                    />
-                                    {state}
-                                </span>
-                            )}
-                        </button>
-                    )
-                })}
-            </div>
+            <PlayerSidebar G={G} ctx={ctx} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />
             <div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
