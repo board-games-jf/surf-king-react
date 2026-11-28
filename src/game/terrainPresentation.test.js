@@ -1,0 +1,73 @@
+import { collectTerrainCues, createTerrainPlayback, updateTerrainPlayback,
+    advanceTerrainPlayback, projectTerrainSnapshot, terrainPresentationDuration,
+    TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS, TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from './terrainPresentation'
+
+const players = (a = 8, b = 9) => ({ 0: { cellPosition: a }, 1: { cellPosition: b } })
+const classic = (extra = {}) => ({ turn: 2, players: players(), ...extra })
+const route = (id, playerId, via, to) => ({ id, playerId, source: 'Cyclone', via, to })
+const energy = (id, playerId, source, amount, to, direction = 'loss') => ({ id, playerId, source, amount, to, direction })
+const snapshot = { players: [{ id: '0', cellId: 29, fallen: true }, { id: '1', cellId: 36, fallen: false }] }
+
+test('Classic queues every actual redirect and terrain consequence across riders', () => {
+    const before = classic()
+    const after = classic({ players: players(29, 36), classicTerrainSequence: 5, classicTerrainEvents: [
+        route(1, 0, 15, 22), route(2, 0, 22, 29), energy(3, 0, 'Shark', 2, 29),
+        route(4, 1, 16, 36), energy(5, 1, 'Island', 1, 36, 'gain')
+    ] })
+    const cues = collectTerrainCues(before, after)
+    expect(cues.map(c => c.key)).toEqual(['classic:1', 'classic:2', 'classic:3', 'classic:4', 'classic:5'])
+    expect(cues.slice(0, 2).map(c => [c.from, c.via, c.to])).toEqual([[8, 15, 22], [22, 22, 29]])
+    expect(terrainPresentationDuration(before, after)).toBe(3 * CYCLONE_TRAVEL_MS + TERRAIN_LOSS_MS + TERRAIN_GAIN_MS)
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(projectTerrainSnapshot(snapshot, playback).players.map(p => [p.cellId, p.fallen])).toEqual([[22, false], [9, false]])
+    playback = advanceTerrainPlayback(playback, 'classic:1')
+    expect(projectTerrainSnapshot(snapshot, playback).players.map(p => [p.cellId, p.fallen])).toEqual([[29, true], [9, false]])
+    playback = advanceTerrainPlayback(playback, 'classic:2')
+    expect(projectTerrainSnapshot(snapshot, playback).terrainCue.source).toBe('Shark')
+    playback = advanceTerrainPlayback(playback, 'classic:3')
+    expect(projectTerrainSnapshot(snapshot, playback).players.map(p => p.cellId)).toEqual([29, 36])
+    expect(projectTerrainSnapshot(snapshot, playback, true).players).toBe(snapshot.players)
+    expect(snapshot.players[0].cellId).toBe(29)
+    expect(collectTerrainCues(after, { ...after })).toEqual([])
+})
+
+test.each([false, true])('R1 projects route before actual energy, with independent IDs (adaptive=%s)', adaptive => {
+    const before = { ruleset: 'R1', turn: 1, players: players(),
+        ...(adaptive ? { activeCellIds: [8, 9, 15, 22] } : {}) }
+    const after = { ...before, players: players(22, 9),
+        cycloneTravelEvent: { id: 2, playerId: 0, from: 8, via: 15, to: 22 },
+        terrainEnergyEvent: { id: 1, playerId: 0, source: 'Island', amount: 0, direction: 'gain' } }
+    expect(collectTerrainCues(before, after).map(c => [c.kind, c.key])).toEqual([['route', 'r1-route:2'], ['energy', 'r1-energy:1']])
+    expect(terrainPresentationDuration(before, after)).toBe(CYCLONE_TRAVEL_MS + TERRAIN_LOSS_MS)
+    const next = { ...after, cycloneTravelEvent: { ...after.cycloneTravelEvent, id: 3, to: 52 } }
+    if (adaptive) expect(collectTerrainCues(after, next)).toEqual([])
+})
+
+test('approach waits before ordinary energy effects; fast mode and timeline resets do not replay', () => {
+    const before = classic()
+    const after = classic({ players: players(15, 9), classicTerrainSequence: 1,
+        classicTerrainEvents: [energy(1, 0, 'Storm', 1, 15)] })
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(playback.queue.map(c => c.kind)).toEqual(['wait', 'energy'])
+    expect(terrainPresentationDuration(before, after)).toBe(TERRAIN_MOVE_MS + TERRAIN_LOSS_MS)
+    expect(advanceTerrainPlayback(playback, 'stale')).toBe(playback)
+    expect(updateTerrainPlayback(playback, after)).toBe(playback)
+    const reset = updateTerrainPlayback(playback, after, false, 'fork')
+    expect(reset.queue).toEqual([])
+    const fast = updateTerrainPlayback(playback, after, true)
+    expect(fast.queue).toEqual([])
+    expect(updateTerrainPlayback(fast, after).queue).toEqual([])
+    expect(updateTerrainPlayback(playback, before).queue).toEqual([])
+})
+
+test('new actions append without replaying old visual positions or losing notices', () => {
+    const before = classic()
+    const after = classic({ players: players(22, 9), classicTerrainSequence: 1, classicTerrainEvents: [route(1, 0, 15, 22)] })
+    const newer = classic({ players: players(29, 9), classicTerrainSequence: 2,
+        classicTerrainEvents: [energy(2, 0, 'Shark', 1, 29)] })
+    const playback = updateTerrainPlayback(updateTerrainPlayback(createTerrainPlayback(before), after), newer)
+    expect(playback.stage).toBe(false)
+    expect(playback.queue.map(c => c.kind)).toEqual(['route', 'wait', 'energy'])
+    expect(projectTerrainSnapshot(snapshot, playback).players).toBe(snapshot.players)
+    expect(projectTerrainSnapshot(snapshot, playback).cycloneTravelEvent).toBeUndefined()
+})
