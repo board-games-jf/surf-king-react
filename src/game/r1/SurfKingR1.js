@@ -1,3 +1,4 @@
+import { adaptiveStartingResources, adaptiveMatchInfo } from './matchSetup'
 import { INVALID_MOVE } from 'boardgame.io/core'
 import layout from '../../map/layout/board-layout.json'
 import {
@@ -92,9 +93,13 @@ export function setupR1(ctx) {
 export function setupAdaptiveR1(ctx) {
     return setupMatch(ctx, true)
 }
-function setupMatch(ctx, adaptive) {
+export function setupStrategicDraftR1(ctx) {
+    return setupMatch(ctx, true, 'draft')
+}
+function setupMatch(ctx, adaptive, startingPositions = 'random') {
     const n = ctx.numPlayers
-    const size = n <= 3 ? 23 : n <= 5 ? 37 : 53
+    const info = adaptiveMatchInfo(n)
+    const size = info.hexes
     const shuffled = ctx.random.Shuffle([0, 1, 2, 3, 4, 5, 6])
     const candidates = n === 2 ? [1, 2] : n === 3 ? [1, 2, 5] :
         n === 4 ? (!adaptive || ctx.random.Number() < .5 ? [1, 2, 4, 5] : [1, 2, 5, 6]) :
@@ -104,7 +109,7 @@ function setupMatch(ctx, adaptive) {
     const G = {
         ruleset: R1, cells: layout.cells.map(c => ({ position: c.id })),
         ...(adaptive ? { boardSize: size, activeCellIds: adaptiveGraphs[size].ids.slice(),
-            format: n === 2 ? 'Duel' : n <= 5 ? 'Competition' : 'Dominion', winnerReason: null } : {}),
+            format: info.format, winnerReason: null } : {}),
         players: {}, deck: ctx.random.Shuffle(createR1Deck(adaptive)), discardedCards: [],
         turn: 1, order, nextPlayer: order[0], completedInRound: 0,
         currentMove: 'use_card', moved: false, redirected: false, pendingSwap: null,
@@ -123,14 +128,41 @@ function setupMatch(ctx, adaptive) {
     }
     if (adaptive) for (let slot = 0; slot < n; slot++) {
         const p = G.players[order[slot]]
-        if (n === 3 ? slot === 2 : slot >= Math.ceil(n / 2)) p.energy++
-        const extraCard = n === 3 ? slot >= 1 : n === 4 ? false : n === 6 ? slot >= 4 :
-            n === 7 ? slot >= 4 : slot === n - 1
-        if (extraCard) draw(G, ctx, p)
+        const resources = adaptiveStartingResources(n, slot, startingPositions)
+        p.energy = resources.energy
+        while (p.cards.length < resources.cards) draw(G, ctx, p)
+    }
+    if (startingPositions === 'draft') {
+        G.draft = { available: candidates.slice().sort((a, b) => a - b), remainingPlayers: order.slice().reverse() }
+        for (const p of Object.values(G.players)) p.cellPosition = null
+        G.nextPlayer = G.draft.remainingPlayers[0]
+        G.currentMove = 'draft'
+        G.message = 'Choose starting positions in reverse turn order.'
     }
     return G
 }
+
+// Only the current chooser can claim an available start; the first initiative slot receives the final cell.
+export function chooseR1Start(G, ctx, id) {
+    const draft = G.draft
+    if (G.currentMove !== 'draft' || !draft || G.winner !== null ||
+        String(draft.remainingPlayers[0]) !== String(ctx.currentPlayer) ||
+        !Number.isInteger(id) || !draft.available.includes(id)) return INVALID_MOVE
+    const playerId = draft.remainingPlayers.shift()
+    G.players[playerId].cellPosition = id
+    draft.available = draft.available.filter(cell => cell !== id)
+    if (draft.remainingPlayers.length === 1) {
+        G.players[draft.remainingPlayers[0]].cellPosition = draft.available[0]
+        G.draft = null
+        G.nextPlayer = G.order[0]
+        G.currentMove = 'use_card'
+        G.message = 'Round 1: no attacks.'
+    } else G.nextPlayer = draft.remainingPlayers[0]
+    ctx.events.endTurn()
+}
+
 export function beginR1Turn(G, ctx) {
+    if (G.currentMove === 'draft') return
     const p = actor(G, ctx)
     G.discardedCards.push(...p.activeCard)
     p.activeCard = []
@@ -530,3 +562,15 @@ export const SurfKingR1 = {
 
 // Local experimental variant; the reference R1 game remains selectable.
 export const SurfKingR1Adaptive = { ...SurfKingR1, name: 'SurfKingR1Adaptive', setup: setupAdaptiveR1 }
+
+// Separate local pilot preserves the Random and reference game definitions.
+export const SurfKingR1StrategicDraft = {
+    ...SurfKingR1Adaptive,
+    name: 'SurfKingR1StrategicDraft',
+    setup: setupStrategicDraftR1,
+    moves: { ...SurfKingR1.moves, chooseStart: chooseR1Start },
+    turn: {
+        ...SurfKingR1.turn,
+        order: { first: G => G.draft ? G.draft.remainingPlayers[0] : G.order[0], next: G => G.nextPlayer },
+    },
+}
