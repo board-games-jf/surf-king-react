@@ -77,17 +77,17 @@ function DiceFace({ value, lost }) {
     )
 }
 
-function EnergyMeter({ energy, lost = 0 }) {
+function EnergyMeter({ energy, lost = 0, cap = 5 }) {
     return (
         <div
             className="r1-energy-meter"
             role="meter"
             aria-label="Energy"
             aria-valuemin={0}
-            aria-valuemax={5}
+            aria-valuemax={cap}
             aria-valuenow={energy}
         >
-            {Array.from({ length: 5 }, (_, i) => (
+            {Array.from({ length: cap }, (_, i) => (
                 <span
                     key={i}
                     aria-hidden="true"
@@ -95,7 +95,7 @@ function EnergyMeter({ energy, lost = 0 }) {
                     data-lost={i >= energy && i < energy + lost}
                 />
             ))}
-            <span className="r1-sr-only">{energy}/5 energy</span>
+            <span className="r1-sr-only">{energy}/{cap} energy</span>
         </div>
     )
 }
@@ -320,6 +320,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
 }
 
 export function HexInspectionBody({ hexFeedback, expanded = false }) {
+    const capacity = hexFeedback.capacity ?? HEX_CAPACITY
     const singleAmuletBlock =
         hexFeedback?.occupants?.length === 1 &&
         hexFeedback.occupants[0].blocked === 'Amulet' &&
@@ -330,10 +331,10 @@ export function HexInspectionBody({ hexFeedback, expanded = false }) {
                 <strong>Hex {hexFeedback.number ?? hexNumber(hexFeedback.id)}</strong>
                 <span
                     className="r1-hex-number"
-                    aria-label={(hexFeedback.occupants?.length || 0) + ' of ' + HEX_CAPACITY + ' spaces occupied'}
+                    aria-label={(hexFeedback.occupants?.length || 0) + ' of ' + capacity + ' spaces occupied'}
                 >
                     <span className="r1-hex-capacity" aria-hidden="true">
-                        {Array.from({ length: HEX_CAPACITY }, (_, i) => (
+                        {Array.from({ length: capacity }, (_, i) => (
                             <i key={i} data-occupied={i < (hexFeedback.occupants?.length || 0)} />
                         ))}
                     </span>
@@ -364,7 +365,7 @@ export function HexInspectionBody({ hexFeedback, expanded = false }) {
                     <PlayerIcon playerId={p.position} variant="r1-hex-player-avatar" />
                     <div className="r1-hex-element-body">
                         <div className="r1-hex-player-line">
-                            <EnergyMeter energy={p.energy} />
+                            <EnergyMeter energy={p.energy} cap={hexFeedback.energyCap ?? 5} />
                         </div>
                         {p.states
                             ?.filter((state) => !(singleAmuletBlock && state === 'Amulet · Protected'))
