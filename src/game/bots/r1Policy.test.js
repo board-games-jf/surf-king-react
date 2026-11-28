@@ -66,3 +66,19 @@ describe.each([SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft])('$name
         expect(G.winner).not.toBeNull()
     })
 })
+
+test('reconsiders a legal repeated Drop In after a damaging roll', () => {
+    const { G, ctx } = fixture(SurfKingR1, 3, 81)
+    ctx.currentPlayer = '0'
+    G.turn = 3
+    G.currentMove = 'maneuver'
+    Object.assign(G.players[0], { cellPosition: 15, energy: 5, cards: [] })
+    Object.assign(G.players[1], { cellPosition: 22, energy: 1, activeCard: [] })
+    Object.assign(G.players[2], { cellPosition: 21, energy: 1, activeCard: [] })
+    G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
+    const view = r1DecisionView(G, ctx)
+    const action = chooseR1BotAction(view.G, view.ctx, 'hard')
+    expect(action.move).toBe('dropIn')
+    expect([1, 2]).toContain(action.args[2])
+    expect(action.args[1]).toBeGreaterThan(0)
+})
