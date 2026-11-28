@@ -1,5 +1,11 @@
 # Project Handoff
 
+## Match setup and Strategic Draft pilot (#75)
+
+- Owner approved the tropical local setup screen: mode descriptions, valid player count, Random default or Strategic Draft, live victory/board/deck/resource summary, explicit Play and collapsed Legacy Rules. The initial deck remains 64 cards with the same inventory, dealt hand sizes and draw pile in both adaptive variants. Draft removes bonus energy for 3P and 7P only, as the proposed playtest compensation; all other current bonuses remain.
+- Reverse initiative choice is authoritative in the draft game definition, with the final cell assigned automatically. Shared SVG board highlights available starts, preserves stable IDs and hides hands. Draft selections are history nodes; preview/fork use complete snapshots. After selection the standard 2D/3D match resumes; draft picking itself is 2D. No separate route or changes to core race/combat.
+- Six draft fixtures passed 888 isolated assertions; 600 seeded draft completions, 1,200 exact Random/reference setup and RNG comparisons, first normal moves and 14 prior adaptive fixtures passed 22,583 additional assertions. Added real client, React setup/draft and history regression tests; full Jest/build/browser not run (GitHub clone DNS unavailable). Visual treatment is CSS-based, not the exact concept raster. Human timing/balance and actual responsive rendering remain pending. See #75, stacked on #72; no main merge or deployment.
+
 ## R1.12.1 adaptive local playtest (#66)
 
 - Branch `feat/66-r1-12-1-playtest` is reconciled with main at `4592248` to preserve the latest shared cards, branching history and mandatory Surf Current rule. Reuses the earlier adaptive draft #67, not its stale HUD. Current design reference: [consolidated R1.12.1 rulebook](https://github.com/board-games-jf/surf-king-react/blob/docs/11-progressive-rules-review/docs/rules-review/R1_12_CONSOLIDATED_RULES.md).
