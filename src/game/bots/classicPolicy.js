@@ -20,7 +20,7 @@ export function chooseClassicBotAction(G, ctx, level) {
         const terrain = G.cells[to].obstacle?.Name
         const cost = (G.cells[to].player || water ? 0 : 1) + (damage[terrain] || 0) - (terrain === 'Island' ? 2 : 0)
         const remaining = Math.min(MAX_ENERGY, energy - cost)
-        return 5 * (progress(to) - progress(from)) - (easy ? .7 : 1.5) * cost -
+        return (hard ? 7 : 5) * (progress(to) - progress(from)) - (easy ? .7 : 1.5) * cost -
             (!easy && remaining <= 0 ? 8 : 0) + (hard ? .4 * rivals.filter(q => q.cellPosition < to).length : 0)
     }
     if (G.currentMove === 'maneuver') {
@@ -44,6 +44,7 @@ export function chooseClassicBotAction(G, ctx, level) {
             for (const args of classicCardOptions(G, ctx, i)) {
                 const to = args[0]
                 const q = G.players[G.cells[to]?.player?.position]
+                if (q?.position === p.position && ['Change', 'Big wave', 'Sunburn'].includes(name)) continue
                 let score = -5
                 if (gain[name]) score = Math.min(gain[name], MAX_ENERGY - p.energy) * 2.3 - 1
                 else if (name === 'Lifeguard float' || name === 'Swimming fin') score = name === 'Lifeguard float' ? 12 : 8
