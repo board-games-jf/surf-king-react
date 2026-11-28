@@ -54,7 +54,7 @@ const changePlayer = (G, ctx, targetCellPosition, card) => {
     const currentPlayerCellPosition = currentPlayer.cellPosition
     const targetPlayer = G.players[G.cells[targetCellPosition]?.player?.position]
 
-    if (!targetPlayer || (card && isPlayerWearingAmulet(targetPlayer))) {
+    if (!targetPlayer || (card && !canDamageTarget(G, targetCellPosition))) {
         return false
     }
 
@@ -159,10 +159,7 @@ export const createPlayer = (position, cards) => ({
 
 export const decreasePlayerEnergyByCard = (G, ctx, cellPosition, card) => {
     const targetPlayer = G.players[G.cells[cellPosition].player?.position]
-    if (targetPlayer && [CardBigWave.Name, CardSunburn.Name].includes(card.Name)) {
-        if (isPlayerWearingAmulet(targetPlayer)) {
-            return false
-        }
+    if (canDamageTarget(G, cellPosition) && [CardBigWave.Name, CardSunburn.Name].includes(card.Name)) {
 
         const energyToLose = card.Name === CardBigWave.Name ? 2 : 1
         applyEnergyToLose(G, ctx, targetPlayer, energyToLose)
@@ -232,9 +229,7 @@ export const executeCardAction = (G, ctx, cardPos, args) => {
     switch (card.Name) {
         case CardStone.Name: {
             const cellPosition = args[0]
-            const hasCardBeenUsedBefore = currentPlayer.activeCard.find(
-                (ac) => ac.Name === card.Name && ac.RemaningTurn > 0
-            )
+            const hasCardBeenUsedBefore = hasActiveStone(currentPlayer)
             if (hasCardBeenUsedBefore) {
                 hasBeenUsed = false
             } else {
@@ -272,7 +267,7 @@ export const executeCardAction = (G, ctx, cardPos, args) => {
             break
         case CardLifeGuardFloat.Name:
         case CardSwimmingFin.Name:
-            hasBeenUsed = currentPlayer.energy === 0 && isFallOfTheBoard(getTurn(G, ctx), currentPlayer)
+            hasBeenUsed = canRecoverWithCard(G, ctx, currentPlayer)
             if (hasBeenUsed) {
                 increasePlayerEnergy(G, ctx, card)
                 currentPlayer.fellOffTheBoard = -1
@@ -454,8 +449,46 @@ const nextCellUnoccupied = (G, cellPosition, playerIndex, random) => {
 
 const oneOfTheLastEndCell = (cellPosition) => GRID_SIZE - 4 <= cellPosition && cellPosition < GRID_SIZE
 
+const canPlaceObstacle = (G, id) => !!G.cells[id] && !G.cells[id].player && !G.cells[id].obstacle
+const canDamageTarget = (G, id) => {
+    const target = G.players[G.cells[id]?.player?.position]
+    return !!target && !isPlayerWearingAmulet(target)
+}
+const canRemoveObstacle = (G, id) => !!G.cells[id]?.obstacle
+const canRecoverWithCard = (G, ctx, player) => player.energy === 0 && isFallOfTheBoard(getTurn(G, ctx), player)
+const hasActiveStone = player => player.activeCard.some(ac => ac.Name === CardStone.Name && ac.RemaningTurn > 0)
+const isTsunamiColumn = id => Array.from({ length: 8 }, (_, i) => i * MOVE_FORWARD).includes(id)
+
+// Pure presentation queries use the same checks as the original actions.
+export function classicCardOptions(G, ctx, index) {
+    const player = G.players[ctx.currentPlayer], card = player?.cards[index]
+    const unavailable = { available: false, targeted: false, kind: 'move', cellIds: [] }
+    if (!card || G.currentMove !== MOVE_USE_CARD || ctx.phase === 'phaseA') return unavailable
+    let predicate, kind = 'move'
+    switch (card.Name) {
+        case CardStone.Name:
+            if (hasActiveStone(player)) return { ...unavailable, targeted: true, kind: 'placement' }
+            // falls through
+        case CardCyclone.Name: case CardIsland.Name: case CardStorm.Name: case CardShark.Name:
+            kind = 'placement'; predicate = id => canPlaceObstacle(G, id); break
+        case CardBigWave.Name: case CardSunburn.Name: case CardChange.Name:
+            kind = 'attack'; predicate = id => canDamageTarget(G, id); break
+        case CardJumping.Name:
+            kind = 'jump'; predicate = id => canRemoveObstacle(G, id); break
+        case CardTsunami.Name:
+            // Retain the existing local board's selectable interior columns.
+            kind = 'attack'; predicate = id => isTsunamiColumn(id) && id > 0 && id < 49; break
+        case CardLifeGuardFloat.Name: case CardSwimmingFin.Name:
+            return { ...unavailable, available: canRecoverWithCard(G, ctx, player) }
+        default:
+            return { ...unavailable, available: true }
+    }
+    const cellIds = G.cells.flatMap((_, id) => predicate(id) ? [id] : [])
+    return { available: cellIds.length > 0, targeted: true, kind, cellIds }
+}
+
 const placeObstacle = (G, ctx, cellPosition, obstacle) => {
-    if (!G.cells[cellPosition].player && !G.cells[cellPosition].obstacle) {
+    if (canPlaceObstacle(G, cellPosition)) {
         G.cells[cellPosition].obstacle = obstacle
         return true
     }
@@ -463,8 +496,8 @@ const placeObstacle = (G, ctx, cellPosition, obstacle) => {
 }
 
 const removeObstacle = (G, ctx, cellPosition) => {
-    const obstacle = G.cells[cellPosition].obstacle
-    if (obstacle) {
+    const obstacle = G.cells[cellPosition]?.obstacle
+    if (canRemoveObstacle(G, cellPosition)) {
         if (obstacle.OwnerPosition) {
             G.players[obstacle.OwnerPosition].activeCard = G.players[obstacle?.OwnerPosition]?.activeCard.filter(
                 (card) =>
@@ -519,8 +552,7 @@ const shuffleArray = (array, random) => {
 }
 
 const tsunami = (G, ctx, cellPosition) => {
-    const allowedCellPositions = Array.from({ length: 8 }, (_, i) => 0 + i * MOVE_FORWARD)
-    if (!allowedCellPositions.includes(cellPosition)) {
+    if (!isTsunamiColumn(cellPosition)) {
         return false
     }
 
@@ -583,28 +615,18 @@ export const useCard = (G, ctx, cardPos, args) => {
     }
 }
 
+export const canClassicDropIn = (G, ctx, targetCellPosition) => {
+    const current = G.players[ctx.currentPlayer]
+    const target = G.players[G.cells[targetCellPosition]?.player?.position]
+    return G.currentMove === MOVE_DROP_IN && !!current && !!target && !current.blocked &&
+        current.energy !== 0 && target.energy !== 0 && !isPlayerWearingAmulet(target) &&
+        !isPlayerUsingHangLoose(target) && isCloseTo(current.cellPosition, targetCellPosition)
+}
+
 export const dropIn = (G, ctx, targetCellPosition) => {
-    if (G.currentMove !== MOVE_DROP_IN) {
-        return INVALID_MOVE
-    }
-
+    if (!canClassicDropIn(G, ctx, targetCellPosition)) return INVALID_MOVE
     const currentPlayer = G.players[ctx.currentPlayer]
-
-    if (currentPlayer.blocked || !G.cells[targetCellPosition].player) {
-        return INVALID_MOVE
-    }
-
     const targetPlayer = G.players[G.cells[targetCellPosition].player.position]
-
-    if (
-        currentPlayer.energy === 0 ||
-        targetPlayer.energy === 0 ||
-        isPlayerWearingAmulet(targetPlayer) ||
-        isPlayerUsingHangLoose(targetPlayer) ||
-        !isCloseTo(currentPlayer.cellPosition, targetCellPosition)
-    ) {
-        return INVALID_MOVE
-    }
 
     let atkLosses = 0
     let defLosses = 0
