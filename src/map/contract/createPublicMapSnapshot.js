@@ -33,6 +33,7 @@ export function createPublicMapSnapshot(G, ctx, selectedCellId = null) {
                 ? player.cellPosition : null,
         })),
         ...(G.ruleset === 'R1' ? { turnMarkerPlayerId: G.winner == null ? String(ctx.currentPlayer) : null, ...(G.winner != null ? { winnerPlayerId: String(G.winner) } : {}) } : {}),
+        ...(G.ruleset === 'R1' && G.cycloneTravelEvent ? { cycloneTravelEvent: { ...G.cycloneTravelEvent } } : {}),
         ...(G.ruleset === 'R1' && G.terrainEnergyEvent ? { terrainEnergyEvent: G.terrainEnergyEvent } : {}),
         ...(G.ruleset === 'R1' && G.cardVisualEvent ? { cardVisualEvent: G.cardVisualEvent } : {}),
         turn: G.turn,

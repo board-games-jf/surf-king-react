@@ -107,3 +107,12 @@ test('adaptive snapshot preserves stable IDs and rejects an inactive selection',
     expect(snapshot.selectedCellId).toBeNull()
     expect(createPublicMapSnapshot(G, { currentPlayer: '0' }, 50).selectedCellId).toBe(50)
 })
+
+test('R1 projects a copy of the authoritative Cyclone travel cue only', () => {
+    const G = { ...game(), ruleset: 'R1', currentMove: 'use_card', winner: null,
+        cycloneTravelEvent: { id: 1, playerId: 0, from: 8, via: 15, to: 22 } }
+    const snapshot = createPublicMapSnapshot(G, { currentPlayer: '0' })
+    expect(snapshot.cycloneTravelEvent).toEqual(G.cycloneTravelEvent)
+    expect(snapshot.cycloneTravelEvent).not.toBe(G.cycloneTravelEvent)
+    expect(createPublicMapSnapshot({ ...G, ruleset: undefined }, { currentPlayer: '0' }).cycloneTravelEvent).toBeUndefined()
+})

@@ -113,3 +113,38 @@ export function sampleRemount(progress, time = 0, reducedMotion = false) {
     travelBank: 0, travelLift: 0, lean: 0, side: 0, sink: 0
   }
 }
+
+// Presentation-only route: approach the real obstacle, orbit upward, then fly to the
+// authoritative landing position (including the existing shared-cell offset).
+export const CYCLONE_SECONDS = 1.75
+export function cycloneTravelMatches(event, seenId, hasSnapshot, playerId, previousCell, nextCell, activeCell) {
+  return !!event && hasSnapshot && Number.isInteger(event.id) && event.id > (seenId ?? 0) &&
+    String(event.playerId) === String(playerId) && event.from === previousCell &&
+    event.to === nextCell && event.from !== event.to && event.via !== event.to &&
+    [event.from, event.via, event.to].every(id => Number.isInteger(id) && id >= 0 && id < 53 && activeCell(id))
+}
+
+export function sampleCycloneTravel(progress, from, via, to, heading, boardYaw = 0, reducedMotion = false) {
+  const t = reducedMotion ? 1 : clamp01(progress)
+  const approach = .25, release = .70, height = 1.65
+  const inHeading = shortestHeading(heading, Math.atan2(from.z - via.z, via.x - from.x) - boardYaw)
+  const outHeading = shortestHeading(inHeading, Math.atan2(via.z - to.z, to.x - via.x) - boardYaw)
+  const mix = (a,b,k) => a + (b-a)*k
+  if (t < approach) {
+    const k = ease(t / approach)
+    return { x: mix(from.x,via.x,k), z: mix(from.z,via.z,k), lift: 0,
+      heading: mix(heading,inHeading,k), bank: 0 }
+  }
+  if (t < release) {
+    const k = (t - approach) / (release - approach)
+    const angle = Math.atan2(from.z - via.z, from.x - via.x) + Math.PI * 4 * ease(k)
+    const radius = .48 * Math.sin(Math.PI * k)
+    return { x: via.x + radius * Math.cos(angle), z: via.z + radius * Math.sin(angle),
+      lift: height * ease(k), heading: inHeading - Math.PI * 4 * ease(k),
+      bank: .35 * Math.sin(Math.PI * k) }
+  }
+  const k = ease((t-release)/(1-release))
+  return { x: mix(via.x,to.x,k), z: mix(via.z,to.z,k),
+    lift: height * (1-k) + .22 * Math.sin(Math.PI*k), heading: mix(inHeading,outHeading,k) - Math.PI*4,
+    bank: -.24 * Math.sin(Math.PI*k) }
+}
