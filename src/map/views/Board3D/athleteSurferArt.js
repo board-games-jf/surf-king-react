@@ -280,7 +280,10 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
         const shoulder = point(side + 'Arm')
         const upper = shoulder.distanceTo(point(side + 'ForeArm'))
         const lower = point(side + 'ForeArm').distanceTo(point(side + 'Hand'))
-        const directions = reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
+        const directions = pose === 'victory' && side === 'Left' ? {
+          upperArm: lateral.clone().multiplyScalar(.65).addScaledVector(up, .8).normalize(),
+          forearm: up.clone().addScaledVector(lateral, .18).normalize()
+        } : reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
         aimBone(side + 'Arm', side + 'ForeArm', shoulder.addScaledVector(directions.upperArm, upper))
         aimBone(side + 'ForeArm', side + 'Hand',
           point(side + 'ForeArm').addScaledVector(directions.forearm, lower))
@@ -638,8 +641,9 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     if (rescuing && handContact > 0) remountHands(handContact)
   }
   let islandPose = null
+  let victoryPose = null
   const surfRootPosition = root.position.clone()
-  const setIslandMotion = (weight, seated = 0, boardSeated = seated) => {
+  const setIslandMotion = (weight, seated = 0, boardSeated = seated, celebrating = false) => {
     if (!weight) { root.position.copy(surfRootPosition); return }
     if (!islandPose) {
       const captureIsland = () => ({
@@ -659,13 +663,19 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
       islandPose = { standing, sitting }
       setPose('surf')
     }
+    if (celebrating && !victoryPose) {
+      setPose('victory')
+      victoryPose = [...bones.values()].map(bone => ({ position: bone.position.clone(), quaternion: bone.quaternion.clone() }))
+      setPose('surf')
+    }
     const sit = THREE.MathUtils.clamp(seated, 0, 1)
     const boardSit = THREE.MathUtils.clamp(boardSeated, 0, 1)
     const { standing, sitting } = islandPose
     root.position.copy(surfRootPosition).lerp(standing.rootPosition, weight).lerp(sitting.rootPosition, weight * sit)
     standing.bones.forEach(({ bone, position, quaternion }, i) => {
-      bone.position.lerp(position, weight).lerp(sitting.bones[i].position, weight * sit)
-      bone.quaternion.slerp(quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
+      const target = celebrating ? victoryPose[i] : { position, quaternion }
+      bone.position.lerp(target.position, weight).lerp(sitting.bones[i].position, weight * sit)
+      bone.quaternion.slerp(target.quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
     })
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)

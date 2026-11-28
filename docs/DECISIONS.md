@@ -105,3 +105,5 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 - No component is deemed implemented merely because it appears in the proposed architecture.
 - Superseded decisions retain their IDs; record the approved replacement separately.
 - The rulebook, MVP requirements and exclusions still need separate validation and approval.
+
+| SK-DEC-060 | Accepted | Prototype a retro tropical cinematic victory in the isolated Animation Studio using the real personalized athlete, board identity and original R1 card-back emblem. Support both character variants, replay and reduced motion. Do not integrate into live matches until visual approval; future integration must be shared across rule editions and views. | Owner approved a studio-first prototype on 2026-11-28. Art quality, precise contact and additional appearance options are not yet accepted or implemented. | [#85](https://github.com/board-games-jf/surf-king-react/issues/85) |

@@ -1,0 +1,22 @@
+.victory-studio { background: #0e3942; color: #fff0ce; }
+.victory-studio .board-catalog-header button { border: 1px solid #c9b789; border-radius: 7px; padding: 7px 12px; background: transparent; color: #fff0ce; }
+.victory-stage { background: #f0ba78; border-color: #99764f; isolation: isolate; }
+.victory-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #092e3b9c, transparent 35%), radial-gradient(ellipse at 50% 40%, transparent 45%, #18374640); }
+.victory-stage-label { position: absolute; bottom: 6%; left: 5%; right: 5%; color: #fff3d3; font-size: clamp(19px, 3vw, 37px); font-weight: 800; text-transform: uppercase; letter-spacing: .12em; text-shadow: 0 2px 8px #092f3c; pointer-events: none; }
+.victory-result { position: absolute; right: 4%; top: 16%; width: 43%; display: grid; justify-items: center; gap: 10px; text-align: center; padding: 16px 8px; color: #ffedba; text-shadow: 0 3px 8px #082d39; pointer-events: none; animation: victory-reveal .65s ease-out both; }
+.victory-result img { width: clamp(66px, 13vw, 150px); max-width: 85%; border-radius: 13%; box-shadow: 0 0 24px #ffcf72aa, 0 0 0 2px #f9d990; }
+.victory-eyebrow { font-size: clamp(10px, 1.5vw, 17px); letter-spacing: .23em; font-weight: 800; }
+.victory-result strong { font-size: clamp(24px, 4.1vw, 58px); font-weight: 950; font-style: italic; line-height: .98; text-transform: uppercase; overflow-wrap: anywhere; }
+.victory-rule { height: 4px; width: 54%; background: var(--victory-player-color, #ffcf72); border-radius: 9px; box-shadow: 0 0 8px #ffcc77; }
+.victory-loading { position: absolute; inset: auto 10% 16%; text-align: center; color: white; background: #0e3942e8; padding: 10px; border-radius: 8px; }
+.victory-controls { background: #fff3d8; color: #174750; }
+.victory-controls label { display: grid; gap: 5px; margin-bottom: 12px; font-weight: 650; }
+.victory-controls input, .victory-controls select { width: 100%; min-height: 36px; padding: 7px; border: 1px solid #adbfad; border-radius: 7px; background: #fffaf0; color: #174750; font: inherit; }
+.victory-color { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.victory-buttons { display: grid; gap: 8px; margin: 14px 0; }
+.victory-buttons button { padding: 9px; border: 1px solid #46736b; border-radius: 8px; background: #f8f1dc; color: #174750; }
+.victory-buttons button:first-child { background: #155660; color: #fff4d0; font-weight: bold; }
+.victory-buttons button:disabled { opacity: .5; cursor: default; }
+@keyframes victory-reveal { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { .victory-result { right: 2%; width: 48%; top: 8%; gap: 6px; } .victory-result strong { font-size: clamp(18px, 5vw, 30px); } .victory-eyebrow { letter-spacing: .1em; } }
+@media (prefers-reduced-motion: reduce) { .victory-result { animation: none; } }

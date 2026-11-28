@@ -230,3 +230,7 @@ R1 card presentation and victory (SK-DEC-057): `R1Card` provides the common DOM 
 
 
 Surf Current (SK-DEC-058): `current_first` and `current_second` require legal movement; `passR1` rejects both phases. First-step beach arrival or fall terminates movement through existing turn resolution. The HUD does not offer voluntary finish and exposes keyboard destinations for both steps. Pre-movement conquest rules are unchanged.
+
+## Victory Studio prototype (#85)
+
+The animation catalog opens an isolated `VictoryStudio` with a single-actor `createVictorySnapshot`, a presentation-only stage sequence and the exact bundled R1 card-back artwork. `Board3D` receives an opt-in studio profile; the scene uses the existing athlete loader, board motion, wave mesh (zero damage), coastal scenery, fireworks and an opt-in raised-arm standing pose. Normal scene callers do not provide the studio profile. Preview overrides never write local profiles or engine state. Desktop/mobile WebGL and final art acceptance remain pending; live 2D/3D integration is not implemented.

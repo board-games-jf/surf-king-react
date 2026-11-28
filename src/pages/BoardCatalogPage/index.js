@@ -22,10 +22,12 @@ import { cardArt } from '../../components/Board/r1CardArt'
 import R1Card from '../../components/Board/R1Card'
 import '../../components/Board/R1Hud.css'
 import './BoardCatalogPage.css'
+import VictoryStudio from './VictoryStudio'
 
 const SURFER_COLORS = ['Orange', 'Coral', 'Teal', 'Blue', 'Yellow', 'Purple', 'Green']
 
 export default function BoardCatalogPage({ animationStudio = false }) {
+  const [victoryOpen, setVictoryOpen] = useState(false)
   const [selectedCard, setSelectedCard] = useState('Sunburn')
   const [sunburnPreview, setSunburnPreview] = useState(null)
   const [bigWavePreview, setBigWavePreview] = useState(null)
@@ -140,6 +142,8 @@ export default function BoardCatalogPage({ animationStudio = false }) {
       ? 'Surfer ' + (Number(snapshot.players.find(player => player.cellId === selectedCellId).id) + 1)
       : catalog.obstacles[selectedCellId] || 'Empty'
 
+  if (animationStudio && victoryOpen) return <VictoryStudio initialPlayer={surferId} initialBoardType={athleteBoardType} initialCharacter={requestedCharacter} onClose={() => setVictoryOpen(false)} />
+
   return (
     <main className="board-catalog">
       <header className="board-catalog-header">
@@ -183,6 +187,10 @@ export default function BoardCatalogPage({ animationStudio = false }) {
 
         <aside className="board-catalog-panel" aria-label="Catalog controls">
           {animationStudio && <section>
+            <h2>Victory celebration</h2>
+            <p>Preview a personalized cinematic finish with the real surfer and original Surf King emblem.</p>
+            <button type="button" onClick={() => setVictoryOpen(true)}>Open Victory Studio</button>
+            <div className="board-catalog-divider" />
             <h2>Card interaction preview</h2>
             <p>Hover, focus or select each card to replay the existing hand transition. Select a card and a surfer below, then press Play. Other card effects are not implemented yet.</p>
             <div className="r1-floating-hud animation-studio-cards"><div className="r1-hand">
