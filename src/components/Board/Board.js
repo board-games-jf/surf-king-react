@@ -578,7 +578,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         }}
                     />
                 )}
-                {viewMode === '2d' && <TerrainFeedback2D route={G.cycloneTravelEvent} energy={G.terrainEnergyEvent} activeCellIds={G.activeCellIds}/>}
+                {viewMode === '2d' && <TerrainFeedback2D route={G.cycloneTravelEvent} energy={isR1 ? null : G.terrainEnergyEvent} activeCellIds={G.activeCellIds}/>}
                 {inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
