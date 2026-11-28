@@ -1,5 +1,6 @@
 import React from 'react'
 import PlayerSidebar from './PlayerSidebar'
+import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
@@ -12,12 +13,13 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
+            <RoundStatus G={G} ctx={ctx}/>
             <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} targetPlayerIds={targetHighlight?.playerIds || []}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">
                 <strong aria-live="polite">{winner != null ? 'Player ' + (winner + 1) + ' wins!' :
-                    'Round ' + G.turn + ' · Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose a hex for ' + selection.card.Name : phaseLabel)}</strong>
+                    'Round ' + G.turn + ' · Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
                 <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
                 {selection ? <button type="button" onClick={onCancel}>Cancel</button> :
                     winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>}
