@@ -211,3 +211,7 @@
 .r1-history-terrain-route > .r1-feedback-icon { width: 13px; height: 13px; flex: 0 0 13px; }
 .r1-history-fall { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 5px; color: #ffb5a1; background: #b5422929; font-size: 11px; }
 .r1-history-fall > .r1-feedback-icon { width: 14px; height: 14px; flex: 0 0 14px; }
+
+/* The Classic toolbar is also presentation-only while previewing history. */
+.r1-history-preview-board .surf-map-toolbar,
+.r1-history-preview-board .surf-map-toolbar button { pointer-events: auto; }
