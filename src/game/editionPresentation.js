@@ -1,4 +1,4 @@
-import { SurfKingGame, canManeuver, MAX_ENERGY as CLASSIC_MAX_ENERGY } from './SurfKingGame'
+import { SurfKingGame, canManeuver, canClassicDropIn, classicCardOptions, MAX_ENERGY as CLASSIC_MAX_ENERGY } from './SurfKingGame'
 import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, r1MoveTargets, MAX_ENERGY as R1_MAX_ENERGY } from './r1/SurfKingR1'
 
 // The engine owns legality. This contract adapts existing state and move signatures;
@@ -59,3 +59,17 @@ export function normalizeHistoryArgs(move, args, previous) {
     if (move === 'dropIn') return [args[0], undefined, G.cells?.[args[0]]?.player?.position]
     return args
 }
+
+export function classicTargetHighlight(G, ctx, selection) {
+    if (editionWinner(G) != null) return { kind: 'move', cellIds: [], preview: false }
+    if (selection) {
+        const { kind, cellIds } = classicCardOptions(G, ctx, selection.cardPos)
+        return { kind, cellIds, preview: false }
+    }
+    if (G.currentMove === 'drop_in' && ctx.phase !== 'phaseA') {
+        const cellIds = G.cells.flatMap((_, id) => canClassicDropIn(G, ctx, id) ? [id] : [])
+        return { kind: 'attack', cellIds, playerIds: cellIds.map(id => G.cells[id].player.position), preview: false }
+    }
+    return { kind: 'move', cellIds: editionMoveTargets(G, ctx), preview: false }
+}
+export { classicCardOptions }

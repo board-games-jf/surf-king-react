@@ -49,17 +49,42 @@ export const applyEnergyToLose = (G, ctx, player, energyToLose) => {
     }
 }
 
+// Presentation metadata only: use the resolved path and clamped energy, never roll again.
+function recordClassicTerrain(G, player, from, trace, energyBefore, baseCost) {
+    if (!trace.length) return
+    const baseline = Math.min(MAX_ENERGY, Math.max(0, energyBefore - baseCost))
+    for (const step of trace) {
+        const id = (G.classicTerrainSequence || 0) + 1
+        G.classicTerrainSequence = id
+        const event = { ...step, id, playerId: player.position }
+        if (step.source !== CardCyclone.Name) {
+            event.direction = step.source === CardIsland.Name ? 'gain' : 'loss'
+            event.amount = Math.abs(player.energy - baseline)
+            event.fallen = energyBefore > 0 && player.energy === 0
+            G.terrainEnergyEvent = { id, playerId: player.position, source: step.source,
+                direction: event.direction, amount: event.amount }
+        }
+        G.classicTerrainEvents = [...(G.classicTerrainEvents || []), event]
+    }
+    const first = trace.find(step => step.source === CardCyclone.Name)
+    if (first && from !== player.cellPosition && first.via !== player.cellPosition) {
+        G.cycloneTravelEvent = { id: G.classicTerrainSequence, playerId: player.position,
+            from, via: first.via, to: player.cellPosition }
+    }
+}
+
 const changePlayer = (G, ctx, targetCellPosition, card) => {
     const currentPlayer = G.players[ctx.currentPlayer]
     const currentPlayerCellPosition = currentPlayer.cellPosition
     const targetPlayer = G.players[G.cells[targetCellPosition]?.player?.position]
 
-    if (!targetPlayer || (card && isPlayerWearingAmulet(targetPlayer))) {
+    if (!targetPlayer || (card && !canDamageTarget(G, targetCellPosition))) {
         return false
     }
 
     let energyToLose = 0
-    const { newTo, newEnergyToLose } = checkAndProcessAnyObstacle(G, ctx, targetCellPosition, energyToLose)
+    const trace = [], energyBefore = currentPlayer.energy
+    const { newTo, newEnergyToLose } = checkAndProcessAnyObstacle(G, ctx, targetCellPosition, energyToLose, trace)
     targetCellPosition = newTo
     energyToLose = newEnergyToLose
 
@@ -70,6 +95,7 @@ const changePlayer = (G, ctx, targetCellPosition, card) => {
 
     G.cells[currentPlayerCellPosition].player = targetPlayer
     G.cells[targetCellPosition].player = currentPlayer
+    recordClassicTerrain(G, currentPlayer, currentPlayerCellPosition, trace, energyBefore, 0)
 
     return true
 }
@@ -117,22 +143,29 @@ export const createDeck = (random = Math.random) => {
     return deck
 }
 
-export const checkAndProcessAnyObstacle = (G, ctx, to, energyToLose) => {
-    switch (G.cells[to].obstacle?.Name) {
-        case CardCyclone.Name:
+export const checkAndProcessAnyObstacle = (G, ctx, to, energyToLose, trace = []) => {
+    const source = G.cells[to].obstacle?.Name
+    switch (source) {
+        case CardCyclone.Name: {
             // TODO: Check when "To" is negative.
+            const via = to
             to = nextCellUnoccupied(G, to, ctx.currentPlayer, randomFor(ctx))
+            trace.push({ source, via, to })
             if (!oneOfTheLastEndCell(to)) {
-                return checkAndProcessAnyObstacle(G, ctx, to, energyToLose)
+                return checkAndProcessAnyObstacle(G, ctx, to, energyToLose, trace)
             }
             break
+        }
         case CardIsland.Name:
+            trace.push({ source, to })
             energyToLose -= 2
             break
         case CardStorm.Name:
+            trace.push({ source, to })
             ++energyToLose
             break
         case CardShark.Name:
+            trace.push({ source, to })
             energyToLose += 2
             break
         default:
@@ -159,10 +192,7 @@ export const createPlayer = (position, cards) => ({
 
 export const decreasePlayerEnergyByCard = (G, ctx, cellPosition, card) => {
     const targetPlayer = G.players[G.cells[cellPosition].player?.position]
-    if (targetPlayer && [CardBigWave.Name, CardSunburn.Name].includes(card.Name)) {
-        if (isPlayerWearingAmulet(targetPlayer)) {
-            return false
-        }
+    if (canDamageTarget(G, cellPosition) && [CardBigWave.Name, CardSunburn.Name].includes(card.Name)) {
 
         const energyToLose = card.Name === CardBigWave.Name ? 2 : 1
         applyEnergyToLose(G, ctx, targetPlayer, energyToLose)
@@ -232,9 +262,7 @@ export const executeCardAction = (G, ctx, cardPos, args) => {
     switch (card.Name) {
         case CardStone.Name: {
             const cellPosition = args[0]
-            const hasCardBeenUsedBefore = currentPlayer.activeCard.find(
-                (ac) => ac.Name === card.Name && ac.RemaningTurn > 0
-            )
+            const hasCardBeenUsedBefore = hasActiveStone(currentPlayer)
             if (hasCardBeenUsedBefore) {
                 hasBeenUsed = false
             } else {
@@ -272,7 +300,7 @@ export const executeCardAction = (G, ctx, cardPos, args) => {
             break
         case CardLifeGuardFloat.Name:
         case CardSwimmingFin.Name:
-            hasBeenUsed = currentPlayer.energy === 0 && isFallOfTheBoard(getTurn(G, ctx), currentPlayer)
+            hasBeenUsed = canRecoverWithCard(G, ctx, currentPlayer)
             if (hasBeenUsed) {
                 increasePlayerEnergy(G, ctx, card)
                 currentPlayer.fellOffTheBoard = -1
@@ -380,8 +408,9 @@ const isPlayerUsingHangLoose = (player) => player.activeCard.find((card) => card
 
 const isPlayerWearingAmulet = (player) => player.activeCard.find((card) => card.Name === CardAmulet.Name)
 
-const movePlayer = (G, ctx, player, from, to, energyToLose) => {
-    const { newTo, newEnergyToLose } = checkAndProcessAnyObstacle(G, ctx, to, energyToLose)
+const movePlayer = (G, ctx, player, from, to, energyToLose, trace = []) => {
+    const baseCost = energyToLose, energyBefore = player.energy
+    const { newTo, newEnergyToLose } = checkAndProcessAnyObstacle(G, ctx, to, energyToLose, trace)
     to = newTo
     energyToLose = newEnergyToLose
 
@@ -393,9 +422,10 @@ const movePlayer = (G, ctx, player, from, to, energyToLose) => {
     player.cellPosition = to
 
     applyEnergyToLose(G, ctx, player, energyToLose)
+    recordClassicTerrain(G, player, from, trace, energyBefore, baseCost)
 }
 
-export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to) => {
+export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to, trace = []) => {
     const targetPlayer = G.players[playerPos]
     if (isPlayerWearingAmulet(targetPlayer)) {
         return false
@@ -403,20 +433,22 @@ export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to) =>
 
     const hasAnotherPlayer = G.cells[to].player && G.cells[to].player.position !== playerPos
     if (hasAnotherPlayer) {
-        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD)
+        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD, trace)
     }
 
     if (G.cells[to].obstacle?.Name === CardStone.Name) {
-        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD)
+        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD, trace)
     }
 
     if (G.cells[to].obstacle?.Name === CardCyclone.Name) {
         // TODO: Check when "To" is negative.
+        const via = to
         to = nextCellUnoccupied(G, to, playerPos, randomFor(ctx))
-        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to)
+        trace.push({ source: CardCyclone.Name, via, to })
+        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to, trace)
     }
 
-    movePlayer(G, ctx, targetPlayer, from, to, 0)
+    movePlayer(G, ctx, targetPlayer, from, to, 0, trace)
 
     return true
 }
@@ -454,8 +486,46 @@ const nextCellUnoccupied = (G, cellPosition, playerIndex, random) => {
 
 const oneOfTheLastEndCell = (cellPosition) => GRID_SIZE - 4 <= cellPosition && cellPosition < GRID_SIZE
 
+const canPlaceObstacle = (G, id) => !!G.cells[id] && !G.cells[id].player && !G.cells[id].obstacle
+const canDamageTarget = (G, id) => {
+    const target = G.players[G.cells[id]?.player?.position]
+    return !!target && !isPlayerWearingAmulet(target)
+}
+const canRemoveObstacle = (G, id) => !!G.cells[id]?.obstacle
+const canRecoverWithCard = (G, ctx, player) => player.energy === 0 && isFallOfTheBoard(getTurn(G, ctx), player)
+const hasActiveStone = player => player.activeCard.some(ac => ac.Name === CardStone.Name && ac.RemaningTurn > 0)
+const isTsunamiColumn = id => Array.from({ length: 8 }, (_, i) => i * MOVE_FORWARD).includes(id)
+
+// Pure presentation queries use the same checks as the original actions.
+export function classicCardOptions(G, ctx, index) {
+    const player = G.players[ctx.currentPlayer], card = player?.cards[index]
+    const unavailable = { available: false, targeted: false, kind: 'move', cellIds: [] }
+    if (!card || G.currentMove !== MOVE_USE_CARD || ctx.phase === 'phaseA') return unavailable
+    let predicate, kind = 'move'
+    switch (card.Name) {
+        case CardStone.Name:
+            if (hasActiveStone(player)) return { ...unavailable, targeted: true, kind: 'placement' }
+            // falls through
+        case CardCyclone.Name: case CardIsland.Name: case CardStorm.Name: case CardShark.Name:
+            kind = 'placement'; predicate = id => canPlaceObstacle(G, id); break
+        case CardBigWave.Name: case CardSunburn.Name: case CardChange.Name:
+            kind = 'attack'; predicate = id => canDamageTarget(G, id); break
+        case CardJumping.Name:
+            kind = 'jump'; predicate = id => canRemoveObstacle(G, id); break
+        case CardTsunami.Name:
+            // Retain the existing local board's selectable interior columns.
+            kind = 'attack'; predicate = id => isTsunamiColumn(id) && id > 0 && id < 49; break
+        case CardLifeGuardFloat.Name: case CardSwimmingFin.Name:
+            return { ...unavailable, available: canRecoverWithCard(G, ctx, player) }
+        default:
+            return { ...unavailable, available: true }
+    }
+    const cellIds = G.cells.flatMap((_, id) => predicate(id) ? [id] : [])
+    return { available: cellIds.length > 0, targeted: true, kind, cellIds }
+}
+
 const placeObstacle = (G, ctx, cellPosition, obstacle) => {
-    if (!G.cells[cellPosition].player && !G.cells[cellPosition].obstacle) {
+    if (canPlaceObstacle(G, cellPosition)) {
         G.cells[cellPosition].obstacle = obstacle
         return true
     }
@@ -463,8 +533,8 @@ const placeObstacle = (G, ctx, cellPosition, obstacle) => {
 }
 
 const removeObstacle = (G, ctx, cellPosition) => {
-    const obstacle = G.cells[cellPosition].obstacle
-    if (obstacle) {
+    const obstacle = G.cells[cellPosition]?.obstacle
+    if (canRemoveObstacle(G, cellPosition)) {
         if (obstacle.OwnerPosition) {
             G.players[obstacle.OwnerPosition].activeCard = G.players[obstacle?.OwnerPosition]?.activeCard.filter(
                 (card) =>
@@ -519,8 +589,7 @@ const shuffleArray = (array, random) => {
 }
 
 const tsunami = (G, ctx, cellPosition) => {
-    const allowedCellPositions = Array.from({ length: 8 }, (_, i) => 0 + i * MOVE_FORWARD)
-    if (!allowedCellPositions.includes(cellPosition)) {
+    if (!isTsunamiColumn(cellPosition)) {
         return false
     }
 
@@ -571,8 +640,11 @@ export const useCard = (G, ctx, cardPos, args) => {
 
     const currentPlayer = G.players[ctx.currentPlayer]
 
+    const previousTerrain = G.classicTerrainEvents
+    if (previousTerrain) G.classicTerrainEvents = []
     const hasBeenUsed = executeCardAction(G, ctx, cardPos, args)
     if (!hasBeenUsed) {
+        if (previousTerrain) G.classicTerrainEvents = previousTerrain
         return INVALID_MOVE
     }
 
@@ -583,28 +655,19 @@ export const useCard = (G, ctx, cardPos, args) => {
     }
 }
 
+export const canClassicDropIn = (G, ctx, targetCellPosition) => {
+    const current = G.players[ctx.currentPlayer]
+    const target = G.players[G.cells[targetCellPosition]?.player?.position]
+    return G.currentMove === MOVE_DROP_IN && !!current && !!target && !current.blocked &&
+        current.energy !== 0 && target.energy !== 0 && !isPlayerWearingAmulet(target) &&
+        !isPlayerUsingHangLoose(target) && isCloseTo(current.cellPosition, targetCellPosition)
+}
+
 export const dropIn = (G, ctx, targetCellPosition) => {
-    if (G.currentMove !== MOVE_DROP_IN) {
-        return INVALID_MOVE
-    }
-
+    if (!canClassicDropIn(G, ctx, targetCellPosition)) return INVALID_MOVE
+    if (G.classicTerrainEvents) G.classicTerrainEvents = []
     const currentPlayer = G.players[ctx.currentPlayer]
-
-    if (currentPlayer.blocked || !G.cells[targetCellPosition].player) {
-        return INVALID_MOVE
-    }
-
     const targetPlayer = G.players[G.cells[targetCellPosition].player.position]
-
-    if (
-        currentPlayer.energy === 0 ||
-        targetPlayer.energy === 0 ||
-        isPlayerWearingAmulet(targetPlayer) ||
-        isPlayerUsingHangLoose(targetPlayer) ||
-        !isCloseTo(currentPlayer.cellPosition, targetCellPosition)
-    ) {
-        return INVALID_MOVE
-    }
 
     let atkLosses = 0
     let defLosses = 0
@@ -671,6 +734,7 @@ export const maneuver = (G, ctx, from, to) => {
     }
 
     const currentPlayer = G.players[ctx.currentPlayer]
+    if (G.classicTerrainEvents) G.classicTerrainEvents = []
     const hasCardBottledWater = currentPlayer.activeCard.find((card) => card.Name === CardBottledWater.Name)
 
     if (G.cells[to].player && isFallOfTheBoard(getTurn(G, ctx), G.players[G.cells[to].player.position])) {

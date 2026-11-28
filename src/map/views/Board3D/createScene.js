@@ -998,7 +998,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const delay = reducedMotion.matches ? 0 : actors.get(String(terrainEvent.playerId))?.cycloneTravel ? CYCLONE_SECONDS : MOVE_SECONDS
       if (terrainEvent.direction === 'gain') {
         if (terrainEvent.amount > 0) playEnergy(terrainEvent.playerId, terrainEvent.amount, delay)
-      } else showEnergyLoss(terrainEvent.playerId, terrainEvent.amount, delay)
+      } else if (terrainEvent.amount > 0) showEnergyLoss(terrainEvent.playerId, terrainEvent.amount, delay)
     }
     cycloneEventSeen = cycloneEvent?.id ?? null
     terrainEventSeen = terrainEvent?.id ?? null

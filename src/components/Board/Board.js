@@ -1,4 +1,4 @@
-import { editionMoveTargets, editionWinner, editionEnergyCap } from '../../game/editionPresentation'
+import { editionWinner, editionEnergyCap, classicTargetHighlight, classicCardOptions } from '../../game/editionPresentation'
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { HexGrid } from '../HexGrid'
@@ -6,6 +6,7 @@ import './Board.css'
 import Board3D from '../../map/views/Board3D/Board3D'
 import R1Controls from './R1Controls'
 import ClassicControls from './ClassicControls'
+import TerrainFeedback2D from './TerrainFeedback2D'
 import HexInspector from './HexInspector'
 import { getR1HexActions, getR1HexDropBlocks, placeHexInspector } from './r1HexActions'
 import { getR1HexFeedback } from './r1HexFeedback'
@@ -16,27 +17,7 @@ import { getTargetHighlightStyle, getTargetBlockStyle } from '../../map/contract
 import { getHexStatus } from '../../map/contract/hexStatus'
 import { createPublicMapSnapshot } from '../../map/contract/createPublicMapSnapshot'
 import { seaColor } from '../../constants/Colors'
-import {
-    CardAmulet,
-    CardBigWave,
-    CardBottledWater,
-    CardChange,
-    CardCoconut,
-    CardCyclone,
-    CardEnergy,
-    CardEnergyX2,
-    CardEnergyX3,
-    CardHangLoose,
-    CardIsland,
-    CardJumping,
-    CardLifeGuardFloat,
-    CardShark,
-    CardStone,
-    CardStorm,
-    CardSunburn,
-    CardSwimmingFin,
-    CardTsunami,
-} from '../../game/Cards'
+import { CardStone } from '../../game/Cards'
 
 import { MOVE_DROP_IN, MOVE_MANEUVER } from '../../game/SurfKingGame'
 
@@ -74,6 +55,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
     const [r1Selection, setR1Selection] = useState(null)
+    const [classicSelection, setClassicSelection] = useState(null)
     const [rollingDrop, setRollingDrop] = useState(false)
     const [lastDropOrigin, setLastDropOrigin] = useState(null)
     const dropTimer = useRef(null)
@@ -106,7 +88,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     const r1Targets = isR1 ? r1SelectionTargets(G, ctx, r1Selection) : []
     const r1PlayerTargets = isR1 ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
     const targetHighlight = isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
-        { kind: 'move', cellIds: winner == null ? editionMoveTargets(G, ctx) : [], preview: false }
+        classicTargetHighlight(G, ctx, classicSelection)
     const hexStatuses = isR1
         ? G.cells.map((cell, id) =>
               getHexStatus({
@@ -206,10 +188,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     const [selectedCellId, setSelectedCellId] = useState(null)
     const [viewError, setViewError] = useState(null)
 
-    const [placingObstacle, setPlacingObstacle] = useState(null)
-    const [removingObstacle, setRemovingObstacle] = useState(null)
-    const [selectPlayerTarget, setSelectPlayerTarget] = useState(null)
-    const [selectTsunami, setSelectTsunami] = useState(null)
 
     const skipPress = useKeyPress('s')
 
@@ -432,78 +410,27 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
             onR1Target(cell.position)
             return
         }
-        if (placingObstacle != null) {
-            moves.useCard(placingObstacle.cardPos, [cell.position])
-            setPlacingObstacle(null)
-        } else if (removingObstacle != null) {
-            moves.useCard(removingObstacle.cardPos, [cell.position])
-            setRemovingObstacle(null)
-        } else if (selectPlayerTarget != null) {
-            moves.useCard(selectPlayerTarget.cardPos, [cell.position])
-            setSelectPlayerTarget(null)
-        } else if (selectTsunami != null) {
-            if ([7, 14, 21, 28, 35, 42].includes(cell.position)) {
-                moves.useCard(selectTsunami.cardPos, [cell.position])
-                setSelectTsunami(null)
-            }
-        } else {
-            if (G.currentMove === MOVE_MANEUVER) {
-                const currentPlayer = ctx.currentPlayer
-                const currentPlayerPosition = G.players[currentPlayer].cellPosition
-                const nextPosition = cell.position
-
-                return moves.maneuver(currentPlayerPosition, nextPosition)
-            } else if (G.currentMove === MOVE_DROP_IN) {
-                return moves.dropIn(cell.position)
-            }
+        if (!targetHighlight.cellIds.includes(cell.position)) return
+        if (classicSelection) {
+            moves.useCard(classicSelection.cardPos, [cell.position])
+            setClassicSelection(null)
+        } else if (G.currentMove === MOVE_MANEUVER) {
+            moves.maneuver(G.players[ctx.currentPlayer].cellPosition, cell.position)
+        } else if (G.currentMove === MOVE_DROP_IN) {
+            moves.dropIn(cell.position)
         }
     }
 
     const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA') moves.pass?.() }, [moves, ctx.phase])
 
     const onCardClickHandle = (card, cardPos) => {
-        if (G.currentMove !== 'use_card' || ctx.phase === 'phaseA') return
-        switch (card.Name) {
-            case CardCyclone.Name:
-            case CardIsland.Name:
-            case CardStone.Name:
-            case CardStorm.Name:
-            case CardShark.Name:
-                setPlacingObstacle({ card, cardPos })
-                break
-            case CardBigWave.Name:
-            case CardSunburn.Name:
-            case CardChange.Name:
-                setSelectPlayerTarget({ card, cardPos })
-                break
-            case CardBottledWater.Name:
-            case CardCoconut.Name:
-            case CardEnergy.Name:
-            case CardEnergyX2.Name:
-            case CardEnergyX3.Name:
-            case CardHangLoose.Name:
-            case CardLifeGuardFloat.Name:
-            case CardSwimmingFin.Name:
-            case CardAmulet.Name:
-                moves.useCard(cardPos, [])
-                break
-            case CardJumping.Name:
-                setRemovingObstacle({ card, cardPos })
-                break
-            case CardTsunami.Name:
-                setSelectTsunami({ card, cardPos })
-                break
-            default:
-                break
-        }
+        const option = classicCardOptions(G, ctx, cardPos)
+        if (!option.available || winner != null) return
+        if (option.targeted) setClassicSelection({ card, cardPos })
+        else moves.useCard(cardPos, [])
     }
 
-    const cancelClassicSelection = () => {
-        setPlacingObstacle(null)
-        setRemovingObstacle(null)
-        setSelectPlayerTarget(null)
-        setSelectTsunami(null)
-    }
+    const cancelClassicSelection = () => setClassicSelection(null)
 
     const skipWasPressed = useRef(false)
     useEffect(() => {
@@ -514,10 +441,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
 
     useEffect(() => {
         setR1Selection(null)
-        setPlacingObstacle(null)
-        setRemovingObstacle(null)
-        setSelectPlayerTarget(null)
-        setSelectTsunami(null)
+        setClassicSelection(null)
     }, [ctx.currentPlayer, G.turn, G.currentMove])
     useEffect(() => {
         setBoardAction(null)
@@ -532,7 +456,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         return () => window.removeEventListener('resize', resize)
     }, [])
 
-    const choosingTarget = placingObstacle || removingObstacle || selectPlayerTarget || selectTsunami
     return (
         <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match surf-match-classic'}>
             {!isR1 && (
@@ -655,6 +578,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         }}
                     />
                 )}
+                {viewMode === '2d' && <TerrainFeedback2D route={G.cycloneTravelEvent} energy={isR1 ? null : G.terrainEnergyEvent} activeCellIds={G.activeCellIds}/>}
                 {inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
@@ -694,7 +618,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     onClearHex={clearHexInspection}
                 />
             ) : (
-                <ClassicControls G={G} ctx={ctx} moves={moves} selection={choosingTarget}
+                <ClassicControls G={G} ctx={ctx} moves={moves} selection={classicSelection} targetHighlight={targetHighlight}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}

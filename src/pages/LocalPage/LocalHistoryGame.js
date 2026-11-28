@@ -18,6 +18,22 @@ export const restoreState = (client, state) => client.store.dispatch({ type: 'RE
 // across turns and is restored with each history branch.
 function terrainDetails(state, previous, player, move, args, cardName) {
     if (!previous?.G || !state.G || player == null) return []
+    if (isClassicState(previous.G, previous.ctx)) {
+        if (!['maneuver', 'dropIn', 'useCard'].includes(move)) return []
+        const effects = []
+        for (const event of state.G.classicTerrainEvents || []) {
+            if (event.id <= (previous.G.classicTerrainSequence || 0)) continue
+            const subject = event.playerId !== Number(player) ? { playerId: event.playerId } : {}
+            if (event.source === 'Cyclone') effects.push({ kind: 'terrain', name: event.source, from: event.via, to: event.to, ...subject })
+            else {
+                effects.push({ kind: 'terrain', name: event.source, id: event.to,
+                    delta: event.direction === 'gain' ? event.amount : -event.amount,
+                    ...(event.amount === 0 && event.direction === 'loss' ? { zeroLoss: true } : {}), ...subject })
+                if (event.fallen) effects.push({ kind: 'fall', text: 'Fell off the board', ...subject })
+            }
+        }
+        return effects
+    }
     const entered = ['quickManeuver', 'maneuver'].includes(move) ||
         (move === 'resolveSwap' && args[0] === true) || (move === 'useCard' && cardName === 'Change')
     if (!entered) return []
@@ -150,10 +166,11 @@ function formatAction(action, activeCellIds) {
         if (detail.kind === 'energy') return energyText(detail)
         if (detail.kind === 'terrain') {
             const hex = id => 'Hex ' + hexNumber(id, activeCellIds)
-            if (detail.name === 'Cyclone') return 'Cyclone: redirected ' + hex(detail.from) + ' → ' + hex(detail.to)
-            return detail.name + ' · ' + hex(detail.id) + ' · ' + (detail.delta === 0 ? 'Energy full' : energyText(detail))
+            const subject = detail.playerId == null ? '' : 'P' + (detail.playerId + 1) + ' · '
+            if (detail.name === 'Cyclone') return subject + 'Cyclone: redirected ' + hex(detail.from) + ' → ' + hex(detail.to)
+            return subject + detail.name + ' · ' + hex(detail.id) + ' · ' + (detail.zeroLoss ? 'No additional energy loss' : detail.delta === 0 ? 'Energy full' : energyText(detail))
         }
-        return detail.text
+        return (detail.playerId == null ? '' : 'P' + (detail.playerId + 1) + ' · ') + detail.text
     })
     return [playerLabel(action.playerId), action.label, ...details].filter(Boolean).join(' · ')
 }
@@ -191,15 +208,15 @@ function HistoryDetail({ detail, activeCellIds }) {
             {(detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}{detail.subject ? ' ' + detail.subject : ''}
         </EffectChip>
     )
-    if (detail.kind === 'fall') return <span className="r1-history-fall"><FeedbackIcon kind="wave" />{detail.text}</span>
+    if (detail.kind === 'fall') return <span className="r1-history-fall"><FeedbackIcon kind="wave" />{detail.playerId != null && <PlayerIcon playerId={detail.playerId}/>} {detail.text}</span>
     if (detail.kind === 'terrain') return (
         <span className="r1-history-terrain" data-terrain={detail.name}>
             <img src={terrainArt[detail.name]} alt="" draggable={false} />
             <span className="r1-history-terrain-copy">
-                <strong>{detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
+                <strong>{detail.playerId != null && <PlayerIcon playerId={detail.playerId}/>} {detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
                 <span className="r1-history-terrain-route">
                     {detail.name === 'Cyclone' ? <><HexBadge id={detail.from} activeCellIds={activeCellIds}/><FeedbackIcon kind="swirl"/><FeedbackIcon kind="move"/><HexBadge id={detail.to} activeCellIds={activeCellIds}/></> :
-                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>{detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
+                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 || detail.zeroLoss ? 'bad' : 'good'}>{detail.zeroLoss ? 'No extra loss' : detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
                 </span>
             </span>
         </span>
