@@ -881,7 +881,7 @@ export default function R1Controls({
                         title={dropPresentation.title}
                         backLabel="Back from dice result"
                         closeLabel="Close dice result"
-                        onBack={swapChoice ? undefined : () => {
+                        onBack={botTurn || swapChoice ? undefined : () => {
                             setDismissedDice(diceKey)
                             if (lastDropOrigin?.kind === 'hex') onBackAttack(lastDropOrigin)
                             else if (lastDropOrigin?.kind !== 'board')
@@ -901,7 +901,7 @@ export default function R1Controls({
                         currentPlayer={ctx.currentPlayer}
                         attackDice={G.atkDices}
                         defenseDice={G.defDices}
-                        revealFall={!swapChoice || swapReadyKey === diceKey}
+                        revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
                     />
                 )}
                 {!botTurn && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
@@ -1075,7 +1075,8 @@ export default function R1Controls({
                                 ' cards, ' +
                                 (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
                                 ', ' + turnPosition + ' in turn order' +
-                                (state ? ', ' + state : '')
+                                (state ? ', ' + state : '') +
+                                (isBot(controllerFor(controllers, p.position)) ? ', ' + botLabel(controllerFor(controllers, p.position)) : '')
                             }
                             title={'Focus camera on Player ' + (p.position + 1)}
                             onClick={() => onFocusPlayer(p.position)}
@@ -1083,7 +1084,8 @@ export default function R1Controls({
                             <span className="r1-sidebar-player-heading">
                                 <PlayerIcon playerId={p.position} />
                                 <span className="r1-sidebar-player-copy">
-                                    <strong>Player {p.position + 1}{isBot(controllerFor(controllers, p.position)) ? ' · ' + botLabel(controllerFor(controllers, p.position)) : ''}</strong>
+                                    <strong>Player {p.position + 1}</strong>
+                                    {isBot(controllerFor(controllers, p.position)) && <small className="r1-sidebar-turn-label">{botLabel(controllerFor(controllers, p.position))}</small>}
                                     <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
                                 <span className="r1-sidebar-player-meta" aria-hidden="true">
