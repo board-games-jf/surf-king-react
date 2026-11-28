@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Client } from 'boardgame.io/client'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import Board from '../../components/Board/Board'
+import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
 import { FeedbackIcon, HexBadge, EffectChip } from '../../components/Board/r1FeedbackVisuals'
@@ -26,6 +27,7 @@ export function describeAction(state, previous) {
         recover: 'Recover',
         pass: 'Pass',
         resolveSwap: 'Position choice',
+        chooseStart: 'Choose start',
     }
     const playerId = id => id != null && id !== '' && Number.isInteger(Number(id)) && Number(id) >= 0 && Number(id) < 7 ? Number(id) : null
     const targetDetail = id => ({ kind: 'player', playerId: playerId(id) })
@@ -48,6 +50,13 @@ export function describeAction(state, previous) {
         const destination = freshEvent?.to ?? args[1]
         if (playerId(target) !== null) details.push(targetDetail(target))
         if (hexLabel(destination)) details.push(hexDetail(destination))
+    } else if (move === 'chooseStart') {
+        if (hexLabel(args[0])) details.push(hexDetail(args[0]))
+        if (previous?.G?.draft && !state.G?.draft) {
+            const first = state.G.order[0]
+            details.push({ kind: 'result', text: 'Final position assigned to P' + (first + 1) })
+            details.push(hexDetail(state.G.players[first].cellPosition))
+        }
     } else if (['quickManeuver', 'maneuver'].includes(move)) {
         if (hexLabel(args[0])) details.push(hexDetail(args[0]))
         const landing = state.G?.players?.[player]?.cellPosition
@@ -96,6 +105,7 @@ export function describe(state, previous) {
 }
 
 const moveVisual = {
+    chooseStart: { icon: 'target', tone: 'move' },
     quickManeuver: { icon: 'move', tone: 'move' },
     maneuver: { icon: 'move', tone: 'move' },
     dropIn: { icon: 'dice', tone: 'attack' },
@@ -138,7 +148,7 @@ export function HistoryAction({ action, round, activeCellIds }) {
                     : <span className="r1-history-system-icon"><FeedbackIcon kind="flag" /></span>}
             </span>
             <span className="r1-history-entry-copy">
-                <span className="r1-history-round">Round {round}</span>
+                <span className="r1-history-round">{round === 0 ? 'Setup' : 'Round ' + round}</span>
                 <strong className="r1-history-action-text">
                     <FeedbackIcon kind={visual.icon} />
                     {action.cardName || action.label}
@@ -156,7 +166,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const client = useMemo(() => Client({ game: gameDefinition, numPlayers, debug: false }), [gameDefinition, numPlayers])
     const initial = useMemo(() => client.store.getState(), [client])
     const [game, setGame] = useState(() => client.getState())
-    const [nodes, setNodes] = useState(() => [{ id: 0, parent: null, state: initial, action: { playerId: null, move: null, cardName: null, label: 'Match started', details: [] } }])
+    const [nodes, setNodes] = useState(() => [{ id: 0, parent: null, state: initial, action: { playerId: null, move: null, cardName: null, label: initial.G.draft ? 'Draft started' : 'Match started', details: [] } }])
     const [branches, setBranches] = useState([{ id: 0, name: 'Original', head: 0 }])
     const [activeBranch, setActiveBranch] = useState(0)
     const [viewBranch, setViewBranch] = useState(0)
@@ -188,7 +198,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             const parent = current.node
             current.node = id
             const action = describeAction(state, previous)
-            const round = previous?.G?.turn ?? state.G.turn
+            const round = previous?.G?.draft ? 0 : previous?.G?.turn ?? state.G.turn
             setNodes((items) => [...items, { id, parent, state, action, round }])
             setBranches((items) =>
                 items.map((branch) => (branch.id === current.branch ? { ...branch, head: id } : branch))
@@ -231,8 +241,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     return (
         <div className="bgio-client r1-local-history-game">
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                <Board key={selected ? 'preview' : 'live'} {...boardState} moves={selected ? noMoves : client.moves}
-                    viewMode={viewMode} onViewModeChange={setViewMode} />
+                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={selected ? noMoves : client.moves} readOnly={!!selected} /> :
+                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={selected ? noMoves : client.moves}
+                        viewMode={viewMode} onViewModeChange={setViewMode} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (
@@ -276,10 +287,10 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                                         <button
                                             type="button"
                                             aria-pressed={preview === item.id}
-                                            aria-label={'Round ' + (item.round ?? item.state.G.turn ?? 1) + ' · ' + formatAction(item.action, item.state.G.activeCellIds)}
+                                            aria-label={(item.round === 0 || item.state.G.draft ? 'Setup' : 'Round ' + (item.round ?? item.state.G.turn ?? 1)) + ' · ' + formatAction(item.action, item.state.G.activeCellIds)}
                                             onClick={() => setPreview(item.id)}
                                         >
-                                            <HistoryAction action={item.action} activeCellIds={item.state.G.activeCellIds} round={item.round ?? item.state.G.turn ?? 1} />
+                                            <HistoryAction action={item.action} activeCellIds={item.state.G.activeCellIds} round={item.round ?? (item.state.G.draft ? 0 : item.state.G.turn ?? 1)} />
                                         </button>
                                     </li>
                                 ))}
