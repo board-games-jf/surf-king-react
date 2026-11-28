@@ -121,3 +121,38 @@
 .r1-target-legend { display: inline-flex; align-items: center; gap: 5px; }
 .r1-target-swatch { display: inline-block; width: 13px; height: 12px; flex: 0 0 13px; clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
 .r1-targets { display: flex; gap: 3px; }
+
+/* Classic uses the shared player/card primitives while preserving its phase controls. */
+.surf-match-classic {
+    --hud-ink: #f3f8ef; --hud-mute: #b8d6d8; --hud-gold: #ffe0a1;
+    --hud-glass: rgba(12,48,58,.91); --hud-edge: rgba(164,220,218,.36);
+    --hud-inset: 8px; --hud-dock-bottom: 8px; --hud-dock-top: 76px;
+}
+.surf-match-classic .sk-classic-sidebar { z-index: 2; }
+.surf-match-classic .sk-classic-sidebar .r1-round-order {
+    top: 65px; left: 8px; right: auto; bottom: auto;
+    width: min(172px, 26vw); max-height: calc(100% - 230px);
+    display: flex; flex-direction: column; align-items: stretch; overflow: auto;
+}
+.surf-match-classic .sk-classic-sidebar .r1-player-badge,
+.surf-match-classic .sk-classic-sidebar .r1-player-badge:first-child {
+    width: 100%; min-width: 0; max-width: none; margin-left: 0; flex-shrink: 0;
+}
+.sk-classic-controls { background: #0c303a; color: #f3f8ef; z-index: 3; }
+.sk-classic-controls .surf-turn button { background: #215948; }
+.sk-classic-piles, .sk-classic-dice { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.sk-classic-piles svg, .sk-classic-dice svg { width: 16px; height: 16px; }
+.sk-classic-hand { display:flex; gap: 6px; overflow-x: auto; justify-content: safe center; padding: 2px 0 4px; }
+.sk-classic-hand .sk-classic-card { width: 82px; min-width: 68px; max-width: 82px; flex: 0 0 auto; position: relative; padding: 3px; }
+.sk-classic-hand .sk-classic-card .r1-card-art { width: 100%; height: 58px; object-fit: cover; }
+.sk-classic-hand .sk-classic-card strong { font-size: 10px; }
+.sk-classic-card:disabled { opacity: .6; cursor: default; }
+.sk-classic-card-duration { position: absolute; right: 5px; top: 5px; z-index: 1; border-radius: 8px; padding: 2px 5px; background: #fff4c5; color: #173640; }
+@media(max-width: 800px), (max-height: 520px) {
+    .surf-match-classic .sk-classic-sidebar .r1-round-order {
+        left: 8px; right: 8px; top: 48px; width: auto; max-height: none;
+        flex-direction: row; overflow-x: auto; overflow-y: hidden; align-items: stretch;
+    }
+    .surf-match-classic .sk-classic-sidebar .r1-player-badge { width: 130px; flex: 0 0 130px; }
+    .surf-match-classic .surf-map-2d > .surf-hex-grid { height: calc(100% - 120px); align-self: end; }
+}

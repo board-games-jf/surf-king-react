@@ -1,0 +1,29 @@
+import React from 'react'
+import { render, screen, fireEvent } from '@testing-library/react'
+import ClassicControls from './ClassicControls'
+import { setup } from '../../game/SurfKingGame'
+
+test('Classic shows actual four-energy cap, fixed ordinals, hand counts and only the current hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.currentMove = 'use_card'
+    G.players[0].cards = [{ Name: 'Energy' }, { Name: 'Jumping' }]
+    G.players[1].cards = [{ Name: 'Swimming fin' }]
+    const onCard = jest.fn(), onFocusPlayer = jest.fn()
+    render(<ClassicControls G={G} ctx={ctx} moves={{ pass: jest.fn() }} onCard={onCard} onFocusPlayer={onFocusPlayer}/>)
+    expect(screen.getByRole('button', { name: /Player 1, 4 of 4 energy, 2 cards/ })).toHaveTextContent('1st')
+    expect(screen.getByRole('button', { name: /Player 2, 4 of 4 energy, 1 cards/ })).toHaveTextContent('2nd')
+    expect(screen.queryByRole('button', { name: 'Swimming fin' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Jumping' }))
+    expect(onCard).toHaveBeenCalledWith(G.players[0].cards[1], 1)
+    fireEvent.click(screen.getByRole('button', { name: /Player 2, 4 of 4 energy/ }))
+    expect(onFocusPlayer).toHaveBeenCalledWith(1)
+})
+test('Classic opening phase has no card or pass action', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseA', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.players[0].cards = [{ Name: 'Energy' }]
+    render(<ClassicControls G={G} ctx={ctx} moves={{ pass: jest.fn() }}/>)
+    expect(screen.getByRole('button', { name: 'Energy' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
+})
