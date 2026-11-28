@@ -62,7 +62,7 @@ export function getClassicHexInspection(G, ctx, id, selection = null) {
     return { options, blocks, info: {
         id, number, title, entry: classicTerrain[name] || (id >= 49 ? 'Reach the beach to win.' : 'No terrain penalty.'),
         capacity: 1, energyCap, edition: 'classic', action, status: options.length ? 'ready' : 'blocked',
-        risk, full: occupants.length >= 1, occupant: occupants[0] || null,
+        risk, full: occupants.length >= 1, occupant: occupants[0] ? { position: occupants[0].position, energy: occupants[0].energy } : null,
         occupants: occupants.map(p => ({
             position: p.position, energy: p.energy,
             states: [winner === p.position ? 'Winner' : id >= 49 ? 'Finished' : p.energy === 0 ? 'Fallen' : null,
