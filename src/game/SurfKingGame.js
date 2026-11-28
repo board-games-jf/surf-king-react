@@ -728,10 +728,18 @@ export const canManeuver = (G, ctx, from, to) => {
         isCloseTo(to, from)
 }
 
+// Base movement cost only. Terrain is resolved separately, including random redirects.
+export function classicMovementCost(G, ctx, from, to) {
+    if (!canManeuver(G, ctx, from, to)) return null
+    const player = G.players[ctx.currentPlayer]
+    const occupant = G.cells[to].player
+    if (occupant && isFallOfTheBoard(getTurn(G, ctx), G.players[occupant.position])) return 0
+    return player.activeCard.some(card => card.Name === CardBottledWater.Name) ? 0 : 1
+}
+
 export const maneuver = (G, ctx, from, to) => {
-    if (!canManeuver(G, ctx, from, to)) {
-        return INVALID_MOVE
-    }
+    const baseCost = classicMovementCost(G, ctx, from, to)
+    if (baseCost == null) return INVALID_MOVE
 
     const currentPlayer = G.players[ctx.currentPlayer]
     if (G.classicTerrainEvents) G.classicTerrainEvents = []
@@ -743,8 +751,7 @@ export const maneuver = (G, ctx, from, to) => {
             return INVALID_MOVE
         }
     } else {
-        const energyToLose = hasCardBottledWater ? 0 : 1
-        movePlayer(G, ctx, currentPlayer, from, to, energyToLose)
+        movePlayer(G, ctx, currentPlayer, from, to, baseCost)
     }
 
     if (hasCardBottledWater) {
