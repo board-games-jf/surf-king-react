@@ -41,41 +41,42 @@ export function victoryFacingHeading(boardHeading, anatomicalYaw, cameraYaw, tur
   return boardHeading + difference * turn
 }
 
-// Absolute choreography: ride, slow on the wet ramp, step off to the sand,
-// collect the board, turn toward the lens, then lift the free arm.
+// A short foam wipe joins two intentionally separate shots rather than
+// simulating walking or a board pickup with a sliding skeleton.
+export const VICTORY_CUT = 4400
+export function victoryTransitionOpacity(value, reduced = false) {
+  if (reduced) return 0
+  const time = clampVictoryTime(value)
+  return ramp(time, 4080, VICTORY_CUT) * (1 - ramp(time, VICTORY_CUT + 50, 4770))
+}
+
 export function sampleVictoryMotion(value, reduced = false) {
   const time = clampVictoryTime(value)
   const t = time / 1000
-  const approach = clamp(time / 4400)
-  const travel = 1 - (1 - approach) ** 1.55
-  const lateral = reduced ? 0 : .38 * Math.sin(approach * Math.PI * 2.2) * Math.sin(Math.PI * approach)
-  const x = -1.45 + lateral
-  const z = mix(-4.15, -11.15, travel)
-  const standing = ramp(time, 3450, 4550)
-  const dismount = ramp(time, 3630, 4550)
-  const carry = ramp(time, 4450, 5250)
-  const turn = ramp(time, 4750, 5650)
-  const arm = ramp(time, 5650, 6350)
-  const pulse = reduced ? 0 : .075 * Math.sin((t - 6.35) * 4.4) * ramp(time, 6350, 6750)
-  const bank = reduced ? 0 : .17 * Math.sin(t * 2.5) * Math.sin(Math.PI * approach) * (1 - standing)
-  const water = (1 - ramp(time, 2350, 3150)) * ramp(time, 0, 450)
-  const spray = (1 - ramp(time, 2850, 3600)) * ramp(time, 0, 450)
-  const cameraSweep = ramp(time, 3150, 5650)
-  const framing = ramp(time, 5650, 7000)
-  const cameraTheta = mix(-1.40, .13, cameraSweep)
-  // Move the curl behind the rider in the camera's horizontal plane.
-  const waveX = -Math.sin(cameraTheta) * 2.75
-  const waveZ = -Math.cos(cameraTheta) * 2.75
+  const hero = time >= VICTORY_CUT
+  const approach = clamp(time / VICTORY_CUT)
+  const travel = 1 - (1 - approach) ** 1.5
+  const lateral = reduced ? 0 : .35 * Math.sin(approach * Math.PI * 2) * Math.sin(Math.PI * approach)
+  const x = hero ? -1.2 : -1.2 + lateral
+  const z = hero ? -10.95 : mix(-4.15, -9.45, travel)
   const ground = sampleShoreHeight(x, z)
-  // Soles are .12 local units above the posed athlete origin at .60 scale.
-  const y = Math.max(.13, ground + .08 * (1 - dismount) - .12 * .60 * dismount)
+  const bank = hero || reduced ? 0 : .16 * Math.sin(t * 2.7) * Math.sin(Math.PI * approach)
+  const wave = hero || reduced ? 0 : ramp(time, 0, 400) * (1 - ramp(time, 2600, 3650))
+  const spray = hero || reduced ? 0 : ramp(time, 0, 400) * (1 - ramp(time, 3450, 4250))
+  const heroEase = ramp(time, 4770, 7000)
+  const cameraTheta = hero ? mix(.48, .26, heroEase) : mix(-1.16, -1.37, approach)
+  // Two-arm victory stance with a single energetic lift and a settled hold.
+  const arm = hero ? ramp(time, 4900, 5650) : 0
+  const settle = hero ? .08 * ramp(time, 5650, 6200) : 0
   return {
-    time, x, z, y, ground, bank, standing, dismount, carry, turn,
-    gesture: clamp(arm + pulse), sway: reduced ? 0 : .028 * Math.sin(t * 2.3) * arm,
-    wave: reduced ? 0 : water, spray: reduced ? 0 : spray * (1 - standing),
-    waveX, waveZ, waveYaw: cameraTheta,
-    cameraRadius: mix(6.1, 5.5, cameraSweep) + .65 * framing,
-    cameraTheta, cameraPhi: mix(1.34, 1.40, cameraSweep),
-    cameraX: mix(0, .48, framing), cameraY: mix(.74, 1.05, cameraSweep)
+    time, hero: Number(hero), x, z, ground, y: hero ? ground - .072 : .13, bank,
+    standing: Number(hero), dismount: Number(hero), carry: 0, turn: Number(hero),
+    gesture: clamp(arm - settle), sway: reduced ? 0 : .025 * Math.sin(t * 2.1) * arm,
+    wave, spray, waveX: -Math.sin(cameraTheta) * 2.95, waveZ: -Math.cos(cameraTheta) * 2.95, waveYaw: cameraTheta,
+    cameraRadius: hero ? mix(4.55, 4.95, heroEase) : mix(5.5, 4.6, approach),
+    cameraTheta, cameraPhi: hero ? 1.46 : 1.36,
+    cameraX: hero ? mix(0, .72, heroEase) : 0,
+    cameraY: hero ? 1.02 : .75,
+    transition: victoryTransitionOpacity(time, reduced)
   }
 }

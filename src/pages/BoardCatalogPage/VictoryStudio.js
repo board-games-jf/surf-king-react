@@ -7,6 +7,7 @@ import cardBack from '../../assets/cards/r1/cardback.webp'
 import { createVictorySnapshot, victoryWinnerName, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION, VICTORY_REVEAL } from './victoryStudioState'
 import StudioWorkspace from './StudioWorkspace'
 import { studioSelection } from './studioLibraryState'
+import { victoryTransitionOpacity } from '../../map/views/Board3D/victoryMotion'
 import './VictoryStudio.css'
 
 const LABELS = { ready: 'Ready for the final wave', wave: 'The final wave', arrival: 'Ride into glory', celebrate: 'Champion of the beach', result: 'Victory' }
@@ -75,12 +76,13 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
     viewport={<div className="victory-scene"><Board3D key={playerId + ':' + character + ':' + boardType} snapshot={snapshot} studioProfile={profile} studioTime={time}
             onCellSelect={ignoreCell} onStudioReady={setReady} onUnavailable={setError} />
           <div className="victory-vignette" aria-hidden="true" />
+          <div className="victory-foam-transition" aria-hidden="true" style={{ opacity: victoryTransitionOpacity(time, reduced) }} />
           {stage === 'result' ? <div className="victory-result" role="status" style={{ '--victory-player-color': PLAYER_BOARD_COLORS[Number(playerId)] }}>
             <img src={cardBack} alt="Surf King official crown and wave emblem" />
             <span className="victory-eyebrow">BEACH CHAMPION</span>
             <strong>{winner} wins!</strong>
             <span className="victory-rule" />
-          </div> : <div className="victory-stage-label" role="status">{LABELS[stage]}</div>}
+          </div> : null}
           {ready === null && !error && <div className="victory-loading" role="status">Loading surfer model…</div>}
           {error && <div className="board-catalog-error" role="alert">{error}</div>}</div>}
     inspector={<div className="victory-controls studio-victory-inspector">

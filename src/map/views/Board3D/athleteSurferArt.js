@@ -78,11 +78,13 @@ export function reviewSurfDirections({ lateral, forward, up }, lead) {
 
 export const ATHLETE_POSES = Object.freeze(['standing', 'relaxed', 'surf'])
 
-export function reviewVictoryArmDirections({ lateral, forward, up }) {
-  // Left is positive lateral in reviewStanceFrame; keep elbow and hand outside the torso.
+export function reviewVictoryArmDirections({ lateral, forward, up }, left = true) {
+  const side = left ? 1 : -1
+  // Both elbows open away from the torso, hands above shoulders. A victory V
+  // rather than a single raised open palm resembling a wave.
   return {
-    upperArm: lateral.clone().multiplyScalar(.88).addScaledVector(up, .46).addScaledVector(forward, .22).normalize(),
-    forearm: up.clone().addScaledVector(lateral, .12).addScaledVector(forward, .38).normalize()
+    upperArm: lateral.clone().multiplyScalar(side * .82).addScaledVector(up, .56).addScaledVector(forward, .16).normalize(),
+    forearm: up.clone().addScaledVector(lateral, side * .28).addScaledVector(forward, .12).normalize()
   }
 }
 
@@ -288,8 +290,8 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
         const shoulder = point(side + 'Arm')
         const upper = shoulder.distanceTo(point(side + 'ForeArm'))
         const lower = point(side + 'ForeArm').distanceTo(point(side + 'Hand'))
-        const directions = pose === 'victory' && side === 'Left'
-          ? reviewVictoryArmDirections(frame)
+        const directions = pose === 'victory'
+          ? reviewVictoryArmDirections(frame, i === 0)
           : reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
         aimBone(side + 'Arm', side + 'ForeArm', shoulder.addScaledVector(directions.upperArm, upper))
         aimBone(side + 'ForeArm', side + 'Hand',
@@ -695,37 +697,16 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)
   }
-  // Studio only: finish the body transition before collecting the board.
-  // Its near rail tracks the real right hand, independent of rig orientation.
-  const carryMatrix = new THREE.Matrix4()
-  const carryQuaternion = new THREE.Quaternion()
-  const carryPosition = new THREE.Vector3()
-  const carryLong = new THREE.Vector3(), carryNormal = new THREE.Vector3(), carryWidth = new THREE.Vector3()
-  const carryAnchor = new THREE.Vector3()
-  const setVictoryMotion = ({ standing, dismount, carry, gesture, sway, ground, y }) => {
-    setIslandMotion(standing, 0, 0, true, gesture, sway)
-    // A short lateral step off the deck, retained as part of the final pose.
-    riderPivot.position.addScaledVector(anatomicalForward, .72 * dismount)
-    reviewBoard.position.copy(boardRestPosition)
-    reviewBoard.quaternion.copy(boardRest)
-    // Do not let the flat hull disappear into the sandy ramp during the step.
-    reviewBoard.position.y = Math.max(reviewBoard.position.y, (ground - y) / scale - .04)
-    if (!carry) return
-    display.updateWorldMatrix(true, true)
-    carryPosition.copy(bones.get('RightHand').getWorldPosition(scratchPosition))
-    display.worldToLocal(carryPosition)
-    // Low diagonal carry: the board length follows the body forward direction.
-    carryLong.copy(anatomicalForward).addScaledVector(verticalAxis, .18).normalize()
-    carryNormal.copy(motionAxis).negate().normalize()
-    carryWidth.crossVectors(carryLong, carryNormal).normalize()
-    carryMatrix.makeBasis(carryLong, carryNormal, carryWidth)
-    carryQuaternion.setFromRotationMatrix(carryMatrix)
-    const rail = (currentType === 'fish' ? .285 : .25) * BOARD_SCALE
-    carryAnchor.set(0, .10 * BOARD_SCALE, Math.sign(carryWidth.y || 1) * rail)
-      .applyQuaternion(carryQuaternion)
-    carryPosition.sub(carryAnchor)
-    reviewBoard.position.lerp(carryPosition, carry)
-    reviewBoard.quaternion.slerp(carryQuaternion, carry)
+  // Studio only: the beach shot uses a stable standing pose. The real board
+  // remains visible on the sand beside the athlete, never snaps into a hand.
+  const setVictoryMotion = ({ hero, gesture, sway }) => {
+    if (!hero) { root.position.copy(surfRootPosition); return }
+    setIslandMotion(1, 0, 0, true, gesture, sway)
+    riderPivot.position.set(0, 0, 0)
+    riderPivot.quaternion.identity()
+    reviewBoard.position.copy(boardRestPosition).addScaledVector(motionAxis, -1.02)
+    reviewBoard.position.y = .12 - BOARD_CENTER_DECK
+    reviewBoard.quaternion.setFromAxisAngle(verticalAxis, Math.atan2(-anatomicalForward.z, anatomicalForward.x))
   }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)

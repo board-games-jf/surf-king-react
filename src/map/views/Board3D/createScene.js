@@ -547,16 +547,18 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   const resetCamera = () => moveCamera(defaultOffset(), defaultTarget)
   const animateScenery = createCoastalScenery(scene)
   if (studioVictory) {
-    scene.background.set('#f9c58b')
+    scene.background.set('#f5c891')
+    scene.fog.near = 14
+    scene.fog.far = 45
     scene.fog.color.copy(scene.background)
     controls.minDistance = 3
     controls.enabled = false
     scene.traverse(object => {
       if (object.isHemisphereLight) object.color.set('#ffe1bd')
-      if (object.isDirectionalLight && object.castShadow) { object.color.set('#ffbe79'); object.position.set(-12, 10, -14) }
+      if (object.isDirectionalLight && object.castShadow) { object.color.set('#ffdbad'); object.position.set(-8, 12, 7) }
     })
     const sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 32, 20), new THREE.MeshBasicMaterial({ color: '#ffad50', toneMapped: false }))
-    sun.position.set(4.5, 3.8, -26)
+    sun.position.set(-6.5, 4.2, -25)
     scene.add(sun)
   }
   const victoryFireworks = createVictoryFireworks(scene)
@@ -1036,7 +1038,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.g.position.set(motion.x, motion.y, motion.z)
         a.anchor.copy(a.g.position)
         // The board's long axis and the rig's anatomical forward are different.
-        const target = new THREE.Vector3(motion.x + motion.cameraX, motion.cameraY, motion.z - .2)
+        const target = new THREE.Vector3(motion.x + motion.cameraX, motion.cameraY, motion.z)
         const radius = motion.cameraRadius * Math.max(1, .85 / camera.aspect)
         const cameraPosition = new THREE.Vector3().setFromSphericalCoords(radius, motion.cameraPhi, motion.cameraTheta).add(target)
         const cameraYaw = Math.atan2(cameraPosition.x - motion.x, cameraPosition.z - motion.z)
@@ -1058,9 +1060,9 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         bigWave.visible = motion.wave > .01
         bigWave.position.set(motion.x + motion.waveX, .04, motion.z + motion.waveZ)
         bigWave.rotation.y = motion.waveYaw
-        bigWave.scale.set(1.18, .25 + motion.wave * .76, .85)
-        water.material.opacity = .74 * motion.wave
-        foam.material.opacity = .85 * motion.wave
+        bigWave.scale.set(1.50, .20 + motion.wave * .72, 1.05)
+        water.material.opacity = .67 * motion.wave
+        foam.material.opacity = .72 * motion.wave
         studioWake.visible = motion.spray > .01
         wakeParticles.forEach((particle, i) => {
           const age = (i + 1) / wakeParticles.length
@@ -1492,8 +1494,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const coconut = islandPreview.island.getObjectByName('island-falling-coconut')
       if (coconut) coconut.visible = false
     }
-    animateCamera(now)
-    controls.update();camera.updateMatrixWorld();victoryFireworks.update(sceneTime, reduce, camera);renderer.render(scene,camera);raf=requestAnimationFrame(frame)
+    if (!studioVictory) { animateCamera(now); controls.update() }
+    camera.updateMatrixWorld();victoryFireworks.update(sceneTime, reduce, camera);renderer.render(scene,camera);raf=requestAnimationFrame(frame)
   }
   const resize = createBoardViewportResize(container, camera, renderer)
   let observer

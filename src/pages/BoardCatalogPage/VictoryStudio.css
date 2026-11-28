@@ -29,3 +29,8 @@
 .studio-markers button { border: 0; padding: 3px; background: transparent; font-size: 10px; }
 .studio-speed, .studio-loop { display: flex; gap: 4px; align-items: center; font-size: 11px; }
 .studio-speed select { padding: 4px; }
+
+/* The cut is driven by the same playhead as the two camera shots. */
+.victory-foam-transition { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 35% 85%, #fff7e4, #fff8e7 45%, #ebfaf0 85%); z-index: 2; }
+.victory-vignette { background: linear-gradient(0deg, #092e3b45, transparent 30%), radial-gradient(ellipse at 50% 40%, transparent 55%, #18374628); }
+.victory-result { top: 19%; width: 40%; right: 3%; }
