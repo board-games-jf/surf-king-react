@@ -1,0 +1,144 @@
+import {
+    r1Neighbors, isBeach, r1MoveTargets, r1CardPlayable, r1CardTargets,
+    r1CardPlayerTargets, r1PlayerCard, r1DropPlayerTargets, r1MaxAttackDice,
+    r1Occupants, HEX_CAPACITY, MAX_ENERGY,
+} from '../r1/SurfKingR1'
+import { getDropInAdvantage } from '../r1/r1DropInOdds'
+import { isBot, selectBotCommand } from './controllers'
+
+const command = (move, args, score) => ({ move, args, score })
+const terrainRisk = { Shark: 2, Stone: 1, Storm: 1 }
+const cardDamage = { 'Big wave': 2, Sunburn: 1, Tsunami: 3 }
+
+// A per-decision cache respects the current edition's active graph.
+function distances(G) {
+    const cache = new Map()
+    return cell => {
+        if (cache.has(cell)) return cache.get(cell)
+        const queue = [[cell, 0]], seen = new Set([cell])
+        for (let i = 0; i < queue.length; i++) {
+            const [at, d] = queue[i]
+            if (isBeach(at)) { cache.set(cell, d); return d }
+            for (const to of r1Neighbors(at, G)) if (!seen.has(to)) {
+                seen.add(to)
+                queue.push([to, d + 1])
+            }
+        }
+        return 100
+    }
+}
+
+// Scores are heuristic preferences, not additional game rules.
+export function chooseR1BotAction(G, ctx, level) {
+    if (!isBot(level) || G.winner != null || ctx.gameover) return null
+    const p = G.players[ctx.currentPlayer]
+    if (!p) return null
+    const dist = distances(G), phase = G.currentMove
+    const neighbors = from => r1Neighbors(from, G)
+    const opponents = Object.values(G.players).filter(q => q.position !== p.position && q.energy > 0)
+    const advanced = level !== 'easy'
+    const hard = level === 'hard'
+    const lead = q => Math.max(0, dist(p.cellPosition) - dist(q.cellPosition))
+    const threat = q => (dist(q.cellPosition) <= 2 ? 2.5 : 0) + lead(q) * .6
+    const duelValue = (energy, q, dice) => {
+        const odds = getDropInAdvantage(energy, q.energy, dice)
+        if (!odds) return -Infinity
+        let own = 0, damage = 0, knock = 0
+        for (const [key, n] of odds.transitions) {
+            const [a, d] = key.split(':').map(Number)
+            own += a * n / odds.total; damage += d * n / odds.total
+            if (d >= q.energy) knock += n / odds.total
+        }
+        const gain = damage * (hard ? 1.8 + threat(q) * .35 : 1.5) + knock * (G.format === 'Dominion' ? 5 : 3)
+        const risk = own * (energy <= 2 ? 3.5 : 1.8) + (dist(p.cellPosition) <= 2 ? .8 : 0)
+        return gain - risk + (odds.position - .5) * (hard ? 4 : 2) - .55
+    }
+    const landing = (to, safe = false) => {
+        if (isBeach(to)) return 1000
+        const terrain = safe ? null : G.cells[to]?.obstacle?.Name
+        const loss = terrainRisk[terrain] || 0
+        let value = 4 * (dist(p.cellPosition) - dist(to))
+        if (!advanced) return value - loss * .6
+        value -= loss * 2.5 + (loss >= p.energy ? 14 : 0)
+        if (terrain === 'Island') value += Math.min(2, MAX_ENERGY - p.energy) * 1.8
+        if (terrain === 'Cyclone') value -= 3
+        if (hard) {
+            const exits = neighbors(to).filter(id => id === p.cellPosition || r1Occupants(G, id).length < HEX_CAPACITY)
+            value += .6 * Math.max(-4, ...exits.map(id => (isBeach(id) ? 8 : 4 * (dist(to) - dist(id))) -
+                (terrainRisk[G.cells[id]?.obstacle?.Name] || 0) * 3))
+            value -= opponents.filter(q => q.energy > p.energy && neighbors(to).includes(q.cellPosition)).length * .75
+        }
+        return value
+    }
+    if (phase === 'draft') {
+        const candidates = G.draft?.available || []
+        if (!candidates.length || String(G.draft.remainingPlayers[0]) !== String(ctx.currentPlayer)) return null
+        const to = candidates.slice().sort((a, b) => dist(a) - dist(b) || a - b)[0]
+        return { move: 'chooseStart', args: [to] }
+    }
+    if (phase === 'recover') {
+        const index = p.cards.findIndex((_, i) => r1CardPlayable(G, ctx, i))
+        return index >= 0 ? { move: 'useCard', args: [index] } : { move: 'recover', args: [] }
+    }
+    if (phase === 'swap_choice') {
+        const q = G.players[G.pendingSwap?.targetPlayerId]
+        return { move: 'resolveSwap', args: [Boolean(q && landing(q.cellPosition) > 0)] }
+    }
+    const targets = r1MoveTargets(phase === 'use_card' ? { ...G, currentMove: 'maneuver' } : G, ctx)
+    const options = targets.map(to => command(phase === 'use_card' ? 'quickManeuver' : 'maneuver', [to], landing(to)))
+    if (!targets.length && ['use_card', 'maneuver', 'swap_card'].includes(phase)) options.push(command('pass', [], -5))
+    const baseline = Math.max(-5, ...options.map(a => a.score))
+    const finish = options.find(a => a.score === 1000)
+    if (finish) return { move: finish.move, args: finish.args }
+    if (['use_card', 'swap_card'].includes(phase)) {
+        const base = phase === 'swap_card' ? 0 : baseline
+        p.cards.forEach((card, i) => {
+            if (!r1CardPlayable(G, ctx, i)) return
+            const name = card.Name
+            if (r1PlayerCard(name)) {
+                for (const id of r1CardPlayerTargets(G, ctx, i)) {
+                    const q = G.players[id]
+                    const score = name === 'Change' ? landing(q.cellPosition) + .4 :
+                        base + Math.min(cardDamage[name] || 0, q.energy - 1) * (advanced ? 1.4 : .6) +
+                        (hard ? threat(q) * .65 + (r1DropPlayerTargets(G, ctx).includes(id) && q.energy - Math.min(cardDamage[name] || 0, q.energy - 1) === 1 ? 2 : 0) : 0) - 1.5
+                    options.push(command('useCard', [i, q.cellPosition, id], score))
+                }
+            } else {
+                const cells = r1CardTargets(G, ctx, i)
+                for (const to of cells) {
+                    const pressure = opponents.filter(q => neighbors(q.cellPosition).includes(to) && dist(to) < dist(q.cellPosition)).length
+                    const score = name === 'Jumping' ? landing(to, true) + .5 :
+                        name === 'Island' ? base + (neighbors(p.cellPosition).includes(to) && p.energy < 4 ? 2 : -2) :
+                        base + pressure * (hard ? 2 : 1) - 1.5 -
+                            (neighbors(p.cellPosition).includes(to) && dist(to) < dist(p.cellPosition) ? 2 : 0)
+                    options.push(command('useCard', [i, to], score))
+                }
+                if (!cells.length) {
+                    const bonus = name === 'Energy x2' ? Math.min(2, MAX_ENERGY - p.energy) * 2 - 1 :
+                        name === 'Surf Current' ? (hard ? Math.max(1, ...targets.map(to => {
+                            const loss = terrainRisk[G.cells[to]?.obstacle?.Name] || 0
+                            if (loss >= p.energy) return -3
+                            return neighbors(to).some(id => isBeach(id) && r1Occupants(G, id).length < HEX_CAPACITY) ? 900 : 3.5
+                        })) : 3) : name === 'Amulet' ? (hard && opponents.some(q => q.energy >= p.energy && neighbors(p.cellPosition).includes(q.cellPosition)) ? 2.5 : 1.1) :
+                        name === 'Hang loose' ? (G.boardSize && p.energy < MAX_ENERGY ? 2 : .4) : -10
+                    options.push(command('useCard', [i], base + bonus))
+                }
+            }
+        })
+    }
+    // Every legal target and dice count is reconsidered after every roll.
+    // A no-damage roll changes the preference, not the legal action set.
+    const last = G.dropResult
+    const noProgress = last && last.attackerLoss === 0 && last.defenderLoss === 0
+    for (const id of r1DropPlayerTargets(G, ctx)) {
+        const q = G.players[id]
+        for (let dice = 1; dice <= r1MaxAttackDice(p.energy); dice++) {
+            const bonus = duelValue(p.energy, q, dice)
+            // Avoid spending an entire turn on a stalemate; prefer a different target
+            // or a card/movement when the previous roll did not change the situation.
+            const hesitation = noProgress ? (last.defenderId === id ? 12 : 4) : 0
+            options.push(command('dropIn', [q.cellPosition, dice, id], baseline + bonus - hesitation))
+        }
+    }
+    return selectBotCommand(options, G, p, level)
+}
