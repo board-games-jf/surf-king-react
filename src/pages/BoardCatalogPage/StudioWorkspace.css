@@ -69,3 +69,8 @@
  .studio-inspector.board-catalog-panel { padding: 9px; }
  .studio-viewport-bar { padding: 4px 7px; } .studio-transport { padding: 5px; }
 }
+
+.studio-transport { max-height: 32dvh; overflow-y: auto; }
+.studio-inspector .board-catalog-surfer select { color: #e9f4ed; background: #102e35; border-color: #527078; }
+@media (max-width: 550px) { .studio-transport { max-height: 22dvh; } }
+@media (max-height: 480px) and (min-width: 551px) { .studio-layout { grid-template-columns: minmax(140px, 21%) minmax(0,1fr) minmax(150px, 25%); grid-template-rows: minmax(0,1fr); } .studio-library { grid-column: auto; grid-row: auto; display: flex; } .studio-library-results, .studio-library-results section, .studio-categories { display: grid; } .studio-library-results button { white-space: normal; } }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 // The heavy Three.js scene is imported only after the 3D view is selected.
-export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null, studioProfile = null, onStudioReady = null, studioTime = 0 }) {
+export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null, studioProfile = null, onStudioReady = null, studioTime = 0, previewProfiles = null }) {
     const container = useRef(null)
     const scene = useRef(null)
     const latestClick = useRef(onCellSelect)
@@ -39,7 +39,7 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
                     setError(message)
                     if (latestError.current) latestError.current(message)
                 },
-                { previewFemaleAthlete, athleteBoardType, studioProfile, onStudioReady: ready => latestStudioReady.current?.(ready), onCellHover: id => latestHover.current?.(id), onDiscardSelect: () => latestDiscardSelect.current?.() }
+                { previewFemaleAthlete, athleteBoardType, studioProfile, previewProfiles, onStudioReady: ready => latestStudioReady.current?.(ready), onCellHover: id => latestHover.current?.(id), onDiscardSelect: () => latestDiscardSelect.current?.() }
             )
             scene.current = instance
             instance.setStudioTime?.(latestStudioTime.current)
@@ -60,7 +60,7 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
         }
         // Mount the GPU scene once; update game state separately.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [previewFemaleAthlete, athleteBoardType, studioProfile])
+    }, [previewFemaleAthlete, athleteBoardType, studioProfile, previewProfiles])
 
     useEffect(() => { scene.current?.setStudioTime?.(studioTime) }, [studioTime])
 

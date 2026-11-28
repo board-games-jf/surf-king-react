@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BOARD_TYPES } from '../../map/views/Board3D/surferStyle'
-import { normalizeLocalPlayerId } from '../../map/views/Board3D/localSurferProfiles'
+import { BOARD_TYPES, CHARACTER_TYPES, resolveBoardSurferStyle } from '../../map/views/Board3D/surferStyle'
+import { normalizeLocalPlayerId, readLocalSurferProfiles } from '../../map/views/Board3D/localSurferProfiles'
 import Board3D from '../../map/views/Board3D/Board3D'
 import {
   CATALOG_TOOLS,
@@ -31,6 +31,7 @@ const SURFER_COLORS = ['Orange', 'Coral', 'Teal', 'Blue', 'Yellow', 'Purple', 'G
 export default function BoardCatalogPage({ animationStudio = false }) {
   const [studioItem, setStudioItem] = useState('surfer-idle')
   const [studioSearch, setStudioSearch] = useState('')
+  const [sceneEpoch, setSceneEpoch] = useState(0)
   const [selectedCard, setSelectedCard] = useState('Sunburn')
   const [sunburnPreview, setSunburnPreview] = useState(null)
   const [bigWavePreview, setBigWavePreview] = useState(null)
@@ -54,6 +55,16 @@ export default function BoardCatalogPage({ animationStudio = false }) {
   const [tool, setTool] = useState('Inspect')
   const [surferId, setSurferId] = useState(selectedProfilePlayer ?? (location.state?.athleteCharacter === 'female' ? '1' : '0'))
   const requestedCharacter = location.state?.athleteCharacter
+  const [studioProfiles, setStudioProfiles] = useState(() => {
+    if (!animationStudio) return null
+    const profiles = readLocalSurferProfiles()
+    if (!athleteBoardType && !CHARACTER_TYPES.includes(requestedCharacter)) return profiles
+    const style = resolveBoardSurferStyle(surferId, profiles[surferId])
+    return { ...profiles, [surferId]: {
+      character: CHARACTER_TYPES.includes(requestedCharacter) ? requestedCharacter : style.character,
+      boardType: athleteBoardType || style.boardType
+    } }
+  })
   const [selectedCellId, setSelectedCellId] = useState(() =>
     selectedProfilePlayer !== null
       ? catalog.surfers[selectedProfilePlayer] ?? null
@@ -104,7 +115,13 @@ export default function BoardCatalogPage({ animationStudio = false }) {
     setTool('Inspect')
     setSelectedCellId(id)
   }
+  const clearPreviewEvents = () => {
+    setSunburnPreview(null); setBigWavePreview(null); setAmuletPreview(null); setStonePreview(null)
+    setStormPreview(null); setCyclonePreview(null); setIslandPreview(null); setEnergyPreview(null)
+    setLifeguardPreview(null); setJumpPreview(null); setCurrentPreview(null); setChangePreview(null); setHangLoosePreview(null)
+  }
   const reset = () => {
+    if (animationStudio) { clearPreviewEvents(); setSceneEpoch(value => value + 1) }
     setActiveProtections({})
     setLifeguardPreview(null)
     setCurrentPreview(null)
@@ -114,6 +131,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
     setError(null)
   }
   const clear = () => {
+    if (animationStudio) { clearPreviewEvents(); setSceneEpoch(value => value + 1); setError(null) }
     setActiveProtections({})
     setLifeguardPreview(null)
     setCurrentPreview(null)
@@ -147,8 +165,20 @@ export default function BoardCatalogPage({ animationStudio = false }) {
 
 
   const selection = studioSelection(studioItem)
+  const studioStyle = resolveBoardSurferStyle(surferId, studioProfiles?.[surferId])
+  const changeStudioProfile = (id, character, boardType) => {
+    clearPreviewEvents()
+    setError(null)
+    setSurferId(id)
+    setStudioProfiles(current => {
+      const existing = current?.[id]
+      if (existing?.character === character && existing?.boardType === boardType) return current
+      return { ...current, [id]: { character, boardType } }
+    })
+  }
   const selectStudioItem = id => {
     const item = studioSelection(id)
+    if ((item.group === 'victory') !== (selection.group === 'victory')) { clearPreviewEvents(); setError(null) }
     setStudioItem(item.id)
     if (item.card) setSelectedCard(item.card)
     if (item.tool) setTool(item.tool)
@@ -157,10 +187,11 @@ export default function BoardCatalogPage({ animationStudio = false }) {
   const library = <StudioLibrary selected={selection.id} query={studioSearch} onQuery={setStudioSearch} onSelect={selectStudioItem} />
   const cardDisabled = !['Sunburn', 'Big wave', 'Tsunami', 'Amulet', 'Stone', 'Storm', 'Cyclone', 'Island', 'Energy x2', 'Lifeguard float', 'Jumping', 'Surf Current', 'Change', 'Hang loose'].includes(selectedCard) || (selectedCard === 'Stone' ? stoneCell === undefined : selectedCard === 'Storm' ? stormCell === undefined : selectedCard === 'Cyclone' ? cycloneCell === undefined : selectedCard === 'Island' ? islandCell === undefined : selectedCard === 'Jumping' ? jumpTarget === null : selectedCard === 'Surf Current' ? currentRoute.length === 0 || !!currentPreview : selectedCard === 'Change' ? !changePlan : !Number.isInteger(catalog.surfers[surferId]) || (selectedCard === 'Lifeguard float' && !catalog.fallen?.[surferId]))
   const playCard = () => { if (selectedCard === 'Stone') { focusCell(Number(stoneCell)); setStonePreview({ cellId: Number(stoneCell) }) } else if (selectedCard === 'Storm') { focusCell(Number(stormCell)); setStormPreview({ cellId: Number(stormCell) }) } else if (selectedCard === 'Cyclone') { focusCell(Number(cycloneCell)); setCyclonePreview({ cellId: Number(cycloneCell) }) } else if (selectedCard === 'Island') { focusCell(Number(islandCell)); setIslandPreview({ cellId: Number(islandCell) }) } else if (selectedCard === 'Jumping') { focusCell(jumpTarget); setCatalog(current => jumpCatalogSurfer(current, surferId)); setJumpPreview({ playerId: surferId }) } else if (selectedCard === 'Surf Current') { focusCell(currentRoute[currentRoute.length - 1]); setCatalog(current => placeCatalogAsset(current, currentRoute[0], 'Surfer', surferId)); setCurrentPreview({ playerId: surferId, route: currentRoute }) } else if (selectedCard === 'Change') { focusCell(changePlan.origin); setCatalog(current => applyCatalogChange(current, changePlan)); setChangePreview(changePlan) } else { focusCell(catalog.surfers[surferId]); if (selectedCard === 'Hang loose' || selectedCard === 'Amulet') setActiveProtections(current => ({ ...current, [surferId]: selectedCard })); (selectedCard === 'Hang loose' ? setHangLoosePreview : selectedCard === 'Sunburn' ? setSunburnPreview : selectedCard === 'Amulet' ? setAmuletPreview : selectedCard === 'Energy x2' ? setEnergyPreview : selectedCard === 'Lifeguard float' ? setLifeguardPreview : setBigWavePreview)({ playerId: surferId, tsunami: selectedCard === 'Tsunami' }) } }
-  const cardHint = selectedCard === 'Hang loose' ? 'Hang Loose: shaka symbol and protective dome preview.' : selectedCard === 'Sunburn' ? 'Sunburn: −1 energy. The displayed amount is a preview example.' : selectedCard === 'Big wave' ? 'Big wave: up to −2 energy. The displayed amount is a preview example.' : selectedCard === 'Tsunami' ? 'Tsunami: up to −3 energy. The displayed amount is a preview example.' : selectedCard === 'Amulet' ? 'Amulet: protection against attacks and Change until your next turn. Visual activation preview.' : selectedCard === 'Stone' ? (stoneCell === undefined ? 'Place a Stone on the board to preview its arrival.' : 'Stone: placement preview. Entry costs 1 energy and removes the stone.') : selectedCard === 'Storm' ? (stormCell === undefined ? 'Place a Storm on the board to preview its arrival.' : 'Storm: placement preview. Entering costs 1 energy.') : selectedCard === 'Cyclone' ? (cycloneCell === undefined ? 'Place a Cyclone on the board to preview its arrival.' : 'Cyclone: formation preview. Entry redirects to a random free neighboring hex.') : selectedCard === 'Island' ? (islandCell === undefined ? 'Place an Island on the board to preview its arrival.' : 'Island: sand emerges and palms grow. Entry restores 2 energy.') : selectedCard === 'Energy x2' ? 'Energy x2: gain up to 2 energy (maximum 5). The displayed amount is a preview example.' : selectedCard === 'Lifeguard float' ? (catalog.fallen?.[surferId] ? 'Lifeguard float: recover with 3 energy. Visual preview.' : 'Use Fall off board below first to preview the rescue.') : selectedCard === 'Jumping' ? (jumpTarget === null ? 'Place a hazard next to a standing surfer to preview Jumping.' : 'Jumping: a wave launches the surfer onto the neighboring hazard without triggering it.') : selectedCard === 'Surf Current' ? (currentRoute.length ? 'Surf Current: preview up to two neighboring steps with a flowing wake.' : 'Place a standing surfer near an empty hex to preview Surf Current.') : selectedCard === 'Change' ? (changePlan ? 'Change: preview a nearby two-surfer position exchange.' : 'Place two standing surfers to preview Change.') : selectedCard + ': animation not available yet.'
+  const cardHint = selectedCard === 'Hang loose' ? 'Hang Loose: shaka symbol and protective dome preview.' : selectedCard === 'Sunburn' ? 'Sunburn: −1 energy. The displayed amount is a preview example.' : selectedCard === 'Big wave' ? 'Big wave: up to −2 energy. The displayed amount is a preview example.' : selectedCard === 'Tsunami' ? 'Tsunami: up to −3 energy. The displayed amount is a preview example.' : selectedCard === 'Amulet' ? 'Amulet: protection against attacks and Change until your next turn. Visual activation preview.' : selectedCard === 'Stone' ? (stoneCell === undefined ? 'Place a Stone on the board to preview its arrival.' : 'Stone: placement preview. Entry costs 1 energy and removes the stone.') : selectedCard === 'Storm' ? (stormCell === undefined ? 'Place a Storm on the board to preview its arrival.' : 'Storm: placement preview. Entering costs 1 energy.') : selectedCard === 'Cyclone' ? (cycloneCell === undefined ? 'Place a Cyclone on the board to preview its arrival.' : 'Cyclone: formation preview. Entry redirects to a random free neighboring hex.') : selectedCard === 'Island' ? (islandCell === undefined ? 'Place an Island on the board to preview its arrival.' : 'Island: sand emerges and palms grow. Entry restores 2 energy.') : selectedCard === 'Energy x2' ? 'Energy x2: gain up to 2 energy (maximum 5). The displayed amount is a preview example.' : selectedCard === 'Lifeguard float' ? (catalog.fallen?.[surferId] ? 'Lifeguard float: recover with 3 energy. Visual preview.' : 'Prepare a fallen surfer first to preview the rescue.') : selectedCard === 'Jumping' ? (jumpTarget === null ? 'Place a hazard next to a standing surfer to preview Jumping.' : 'Jumping: a wave launches the surfer onto the neighboring hazard without triggering it.') : selectedCard === 'Surf Current' ? (currentRoute.length ? 'Surf Current: preview up to two neighboring steps with a flowing wake.' : 'Place a standing surfer near an empty hex to preview Surf Current.') : selectedCard === 'Change' ? (changePlan ? 'Change: preview a nearby two-surfer position exchange.' : 'Place two standing surfers to preview Change.') : selectedCard + ': animation not available yet.'
 
   if (animationStudio && selection.group === 'victory') return <VictoryStudio
-    initialPlayer={surferId} initialBoardType={athleteBoardType} initialCharacter={requestedCharacter}
+    initialPlayer={surferId} initialBoardType={studioStyle.boardType} initialCharacter={studioStyle.character}
+    previewProfiles={studioProfiles} onAppearanceChange={changeStudioProfile}
     library={library} clip={selection.id} onClose={() => selectStudioItem('surfer-idle')} />
 
   if (animationStudio) {
@@ -194,6 +225,9 @@ export default function BoardCatalogPage({ animationStudio = false }) {
               </select>
             </label>
           </div>
+      <label className="board-catalog-surfer">Character<select value={studioStyle.character} onChange={event => changeStudioProfile(surferId, event.target.value, studioStyle.boardType)}>{CHARACTER_TYPES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label className="board-catalog-surfer">Surfboard<select value={studioStyle.boardType} onChange={event => changeStudioProfile(surferId, studioStyle.character, event.target.value)}>{BOARD_TYPES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <p className="board-catalog-help">Preview only. Board color follows player identity; hair, skin and clothing are baked into the selected model.</p>
       <div className="studio-inline-actions">
         <button type="button" disabled={!isPlaced} onClick={() => focusCell(catalog.surfers[surferId])}>Focus surfer</button>
         <button type="button" onClick={() => setTool('Surfer')}>Place / move</button>
@@ -204,7 +238,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
         <div className="r1-floating-hud animation-studio-cards"><div className="r1-hand">
           {Object.keys(cardArt).map(name => <R1Card key={name} name={name} interactive aria-pressed={selectedCard === name} style={{ '--r1-fan-angle': '0deg' }} onClick={() => selectStudioItem(STUDIO_GROUPS.find(group => group.id === 'cards').items.find(item => item.card === name).id)} />)}
         </div></div></details>}
-      <details className="studio-details" open={selection.group === 'scene' ? true : undefined}>
+      <details key={selection.group === 'scene' ? 'scene' : 'other'} className="studio-details" open={selection.group === 'scene' ? true : undefined}>
         <summary>Scene setup &amp; objects</summary>
         <p>Choose a tool and click a hex. Inspect focuses its contents.</p>
         <div className="board-catalog-tools" role="group" aria-label="Catalog tool">
@@ -251,8 +285,9 @@ export default function BoardCatalogPage({ animationStudio = false }) {
     </>
     return <StudioWorkspace library={library} title={selection.label}
       viewport={<><Board3D
+            key={sceneEpoch}
             previewFemaleAthlete
-            athleteBoardType={athleteBoardType}
+            previewProfiles={studioProfiles}
             snapshot={snapshot}
             sunburnPreview={sunburnPreview}
             bigWavePreview={bigWavePreview}

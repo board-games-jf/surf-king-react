@@ -29,7 +29,7 @@ export default function StudioWorkspace({ library, title, viewport, inspector, t
       <div className="studio-brand"><img src={cardBack} alt="" /><div><h1>Surf King Studio</h1><small>Animation Lab</small></div></div>
       <nav aria-label="Studio navigation">
         {onClose && <button type="button" onClick={onClose}>← Animation Studio</button>}
-        <Link to="/catalog">Board catalog</Link><Link to="/customize">Customize</Link><Link to="/">Home</Link>
+        <Link to="/catalog">Board catalog</Link><Link to="/customize">Customize</Link><Link to="/local">Local game</Link><Link to="/">Home</Link>
       </nav>
     </header>
     <div className="studio-layout">

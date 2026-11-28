@@ -12,8 +12,8 @@ import './VictoryStudio.css'
 const LABELS = { ready: 'Ready for the final wave', wave: 'The final wave', arrival: 'Ride into glory', celebrate: 'Champion of the beach', result: 'Victory' }
 const ignoreCell = () => {}
 
-export default function VictoryStudio({ initialPlayer, initialBoardType, initialCharacter, onClose, library, clip = 'victory-full' }) {
-  const [saved] = useState(readLocalSurferProfiles)
+export default function VictoryStudio({ initialPlayer, initialBoardType, initialCharacter, onClose, library, clip = 'victory-full', previewProfiles = null, onAppearanceChange }) {
+  const [saved] = useState(() => previewProfiles ?? readLocalSurferProfiles())
   const [playerId, setPlayerId] = useState(() => normalizeLocalPlayerId(initialPlayer) ?? '0')
   const [character, setCharacter] = useState(() => CHARACTER_TYPES.includes(initialCharacter) ? initialCharacter : resolveBoardSurferStyle(playerId, saved[playerId]).character)
   const [boardType, setBoardType] = useState(() => BOARD_TYPES.includes(initialBoardType) ? initialBoardType : resolveBoardSurferStyle(playerId, saved[playerId]).boardType)
@@ -59,8 +59,9 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
   const reset = () => { setPlaying(false); setTime(range[0]); setReady(null); setError(null) }
   const choosePlayer = id => {
     if (id === playerId) return
-    const style = resolveBoardSurferStyle(id, saved[id])
+    const style = resolveBoardSurferStyle(id, (previewProfiles ?? saved)[id])
     reset(); setPlayerId(id); setCharacter(style.character); setBoardType(style.boardType); setName('')
+    onAppearanceChange?.(id, style.character, style.boardType)
   }
   const play = () => {
     if (playing) { setPlaying(false); return }
@@ -88,10 +89,10 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
           <label>Player identity<select value={playerId} onChange={e => choosePlayer(e.target.value)}>
             {PLAYER_BOARD_COLORS.map((color, index) => <option key={index} value={String(index)}>Player {index + 1}</option>)}
           </select></label>
-          <label>Character<select value={character} onChange={e => { if (e.target.value !== character) { reset(); setCharacter(e.target.value) } }}>
+          <label>Character<select value={character} onChange={e => { if (e.target.value !== character) { reset(); setCharacter(e.target.value); onAppearanceChange?.(playerId, e.target.value, boardType) } }}>
             {CHARACTER_TYPES.map(value => <option key={value} value={value}>{value}</option>)}
           </select></label>
-          <label>Surfboard<select value={boardType} onChange={e => { if (e.target.value !== boardType) { reset(); setBoardType(e.target.value) } }}>
+          <label>Surfboard<select value={boardType} onChange={e => { if (e.target.value !== boardType) { reset(); setBoardType(e.target.value); onAppearanceChange?.(playerId, character, e.target.value) } }}>
             {BOARD_TYPES.map(value => <option key={value} value={value}>{value}</option>)}
           </select></label>
           <label>Winner name<input value={name} maxLength={40} placeholder={'Player ' + (Number(playerId) + 1)} onChange={e => setName(e.target.value)} /></label>

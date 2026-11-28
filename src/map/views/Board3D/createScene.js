@@ -25,7 +25,7 @@ const colors = { sand:'#f4d49b', rock:'#a6aaa0', trunk:'#b5804f', green:'#4c9755
   cream:'#fff3cb', orange:'#ffbb41', coral:'#f27763', teal:'#38b4ae', blue:'#337a91',
   skin:'#c8824b', dark:'#294b46' }
 
-export function createScene(container,onCellSelect,onError, { previewFemaleAthlete = false, athleteBoardType = null, onCellHover, onDiscardSelect, studioProfile = null, onStudioReady } = {}) {
+export function createScene(container,onCellSelect,onError, { previewFemaleAthlete = false, athleteBoardType = null, onCellHover, onDiscardSelect, studioProfile = null, onStudioReady, previewProfiles = null } = {}) {
   const studioVictory = !!studioProfile
   let studioTime = 0, studioAmbience = 0, studioWinnerX = 0, studioWinnerActive = false
   const scene = new THREE.Scene()
@@ -698,6 +698,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     onCellHover?.(id)
   }
   function move(e) {
+    if (studioVictory) return
     if (start && e.pointerId === start.id && Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 6) start = null
     const id = pressedPointers.size || e.pointerType === 'touch' ? null : pick(e)
     setHover(id)
@@ -739,7 +740,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   const actors=new Map(),obstacles=new Map()
   const riggedTemplates = {}
   const failedRiggedCharacters = new Set()
-  const localProfiles = studioVictory ? { [studioProfile.playerId]: studioProfile } : previewFemaleAthlete ? readLocalSurferProfiles() : {}
+  const localProfiles = studioVictory ? { [studioProfile.playerId]: studioProfile } : previewFemaleAthlete ? (previewProfiles ?? readLocalSurferProfiles()) : {}
   function upgradeSurfer(actor) {
     const id = Number(actor.id)
     const style = resolveBoardSurferStyle(id, localProfiles[String(id)])
