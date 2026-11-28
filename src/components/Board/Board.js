@@ -275,7 +275,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                             const valid = targetHighlight?.playerIds?.includes(p.position)
                             return (
                                 <g key={p.position} data-surfer-id={p.position} transform={`translate(${x + (offset?.x || 0)},${170 + (offset?.y || 0)})`}>
-                                    <g transform={offset?.rotation ? `rotate(${offset.rotation})` : undefined}>
                                     <circle
                                         r={occupants.length === 1 ? 65 : 52}
                                         fill={PLAYER_BOARD_COLORS[p.position]}
@@ -283,6 +282,9 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                         strokeWidth={current || valid ? 12 : 5}
                                         opacity={p.visualFallen ? 0.55 : 1}
                                     />
+                                    {offset?.rotation != null && <path
+                                        d="M-48 -56 A74 74 0 0 1 65 -36" transform={`rotate(${offset.rotation})`}
+                                        fill="none" stroke="#d8fff2" strokeWidth="8" strokeLinecap="round"/>}
                                     <text y="18" fontSize={54} fontWeight="bold" fill="#173d36" textAnchor="middle">
                                         P{p.position + 1}
                                     </text>
@@ -365,7 +367,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                             </text>
                                         </g>
                                     )}
-                                    </g>
                                 </g>
                             )
                         })}

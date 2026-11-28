@@ -92,3 +92,19 @@ test('skip completes only the active victory; switching views does not reset its
         expect(screen.getByText('idle')).toBeInTheDocument()
     } finally { jest.useRealTimers() }
 })
+
+test('ordinary move keeps one timestamp when switching renderer, then drains its queue', () => {
+    jest.useFakeTimers()
+    try {
+        const start = { ruleset: 'R1', turn: 2, players: { 0: { cellPosition: 8 } } }
+        const finish = { ...start, players: { 0: { cellPosition: 22 } } }
+        const { rerender } = render(<Harness state={start}/>)
+        rerender(<Harness state={finish}/>)
+        const timestamp = screen.getByText('wait').getAttribute('data-start')
+        act(() => jest.advanceTimersByTime(400))
+        rerender(<Harness state={finish} mode="3d"/>)
+        expect(screen.getByText('wait')).toHaveAttribute('data-start', timestamp)
+        act(() => jest.advanceTimersByTime(550))
+        expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})

@@ -29,7 +29,7 @@ export default function AnimatedRiders2D({ players, motions, renderRiders, activ
         if (sample && target) offsets[motion.playerId] = {
             x: (sample.x - target.x - offset) / scale,
             y: (sample.z - target.z - sample.lift * .18) / scale,
-            rotation: motion.kind === 'route' ? -sample.heading * 180 / Math.PI : 0
+            rotation: motion.kind === 'route' ? -sample.heading * 180 / Math.PI : null
         }
     }
     const cells = [...new Set(players.map(p => p.cellPosition))].filter(id => Number.isInteger(id) && BOARD_LAYOUT[id] && (!activeCellIds || activeCellIds.includes(id)))
