@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
 import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
@@ -302,4 +302,31 @@ test('Classic history normalizes movement and nested card arguments without chan
     const move = (type, args, updated = G) => ({ G: updated, deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type, args, playerID: '0' } } }] })
     expect(describe(move('maneuver', [0, 7], { ...G, players: { ...G.players, 0: { ...G.players[0], cellPosition: 7 } } }), previous)).toBe('P1 · Move · Hex 8')
     expect(describe(move('useCard', [0, [1]]), previous)).toBe('P1 · Play card: Sunburn · P2 · Hex 2')
+})
+
+test.each([SurfKingR1, SurfKingGame])('$name bot turns reject human commands and pause in history', definition => {
+    jest.useFakeTimers()
+    const gameDefinition = { ...definition, seed: 'bot-history-regression' }
+    const { unmount } = render(<LocalHistoryGame numPlayers={2} gameDefinition={gameDefinition} controllers={['easy', 'hard']} />)
+    try {
+        fireEvent.click(screen.getByRole('button', { name: /History/ }))
+        const history = screen.getByRole('complementary', { name: 'Match history' })
+        const entries = () => within(history).getAllByRole('listitem').length
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getByRole('button', { name: /Match started/ }))
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Back to game' }))
+        act(() => { jest.advanceTimersByTime(3000) })
+        expect(entries()).toBeGreaterThan(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Pause bots' }))
+        const paused = entries()
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(entries()).toBe(paused)
+    } finally {
+        unmount()
+        jest.useRealTimers()
+    }
 })

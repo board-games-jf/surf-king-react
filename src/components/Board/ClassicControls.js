@@ -6,14 +6,14 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, rollingDrop = false }) {
     const player = G.players[ctx.currentPlayer]
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} targetPlayerIds={targetHighlight?.playerIds || []}/>
+            <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">
@@ -21,11 +21,12 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 <strong aria-live="polite">{winner != null ? 'Player ' + (winner + 1) + ' wins!' :
                     'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
                 <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
-                {selection ? <button type="button" onClick={onCancel}>Cancel</button> :
-                    winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>}
+                {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
+                    winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
             </div>
-            {!!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
-            {winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">
+            {rollingDrop && <div className="r1-roll-overlay" role="status" aria-label="Rolling dice"><div className="r1-roll-animation" aria-hidden="true"><span/><span/></div></div>}
+            {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
+            {!botTurn && winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">
                 {player.cards.map((card, index) => {
                     const active = player.activeCard.find(c => c.Name === card.Name && c.CellPosition === card.CellPosition)
                     return <R1Card key={index} name={card.Name} interactive disabled={!canPlay || !classicCardOptions(G, ctx, index).available}

@@ -1,11 +1,12 @@
 import React from 'react'
 import PlayerIcon from './PlayerIcon'
+import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionEnergyCap, editionWinner, editionRoundOrder } from '../../game/editionPresentation'
 import { getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS } from './r1HudState'
 
-export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer }) {
+export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer, controllers }) {
     const roundOrder = editionRoundOrder(G, ctx)
     const energyCap = editionEnergyCap(G)
     const winner = editionWinner(G)
@@ -50,7 +51,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 ' cards, ' +
                                 (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
                                 ', ' + turnPosition + ' in turn order' +
-                                (state ? ', ' + state : '')
+                                (state ? ', ' + state : '') +
+                                (isBot(controllerFor(controllers, p.position)) ? ', ' + botLabel(controllerFor(controllers, p.position)) : '')
                             }
                             title={'Focus camera on Player ' + (p.position + 1)}
                             onClick={() => onFocusPlayer(p.position)}
@@ -59,6 +61,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 <PlayerIcon playerId={p.position} />
                                 <span className="r1-sidebar-player-copy">
                                     <strong>Player {p.position + 1}</strong>
+                                    {isBot(controllerFor(controllers, p.position)) && <small className="r1-sidebar-turn-label">{botLabel(controllerFor(controllers, p.position))}</small>}
                                     <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
                                 <span className="r1-sidebar-player-meta" aria-hidden="true">

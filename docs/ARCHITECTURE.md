@@ -1,5 +1,29 @@
 # Architecture
 
+## Local participant controllers and autonomous commands (#84)
+
+```mermaid
+flowchart LR
+  Setup[Participant controllers] --> Scheduler[Local scheduler]
+  Scheduler --> View[Actor-scoped public view and own hand]
+  View --> R1[R1 legal queries and policy]
+  View --> Classic[Classic legal queries and policy]
+  R1 --> Rank[Shared scored command selection]
+  Classic --> Rank
+  Rank --> Cmd[Serializable move and args]
+  Cmd --> Transport[Local snapshot-guarded transport]
+  Transport --> Engine[Authoritative edition engine]
+  Engine --> State[Shared state and history]
+  State --> Scheduler
+  State --> UI[2D and 3D shared Board and HUD]
+  Future[Future server scheduler and transport] -.-> View
+  Cmd -.-> Future
+```
+
+The `src/game/bots` modules are UI-independent and receive sanitized views (public occupancy, own hand, no deck, opponent card identities, or random plugin). The shared ranking uses deterministic decision variation; R1 policy enumerates authoritative targets and exact duel outcomes, chooses dice, evaluates terrain and threat, and plans energy/card combos and mandatory two-step finishes. It can attack the same or different opponents repeatedly; no-progress penalties alter preferences, not legality. Classic uses the original `canManeuver`, `canClassicDropIn` and `classicCardOptions` contracts; boundary guards keep existing terrain rays on-board and terminate cycles, and card consumption follows the played card identity. Valid existing Classic moves remain governed by its original engine.
+
+`useLocalBots` and `localBotTransport` schedule and execute ordinary commands only for active bot seats, cancel timers on state/preview changes and reject stale snapshot identity. `actionPresentationTiming` shares dice-roll time with human actions and waits for fresh card/dice/travel/fall/recovery events (not persisted cues). Shared PlayerSidebar and edition controls keep bot hands hidden and show public counts; shared history renders executed actions, including the compact recent-action panel in mixed matches. Fast mode shortens visual waits. No synthetic moves or future RNG access. Local browser still holds full match state; this is policy/UI isolation, not online security. A future authoritative online host must build views server-side, authenticate seat ownership, validate versioned commands and schedule bots itself. No online service is implemented.
+
 ## Terrain consequences in local history (#69)
 
 `describeAction` compares adjacent state snapshots for newly emitted `cycloneTravelEvent` and `terrainEnergyEvent`, matching the acting player and entry action. It stores ordered terrain details with stable cell IDs and actual energy deltas, including a zero Island gain at cap and an energy-to-zero fall. `HistoryAction` renders these inside the same timeline node using existing terrain art, hex badges and effect chips; no synthetic moves, no new engine metadata, no replay or RNG changes. Historical labels use the node's active-cell IDs. Jumping and obstacle placement do not trigger terrain history effects.

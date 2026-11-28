@@ -27,3 +27,15 @@ test('Classic opening phase has no card or pass action', () => {
     expect(screen.getByRole('button', { name: 'Energy' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
 })
+
+test('autonomous Classic turns preserve public counters and hide the private hand and controls', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.currentMove = 'use_card'
+    G.players[0].cards = [{ Name: 'Energy' }, { Name: 'Jumping' }]
+    render(<ClassicControls G={G} ctx={ctx} moves={{ pass: jest.fn() }} botTurn controllers={['medium', 'human']} rollingDrop/>)
+    expect(screen.getByRole('button', { name: /Player 1, 4 of 4 energy, 2 cards.*Medium bot/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Energy' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Rolling dice' })).toBeInTheDocument()
+})

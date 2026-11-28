@@ -120,3 +120,8 @@
     .sk-setup-footer strong { font-size:13px; }
     .sk-setup-footer small { font-size:11px; }
 }
+
+.sk-setup-bots { margin: 1rem 0; }
+.sk-setup-controller-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; margin-top: .5rem; }
+.sk-setup-controller-grid label { display: grid; gap: .25rem; font-size: .85rem; }
+.sk-setup-controller-grid select { width: 100%; min-width: 0; padding: .4rem; border-radius: .4rem; }
