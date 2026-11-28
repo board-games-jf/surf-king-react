@@ -421,31 +421,48 @@ test.each([0, Math.PI / 2, Math.PI])('victory arm stays on the anatomical left a
   expect(pose.forearm.dot(forward)).toBeGreaterThan(0)
 })
 
-test('victory keeps the supporting arm down and the celebrating arm up', () => {
+test('victory keeps the free arm down and the celebrating arm up', () => {
   const frame={lateral:new THREE.Vector3(1,0,0),forward:new THREE.Vector3(0,0,1),up:new THREE.Vector3(0,1,0)}
   expect(reviewVictoryArmDirections(frame,false).upperArm.dot(frame.up)).toBeLessThan(-.7)
   expect(reviewVictoryArmDirections(frame,false).forearm.dot(frame.lateral)).toBeLessThan(0)
   expect(reviewVictoryArmDirections(frame,true).forearm.dot(frame.up)).toBeGreaterThan(.8)
 })
 
-test.each(['shortboard','fish','longboard'])('victory preserves the selected %s hull and deck stripe throughout the salute', boardType => {
+test.each(['shortboard','fish','longboard'])('victory plants the same selected %s hull and stripe in sand', boardType => {
   const {root,material,geometry}=makeAthleteRig()
   const art=createAthleteSurferArt(root,{scale:.6,boardType,color:'#ffbb41',victoryPreview:true})
   const board=art.surfboard
   const hull=board.getObjectByName('premium-board-hull')
   const stripe=board.getObjectByName('premium-deck-stripe')
-  const apply=gesture=>{art.setBoardMotion({fall:0,travelBank:0});art.setVictoryMotion({hero:true,gesture,sway:0});art.display.updateMatrixWorld(true)}
-  apply(0)
+  const apply=(hero,gesture)=>{art.setBoardMotion({fall:0,travelBank:0});art.setVictoryMotion({hero,gesture,sway:0});art.display.updateMatrixWorld(true)}
+  apply(false,0)
+  const rideScale=board.scale.x
+  apply(true,0)
   const position=board.position.clone()
-  const deckNormal=new THREE.Vector3(0,1,0).applyQuaternion(board.quaternion)
+  const rotation=board.quaternion.clone()
+  const longAxis=new THREE.Vector3(1,0,0).applyQuaternion(rotation)
+  const deckNormal=new THREE.Vector3(0,1,0).applyQuaternion(rotation)
+  expect(longAxis.y).toBeGreaterThan(.97)
   expect(deckNormal.dot(new THREE.Vector3(0,0,1))).toBeGreaterThan(.9)
-  apply(1)
+  expect(board.scale.x).toBeCloseTo(rideScale)
+  const vertices=hull.geometry.attributes.position
+  let lowest=Infinity
+  for(let i=0;i<vertices.count;i++){
+    const v=new THREE.Vector3().fromBufferAttribute(vertices,i).multiply(board.scale).applyQuaternion(rotation).add(position)
+    lowest=Math.min(lowest,v.y)
+  }
+  expect(lowest).toBeLessThan(.12)
+  expect(lowest).toBeGreaterThan(.02)
+  apply(true,1)
   expect(board.position.distanceTo(position)).toBeLessThan(1e-6)
+  expect(board.quaternion.angleTo(rotation)).toBeLessThan(1e-6)
   expect(art.surfboard).toBe(board)
   expect(board.getObjectByName('premium-board-hull')).toBe(hull)
   expect(board.getObjectByName('premium-deck-stripe')).toBe(stripe)
   expect(hull.material.color.getHexString()).toBe('ffbb41')
-  apply(0)
+  apply(false,0)
+  expect(board.scale.x).toBeCloseTo(rideScale)
+  apply(true,0)
   expect(board.position.distanceTo(position)).toBeLessThan(1e-6)
   art.dispose();geometry.dispose();material.dispose()
 })

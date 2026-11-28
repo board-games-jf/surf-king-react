@@ -76,7 +76,7 @@ export function sampleVictoryMotion(value, reduced = false) {
   const waveCenterX = -1.2
   const waveCenterZ = z + WAVE_RIDER_OFFSET
   const face = sampleVictoryWaveFace(x - waveCenterX, z - waveCenterZ, wave)
-  // One-arm victory salute; the other arm holds the board from the cut.
+  // One-arm victory salute beside the board planted in the sand.
   const arm = hero ? ramp(time, 4900, 5650) : 0
   const settle = hero ? .08 * ramp(time, 5650, 6200) : 0
   return {
@@ -85,9 +85,9 @@ export function sampleVictoryMotion(value, reduced = false) {
     standing: Number(hero), dismount: Number(hero), carry: 0, turn: Number(hero),
     gesture: clamp(arm - settle), sway: reduced ? 0 : .025 * Math.sin(t * 2.1) * arm,
     wave, spray, waveCenterX, waveCenterZ,
-    cameraRadius: hero ? mix(4.55, 4.95, heroEase) : mix(5.5, 4.6, approach),
+    cameraRadius: hero ? mix(4.0, 4.35, heroEase) : mix(5.5, 4.6, approach),
     cameraTheta, cameraPhi: hero ? 1.46 : 1.36,
-    cameraX: hero ? mix(0, .72, heroEase) : 0,
+    cameraX: hero ? mix(-.22, .55, heroEase) : 0,
     cameraY: hero ? 1.02 : .80 + face.y,
     transition: victoryTransitionOpacity(time, reduced)
   }

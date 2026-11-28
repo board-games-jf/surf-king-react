@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { createScenePrimitives, palette } from './scenePrimitives'
 import { SHORE_BASE_Z, SHORE_CURVE, shoreZ } from './coastalSurface'
+import { VICTORY_SCENERY_SCALE } from './victoryStageLayout'
 
 // Scenery from the standalone Surf King preview. The game owns the playable cells.
 // Match the ocean vertex shader at the mean nominal surface.
@@ -11,7 +12,8 @@ export function sampleOceanHeight(x, z, elapsed) {
     + Math.sin(x * 1.8 - z * 1.4 + elapsed) * .016
 }
 
-export function createCoastalScenery(scene) {
+export function createCoastalScenery(scene, { victoryPreview = false } = {}) {
+  const propScale = key => victoryPreview ? VICTORY_SCENERY_SCALE[key] : 1;
   scene.add(new THREE.HemisphereLight('#e4fbff', '#ba9b62', 1.7));
   const sun = new THREE.DirectionalLight('#fff1cc', 2.5);
   sun.position.set(-12, 24, -10);
@@ -212,7 +214,7 @@ export function createCoastalScenery(scene) {
   function plant(x, z, scale = 1) {
     const group = new THREE.Group();
     group.position.set(x, .48, z);
-    group.scale.setScalar(scale);
+    group.scale.setScalar(scale * propScale('plant'));
     scene.add(group);
     for (let i = 0; i < 7; i++) {
       const a = i / 7 * Math.PI * 2;
@@ -229,6 +231,7 @@ export function createCoastalScenery(scene) {
   function umbrella(x, z, color = palette.coral) {
     const group = new THREE.Group();
     group.position.set(x, .47, z);
+    group.scale.setScalar(propScale('umbrella'));
     scene.add(group);
     rod(group, palette.cream, [0,0,0], [0,2.3,0], .045);
     for (let i = 0; i < 10; i++) {
@@ -244,6 +247,7 @@ export function createCoastalScenery(scene) {
   function chair(x, z, angle, color) {
     const group = new THREE.Group();
     group.position.set(x,.55,z);
+    group.scale.setScalar(propScale('chair'));
     group.rotation.y = angle;
     scene.add(group);
     for (const side of [-1,1]) {
@@ -260,13 +264,14 @@ export function createCoastalScenery(scene) {
     box(group,palette.cream,[0,.43,.16],[.58,.05,.53]);
     for (const x of [-.18,.18]) box(group,color,[x,.465,.16],[.09,.015,.53]);
   }
-  umbrella(-3.6,-12.7);
-  chair(-4.35,-11.9,.12,palette.orange);
-  chair(-2.85,-11.9,.12,palette.orange);
+  umbrella(victoryPreview ? -5.4 : -3.6, victoryPreview ? -14 : -12.7);
+  chair(victoryPreview ? -6.1 : -4.35, victoryPreview ? -13.2 : -11.9,.12,palette.orange);
+  chair(victoryPreview ? -4.7 : -2.85, victoryPreview ? -13.2 : -11.9,.12,palette.orange);
   umbrella(6.1,-13.2,palette.orange);
   chair(5.5,-12.3,-.3,palette.teal);
   const hut = new THREE.Group();
-  hut.position.set(1.8,.5,-14);
+  hut.position.set(victoryPreview ? 3.2 : 1.8,.5,victoryPreview ? -15 : -14);
+  hut.scale.setScalar(propScale('hut'));
   scene.add(hut);
   box(hut,'#be975a',[0,.65,0],[1.8,1.3,1.3]);
   for (let i = 0; i < 12; i++) box(hut,'#d8af68',[-.85+i*.15,.64,.675],[.025,1.27,.05]);
@@ -298,12 +303,14 @@ export function createCoastalScenery(scene) {
     fin.rotation.x = Math.PI;
     return group;
   }
-  const displayBoard = surfboard(scene,palette.teal,3.2,.95,-13.3,.83);
-  displayBoard.rotation.x = -.18;
-  displayBoard.rotation.z = -.15;
-  displayBoard.rotation.x = Math.PI / 2 - .13;
+  if (!victoryPreview) {
+    const displayBoard = surfboard(scene,palette.teal,3.2,.95,-13.3,.83);
+    displayBoard.rotation.z = -.15;
+    displayBoard.rotation.x = Math.PI / 2 - .13;
+  }
   const lifeguard = new THREE.Group();
   lifeguard.position.set(-7.2,.45,-11.9);
+  lifeguard.scale.setScalar(propScale('lifeguard'));
   lifeguard.rotation.y = Math.PI / 2;
   scene.add(lifeguard);
   for(const x of [-.42,.42]) for(const z of [-.35,.35]) rod(lifeguard,palette.trunk,[x*1.4,0,z*1.35],[x,1.9,z],.055);
@@ -320,6 +327,7 @@ export function createCoastalScenery(scene) {
 
   const cooler = new THREE.Group();
   cooler.position.set(6.8,.5,-11.8);
+  cooler.scale.setScalar(propScale('cooler'));
   cooler.rotation.y=-.5;
   scene.add(cooler);
   box(cooler,palette.blue,[0,.28,0],[.95,.55,.65]);
@@ -330,11 +338,13 @@ export function createCoastalScenery(scene) {
     rod(cooler,color,[x,.65,0],[x,.88,0],.08);
     rod(cooler,palette.cream,[x,.87,0],[x,.99,0],.035);
   }
-  const ball = sphere(scene,palette.cream,[-5.4,.82,-11.6],[.36,.36,.36],3);
+  const ballSize = propScale('ball');
+  const ball = sphere(scene,palette.cream,[-5.4,.46+.36*ballSize,-11.6],[.36*ballSize,.36*ballSize,.36*ballSize],3);
   const ballStripe = mesh(new THREE.TorusGeometry(.36,.018,6,40),palette.teal);
+  ballStripe.scale.setScalar(ballSize);
   ballStripe.position.copy(ball.position);
   ballStripe.rotation.x=.8;
-  for (const [x,z] of [[-1.4,-10.6],[5.2,-11]]) {
+  for (const [x,z] of (victoryPreview ? [[5.2,-11]] : [[-1.4,-10.6],[5.2,-11]])) {
     const star = new THREE.Shape();
     for(let i=0;i<10;i++) {
       const a=i*Math.PI/5;
@@ -343,6 +353,7 @@ export function createCoastalScenery(scene) {
     }
     const object=mesh(new THREE.ExtrudeGeometry(star,{depth:.04,bevelEnabled:false}),palette.orange);
     object.rotation.x=-Math.PI/2;
+    object.scale.setScalar(propScale('star'));
     object.position.set(x,.56,z);
   }
 

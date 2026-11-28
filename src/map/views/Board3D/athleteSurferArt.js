@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { createPremiumSurfboardProof, getPremiumBoardShape } from './premiumSurfboardProof'
 import { BOARD_TYPES } from './surferStyle'
+import { victoryBoardLayout } from './victoryStageLayout'
 
 export const ATHLETE_SURFER_PATH = '/assets/surfers/female-athlete-rigged-review.glb'
 export const ATHLETE_ASSET_PATHS = Object.freeze({
@@ -79,11 +80,8 @@ export function reviewSurfDirections({ lateral, forward, up }, lead) {
 export const ATHLETE_POSES = Object.freeze(['standing', 'relaxed', 'surf'])
 
 export function reviewVictoryArmDirections({ lateral, forward, up }, left = true) {
-  // Right arm stays low beside the torso and supports the board.
-  if (!left) return {
-    upperArm: up.clone().negate().addScaledVector(lateral, -.26).addScaledVector(forward,.12).normalize(),
-    forearm: lateral.clone().multiplyScalar(-.46).addScaledVector(up,.12).addScaledVector(forward,.76).normalize()
-  }
+  // The board is planted in the sand; the free right arm rests naturally.
+  if (!left) return reviewStandingArmDirections({ lateral, forward, up }, false, false)
   // Strong asymmetric raised-arm salute with elbow bent, not an open-hand wave.
   return {
     upperArm: lateral.clone().multiplyScalar(.80).addScaledVector(up,.60).addScaledVector(forward,.18).normalize(),
@@ -302,7 +300,7 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
       })
       if (pose === 'victory') {
         // Only articulate finger chains exposed by the loaded rig.
-        sides.forEach(side => {
+        sides.filter(side => side === 'Left').forEach(side => {
           const hand = bones.get(side + 'Hand')
           const chains = ['Index', 'Middle', 'Ring', 'Pinky'].map(digit =>
             [...bones.values()].filter(bone => bone.name.startsWith(side) && new RegExp(digit + '0?[123]$', 'i').test(bone.name))
@@ -726,36 +724,53 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)
   }
-  // The foam cut reveals a surfer already holding the board. No visible pickup.
-  const carryMatrix = new THREE.Matrix4()
-  const carryLong = new THREE.Vector3(), carryNormal = new THREE.Vector3(), carryWidth = new THREE.Vector3()
-  const carryAnchor = new THREE.Vector3(), carryPosition = new THREE.Vector3()
+  // The same decorated board is resized proportionally in both studio shots.
+  // At the covered cut it is planted beside the athlete, not attached to a hand.
+  const athleteHeight = bounds.max.y - bounds.min.y
+  const plantMatrix = new THREE.Matrix4()
+  const plantLong = new THREE.Vector3(), plantNormal = new THREE.Vector3(), plantWidth = new THREE.Vector3()
+  const plantVertex = new THREE.Vector3(), deckNormal = new THREE.Vector3()
+  const plantQuaternion = new THREE.Quaternion(), plantPosition = new THREE.Vector3()
+  let plantedBoard = null
+  let boardLayout = null
+  const preparePlantedBoard = () => {
+    if (plantedBoard === reviewBoard) return
+    boardLayout = victoryBoardLayout(athleteHeight, getPremiumBoardShape(currentType))
+    plantLong.copy(verticalAxis).multiplyScalar(Math.cos(boardLayout.lean))
+      .addScaledVector(motionAxis, -Math.sin(boardLayout.lean)).normalize()
+    plantNormal.copy(anatomicalForward).addScaledVector(plantLong, -anatomicalForward.dot(plantLong)).normalize()
+    plantWidth.crossVectors(plantLong, plantNormal).normalize()
+    plantMatrix.makeBasis(plantLong, plantNormal, plantWidth)
+    plantQuaternion.setFromRotationMatrix(plantMatrix)
+    // Measure the actual hull's lowest vertex after rotation and scale.
+    // The tail is just below the same sand plane used for the planted feet.
+    const vertices = reviewBoard.getObjectByName('premium-board-hull').geometry.attributes.position
+    let lowest = Infinity
+    for (let i = 0; i < vertices.count; i++) {
+      plantVertex.fromBufferAttribute(vertices, i).multiplyScalar(boardLayout.scale).applyQuaternion(plantQuaternion)
+      lowest = Math.min(lowest, plantVertex.y)
+    }
+    plantPosition.copy(boardRestPosition)
+      .addScaledVector(motionAxis, -boardLayout.sideOffset)
+      .addScaledVector(anatomicalForward, boardLayout.forwardOffset)
+    plantPosition.y = deckY - boardLayout.burial - lowest
+    plantedBoard = reviewBoard
+  }
   const setVictoryMotion = ({ hero, gesture, sway }) => {
-    if (!hero) { root.position.copy(surfRootPosition); return }
+    preparePlantedBoard()
+    reviewBoard.scale.setScalar(boardLayout.scale)
+    if (!hero) {
+      root.position.copy(surfRootPosition)
+      // Keep the deck at the same sole height when resizing the board.
+      deckNormal.copy(verticalAxis).applyQuaternion(reviewBoard.quaternion)
+      reviewBoard.position.addScaledVector(deckNormal, .167 * (BOARD_SCALE - boardLayout.scale))
+      return
+    }
     setIslandMotion(1, 0, 0, true, gesture, sway)
     riderPivot.position.set(0, 0, 0)
     riderPivot.quaternion.identity()
-    display.updateWorldMatrix(true,true)
-    carryPosition.copy(bones.get('RightHand').getWorldPosition(scratchPosition))
-    display.worldToLocal(carryPosition)
-    // Show the original decorated deck to the lens. The nose rises outward
-    // and the inner rail stays at the supporting hand.
-    carryLong.copy(motionAxis).multiplyScalar(-.72).addScaledVector(verticalAxis,.69).normalize()
-    carryNormal.copy(anatomicalForward).addScaledVector(carryLong,-anatomicalForward.dot(carryLong)).normalize()
-    carryWidth.crossVectors(carryLong,carryNormal).normalize()
-    carryMatrix.makeBasis(carryLong,carryNormal,carryWidth)
-    reviewBoard.quaternion.setFromRotationMatrix(carryMatrix)
-    const shape = getPremiumBoardShape(currentType)
-    const t = .37
-    const grip = (t-.5)*shape.length*BOARD_SCALE
-    const rail = shape.halfWidth * Math.pow(Math.sin(Math.PI*t),.68) * (shape.tail+(1-shape.tail)*(1-t)) * BOARD_SCALE
-    const fingers = bones.get('RightHand').children.filter(node => node.isBone && /(?:Index|Middle)0?1$/i.test(node.name))
-    if (fingers.length) {
-      const knuckle = display.worldToLocal(fingers[0].getWorldPosition(scratchPosition))
-      carryPosition.lerp(knuckle,.5)
-    }
-    carryAnchor.set(grip,.10*BOARD_SCALE,Math.sign(carryWidth.dot(motionAxis) || 1)*rail).applyQuaternion(reviewBoard.quaternion)
-    reviewBoard.position.copy(carryPosition).sub(carryAnchor)
+    reviewBoard.quaternion.copy(plantQuaternion)
+    reviewBoard.position.copy(plantPosition)
   }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)

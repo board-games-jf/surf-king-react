@@ -547,7 +547,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   }
   controls.addEventListener('start', () => { cameraTransition = null })
   const resetCamera = () => moveCamera(defaultOffset(), defaultTarget)
-  const animateScenery = createCoastalScenery(scene)
+  const animateScenery = createCoastalScenery(scene, { victoryPreview: studioVictory })
   if (studioVictory) {
     scene.background.set('#f5c891')
     scene.fog.near = 14
@@ -1047,7 +1047,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         const cameraPosition = new THREE.Vector3().setFromSphericalCoords(radius, motion.cameraPhi, motion.cameraTheta).add(target)
         const cameraYaw = Math.atan2(cameraPosition.x - motion.x, cameraPosition.z - motion.z)
         const shoreHeading = Math.PI / 2 - a.boardYaw
-        const finalHeading = victoryFacingHeading(shoreHeading, a.avatar?.facingYaw ?? 0, cameraYaw, motion.turn)
+        // Fix the hero's world heading so the planted board cannot orbit with the lens.
+        const finalHeading = victoryFacingHeading(shoreHeading, a.avatar?.facingYaw ?? 0, motion.hero ? .48 : cameraYaw, motion.turn)
         a.g.rotation.set(0, finalHeading, 0)
         a.g.rotateOnAxis(a.rollAxis, motion.bank)
         a.g.rotateOnWorldAxis(studioPitchAxis, motion.pitch)
