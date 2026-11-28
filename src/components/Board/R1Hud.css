@@ -2940,7 +2940,7 @@
     display: grid;
     align-content: center;
     gap: 6px;
-    min-width: 128px;
+    min-width: 158px;
     min-height: 66px;
     padding: 7px 9px;
 }
@@ -2975,6 +2975,47 @@
 .r1-sidebar-status-icon {
     color: #a9c6ca;
     margin-left: auto;
+}
+.r1-sidebar-player-meta {
+    display: grid;
+    justify-items: end;
+    align-content: center;
+    flex: 0 0 auto;
+    gap: 2px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.r1-sidebar-player-rank,
+.r1-sidebar-hand-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+.r1-sidebar-player-rank {
+    color: #a9c6ca;
+    font-size: 10px;
+    font-weight: 600;
+}
+.r1-sidebar-player-rank .r1-feedback-icon,
+.r1-sidebar-player-rank .r1-player-played {
+    width: 12px;
+    height: 12px;
+    flex-basis: 12px;
+}
+.r1-sidebar-hand-count {
+    color: #f1f7f5;
+    font-size: 13px;
+    font-weight: 800;
+}
+.r1-sidebar-hand-count .r1-feedback-icon {
+    width: 15px;
+    height: 15px;
+    flex-basis: 15px;
+    color: #b9d8dc;
+}
+.r1-player-badge[data-turn-status='upNext'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
+    color: #d2e9ea;
 }
 .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
     color: #ffd477;
