@@ -79,12 +79,15 @@ export function reviewSurfDirections({ lateral, forward, up }, lead) {
 export const ATHLETE_POSES = Object.freeze(['standing', 'relaxed', 'surf'])
 
 export function reviewVictoryArmDirections({ lateral, forward, up }, left = true) {
-  const side = left ? 1 : -1
-  // Both elbows open away from the torso, hands above shoulders. A victory V
-  // rather than a single raised open palm resembling a wave.
+  // Right arm stays low beside the torso and supports the board.
+  if (!left) return {
+    upperArm: up.clone().negate().addScaledVector(lateral, -.43).addScaledVector(forward,.12).normalize(),
+    forearm: lateral.clone().multiplyScalar(-.40).addScaledVector(up,-.22).addScaledVector(forward,.65).normalize()
+  }
+  // Strong asymmetric raised-arm salute with elbow bent, not an open-hand wave.
   return {
-    upperArm: lateral.clone().multiplyScalar(side * .82).addScaledVector(up, .56).addScaledVector(forward, .16).normalize(),
-    forearm: up.clone().addScaledVector(lateral, side * .28).addScaledVector(forward, .12).normalize()
+    upperArm: lateral.clone().multiplyScalar(.80).addScaledVector(up,.60).addScaledVector(forward,.18).normalize(),
+    forearm: up.clone().addScaledVector(lateral,.08).addScaledVector(forward,.34).normalize()
   }
 }
 
@@ -685,8 +688,9 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
       bone.position.lerp(position, weight).lerp(sitting.bones[i].position, weight * sit)
       bone.quaternion.slerp(quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
       if (celebrating) {
-        bone.position.lerp(victoryPose[i].position, weight * gesture)
-        bone.quaternion.slerp(victoryPose[i].quaternion, weight * gesture)
+        const amount = weight * (/^Right(Arm|ForeArm|Hand)/.test(bone.name) ? 1 : gesture)
+        bone.position.lerp(victoryPose[i].position, amount)
+        bone.quaternion.slerp(victoryPose[i].quaternion, amount)
       }
     })
     if (celebrating && sway) {
@@ -697,16 +701,28 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)
   }
-  // Studio only: the beach shot uses a stable standing pose. The real board
-  // remains visible on the sand beside the athlete, never snaps into a hand.
+  // The foam cut reveals a surfer already holding the board. No visible pickup.
+  const carryMatrix = new THREE.Matrix4()
+  const carryLong = new THREE.Vector3(), carryNormal = new THREE.Vector3(), carryWidth = new THREE.Vector3()
+  const carryAnchor = new THREE.Vector3(), carryPosition = new THREE.Vector3()
   const setVictoryMotion = ({ hero, gesture, sway }) => {
     if (!hero) { root.position.copy(surfRootPosition); return }
     setIslandMotion(1, 0, 0, true, gesture, sway)
     riderPivot.position.set(0, 0, 0)
     riderPivot.quaternion.identity()
-    reviewBoard.position.copy(boardRestPosition).addScaledVector(motionAxis, -1.02)
-    reviewBoard.position.y = .12 - BOARD_CENTER_DECK
-    reviewBoard.quaternion.setFromAxisAngle(verticalAxis, Math.atan2(-anatomicalForward.z, anatomicalForward.x))
+    display.updateWorldMatrix(true,true)
+    carryPosition.copy(bones.get('RightHand').getWorldPosition(scratchPosition))
+    display.worldToLocal(carryPosition)
+    // A low diagonal under-arm carry, deck facing outward. The upper rail
+    // is anchored at the wrist throughout the entire champion shot.
+    carryLong.copy(anatomicalForward).addScaledVector(verticalAxis,.34).normalize()
+    carryNormal.copy(motionAxis).negate().normalize()
+    carryWidth.crossVectors(carryLong,carryNormal).normalize()
+    carryMatrix.makeBasis(carryLong,carryNormal,carryWidth)
+    reviewBoard.quaternion.setFromRotationMatrix(carryMatrix)
+    const rail=(currentType==='fish'?.285:.25)*BOARD_SCALE
+    carryAnchor.set(0,.10*BOARD_SCALE,Math.sign(carryWidth.y || 1)*rail).applyQuaternion(reviewBoard.quaternion)
+    reviewBoard.position.copy(carryPosition).sub(carryAnchor)
   }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)

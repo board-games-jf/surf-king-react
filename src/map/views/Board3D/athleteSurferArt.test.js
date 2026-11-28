@@ -420,3 +420,10 @@ test.each([0, Math.PI / 2, Math.PI])('victory arm stays on the anatomical left a
   expect(pose.forearm.dot(up)).toBeGreaterThan(.8)
   expect(pose.forearm.dot(forward)).toBeGreaterThan(0)
 })
+
+test('victory keeps the supporting arm down and the celebrating arm up', () => {
+  const frame={lateral:new THREE.Vector3(1,0,0),forward:new THREE.Vector3(0,0,1),up:new THREE.Vector3(0,1,0)}
+  expect(reviewVictoryArmDirections(frame,false).upperArm.dot(frame.up)).toBeLessThan(-.7)
+  expect(reviewVictoryArmDirections(frame,false).forearm.dot(frame.lateral)).toBeLessThan(0)
+  expect(reviewVictoryArmDirections(frame,true).forearm.dot(frame.up)).toBeGreaterThan(.8)
+})

@@ -1,4 +1,5 @@
 import { sampleShoreHeight } from './coastalSurface'
+import { sampleVictoryWaveFace, WAVE_RIDER_OFFSET } from './victoryWaveProfile'
 
 // Deterministic studio-only choreography. Units: milliseconds and world units.
 export const VICTORY_TIMING = Object.freeze({ wave: 2400, arrival: 2000, celebrate: 2600 })
@@ -64,19 +65,23 @@ export function sampleVictoryMotion(value, reduced = false) {
   const wave = hero || reduced ? 0 : ramp(time, 0, 400) * (1 - ramp(time, 2600, 3650))
   const spray = hero || reduced ? 0 : ramp(time, 0, 400) * (1 - ramp(time, 3450, 4250))
   const heroEase = ramp(time, 4770, 7000)
-  const cameraTheta = hero ? mix(.48, .26, heroEase) : mix(-1.16, -1.37, approach)
-  // Two-arm victory stance with a single energetic lift and a settled hold.
+  const cameraTheta = hero ? mix(.48, .26, heroEase) : mix(-2.25, -2.45, approach)
+  const waveCenterX = -1.2
+  const waveCenterZ = z + WAVE_RIDER_OFFSET
+  const face = sampleVictoryWaveFace(x - waveCenterX, z - waveCenterZ, wave)
+  // One-arm victory salute; the other arm holds the board from the cut.
   const arm = hero ? ramp(time, 4900, 5650) : 0
   const settle = hero ? .08 * ramp(time, 5650, 6200) : 0
   return {
-    time, hero: Number(hero), x, z, ground, y: hero ? ground - .072 : .13, bank,
+    time, hero: Number(hero), x, z, ground, y: hero ? ground - .072 : .13 + face.y, bank,
+    pitch: hero ? 0 : -Math.atan(Math.min(.34, face.slope)),
     standing: Number(hero), dismount: Number(hero), carry: 0, turn: Number(hero),
     gesture: clamp(arm - settle), sway: reduced ? 0 : .025 * Math.sin(t * 2.1) * arm,
-    wave, spray, waveX: -Math.sin(cameraTheta) * 2.95, waveZ: -Math.cos(cameraTheta) * 2.95, waveYaw: cameraTheta,
+    wave, spray, waveCenterX, waveCenterZ,
     cameraRadius: hero ? mix(4.55, 4.95, heroEase) : mix(5.5, 4.6, approach),
     cameraTheta, cameraPhi: hero ? 1.46 : 1.36,
     cameraX: hero ? mix(0, .72, heroEase) : 0,
-    cameraY: hero ? 1.02 : .75,
+    cameraY: hero ? 1.02 : .80 + face.y,
     transition: victoryTransitionOpacity(time, reduced)
   }
 }

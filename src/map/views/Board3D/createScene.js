@@ -1,5 +1,7 @@
 import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
+import { createVictoryWave } from './createVictoryWave'
+import { sampleVictoryWaveFace } from './victoryWaveProfile'
 import { sampleVictoryMotion, victoryFacingHeading, clampVictoryTime, VICTORY_DURATION } from './victoryMotion'
 import amuletIcon from '../../../assets/cards/r1/amulet-effect.png'
 import hangLooseIcon from '../../../assets/cards/r1/hangloose-effect-clean.png'
@@ -562,9 +564,11 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     scene.add(sun)
   }
   const victoryFireworks = createVictoryFireworks(scene)
+  const cinematicWave = studioVictory ? createVictoryWave(scene) : null
+  const studioPitchAxis = new THREE.Vector3(1, 0, 0)
   const studioWake = studioVictory ? new THREE.Group() : null
   const wakeParticles = studioWake ? Array.from({ length: 20 }, (_, index) => {
-    const particle = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), new THREE.MeshBasicMaterial({ color: index % 3 ? '#c6f6e8' : '#fff9dd', transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    const particle = new THREE.Mesh(new THREE.CircleGeometry(.055, 12), new THREE.MeshBasicMaterial({ color: index % 3 ? '#c6f6e8' : '#fff9dd', transparent: true, depthWrite: false, side: THREE.DoubleSide }))
     particle.rotation.x = -Math.PI / 2
     studioWake.add(particle)
     return particle
@@ -1046,6 +1050,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         const finalHeading = victoryFacingHeading(shoreHeading, a.avatar?.facingYaw ?? 0, cameraYaw, motion.turn)
         a.g.rotation.set(0, finalHeading, 0)
         a.g.rotateOnAxis(a.rollAxis, motion.bank)
+        a.g.rotateOnWorldAxis(studioPitchAxis, motion.pitch)
         const sample = sampleRiderMotion(0, Math.min(1, frameTime / 4400), frameTime / 1000, reduce, motion.bank)
         if (a.avatar?.setBoardMotion) {
           a.avatar.setBoardMotion(sample)
@@ -1056,31 +1061,18 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         controls.target.copy(target)
         camera.position.copy(cameraPosition)
         camera.lookAt(target)
-        // Keep the curl entirely on the far side of the rider from the lens.
-        bigWave.visible = motion.wave > .01
-        bigWave.position.set(motion.x + motion.waveX, .04, motion.z + motion.waveZ)
-        bigWave.rotation.y = motion.waveYaw
-        bigWave.scale.set(1.50, .20 + motion.wave * .72, 1.05)
-        water.material.opacity = .67 * motion.wave
-        foam.material.opacity = .72 * motion.wave
+        // Follow the actual leading face, not an attack aimed at the lens.
+        cinematicWave.update(motion)
         studioWake.visible = motion.spray > .01
         wakeParticles.forEach((particle, i) => {
-          const age = (i + 1) / wakeParticles.length
-          const earlier = sampleVictoryMotion(Math.max(0, frameTime - age * 950), reduce)
-          const side = i % 2 ? -1 : 1
-          particle.position.set(earlier.x + side * (.12 + age * .31), sampleOceanHeight(earlier.x, earlier.z, sceneTime) + .075, earlier.z + .22)
-          particle.scale.set(.8 + age * 1.4, 1.5 + age * 1.6, 1)
-          particle.material.opacity = motion.spray * (1 - age * .9) * .74
-        })
-        waveImpact.visible = motion.spray > .01
-        waveImpact.position.copy(a.g.position)
-        splash.material.opacity = 0
-        dropletMaterial.opacity = motion.spray * .72
-        droplets.forEach((drop, i) => {
-          const age = ((frameTime / 650 + i / droplets.length) % 1)
-          const side = i % 2 ? -1 : 1
-          drop.position.set(side * (.13 + age * .55), .035 + Math.sin(age * Math.PI) * .39, .22 + age * .95)
-          drop.scale.setScalar(.55 * (1 - age) + .18)
+          const age = (i + 1) / wakeParticles.length, side = i % 2 ? -1 : 1
+          const x = motion.x + side * (.045 + age * .16)
+          const z = motion.z + .23 + age * .48
+          const surface = sampleVictoryWaveFace(x - motion.waveCenterX, z - motion.waveCenterZ, motion.wave)
+          particle.position.set(x, Math.max(sampleOceanHeight(x,z,sceneTime), surface.y + .015) + .018, z)
+          particle.rotation.set(-Math.PI / 2 - Math.atan(surface.slope), 0, 0)
+          particle.scale.set(.45 + age * .55, 2.8 + age * 2.2, 1)
+          particle.material.opacity = motion.spray * (1 - age * .82) * .65
         })
         continue
       }

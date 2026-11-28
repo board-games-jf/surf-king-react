@@ -1,5 +1,6 @@
 import { sampleVictoryMotion, victoryFacingHeading, victoryTransitionOpacity, VICTORY_CUT, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION } from './victoryMotion'
 import { shoreZ, sampleShoreHeight, BEACH_TOP_Y } from './coastalSurface'
+import { sampleVictoryWave, sampleVictoryWaveFace, WAVE_RIDER_OFFSET, WAVE_HALF_WIDTH } from './victoryWaveProfile'
 test('ride is continuous until the covered cut, then the hero is stationary', () => {
   let previous = sampleVictoryMotion(0)
   for (let time = 10; time <= VICTORY_DURATION; time += 10) {
@@ -28,15 +29,19 @@ test('clip playback respects speed, end and wrap without escaping the selected r
   expect(victoryClipRange('unknown')).toEqual([0,VICTORY_DURATION])
 })
 
-test('the wave stays on the far side of the camera and disappears before dismount', () => {
-  for (let time = 0; time < 4400; time += 25) {
-    const m = sampleVictoryMotion(time)
-    if (m.wave > 0) {
-      expect(m.waveX * Math.sin(m.cameraTheta) + m.waveZ * Math.cos(m.cameraTheta)).toBeLessThan(-2.7)
-      expect(m.dismount).toBe(0)
-    }
+test('wave advances shoreward independently of the camera and supports the rider', () => {
+  let prev=sampleVictoryMotion(0)
+  for(let t=25;t<VICTORY_CUT;t+=25){
+    const m=sampleVictoryMotion(t)
+    expect(m.waveCenterX).toBe(prev.waveCenterX)
+    expect(m.waveCenterZ).toBeLessThanOrEqual(prev.waveCenterZ)
+    expect(m.waveCenterZ-m.z).toBeCloseTo(WAVE_RIDER_OFFSET)
+    expect(m.y).toBeCloseTo(.13+sampleVictoryWaveFace(m.x-m.waveCenterX,m.z-m.waveCenterZ,m.wave).y)
+    prev=m
   }
-  expect(sampleVictoryMotion(3600).wave).toBe(0)
+  expect(sampleVictoryMotion(3700).wave).toBe(0)
+  expect(sampleVictoryWave(0,7).z).toBeLessThan(sampleVictoryWave(0,4).z)
+  expect(sampleVictoryWave(WAVE_HALF_WIDTH,9).y).toBeCloseTo(0)
 })
 test('the champion is grounded, with no simulated pickup', () => {
   const x = -1.2
