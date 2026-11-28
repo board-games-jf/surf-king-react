@@ -21,12 +21,13 @@ import { getDropInAdvantage } from './r1DropInOdds'
 import RoundStatus from './RoundStatus'
 import HexInspectionBody from './HexInspectionBody'
 import EnergyMeter from './EnergyMeter'
-export { default as HexInspectionBody } from './HexInspectionBody'
 import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
 import cardBack from '../../assets/cards/r1/cardback.webp'
+
+export { default as HexInspectionBody } from './HexInspectionBody'
 
 const descriptions = {
     'Energy x2': 'Gain 2 energy (max 5).',
