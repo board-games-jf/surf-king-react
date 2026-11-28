@@ -162,3 +162,9 @@
 .sk-terrain-feedback-2d svg { width:18px; height:18px; }
 @media(prefers-reduced-motion:no-preference) { .sk-terrain-feedback-2d { animation:sk-terrain-appear .22s ease-out; } }
 @keyframes sk-terrain-appear { from { opacity:0; transform:translate(-50%,-40%); } to { opacity:1; transform:translate(-50%,-50%); } }
+
+/* Shared round status stays in Classic's existing bottom rail, not over the map. */
+.surf-match-classic .sk-classic-controls .r1-hud-brand { position: static; inset: auto; flex: 0 0 auto; width: clamp(116px, 19vw, 166px); padding: 4px 8px; gap: 3px; }
+.surf-match-classic .sk-classic-controls .r1-round-heading > strong { font-size: 18px; }
+.surf-match-classic .sk-classic-controls .r1-round-heading .r1-brand-wave svg { width: 18px; height: 18px; }
+.surf-match-classic .sk-classic-controls .r1-round-progress-label { padding-top: 2px; }

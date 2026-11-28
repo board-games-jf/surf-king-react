@@ -68,7 +68,8 @@ export function CardEffects({ name, G = {} }) {
 export function HexEffects({ info }) {
     const safe = info.entry.startsWith('Safe landing')
     const effects = { Shark: ['energy', '−2 energy', 'bad'], Stone: ['energy', '−1 · Once', 'bad'], Storm: ['energy', '−1 energy', 'bad'], Island: ['energy', '+2 energy', 'good'], Cyclone: ['swirl', 'Random redirect'], Beach: ['flag', 'Finish'] }
-    const effect = safe ? ['shield', 'Safe landing', 'good'] : effects[info.title]
+    const effect = info.edition === 'classic' && info.title === 'Stone' ? ['blocked', 'Blocks movement', 'bad'] :
+        safe ? ['shield', 'Safe landing', 'good'] : effects[info.title]
     return <div className="r1-effect-row">
         {effect && <EffectChip kind={effect[0]} tone={effect[2]}>{effect[1]}</EffectChip>}
         {!effect && !info.occupant && <EffectChip kind="wave">Clear water</EffectChip>}
