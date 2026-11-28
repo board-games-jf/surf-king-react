@@ -1,5 +1,26 @@
 # Architecture
 
+## Local bot decision and execution boundary (#84)
+
+```mermaid
+flowchart LR
+  Setup[Match setup / participant controllers] --> Local[Local scheduler]
+  Local --> View[Actor-scoped R1 decision view]
+  View --> Policy[Pure R1 policy: Easy / Medium / Hard]
+  Policy --> Cmd[Command: move + args]
+  Cmd --> Transport[Local command transport]
+  Transport --> Engine[Authoritative R1 engine]
+  Engine --> State[Shared match state]
+  State --> Local
+  State --> HUD[2D / 3D / history]
+  Future[Future authoritative online scheduler] -.-> View
+  Cmd -.-> Future
+```
+
+`src/game/bots/controllers.js` defines participant controller values and constructs an actor-scoped R1 view. It excludes the deck, opponent hand identities and random plugin. `r1Policy.js` uses existing legal-target queries, active adjacency and shared game-level duel odds (`src/game/r1/r1DropInOdds.js`); it returns a serializable `{ move, args }` command without mutating the engine or consuming game RNG. Difficulty uses deterministic score variation, terrain evaluation and limited one-step lookahead; current policies cap Drop In at one per turn even though the rules allow repeats. This is a heuristic, not a guaranteed optimal AI.
+
+`useLocalBots.js` schedules commands only for the active configured bot and cancels on pause, preview, turn/state change or unmount. `localBotTransport.js` rejects stale snapshot identity and invokes the existing client move. The shared local history client records ordinary engine actions, supports bot draft choices, and guards human dispatch on bot turns. Both views share the HUD and hide bot hand faces. The local browser still owns complete match state; this is UI/policy isolation, not a security boundary against browser inspection. A future online implementation must construct the actor view and schedule/validate bot actions on the authoritative server, with authenticated seat ownership and state-version checks; it must not trust client-side controllers or commands. No online transport is implemented. Classic needs a separate legal-action adapter; R1 Fixed and Dynamic share the implemented policy.
+
 ## Terrain consequences in local history (#69)
 
 `describeAction` compares adjacent state snapshots for newly emitted `cycloneTravelEvent` and `terrainEnergyEvent`, matching the acting player and entry action. It stores ordered terrain details with stable cell IDs and actual energy deltas, including a zero Island gain at cap and an energy-to-zero fall. `HistoryAction` renders these inside the same timeline node using existing terrain art, hex badges and effect chips; no synthetic moves, no new engine metadata, no replay or RNG changes. Historical labels use the node's active-cell IDs. Jumping and obstacle placement do not trigger terrain history effects.
