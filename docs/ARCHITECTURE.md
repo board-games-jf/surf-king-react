@@ -1,5 +1,22 @@
 # Architecture
 
+## Cross-edition and cross-view parity (#82)
+
+**Approved target, not implemented yet.** Keep authoritative game engines separate from shared session, interaction and presentation. Classic uses its own original rules, Fixed Board uses reference R1, Dynamic Board uses adaptive R1 with optional Strategic Draft. An edition adapter should expose legal actions/targets, public resources and resolved outcomes to shared components; it must not reproduce or reinterpret rule logic in renderers. Both views consume the same normalized presentation contract. Equivalent feedback may use different choreography (e.g. 2D route highlight versus 3D spiral); unsupported mechanics are not introduced just for parity.
+
+```mermaid
+flowchart TD
+    C[Classic engine] --> A[Edition adapter contract]
+    R[Fixed Board R1 engine] --> A
+    D[Dynamic Board R1 engine] --> A
+    A --> S[Shared session, history and interaction]
+    S --> P[Shared HUD, cards and public feedback]
+    P --> V2[2D view]
+    P --> V3[3D view]
+```
+
+Current gap: `LocalPage` routes Classic through `OriginalMatch`, while R1 uses `LocalHistoryGame`. `Board` selects old controls and reduced snapshot feedback for Classic; `R1Controls` calls R1-specific queries directly. Both board views exist already. Incrementally extract shared contracts and components, preserve original rules and test each edition/view combination. Do not switch Classic to R1 controls without an authoritative adapter. The implementation sequence and exceptions are tracked in #82.
+
 ## Terrain consequences in local history (#69)
 
 `describeAction` compares adjacent state snapshots for newly emitted `cycloneTravelEvent` and `terrainEnergyEvent`, matching the acting player and entry action. It stores ordered terrain details with stable cell IDs and actual energy deltas, including a zero Island gain at cap and an energy-to-zero fall. `HistoryAction` renders these inside the same timeline node using existing terrain art, hex badges and effect chips; no synthetic moves, no new engine metadata, no replay or RNG changes. Historical labels use the node's active-cell IDs. Jumping and obstacle placement do not trigger terrain history effects.
