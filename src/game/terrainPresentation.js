@@ -39,7 +39,9 @@ export function collectTerrainCues(previous, current) {
     }
     if (current.ruleset === 'R1') {
         const route = current.cycloneTravelEvent
-        if (fresh(route, previous.cycloneTravelEvent?.id)) add(route, 'r1-route', route.from)
+        if (fresh(route, previous.cycloneTravelEvent?.id) &&
+            previous.players?.[route.playerId]?.cellPosition === route.from &&
+            current.players?.[route.playerId]?.cellPosition === route.to) add(route, 'r1-route', route.from)
         const energy = current.terrainEnergyEvent
         if (fresh(energy, previous.terrainEnergyEvent?.id)) add(energy, 'r1-energy')
     } else {
@@ -84,9 +86,13 @@ export function updateTerrainPlayback(playback, source, fast = false, resetKey =
     const added = terrainPresentationPlan(playback.source, source)
     // Preserve notices in FIFO order even when a human acts quickly, but never
     // move a rider back to a historical position after a newer engine state.
-    const changed = playback.source !== source
+    const changed = added.length > 0 || Object.entries(source.players || {}).some(([id, p]) => {
+        const prior = playback.source.players?.[id]
+        return !prior || p.cellPosition !== prior.cellPosition || p.energy !== prior.energy ||
+            p.fellOffTheBoard !== prior.fellOffTheBoard
+    })
     return { source, fast, resetKey, queue: [...playback.queue, ...added],
-        stage: changed ? !playback.queue.length && added.length > 0 : playback.stage }
+        stage: playback.queue.length ? playback.stage && !changed : added.length > 0 }
 }
 
 export function advanceTerrainPlayback(playback, key) {

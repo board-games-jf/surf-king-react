@@ -128,7 +128,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const inspectedHexId = hoveredHex ?? pinnedHexId
     const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion)
     const terrainCue = mapSnapshot.terrainCue
-    const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId }))
+    const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId, visualFallen: p.fallen }))
     const clearHexInspection = () => {
         setBoardAction(null)
         setClickedHex(null)
@@ -274,7 +274,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                         fill={PLAYER_BOARD_COLORS[p.position]}
                                         stroke={current ? '#ffcf53' : valid ? '#ff9882' : '#173d36'}
                                         strokeWidth={current || valid ? 12 : 5}
-                                        opacity={p.energy === 0 ? 0.55 : 1}
+                                        opacity={p.visualFallen ? 0.55 : 1}
                                     />
                                     <text y="18" fontSize={54} fontWeight="bold" fill="#173d36" textAnchor="middle">
                                         P{p.position + 1}
@@ -319,7 +319,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                             />
                                         </g>
                                     )}
-                                    {(winner === p.position || p.energy === 0) && (
+                                    {(winner === p.position || p.visualFallen) && (
                                         <g aria-label={winner === p.position ? 'Winner' : 'Fallen'}>
                                             <rect
                                                 x="-82"

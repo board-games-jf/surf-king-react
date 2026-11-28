@@ -11,7 +11,8 @@ export function useTerrainPlayback(source, fast = false, resetKey = null) {
     const cue = playback.queue[0]
     useEffect(() => {
         if (!cue) return
-        const timer = setTimeout(() => setStored(current => advanceTerrainPlayback(current, cue.key)), cue.durationMs)
+        const timer = setTimeout(() => setStored(current => current.queue[0] === cue
+            ? advanceTerrainPlayback(current, cue.key) : current), cue.durationMs)
         return () => clearTimeout(timer)
     }, [cue])
     return playback

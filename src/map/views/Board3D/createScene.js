@@ -1006,10 +1006,11 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       if (lossPreview?.terrainCueKey && lossPreview.terrainCueKey !== cue?.key) {
         lossPreview = null; lossText.visible = false
       }
-      if (hasSnapshot && cue?.kind === 'energy' && cue.key !== terrainCueSeen && cue.amount > 0) {
+      if (hasSnapshot && cue?.kind === 'energy' && cue.key !== terrainCueSeen && cue.amount > 0 &&
+          actors.get(String(cue.playerId))?.cellId === cue.to) {
         if (cue.direction === 'gain') {
           playEnergy(cue.playerId, cue.amount, 0)
-          energyPreview.terrainCueKey = cue.key
+          if (energyPreview) energyPreview.terrainCueKey = cue.key
         } else {
           showEnergyLoss(cue.playerId, cue.amount, 0)
           lossPreview.terrainCueKey = cue.key

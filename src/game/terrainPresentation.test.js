@@ -71,3 +71,25 @@ test('new actions append without replaying old visual positions or losing notice
     expect(projectTerrainSnapshot(snapshot, playback).players).toBe(snapshot.players)
     expect(projectTerrainSnapshot(snapshot, playback).cycloneTravelEvent).toBeUndefined()
 })
+
+test('equivalent snapshot updates preserve staging and never append duplicate cues', () => {
+    const before = classic()
+    const after = classic({ players: players(22, 9), classicTerrainSequence: 1,
+        classicTerrainEvents: [route(1, 0, 15, 22)] })
+    const initial = updateTerrainPlayback(createTerrainPlayback(before), after)
+    const equivalent = updateTerrainPlayback(initial, { ...after, players: players(22, 9) })
+    expect(equivalent.stage).toBe(true)
+    expect(equivalent.queue).toEqual(initial.queue)
+    const moved = updateTerrainPlayback(equivalent, { ...after, players: players(29, 9) })
+    expect(moved.stage).toBe(false)
+    expect(moved.queue).toEqual(initial.queue)
+})
+
+test('rejects a mismatched R1 route and retains real zero-gain feedback', () => {
+    const before = { ruleset: 'R1', turn: 1, players: players() }
+    const after = { ...before, players: players(22, 9),
+        cycloneTravelEvent: { id: 1, playerId: 0, from: 7, via: 15, to: 22 },
+        terrainEnergyEvent: { id: 1, playerId: 0, source: 'Island', amount: 0, direction: 'gain' } }
+    expect(collectTerrainCues(before, after).map(c => c.kind)).toEqual(['energy'])
+    expect(collectTerrainCues(after, { ...after })).toEqual([])
+})
