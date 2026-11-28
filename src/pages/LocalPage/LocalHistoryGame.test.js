@@ -218,3 +218,57 @@ test('draft selection history can be previewed and forked without revealing hand
     expect(screen.getByTestId('state').textContent).not.toBe(completed)
     expect(screen.getAllByRole('button', { name: /Setup · P[12] · Choose start/ }).length).toBe(1)
 })
+
+const terrainHistoryFixture = (source = 'Shark', amount = 2, afterEnergy = 0, redirect = true, move = 'maneuver', args = [15]) => {
+    const activeCellIds = [1, 2, 5, 8, 9, 12, 15, 16, 19, 22, 23, 26, 29, 30, 33, 36, 37, 40, 43, 44, 47, 50, 51]
+    const previous = { ctx: { currentPlayer: '0' }, G: { activeCellIds, players: { 0: { cellPosition: 8, energy: 2, cards: [{ Name: 'Change' }] } }, pendingSwap: { targetPlayerId: 1 }, terrainEnergyEvent: { id: 4 }, cycloneTravelEvent: { id: 2 } } }
+    const state = { G: { activeCellIds, players: { 0: { cellPosition: redirect ? 22 : 15, energy: afterEnergy } },
+        terrainEnergyEvent: { id: 5, playerId: 0, source, amount, ...(source === 'Island' ? { direction: 'gain' } : {}) },
+        cycloneTravelEvent: redirect ? { id: 3, playerId: 0, from: 8, via: 15, to: 22 } : previous.G.cycloneTravelEvent },
+        deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type: move, playerID: '0', args } } }] }
+    return { state, previous, activeCellIds }
+}
+
+test('history groups Cyclone, landing hazard and fall in authoritative order', () => {
+    const { state, previous, activeCellIds } = terrainHistoryFixture()
+    const action = describeAction(state, previous)
+    expect(action.details).toEqual([
+        { kind: 'hex', id: 8, landed: false, origin: true },
+        { kind: 'hex', id: 15, landed: false },
+        { kind: 'terrain', name: 'Cyclone', from: 15, to: 22 },
+        { kind: 'terrain', name: 'Shark', id: 22, delta: -2 },
+        { kind: 'fall', text: 'Fell off the board' },
+    ])
+    expect(describe(state, previous)).toBe('P1 · Move · Hex 4 · Hex 7 · Cyclone: redirected Hex 7 → Hex 10 · Shark · Hex 10 · −2 energy · Fell off the board')
+    const { container } = render(<HistoryAction action={action} round={3} activeCellIds={activeCellIds}/>)
+    expect(container.querySelectorAll('.r1-history-entry')).toHaveLength(1)
+    expect(Array.from(container.querySelectorAll('.r1-history-terrain'), node => node.dataset.terrain)).toEqual(['Cyclone', 'Shark'])
+    expect(container.querySelector('.r1-history-fall')).toHaveTextContent('Fell off the board')
+    expect(container.querySelector('.r1-history-terrain-list')).toHaveTextContent('−2')
+})
+
+test.each([['Stone', 1, 1], ['Storm', 1, 1], ['Shark', 2, 0], ['Island', 2, 4], ['Island', 0, 2]])('history shows actual %s delta %i', (source, amount, afterEnergy) => {
+    const { state, previous } = terrainHistoryFixture(source, amount, afterEnergy, false)
+    const effects = describeAction(state, previous).details.filter(d => d.kind === 'terrain')
+    expect(effects).toEqual([{ kind: 'terrain', name: source, id: 15, delta: source === 'Island' ? amount : -amount }])
+    if (amount === 0) expect(describe(state, previous)).toContain('Energy full')
+})
+
+test('history rejects persisted effects, non-entry actions, and events from another player', () => {
+    const { state, previous } = terrainHistoryFixture()
+    const effects = (s, p) => describeAction(s, p).details.filter(d => d.kind === 'terrain' || d.kind === 'fall')
+    expect(effects(state, { ...previous, G: { ...previous.G, terrainEnergyEvent: state.G.terrainEnergyEvent, cycloneTravelEvent: state.G.cycloneTravelEvent } })).toEqual([])
+    expect(effects(state, undefined)).toEqual([])
+    for (const [move, args] of [['useCard', [0, 15]], ['pass', []], ['resolveSwap', [false]]]) {
+        const f = terrainHistoryFixture('Shark', 2, 0, true, move, args)
+        f.previous.G.players[0].cards = [{ Name: 'Jumping' }]
+        expect(effects(f.state, f.previous)).toEqual([])
+    }
+    const other = { ...state, G: { ...state.G, terrainEnergyEvent: { ...state.G.terrainEnergyEvent, playerId: 1 }, cycloneTravelEvent: { ...state.G.cycloneTravelEvent, playerId: 1 } } }
+    expect(effects(other, previous)).toEqual([])
+})
+
+test.each([['useCard', [0, 15, 1]], ['resolveSwap', [true]]])('terrain entry from %s keeps effects in the original action', (move, args) => {
+    const { state, previous } = terrainHistoryFixture('Storm', 1, 1, true, move, args)
+    expect(describeAction(state, previous).details.filter(d => d.kind === 'terrain').map(d => d.name)).toEqual(['Cyclone', 'Storm'])
+})
