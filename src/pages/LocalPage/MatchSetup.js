@@ -32,8 +32,8 @@ export default function MatchSetup({ onPlay }) {
     const edition = editions.find(item => item.id === ruleset)
     const resourcesFor = slot => adaptive ? adaptiveStartingResources(numPlayers, slot, positions) :
         { energy: ruleset === 'legacy' ? MAX_ENERGY : 2, cards: 2 }
-    // The Classic deck is not an R1 inventory; do not report the R1 count for it.
-    const deckSize = ruleset === 'legacy' ? null : (adaptive ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY).reduce((total, [, count]) => total + count, 0)
+    // Classic createDeck has 64 cards; its inventory differs from R1. Guarded by a regression test.
+    const deckSize = ruleset === 'legacy' ? 64 : (adaptive ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY).reduce((total, [, count]) => total + count, 0)
     const dealtCards = Array.from({ length: numPlayers }, (_, slot) => resourcesFor(slot).cards).reduce((total, count) => total + count, 0)
     const startLabel = adaptive ? positions === 'draft' ? 'Strategic Draft' : 'Random' : ruleset === 'R1' ? 'Random starts' : 'Fixed starts'
     return <main className="sk-match-setup">
@@ -87,9 +87,9 @@ export default function MatchSetup({ onPlay }) {
                 <div className="sk-setup-summary-title"><strong>{adaptive ? info.format : edition.title}</strong><span>{numPlayers} players · {startLabel} · {edition.title} rules</span></div>
                 <>
                     <div className="sk-setup-stats">
-                        <span><strong>{adaptive ? info.hexes : 53}</strong> Hexagons</span><span><strong>{adaptive ? info.sharks : 4}</strong> Sharks</span>{deckSize !== null && <span><strong>{deckSize}</strong> Deck cards</span>}
+                        <span><strong>{adaptive ? info.hexes : 53}</strong> Hexagons</span><span><strong>{adaptive ? info.sharks : 4}</strong> Sharks</span><span><strong>{deckSize}</strong> Deck cards</span>
                     </div>
-                    <p className="sk-setup-caption">{dealtCards} cards dealt{deckSize !== null && ' · ' + (deckSize - dealtCards) + ' in the draw pile'}.{adaptive && ' Same deck in Random and Strategic Draft.'}</p>
+                    <p className="sk-setup-caption">{dealtCards} cards dealt · {deckSize - dealtCards} in the draw pile.{adaptive && ' Same deck in Random and Strategic Draft.'}</p>
                     <h3>Starting resources</h3>
                     <p className="sk-setup-caption">{adaptive ? 'Later turns may receive extra energy or cards to balance initiative. Gold highlights and +1 show the bonus.' : 'All players start with the same resources. No initiative bonuses.'}</p>
                     <table className="sk-setup-resources"><thead><tr><th scope="col">Turn order</th><th scope="col">ϟ Energy</th><th scope="col">▰ Cards</th></tr></thead><tbody>
