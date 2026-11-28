@@ -1,3 +1,4 @@
+import { captureCombat, resolvedCombat } from '../combatPresentation'
 import { adaptiveStartingResources, adaptiveMatchInfo } from './matchSetup'
 import { INVALID_MOVE } from 'boardgame.io/core'
 import layout from '../../map/layout/board-layout.json'
@@ -475,8 +476,10 @@ export function r1DropIn(G, ctx, to, diceCount, playerId) {
     }
     // Each losing pair costs one energy, even if the other pair is won.
     // The attacker never risks their last energy; ties and initiation are free.
+    const combatBefore = captureCombat(p, q)
     if (attackerLoss) hurt(G, ctx, p, attackerLoss, q)
     if (defenderLoss) hurt(G, ctx, q, defenderLoss, p)
+    G.combatVisualEvent = resolvedCombat(G, combatBefore)
     G.dropResultSequence = (G.dropResultSequence || 0) + 1
     G.dropResult = { id: G.dropResultSequence, attackerId: p.position, defenderId: q.position, attackerLoss, defenderLoss }
     G.message = 'Drop In: Player ' + (p.position + 1) + ' loses ' + attackerLoss +

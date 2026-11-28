@@ -1,3 +1,4 @@
+import { captureCombat, resolvedCombat } from './combatPresentation'
 import { captureClassicCard, resolvedClassicCard } from './cardPresentation'
 import { INVALID_MOVE, TurnOrder } from 'boardgame.io/core'
 import _ from 'lodash'
@@ -678,6 +679,7 @@ export const dropIn = (G, ctx, targetCellPosition) => {
     if (G.classicTerrainEvents) G.classicTerrainEvents = []
     const currentPlayer = G.players[ctx.currentPlayer]
     const targetPlayer = G.players[G.cells[targetCellPosition].player.position]
+    const combatBefore = captureCombat(currentPlayer, targetPlayer)
 
     let atkLosses = 0
     let defLosses = 0
@@ -709,6 +711,7 @@ export const dropIn = (G, ctx, targetCellPosition) => {
     }
 
     targetPlayer.energy = Math.max(targetPlayer.energy - defLosses, 0)
+    const combatEvent = resolvedCombat(G, combatBefore)
     if (targetPlayer.energy === 0) {
         targetPlayer.fellOffTheBoard = getTurn(G, ctx)
 
@@ -722,6 +725,7 @@ export const dropIn = (G, ctx, targetCellPosition) => {
         }
     }
 
+    G.combatVisualEvent = combatEvent
     currentPlayer.shouldReceiveCard = true
 }
 

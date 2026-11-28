@@ -1,4 +1,5 @@
 import { collectCardCue } from './cardPresentation'
+import { collectCombatCue, collectLifecycleCues } from './combatPresentation'
 
 // Presentation-only action timeline. Never dispatch moves, choose exits or consume RNG.
 export const TERRAIN_MOVE_MS = 950
@@ -73,14 +74,22 @@ export function terrainPresentationDuration(previous, current) {
 }
 
 // A played card precedes the actual terrain outcomes of the same accepted action.
-export function actionPresentationPlan(previous, current) {
+export function actionPresentationPlan(previous, current, sequence = 0) {
     const terrain = terrainPresentationPlan(previous, current)
     const card = collectCardCue(previous, current)
-    return card ? [{ ...card, hasTerrainRoute: terrain.some(cue => cue.kind === 'route') }, ...terrain] : terrain
+    const combat = collectCombatCue(previous, current)
+    const life = collectLifecycleCues(previous, current, sequence)
+    const first = card ? [{ ...card, hasTerrainRoute: terrain.some(cue => cue.kind === 'route') }] : combat ? [combat] : []
+    const movedFall = life.some(cue => cue.kind === 'fall' && cue.riders.some(({ playerId }) =>
+        previous.players[playerId]?.cellPosition !== current.players[playerId]?.cellPosition))
+    // Ordinary movement has no route cue, but finish travel before water entry.
+    const approach = !first.length && !terrain.length && movedFall ?
+        [{ key: 'life:' + sequence + ':approach', kind: 'wait', durationMs: TERRAIN_MOVE_MS }] : []
+    return [...first, ...terrain, ...approach, ...life]
 }
 
 export function createTerrainPlayback(source, fast = false, resetKey = null) {
-    return { source, fast, resetKey, queue: [], stage: false, stageKeys: [] }
+    return { source, fast, resetKey, queue: [], stage: false, stageKeys: [], sequence: 0 }
 }
 
 export function updateTerrainPlayback(playback, source, fast = false, resetKey = null) {
@@ -90,10 +99,12 @@ export function updateTerrainPlayback(playback, source, fast = false, resetKey =
         (source.classicTerrainSequence ?? 0) < (playback.source.classicTerrainSequence ?? 0) ||
         (source.cycloneTravelEvent?.id ?? 0) < (playback.source.cycloneTravelEvent?.id ?? 0) ||
         (source.terrainEnergyEvent?.id ?? 0) < (playback.source.terrainEnergyEvent?.id ?? 0) ||
-        (source.cardVisualEvent?.id ?? 0) < (playback.source.cardVisualEvent?.id ?? 0)) {
+        (source.cardVisualEvent?.id ?? 0) < (playback.source.cardVisualEvent?.id ?? 0) ||
+        (source.combatVisualEvent?.id ?? 0) < (playback.source.combatVisualEvent?.id ?? 0)) {
         return createTerrainPlayback(source, fast, resetKey)
     }
-    const added = actionPresentationPlan(playback.source, source)
+    const sequence = playback.sequence + 1
+    const added = actionPresentationPlan(playback.source, source, sequence)
     // Preserve notices in FIFO order even when a human acts quickly, but never
     // move a rider back to a historical position after a newer engine state.
     const changed = added.length > 0 || Object.entries(source.players || {}).some(([id, p]) => {
@@ -107,7 +118,7 @@ export function updateTerrainPlayback(playback, source, fast = false, resetKey =
     // The latest route can still animate after an earlier card notice.
     const stageKeys = changed ? added.map(cue => cue.key) : playback.stageKeys
     return { source, fast, resetKey, queue: [...playback.queue, ...added],
-        stage: stageKeys.length > 0, stageKeys }
+        stage: stageKeys.length > 0, stageKeys, sequence }
 }
 
 export function advanceTerrainPlayback(playback, key) {
@@ -125,10 +136,15 @@ export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false
     const activeStage = staged && playback.stageKeys.includes(cue?.key)
     const players = staged ? snapshot.players.map(player => {
         const routes = playback.queue.filter(item => item.kind === 'route' && playback.stageKeys.includes(item.key) && String(item.playerId) === player.id)
-        if (!routes.length) return player
+        const lifecycle = playback.queue.find(item => ['fall', 'recover'].includes(item.kind) &&
+            playback.stageKeys.includes(item.key) && item.riders.some(rider => String(rider.playerId) === player.id))
         const active = routes[0] === cue
-        return { ...player, cellId: active ? routes[0].to : routes[0].from,
-            fallen: active && routes.length === 1 ? player.fallen : false }
+        // A pending lifecycle stage holds the prior pose; the existing 3D
+        // sampler starts only when that stage becomes active.
+        const fallen = lifecycle ? (lifecycle === cue ? lifecycle.kind === 'fall' : lifecycle.kind === 'recover') :
+            routes.length && (!active || routes.length > 1) ? false : player.fallen
+        if (!routes.length && fallen === player.fallen) return player
+        return { ...player, cellId: routes.length ? (active ? routes[0].to : routes[0].from) : player.cellId, fallen }
     }) : snapshot.players
     return { ...snapshot, players,
         cycloneTravelEvent: activeStage && cue?.kind === 'route' ? cue : undefined,

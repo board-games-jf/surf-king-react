@@ -6,8 +6,19 @@ import R1Card from './R1Card'
 // A presentation-only view of the session's current terrain cue. No local
 // timer or event detection; switching the board view does not restart playback.
 export default function TerrainFeedback2D({ cue, activeCellIds, viewMode = '2d' }) {
-    if (!cue || !['route', 'energy', 'card'].includes(cue.kind)) return null
+    if (!cue || !['route', 'energy', 'card', 'combat', 'fall', 'recover'].includes(cue.kind)) return null
     return <div className="sk-terrain-feedback-2d" data-view={viewMode} key={cue.key} role="status">
+        {cue.kind === 'combat' && <>
+            <div><FeedbackIcon kind="dropIn"/><strong>Drop In</strong>
+                {cue.attackerLoss === 0 && cue.defenderLoss === 0 && <span>Tie</span>}</div>
+            <div><PlayerIcon playerId={cue.attackerId}/><span>{cue.attackerLoss ? '−' + cue.attackerLoss + ' energy' : 'No loss'}</span>
+                <FeedbackIcon kind="dice"/><PlayerIcon playerId={cue.defenderId}/><span>{cue.defenderLoss ? '−' + cue.defenderLoss + ' energy' : 'No loss'}</span></div>
+        </>}
+        {['fall', 'recover'].includes(cue.kind) && cue.riders.map(rider => <div key={rider.playerId}>
+            <PlayerIcon playerId={rider.playerId}/><FeedbackIcon kind={cue.kind === 'fall' ? 'wave' : 'energy'}/>
+            <strong>{cue.kind === 'fall' ? 'Fell off the board' : 'Recovered'}</strong>
+            {cue.kind === 'recover' && rider.amount > 0 && <span>{'+' + rider.amount + ' energy'}</span>}
+        </div>)}
         {cue.kind === 'card' && <div className="sk-card-event">
             <PlayerIcon playerId={cue.playerId}/><R1Card name={cue.name} variant="thumbnail"/>
             <strong>{cue.name}</strong>

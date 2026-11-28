@@ -1,7 +1,8 @@
+import { FALL_MS, REMOUNT_MS } from '../../../game/combatPresentation'
 import { TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS } from '../../../game/terrainPresentation'
 // Presentation-only interpolation. Authoritative snapshots always win.
-export const FALL_SECONDS = 1.08
-export const REMOUNT_SECONDS = 2.20
+export const FALL_SECONDS = FALL_MS / 1000
+export const REMOUNT_SECONDS = REMOUNT_MS / 1000
 export const MOVE_SECONDS = TERRAIN_MOVE_MS / 1000
 
 export const clamp01 = value => Math.min(1, Math.max(0, value))

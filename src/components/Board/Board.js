@@ -590,7 +590,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         }}
                     />
                 )}
-                {(terrainCue?.kind === 'card' || terrainCue?.kind === 'route' || (!isR1 && terrainCue?.kind === 'energy')) &&
+                {(['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
                     <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
                 {inspectorInfo && (
                     <HexInspector

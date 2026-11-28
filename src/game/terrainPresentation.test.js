@@ -123,3 +123,55 @@ test('Classic Tsunami is a card notice followed by each authoritative route and 
     expect(plan[0].direction).toBe(null)
     expect(actionPresentationPlan(after, { ...after })).toEqual([])
 })
+
+test('combat precedes terrain and falling, including simultaneous casualties', () => {
+    const before = { ruleset: 'R1', turn: 3, players: {
+        0: { cellPosition: 8, energy: 2, fellOffTheBoard: -1 },
+        1: { cellPosition: 9, energy: 1, fellOffTheBoard: -1 } } }
+    const after = { ...before, players: {
+        0: { cellPosition: 22, energy: 0, fellOffTheBoard: 3 },
+        1: { cellPosition: 9, energy: 0, fellOffTheBoard: 3 } },
+        combatVisualEvent: { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 1, defenderLoss: 1 },
+        cycloneTravelEvent: { id: 1, playerId: 0, from: 8, via: 15, to: 22 },
+        terrainEnergyEvent: { id: 1, playerId: 0, source: 'Shark', amount: 1 } }
+    const visual = { players: [{ id: '0', cellId: 22, fallen: true }, { id: '1', cellId: 9, fallen: true }] }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(playback.queue.map(c => c.kind)).toEqual(['combat', 'route', 'energy', 'fall'])
+    expect(projectTerrainSnapshot(visual, playback).players.map(p => [p.cellId, p.fallen])).toEqual([[8, false], [9, false]])
+    playback = advanceTerrainPlayback(playback, 'combat:1')
+    expect(projectTerrainSnapshot(visual, playback).players[0].fallen).toBe(false)
+    playback = advanceTerrainPlayback(playback, 'r1-route:1')
+    expect(projectTerrainSnapshot(visual, playback).players.map(p => p.fallen)).toEqual([false, false])
+    playback = advanceTerrainPlayback(playback, 'r1-energy:1')
+    expect(projectTerrainSnapshot(visual, playback).players.map(p => p.fallen)).toEqual([true, true])
+    expect(playback.queue[0].riders.map(r => r.playerId)).toEqual([0, 1])
+    expect(projectTerrainSnapshot(visual, playback, true).players).toBe(visual.players)
+})
+
+test('successive Drop In outcomes remain distinct even with identical dice and a cleared HUD result', () => {
+    const before = { ruleset: 'R1', turn: 2, players: players() }
+    const event = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 0 }
+    const first = { ...before, combatVisualEvent: event, dropResult: null }
+    const second = { ...first, combatVisualEvent: { ...event, id: 2 } }
+    const playback = updateTerrainPlayback(updateTerrainPlayback(createTerrainPlayback(before), first), second)
+    expect(playback.queue.map(c => c.key)).toEqual(['combat:1', 'combat:2'])
+    expect(actionPresentationPlan(second, { ...second })).toEqual([])
+    expect(updateTerrainPlayback(playback, second, true).queue).toEqual([])
+})
+
+test('free recovery and ordinary movement fall are scheduled; history reset clears pending poses', () => {
+    const before = classic({ players: { 0: { cellPosition: 8, energy: 1, fellOffTheBoard: -1 } } })
+    const fallen = { ...before, players: { 0: { cellPosition: 15, energy: 0, fellOffTheBoard: 2 } } }
+    const visual = { players: [{ id: '0', cellId: 15, fallen: true }] }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), fallen)
+    expect(playback.queue.map(c => c.kind)).toEqual(['wait', 'fall'])
+    expect(projectTerrainSnapshot(visual, playback).players[0].fallen).toBe(false)
+    playback = advanceTerrainPlayback(playback, playback.queue[0].key)
+    expect(projectTerrainSnapshot(visual, playback).players[0].fallen).toBe(true)
+    playback = advanceTerrainPlayback(playback, playback.queue[0].key)
+    const recovered = { ...fallen, players: { 0: { cellPosition: 15, energy: 1, fellOffTheBoard: -1 } } }
+    playback = updateTerrainPlayback(playback, recovered)
+    expect(playback.queue.map(c => c.kind)).toEqual(['recover'])
+    expect(projectTerrainSnapshot({ players: [{ id: '0', cellId: 15, fallen: false }] }, playback).players[0].fallen).toBe(false)
+    expect(updateTerrainPlayback(playback, recovered, false, 'history').queue).toEqual([])
+})
