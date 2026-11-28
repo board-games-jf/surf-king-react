@@ -156,3 +156,9 @@
     .surf-match-classic .sk-classic-sidebar .r1-player-badge { width: 130px; flex: 0 0 130px; }
     .surf-match-classic .surf-map-2d > .surf-hex-grid { height: calc(100% - 120px); align-self: end; }
 }
+
+.sk-terrain-feedback-2d { position:absolute; z-index:3; left:50%; top:47%; transform:translate(-50%,-50%); display:grid; gap:5px; max-width:90%; padding:7px 12px; border:1px solid #8cddd9; border-radius:12px; background:#0c303aeb; color:#fff4c5; pointer-events:none; box-shadow:0 5px 15px #123c4880; font-size:12px; }
+.sk-terrain-feedback-2d > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.sk-terrain-feedback-2d svg { width:18px; height:18px; }
+@media(prefers-reduced-motion:no-preference) { .sk-terrain-feedback-2d { animation:sk-terrain-appear .22s ease-out; } }
+@keyframes sk-terrain-appear { from { opacity:0; transform:translate(-50%,-40%); } to { opacity:1; transform:translate(-50%,-50%); } }
