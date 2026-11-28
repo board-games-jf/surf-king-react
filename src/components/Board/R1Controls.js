@@ -19,8 +19,8 @@ import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
 import CloseButton from './CloseButton'
 import { getDropInAdvantage } from './r1DropInOdds'
-import { getR1RoundOrder } from './r1RoundOrder'
-import { getCardRailState, getRoundHudProgress, CARD_RAIL_LABELS } from './r1HudState'
+import RoundStatus from './RoundStatus'
+import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
@@ -449,8 +449,6 @@ export default function R1Controls({
     onFocusPlayer = () => {},
 }) {
     const player = G.players[ctx.currentPlayer]
-    const roundOrder = getR1RoundOrder(G, ctx)
-    const roundProgress = getRoundHudProgress(roundOrder)
     const hand = player
     const targets = r1SelectionTargets(G, ctx, selection)
     const highlight = targetHighlight || getR1TargetHighlight(G, ctx, selection)
@@ -944,33 +942,7 @@ export default function R1Controls({
 
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
-            <header className="r1-hud-brand r1-glass" aria-label="Round status">
-                <div className="r1-round-heading">
-                    <span className="r1-brand-wave" aria-hidden="true">
-                        <FeedbackIcon kind="wave" />
-                    </span>
-                    <span>{G.format ? G.format + ' · ROUND' : 'ROUND'}</span>
-                    <strong>{String(G.turn).padStart(2, '0')}</strong>
-                </div>
-                <div className="r1-round-progress-label">
-                    <span>Turn order</span>
-                    <strong>
-                        {roundProgress.current}/{roundProgress.total}
-                    </strong>
-                </div>
-                <div
-                    className="r1-round-segments"
-                    role="progressbar"
-                    aria-label="Completed turns this round"
-                    aria-valuemin={0}
-                    aria-valuemax={roundProgress.total}
-                    aria-valuenow={roundProgress.completed}
-                >
-                    {roundOrder.map(({ id, status }) => (
-                        <span key={id} data-status={status} aria-hidden="true" />
-                    ))}
-                </div>
-            </header>
+            <RoundStatus G={G} ctx={ctx} />
             <div
                 className="r1-card-piles"
                 aria-label="Card piles"
