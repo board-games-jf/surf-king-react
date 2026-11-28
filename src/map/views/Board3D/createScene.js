@@ -1030,7 +1030,9 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     for(const a of actors.values()){
       if(a.cellId===null) continue
       if (studioVictory) {
-        const motion = sampleVictoryMotion(studioTime, reduce)
+        // Capture one immutable playhead for the entire actor and particle update.
+        const frameTime = studioTime
+        const motion = sampleVictoryMotion(frameTime, reduce)
         a.g.position.set(motion.x, motion.y, motion.z)
         a.anchor.copy(a.g.position)
         // Face along the shoreward path during travel; ease into a camera-facing finish.
@@ -1038,11 +1040,11 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         const celebrationHeading = shortestHeading(shoreHeading, Math.PI - a.boardYaw)
         a.g.rotation.set(0, THREE.MathUtils.lerp(shoreHeading, celebrationHeading, motion.standing), 0)
         a.g.rotateOnAxis(a.rollAxis, motion.bank)
-        const sample = sampleRiderMotion(0, Math.min(1, studioTime / 4400), studioTime / 1000, reduce, motion.bank)
+        const sample = sampleRiderMotion(0, Math.min(1, frameTime / 4400), frameTime / 1000, reduce, motion.bank)
         if (a.avatar?.setBoardMotion) {
           a.avatar.setBoardMotion(sample)
           a.avatar.setIslandMotion?.(motion.standing, 0, 0, true, motion.gesture, motion.sway)
-        } else a.legacy.animate(studioTime / 1000, 0, motion.bank)
+        } else a.legacy.animate(frameTime / 1000, 0, motion.bank)
         a.g.userData.motionState = motion.standing > .98 ? 'celebrating' : 'riding'
         renderer.domElement.dataset['surferMotion'+a.id] = a.g.userData.motionState
         const target = new THREE.Vector3(motion.x + motion.cameraX, motion.cameraY, motion.z - .2)
@@ -1058,7 +1060,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         studioWake.visible = motion.spray > .01
         wakeParticles.forEach((particle, i) => {
           const age = (i + 1) / wakeParticles.length
-          const earlier = sampleVictoryMotion(Math.max(0, studioTime - age * 950), reduce)
+          const earlier = sampleVictoryMotion(Math.max(0, frameTime - age * 950), reduce)
           const side = i % 2 ? -1 : 1
           particle.position.set(earlier.x + side * (.12 + age * .31), sampleOceanHeight(earlier.x, earlier.z, sceneTime) + .075, earlier.z + .22)
           particle.scale.set(.8 + age * 1.4, 1.5 + age * 1.6, 1)
@@ -1069,7 +1071,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         splash.material.opacity = 0
         dropletMaterial.opacity = motion.spray * .72
         droplets.forEach((drop, i) => {
-          const age = ((studioTime / 650 + i / droplets.length) % 1)
+          const age = ((frameTime / 650 + i / droplets.length) % 1)
           const side = i % 2 ? -1 : 1
           drop.position.set(side * (.13 + age * .55), .035 + Math.sin(age * Math.PI) * .39, .22 + age * .95)
           drop.scale.setScalar(.55 * (1 - age) + .18)

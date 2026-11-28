@@ -54,7 +54,7 @@
  .studio-library-heading { display: none; }
  .studio-categories { grid-column: 2; grid-row: 1; display: flex; overflow-x: auto; }
  .studio-categories button { flex: 0 0 auto; gap: 5px; }
- .studio-library-results { grid-column: 1 / -1; grid-row: 2; display: flex; overflow: auto; align-items: start; }
+ .studio-library-results { grid-column: 1 / -1; grid-row: 2; display: flex; overflow: auto; align-items: flex-start; }
  .studio-library-results section { display: flex; flex: 0 0 auto; align-items: center; }
  .studio-library-results h3 { padding: 0 4px; }
  .studio-library-results button { white-space: nowrap; }

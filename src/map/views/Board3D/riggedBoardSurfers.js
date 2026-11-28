@@ -2,10 +2,11 @@ import { PLAYER_BOARD_COLORS } from '../../../constants/playerBoardColors'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { resolveBoardSurferStyle } from './surferStyle'
-export { resolveBoardSurferStyle } from './surferStyle'
 import { decorateRiggedSurfer } from './riggedSurferArt'
 import { RIGGED_SURFER_ASSETS } from './riggedSurferAssets'
 import { ATHLETE_ASSET_PATHS, createAthleteSurferArt, inspectRiggedAsset } from './athleteSurferArt'
+
+export { resolveBoardSurferStyle } from './surferStyle'
 
 // The legacy previewFemaleAthlete flag now selects both approved athlete assets.
 // Keep the legacy registry for existing callers that opt out.
