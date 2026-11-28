@@ -1,10 +1,13 @@
 import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import MatchSetup from './MatchSetup'
+import { createDeck } from '../../game/SurfKingGame'
 
 test('default Duel starts only on Play', () => {
     const play = jest.fn()
     render(<MatchSetup onPlay={play}/>)
+    expect(screen.getByRole('group', { name: 'Game Edition' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Dynamic Board Current playtest/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: '7 players' })).toBeDisabled()
     expect(play).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
@@ -30,12 +33,46 @@ test('mode limits, draft resource summary and selected configuration stay in syn
     expect(play).toHaveBeenCalledWith({ numPlayers: 7, ruleset: 'adaptive', positions: 'draft' })
 })
 
-test('legacy version preserves player choice and does not enable draft', () => {
+test('Classic shows its own resources and preserves player choice', () => {
     const play = jest.fn()
     render(<MatchSetup onPlay={play}/>)
-    fireEvent.click(screen.getByText('Legacy Rules'))
-    fireEvent.click(screen.getByRole('button', { name: 'Original rules' }))
+    fireEvent.click(screen.getByRole('button', { name: /Classic Original rules/ }))
+    expect(screen.queryByRole('group', { name: 'Starting positions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Competition/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Match summary' })).toHaveTextContent('Fixed starts')
+    expect(screen.getAllByLabelText('4 energy')).toHaveLength(2)
+    expect(within(screen.getByRole('region', { name: 'Match summary' })).getByText(String(createDeck().length))).toBeInTheDocument()
+    expect(screen.getAllByLabelText('2 cards')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: '5 players' }))
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
     expect(play).toHaveBeenCalledWith({ numPlayers: 5, ruleset: 'legacy', positions: 'random' })
+})
+
+test('switching editions replaces incompatible options and restores the adaptive selection', () => {
+    const play = jest.fn()
+    render(<MatchSetup onPlay={play}/>)
+    expect(screen.getByRole('img', { name: 'Surf King' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Competition/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Strategic Draft Experimental/ }))
+    const summary = screen.getByRole('region', { name: 'Match summary' })
+    const last = () => within(summary).getByRole('row', { name: /3rd/ })
+    expect(within(last()).getByLabelText('3 cards')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Fixed Board R1 reference/ }))
+    expect(screen.queryByRole('group', { name: 'Starting positions' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '7 players' })).not.toBeDisabled()
+    expect(within(last()).getByLabelText('2 cards')).toBeInTheDocument()
+    expect(within(last()).getByLabelText('2 energy')).toBeInTheDocument()
+    expect(within(summary).getByText('53')).toBeInTheDocument()
+    expect(within(summary).getByText('4')).toBeInTheDocument()
+    expect(within(summary).getByText(/6 cards dealt · 58 in the draw pile/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenLastCalledWith({ numPlayers: 3, ruleset: 'R1', positions: 'random' })
+    fireEvent.click(screen.getByRole('button', { name: 'Return to Dynamic Board' }))
+    expect(screen.getByRole('button', { name: /Dynamic Board Current playtest/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(summary).toHaveTextContent('Dynamic Board edition')
+    expect(screen.getByRole('button', { name: /Strategic Draft Experimental/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(last()).getByLabelText('3 cards')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenLastCalledWith({ numPlayers: 3, ruleset: 'adaptive', positions: 'draft' })
+    expect(screen.getByRole('button', { name: /Play$/ }).closest('footer')).not.toBeNull()
 })
