@@ -1,5 +1,7 @@
 import { collectCardCue } from './cardPresentation'
 import { collectCombatCue, collectLifecycleCues } from './combatPresentation'
+import { collectVictoryCue, projectVictory } from './victoryPresentation'
+import { editionWinner } from './editionPresentation'
 
 // Presentation-only action timeline. Never dispatch moves, choose exits or consume RNG.
 export const TERRAIN_MOVE_MS = 950
@@ -79,13 +81,15 @@ export function actionPresentationPlan(previous, current, sequence = 0) {
     const card = collectCardCue(previous, current)
     const combat = collectCombatCue(previous, current)
     const life = collectLifecycleCues(previous, current, sequence)
+    const victory = collectVictoryCue(previous, current, editionWinner)
     const first = card ? [{ ...card, hasTerrainRoute: terrain.some(cue => cue.kind === 'route') }] : combat ? [combat] : []
     const movedFall = life.some(cue => cue.kind === 'fall' && cue.riders.some(({ playerId }) =>
         previous.players[playerId]?.cellPosition !== current.players[playerId]?.cellPosition))
     // Ordinary movement has no route cue, but finish travel before water entry.
-    const approach = !first.length && !terrain.length && movedFall ?
+    const movedWinner = victory && previous.players?.[victory.playerId]?.cellPosition !== current.players?.[victory.playerId]?.cellPosition
+    const approach = !first.length && !terrain.length && (movedFall || movedWinner) ?
         [{ key: 'life:' + sequence + ':approach', kind: 'wait', durationMs: TERRAIN_MOVE_MS }] : []
-    return [...first, ...terrain, ...approach, ...life]
+    return [...first, ...terrain, ...approach, ...life, ...(victory ? [victory] : [])]
 }
 
 export function createTerrainPlayback(source, fast = false, resetKey = null) {
@@ -146,7 +150,7 @@ export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false
         if (!routes.length && fallen === player.fallen) return player
         return { ...player, cellId: routes.length ? (active ? routes[0].to : routes[0].from) : player.cellId, fallen }
     }) : snapshot.players
-    return { ...snapshot, players,
+    return { ...projectVictory(snapshot, playback), players,
         cycloneTravelEvent: activeStage && cue?.kind === 'route' ? cue : undefined,
         cardVisualEvent: activeStage && cue?.kind === 'card' ? cue : undefined,
         terrainEnergyEvent: undefined, terrainCue: cue }

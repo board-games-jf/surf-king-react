@@ -6,8 +6,13 @@ import R1Card from './R1Card'
 // A presentation-only view of the session's current terrain cue. No local
 // timer or event detection; switching the board view does not restart playback.
 export default function TerrainFeedback2D({ cue, activeCellIds, viewMode = '2d' }) {
-    if (!cue || !['route', 'energy', 'card', 'combat', 'fall', 'recover'].includes(cue.kind)) return null
+    if (!cue || !['route', 'energy', 'card', 'combat', 'fall', 'recover', 'victory'].includes(cue.kind)) return null
     return <div className="sk-terrain-feedback-2d" data-view={viewMode} key={cue.key} role="status">
+        {cue.kind === 'victory' && <div className="sk-victory-event">
+            <FeedbackIcon kind="flag"/><PlayerIcon playerId={cue.playerId}/>
+            <strong>Player {cue.playerId + 1} wins!</strong>
+            <span>{cue.reason === 'dominion' ? 'Last surfer standing.' : 'Reached the beach.'}</span>
+        </div>}
         {cue.kind === 'combat' && <>
             <div><FeedbackIcon kind="dropIn"/><strong>Drop In</strong>
                 {cue.attackerLoss === 0 && cue.defenderLoss === 0 && <span>Tie</span>}</div>

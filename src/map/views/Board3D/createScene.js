@@ -870,7 +870,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     if (hoverId !== null && !active(hoverId)) hoverId = null
     cardPiles.update(snapshot.cardPiles);layeredInteraction = !!snapshot.targetHighlight;
     const winnerCell = snapshot.players.find(player => player.id === snapshot.winnerPlayerId)?.cellId
-    victoryFireworks.setActive(snapshot.winnerPlayerId != null, BOARD_LAYOUT[winnerCell]?.x ?? 0)
+    victoryFireworks.setActive(snapshot.winnerPlayerId != null && snapshot.winnerReason !== 'dominion', BOARD_LAYOUT[winnerCell]?.x ?? 0)
     positionRing(selected, layeredInteraction ? null : snapshot.selectedCellId);hexDepth.select(layeredInteraction ? null : snapshot.selectedCellId)
     positionRing(hovered, layeredInteraction ? null : hoverId)
     targetHighlights.setHover(layeredInteraction ? hoverId : null)

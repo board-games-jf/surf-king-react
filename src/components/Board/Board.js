@@ -21,6 +21,7 @@ import { seaColor } from '../../constants/Colors'
 import { CardStone } from '../../game/Cards'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { projectTerrainSnapshot } from '../../game/terrainPresentation'
+import { isVictoryPending } from '../../game/victoryPresentation'
 import { useTerrainPlayback, useReducedTerrainMotion } from '../../game/useTerrainPlayback'
 
 
@@ -128,6 +129,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const inspectedHexId = hoveredHex ?? pinnedHexId
     const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion)
     const terrainCue = mapSnapshot.terrainCue
+    const visualWinner = mapSnapshot.winnerPlayerId
+    const victoryPending = isVictoryPending(terrainPlayback, winner)
     const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId, visualFallen: p.fallen }))
     const clearHexInspection = () => {
         setBoardAction(null)
@@ -319,8 +322,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                             />
                                         </g>
                                     )}
-                                    {(winner === p.position || p.visualFallen) && (
-                                        <g aria-label={winner === p.position ? 'Winner' : 'Fallen'}>
+                                    {(visualWinner === String(p.position) || p.visualFallen) && (
+                                        <g aria-label={visualWinner === String(p.position) ? 'Winner' : 'Fallen'}>
                                             <rect
                                                 x="-82"
                                                 y="105"
@@ -329,7 +332,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                                 rx="12"
                                                 fill="#153640"
                                                 stroke={
-                                                    winner === p.position
+                                                    visualWinner === String(p.position)
                                                         ? '#ffcf53'
                                                         : block
                                                         ? getTargetBlockStyle(block.code).color
@@ -342,7 +345,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                                 fontSize="23"
                                                 fontWeight="bold"
                                                 fill={
-                                                    winner === p.position
+                                                    visualWinner === String(p.position)
                                                         ? '#ffcf53'
                                                         : block
                                                         ? getTargetBlockStyle(block.code).color
@@ -350,7 +353,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                                 }
                                                 textAnchor="middle"
                                             >
-                                                {winner === p.position
+                                                {visualWinner === String(p.position)
                                                     ? 'WINNER'
                                                     : block
                                                     ? getTargetBlockStyle(block.code).shortLabel
@@ -590,7 +593,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         }}
                     />
                 )}
-                {(['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
+                {(['card', 'route', 'combat', 'fall', 'recover', 'victory'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
                     <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
                 {inspectorInfo && (
                     <HexInspector
@@ -623,6 +626,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         setFocusPlayerRequest({ playerId: id })
                         setViewMode('3d')
                     }}
+                    victoryPending={victoryPending}
                     terrainNotice={terrainCue?.kind === 'energy' ? terrainCue : null}
                     worldPiles={viewMode === '3d'}
                     discardOpen={discardOpen}
@@ -635,7 +639,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
-                    botTurn={botTurn} controllers={controllers} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
+                    botTurn={botTurn} controllers={controllers} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}

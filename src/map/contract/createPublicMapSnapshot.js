@@ -1,3 +1,4 @@
+import { victoryReason } from '../../game/victoryPresentation'
 import { isPublicFallen } from '../../game/combatPresentation'
 import { editionMoveTargets, editionWinner, isClassicState } from '../../game/editionPresentation'
 
@@ -31,7 +32,7 @@ export function createPublicMapSnapshot(G, ctx, selectedCellId = null) {
             cellId: Number.isInteger(player.cellPosition) && player.cellPosition >= 0 && player.cellPosition < 53
                 ? player.cellPosition : null,
         })),
-        ...(hasTurnMarker ? { turnMarkerPlayerId: winner == null && ctx?.currentPlayer != null ? String(ctx.currentPlayer) : null, ...(winner != null ? { winnerPlayerId: String(winner) } : {}) } : {}),
+        ...(hasTurnMarker ? { turnMarkerPlayerId: winner == null && ctx?.currentPlayer != null ? String(ctx.currentPlayer) : null, ...(winner != null ? { winnerPlayerId: String(winner), winnerReason: victoryReason(G) } : {}) } : {}),
         ...(hasTurnMarker && G.cycloneTravelEvent ? { cycloneTravelEvent: { ...G.cycloneTravelEvent } } : {}),
         ...(hasTurnMarker && G.terrainEnergyEvent ? { terrainEnergyEvent: { ...G.terrainEnergyEvent } } : {}),
         ...(G.ruleset === 'R1' && G.cardVisualEvent ? { cardVisualEvent: G.cardVisualEvent } : {}),

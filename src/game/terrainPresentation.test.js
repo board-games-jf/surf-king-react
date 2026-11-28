@@ -175,3 +175,44 @@ test('free recovery and ordinary movement fall are scheduled; history reset clea
     expect(projectTerrainSnapshot({ players: [{ id: '0', cellId: 15, fallen: false }] }, playback).players[0].fallen).toBe(false)
     expect(updateTerrainPlayback(playback, recovered, false, 'history').queue).toEqual([])
 })
+
+test('Classic and R1 beach victory follows travel and does not replay on a finished snapshot', () => {
+    for (const ruleset of [undefined, 'R1']) {
+        const at = cellPosition => ({ 0: { position: 0, cellPosition }, 1: { position: 1, cellPosition: 9 } })
+        const before = { ruleset, turn: 2, players: at(43), cells: Array(53).fill(null) }
+        const after = { ...before, players: at(50), cells: before.cells.slice() }
+        if (ruleset === 'R1') after.winner = 0
+        else after.cells[50] = { player: { position: 0 } }
+        const visual = { players: [{ id: '0', cellId: 50, fallen: false }], winnerPlayerId: '0' }
+        let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+        expect(playback.queue.map(c => c.kind)).toEqual(['wait', 'victory'])
+        expect(projectTerrainSnapshot(visual, playback).winnerPlayerId).toBeUndefined()
+        playback = advanceTerrainPlayback(playback, playback.queue[0].key)
+        expect(projectTerrainSnapshot(visual, playback).winnerPlayerId).toBe('0')
+        playback = advanceTerrainPlayback(playback, 'victory:0')
+        expect(projectTerrainSnapshot(visual, playback).winnerPlayerId).toBe('0')
+        expect(updateTerrainPlayback(playback, { ...after }).queue).toEqual([])
+        expect(createTerrainPlayback(after).queue).toEqual([])
+        expect(updateTerrainPlayback(createTerrainPlayback(before), after, true).queue).toEqual([])
+    }
+})
+
+test('Dominion reveals only after combat and fall, never invents a beach arrival', () => {
+    const before = { ruleset: 'R1', turn: 3, winner: null, players: {
+        0: { cellPosition: 8, energy: 2, fellOffTheBoard: -1 },
+        1: { cellPosition: 9, energy: 1, fellOffTheBoard: -1 } } }
+    const after = { ...before, winner: 0, winnerReason: 'dominion',
+        players: { ...before.players, 1: { cellPosition: 9, energy: 0, fellOffTheBoard: 3 } },
+        combatVisualEvent: { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 } }
+    const visual = { players: [{ id: '0', cellId: 8, fallen: false }, { id: '1', cellId: 9, fallen: true }],
+        winnerPlayerId: '0', winnerReason: 'dominion' }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(playback.queue.map(c => c.kind)).toEqual(['combat', 'fall', 'victory'])
+    expect(projectTerrainSnapshot(visual, playback, true).winnerPlayerId).toBeUndefined()
+    playback = advanceTerrainPlayback(playback, 'combat:1')
+    expect(projectTerrainSnapshot(visual, playback).winnerPlayerId).toBeUndefined()
+    playback = advanceTerrainPlayback(playback, playback.queue[0].key)
+    expect(playback.queue[0].reason).toBe('dominion')
+    expect(projectTerrainSnapshot(visual, playback).winnerPlayerId).toBe('0')
+    expect(updateTerrainPlayback(playback, before, false, 'rewind').queue).toEqual([])
+})

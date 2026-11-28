@@ -175,3 +175,5 @@
 .sk-terrain-feedback-2d .sk-card-event .r1-card-thumbnail { width: 27px; height: 38px; object-fit: contain; }
 
 .sk-terrain-feedback-2d .sk-combat-dice { font-variant-numeric: tabular-nums; opacity: .9; }
+
+.sk-terrain-feedback-2d .sk-victory-event { color: #ffdf82; }

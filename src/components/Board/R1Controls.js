@@ -317,6 +317,7 @@ export default function R1Controls({
     onClearHex = () => {},
     worldPiles = false,
     terrainNotice = null,
+    victoryPending = false,
     discardOpen: externalDiscardOpen,
     onDiscardOpenChange,
     onFocusPlayer = () => {},
@@ -701,10 +702,11 @@ export default function R1Controls({
         </div>
     )
     const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers, ctx.currentPlayer)
+    const showVictory = winner && !victoryPending
     const resultPanel = !rollingDrop &&
-        (winner ||
+        (showVictory ||
             showDice ||
-            (G.message &&
+            (!winner && G.message &&
                 G.message !== dismissedMessage &&
                 !G.message.startsWith('Drop In:') &&
                 !['Round 1: no attacks.', 'Choose a card, attack or move.'].includes(G.message) &&
@@ -715,14 +717,14 @@ export default function R1Controls({
                 data-reopened={showDice && reopenedDice === diceKey}
                 aria-live="polite"
             >
-                {winner ? (
+                {showVictory ? (
                     <>
                         <FeedbackIcon kind="flag" />
                         <strong>Player {winner.position + 1} wins!</strong>
                         <span>{G.winnerReason === 'dominion' ? 'Last surfer standing.' : 'First to the beach.'}</span>
                     </>
                 ) : (
-                    G.message !== dismissedMessage &&
+                    !winner && G.message !== dismissedMessage &&
                     !(G.dropResult && G.message?.startsWith('Drop In:')) && <span>{G.message}</span>
                 )}
                 {showDice && (
