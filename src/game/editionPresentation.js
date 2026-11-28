@@ -26,10 +26,11 @@ export function editionWinner(G) {
 }
 
 export function editionRoundOrder(G, ctx) {
+    if (G.ruleset === 'R1') return G.order.map((id, slot) => ({ id, status: slot < G.completedInRound ? 'played' : G.winner == null && String(id) === String(ctx.currentPlayer) ? 'now' : 'next' }))
     const winner = editionWinner(G)
-    return G.order.map((id, slot) => ({
+    return G.order.map(id => ({
         id,
-        status: (G.ruleset === 'R1' ? slot < G.completedInRound : G.players[id].played) ? 'played' :
+        status: G.players[id].played ? 'played' :
             winner == null && String(id) === String(ctx.currentPlayer) ? 'now' : 'next',
     }))
 }
