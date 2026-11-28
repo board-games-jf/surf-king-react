@@ -8,7 +8,7 @@ import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
 import { FeedbackIcon, HexBadge, EffectChip } from '../../components/Board/r1FeedbackVisuals'
-import { cardArt, cardTone, terrainArt } from '../../components/Board/r1CardArt'
+import { resolveCardArt, cardTone, terrainArt } from '../../components/Board/r1CardArt'
 import './LocalHistoryGame.css'
 
 // RESET restores the complete local boardgame.io state, including its random plugin.
@@ -211,7 +211,7 @@ function HistoryDetail({ detail, activeCellIds }) {
 export function HistoryAction({ action, round, activeCellIds }) {
     const visual = moveVisual[action.move] || { icon: 'flag', tone: 'neutral' }
     const tone = cardTone[action.cardName] || visual.tone
-    const hasArtwork = Boolean(cardArt[action.cardName])
+    const hasArtwork = Boolean(resolveCardArt(action.cardName))
     const effects = action.details.filter(detail => ['terrain', 'fall'].includes(detail.kind))
     const details = action.details.filter(detail => !['terrain', 'fall'].includes(detail.kind))
     return (
@@ -313,7 +313,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         node = nodes.find((item) => item.id === parentId)
     }
     const selected = nodes.find((item) => item.id === preview)
-    const boardState = selected ? { ...game, ...selected.state, isActive: !selected.state.ctx.gameover } : game
+    const boardState = selected ? { ...game, ...selected.state } : game
     if (!boardState) return null
     return (
         <div className="bgio-client r1-local-history-game">
