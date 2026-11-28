@@ -5,9 +5,9 @@ import BoardCatalogPage from './index'
 
 jest.mock('../../map/views/Board3D/Board3D', () => {
   const React = require('react')
-  return function MockBoard({ studioProfile, onStudioReady }) {
+  return function MockBoard({ studioProfile, onStudioReady, onCellSelect, snapshot }) {
     React.useEffect(() => { onStudioReady?.(true) }, [onStudioReady])
-    return <div data-testid="mock-board">{studioProfile ? studioProfile.character : 'catalog'}</div>
+    return <div data-testid="mock-board">{studioProfile ? studioProfile.character : 'catalog'}<span data-testid="mock-players">{JSON.stringify(snapshot.players)}</span>{[1, 2, 3, 51].map(id => <button key={id} type="button" onClick={() => onCellSelect(id)}>Test hex {id}</button>)}</div>
   }
 })
 
@@ -45,4 +45,38 @@ test('the regular catalog retains its original placement tools', () => {
   render(<MemoryRouter><BoardCatalogPage /></MemoryRouter>)
   expect(screen.getByRole('group', { name: 'Catalog tool' })).toBeInTheDocument()
   expect(screen.queryByRole('complementary', { name: 'Animation library' })).not.toBeInTheDocument()
+})
+
+
+test('keeps board management in one place and animation controls contextual', () => {
+  render(<MemoryRouter><BoardCatalogPage animationStudio /></MemoryRouter>)
+  const inspector = within(screen.getByRole('complementary', { name: 'Animation inspector' }))
+  const library = within(screen.getByRole('complementary', { name: 'Animation library' }))
+  expect(screen.queryByText('Scene setup & objects')).not.toBeInTheDocument()
+  expect(screen.queryByText('Find on the board')).not.toBeInTheDocument()
+  expect(library.queryByRole('button', { name: /^Scene/ })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Reset board' })).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: 'Clear board' })).toHaveLength(1)
+  expect(screen.queryByRole('region', { name: 'Playback controls' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Test hex 51' }))
+  expect(screen.getByLabelText('Selected surfer')).toHaveValue('1')
+  fireEvent.click(screen.getByRole('button', { name: /Add surfer/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Test hex 2' }))
+  expect(screen.getByLabelText('Selected surfer')).toHaveValue('2')
+  fireEvent.click(screen.getByRole('button', { name: 'Move surfer' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Test hex 3' }))
+  expect(JSON.parse(screen.getByTestId('mock-players').textContent)).toEqual(expect.arrayContaining([{ id: '2', cellId: 3, fallen: false }]))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove object' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Test hex 3' }))
+  expect(JSON.parse(screen.getByTestId('mock-players').textContent)).toHaveLength(2)
+  fireEvent.click(library.getByRole('button', { name: 'Fall off board' }))
+  expect(inspector.getAllByRole('button', { name: /Play fall/ })).toHaveLength(1)
+  fireEvent.click(library.getByRole('button', { name: /^Cards/ }))
+  expect(inspector.queryByText(/^Appearance/)).not.toBeInTheDocument()
+  fireEvent.click(library.getByRole('button', { name: 'Hand interaction' }))
+  expect(inspector.getByText('Hover, focus or select a card to review the hand animation.')).toBeInTheDocument()
+  expect(inspector.queryByRole('button', { name: /Play Sunburn/ })).not.toBeInTheDocument()
+  fireEvent.click(library.getByRole('button', { name: /^Environment/ }))
+  expect(inspector.getAllByRole('button', { name: /Place Stone/ })).toHaveLength(1)
+  expect(inspector.getAllByRole('button', { name: /Play Stone/ })).toHaveLength(1)
 })

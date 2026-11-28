@@ -13,6 +13,7 @@ export const STUDIO_GROUPS = Object.freeze([
     card('energy', 'Energy x2'), card('lifeguard', 'Lifeguard Float', 'Lifeguard float'),
     card('jumping', 'Jumping'), card('current', 'Surf Current'), card('change', 'Change'),
     card('hangloose', 'Hang Loose', 'Hang loose'),
+    { id: 'card-hand', label: 'Hand interaction' },
   ] },
   { id: 'environment', label: 'Environment', items: [
     ...['Stone', 'Island', 'Storm', 'Cyclone', 'Shark'].map(name => ({
@@ -26,8 +27,7 @@ export const STUDIO_GROUPS = Object.freeze([
     { id: 'victory-arrival', label: 'Beach arrival' },
     { id: 'victory-celebrate', label: 'Celebration' },
     { id: 'victory-result', label: 'Champion reveal' },
-  ] },
-  { id: 'scene', label: 'Scene', items: [{ id: 'scene-setup', label: 'Place & inspect' }] }
+  ] }
 ])
 
 export function studioSelection(id) {

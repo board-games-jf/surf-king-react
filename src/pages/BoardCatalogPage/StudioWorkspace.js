@@ -35,10 +35,10 @@ export default function StudioWorkspace({ library, title, viewport, inspector, t
     {toolbar}
     <div className="studio-layout">
       {library}
-      <div className="studio-center">
+      <div className={transport ? "studio-center" : "studio-center studio-center-board"}>
         <div className="studio-viewport-bar"><span>Scene preview</span><strong>{title}</strong></div>
         <section className="board-catalog-stage studio-viewport" aria-label="Interactive 3D scene">{viewport}</section>
-        <section className="studio-transport" aria-label="Playback controls">{transport}</section>
+        {transport && <section className="studio-transport" aria-label="Playback controls">{transport}</section>}
       </div>
       <aside className="board-catalog-panel studio-inspector" aria-label="Animation inspector">{inspector}</aside>
     </div>

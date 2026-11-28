@@ -24,7 +24,7 @@ import '../../components/Board/R1Hud.css'
 import './BoardCatalogPage.css'
 import VictoryStudio from './VictoryStudio'
 import StudioWorkspace, { StudioLibrary } from './StudioWorkspace'
-import { STUDIO_GROUPS, studioSelection } from './studioLibraryState'
+import { studioSelection } from './studioLibraryState'
 import { nextStudioSurfer, studioBoardAction } from './studioBoardActions'
 
 const SURFER_COLORS = ['Orange', 'Coral', 'Teal', 'Blue', 'Yellow', 'Purple', 'Green']
@@ -214,13 +214,14 @@ export default function BoardCatalogPage({ animationStudio = false }) {
   if (animationStudio) {
     const isPlaced = Number.isInteger(catalog.surfers[surferId])
     const motionActions = {
-      'surfer-idle': { label: 'Focus surfer', disabled: !isPlaced, run: () => focusCell(catalog.surfers[surferId]), hint: 'Idle carving runs continuously on the board.' },
+      'surfer-idle': { hint: 'Idle carving runs continuously on the board.' },
       'surfer-glide': { label: 'Play glide', disabled: nearby === null, run: previewGlide, hint: 'Moves the selected standing surfer to a nearby free hex.' },
       'surfer-fall': { label: 'Play fall', disabled: !isPlaced || !!catalog.fallen?.[surferId], run: () => previewMotion(true), hint: 'Use Recovery to stand up before repeating a fall.' },
       'surfer-recovery': { label: 'Play recovery', disabled: !catalog.fallen?.[surferId], run: () => previewMotion(false), hint: 'Use Fall off board first if the surfer is standing.' },
     }
     const motion = motionActions[selection.id]
-    const isCard = selection.group === 'cards' || !!selection.card
+    const isCard = !!selection.card
+    const isHand = selection.id === 'card-hand'
     const primary = isCard ? { label: 'Play ' + selectedCard, disabled: cardDisabled, run: playCard, hint: cardHint } : motion
     const obstacle = selection.group === 'environment' ? selection.tool : OBSTACLE_TYPES.includes(selection.card) ? selection.card : null
     const startMode = (mode, message) => { setStudioMode(mode); setStudioMessage(message) }
@@ -229,80 +230,37 @@ export default function BoardCatalogPage({ animationStudio = false }) {
       <label>Surfer<select aria-label="Selected surfer" value={isPlaced ? surferId : ''} onChange={event => chooseSurfer(event.target.value)}>
         <option value="" disabled>Select on board</option>{Object.keys(catalog.surfers).map(id => <option key={id} value={id}>{Number(id) + 1} · {SURFER_COLORS[Number(id)]}</option>)}
       </select></label>
-      <button type="button" aria-pressed={studioMode === 'select'} onClick={() => startMode('select', 'Click a surfer to select it.')}>Select</button>
       <button type="button" disabled={nextStudioSurfer(catalog) === null} aria-pressed={studioMode === 'add'} onClick={() => startMode('add', 'Click an empty hex to add a new surfer.')}>+ Add surfer</button>
       <button type="button" disabled={!isPlaced} aria-pressed={studioMode === 'move'} onClick={() => startMode('move', 'Click a destination hex for the selected surfer.')}>Move surfer</button>
       <button type="button" disabled={!isPlaced} onClick={() => focusCell(catalog.surfers[surferId])}>Focus</button>
-      <button type="button" disabled={!isPlaced || !!catalog.fallen?.[surferId]} onClick={() => previewMotion(true)}>Fall</button>
-      <button type="button" disabled={!catalog.fallen?.[surferId]} onClick={() => previewMotion(false)}>Recover</button>
+      <span className="studio-toolbar-divider" aria-hidden="true" />
+      <button type="button" aria-pressed={studioMode === 'erase'} onClick={() => startMode('erase', 'Click a hex to remove its contents.')}>Remove object</button>
+      <button type="button" onClick={clear} disabled={!Object.keys(catalog.surfers).length && !Object.keys(catalog.obstacles).length}>Clear board</button>
+      <button type="button" onClick={reset}>Reset board</button>
       <p role="status">{studioMessage}</p>
       {studioMode !== 'select' && <button type="button" onClick={() => startMode('select', 'Click a surfer to select it.')}>Cancel</button>}
     </div>
     const inspector = <>
-      <div className="studio-section-label">Selection</div>
       <h2>{selection.label}</h2>
-      {isCard && <div className="studio-card-preview"><R1Card name={selectedCard} /></div>}
-      {primary && <button type="button" className="studio-action-primary" disabled={primary.disabled} onClick={primary.run}>▶ {primary.label}</button>}
+      {selection.group === 'cards' && isCard && <div className="studio-card-preview"><R1Card name={selectedCard} /></div>}
+      {primary?.run && <button type="button" className="studio-action-primary" disabled={primary.disabled} onClick={primary.run}>▶ {primary.label}</button>}
       {primary && <p aria-live="polite">{primary.hint}</p>}
       {selection.id === 'environment-shark' && <p>Ambient shark motion runs continuously. Place a shark or focus an existing one; no standalone attack animation is implemented.</p>}
       {obstacle && <button className="studio-secondary" type="button" aria-pressed={studioMode === 'obstacle:' + obstacle} onClick={() => startMode('obstacle:' + obstacle, 'Click an empty hex to place ' + obstacle + '.')}>+ Place {obstacle}</button>}
       {selection.id === 'environment-shark' && <button type="button" disabled={!Object.values(catalog.obstacles).includes('Shark')} onClick={() => focusCell(Number(Object.keys(catalog.obstacles).find(id => catalog.obstacles[id] === 'Shark')))}>View shark motion</button>}
       {isCard && selectedCard === 'Jumping' && <label className="board-catalog-surfer">Prepare neighboring obstacle<select value="" onChange={e => { if (e.target.value) startMode('obstacle:' + e.target.value, 'Click an empty hex next to the surfer.') }}><option value="">Choose obstacle…</option>{OBSTACLE_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>}
-      {activeProtections[surferId] && <button className="studio-secondary" type="button" onClick={() => setActiveProtections(current => { const next = { ...current }; delete next[surferId]; return next })}>Clear protection preview</button>}
-      <div className="board-catalog-divider" />
-      {isPlaced && <details className="studio-details"><summary>Appearance · Surfer {Number(surferId) + 1}</summary>
+      {isCard && ['Amulet', 'Hang loose'].includes(selectedCard) && activeProtections[surferId] && <button className="studio-secondary" type="button" onClick={() => setActiveProtections(current => { const next = { ...current }; delete next[surferId]; return next })}>Clear protection preview</button>}
+      {selection.group === 'surfer' && isPlaced && <details className="studio-details"><summary>Appearance · Surfer {Number(surferId) + 1}</summary>
       <label className="board-catalog-surfer">Character<select value={studioStyle.character} onChange={event => changeStudioProfile(surferId, event.target.value, studioStyle.boardType)}>{CHARACTER_TYPES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="board-catalog-surfer">Surfboard<select value={studioStyle.boardType} onChange={event => changeStudioProfile(surferId, studioStyle.character, event.target.value)}>{BOARD_TYPES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       </details>}
-      {selection.id === 'surfer-recovery' || (isCard && selectedCard === 'Lifeguard float') ? <button className="studio-secondary" type="button" disabled={!isPlaced || !!catalog.fallen?.[surferId]} onClick={() => previewMotion(true)}>Prepare fallen surfer</button> : null}
-      {selection.group === 'cards' && <details className="studio-details"><summary>Card hand interaction</summary>
-        <p>Hover or focus a card to review the existing hand animation.</p>
+      {isCard && selectedCard === 'Lifeguard float' && !catalog.fallen?.[surferId] ? <button className="studio-secondary" type="button" disabled={!isPlaced || !!catalog.fallen?.[surferId]} onClick={() => previewMotion(true)}>Prepare fallen surfer</button> : null}
+      {isHand && <>
+        <p>Hover, focus or select a card to review the hand animation.</p>
         <div className="r1-floating-hud animation-studio-cards"><div className="r1-hand">
-          {Object.keys(cardArt).map(name => <R1Card key={name} name={name} interactive aria-pressed={selectedCard === name} style={{ '--r1-fan-angle': '0deg' }} onClick={() => selectStudioItem(STUDIO_GROUPS.find(group => group.id === 'cards').items.find(item => item.card === name).id)} />)}
-        </div></div></details>}
-      <details key={selection.group === 'scene' ? 'scene' : 'other'} className="studio-details" open={selection.group === 'scene' ? true : undefined}>
-        <summary>Scene setup &amp; objects</summary>
-        <p>Choose a tool and click a hex. Inspect focuses its contents.</p>
-        <div className="board-catalog-tools" role="group" aria-label="Catalog tool">
-            {CATALOG_TOOLS.map(id => (
-              <button key={id} type="button" aria-pressed={studioMode === (id === 'Inspect' ? 'select' : id === 'Surfer' ? 'move' : id === 'Erase' ? 'erase' : 'obstacle:' + id)}
-                onClick={() => startMode(id === 'Surfer' ? 'move' : id === 'Inspect' ? 'select' : id === 'Erase' ? 'erase' : 'obstacle:' + id, 'Click a hex to ' + (id === 'Inspect' ? 'inspect it.' : id === 'Erase' ? 'erase it.' : 'place or move ' + id + '.'))}>{id}</button>
-            ))}
-          </div>
-        <div className="board-catalog-selected" aria-live="polite">
-            {selectedCellId === null
-              ? 'No hex selected'
-              : 'Hex ' + (selectedCellId + 1) + ' · ' + selectedObject}
-          </div>
-          <div className="board-catalog-actions">
-            <button type="button" onClick={reset}>Reset showcase</button>
-            <button type="button" onClick={clear}>Clear board</button>
-          </div>
-          <div className="board-catalog-divider" />
-          <h3>Find on the board</h3>
-          <p className="board-catalog-help">Select a model to center the camera on its current hex.</p>
-          <div className="board-catalog-locations">
-            {OBSTACLE_TYPES.map(type => {
-              const cells = Object.entries(catalog.obstacles).filter(([, value]) => value === type)
-              return (
-                <div className="board-catalog-location" key={type}>
-                  <span>{type}</span>
-                  {cells.length ? (
-                    <button type="button" onClick={() => focusCell(Number(cells[0][0]))}>
-                      Hex {Number(cells[0][0]) + 1}{cells.length > 1 ? ' (+' + (cells.length - 1) + ')' : ''}
-                    </button>
-                  ) : <span className="board-catalog-muted">Not placed</span>}
-                </div>
-              )
-            })}
-            {Object.entries(catalog.surfers).map(([id, cellId]) => (
-              <div className="board-catalog-location" key={'surfer-' + id}>
-                <span>Surfer {Number(id) + 1}</span>
-                <button type="button" onClick={() => focusCell(cellId)}>Hex {cellId + 1}</button>
-              </div>
-            ))}
-          </div>
-      </details>
+          {Object.keys(cardArt).map(name => <R1Card key={name} name={name} interactive aria-pressed={selectedCard === name} style={{ '--r1-fan-angle': '0deg' }} onClick={() => setSelectedCard(name)} />)}
+        </div></div>
+      </>}
       <p className="board-catalog-disclaimer">Preview only. No match rules are executed.</p>
     </>
     return <StudioWorkspace library={library} title={selection.label} toolbar={toolbar}
@@ -328,11 +286,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
             onUnavailable={setError}
             focusCellId={studioFocus?.cellId ?? null}
           />{error && <div className="board-catalog-error" role="alert">{error}</div>}</>}
-      inspector={inspector}
-      transport={<div className="studio-transport-row">
-        <div><strong>{selection.label}</strong><small>{primary ? 'Effect preview' : 'Scene editing / ambient motion'}</small></div>
-        <button type="button" onClick={reset}>Reset showcase</button>
-      </div>} />
+      inspector={inspector} />
   }
 
   return (

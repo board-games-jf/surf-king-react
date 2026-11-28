@@ -84,3 +84,11 @@
 .studio-quick-actions p { margin: 0; flex: 1 1 180px; font-size: 12px; color: #f1cf91; }
 .studio-inspector .studio-action-primary { display: block; width: 100%; margin: 8px 0; color: #143b40; background: #f1cf91; border-color: #f1cf91; font-weight: 700; text-align: center; }
 @media (max-width: 550px) { .studio-quick-actions { padding: 5px; gap: 4px; } .studio-quick-actions button, .studio-quick-actions select { padding: 5px; font-size: 11px; } .studio-quick-actions p { flex-basis: 100%; } }
+
+.studio-center-board { grid-template-rows: auto minmax(0, 1fr); }
+.studio-toolbar-divider { align-self: stretch; width: 1px; background: #527078; margin: 0 2px; }
+.studio-inspector.board-catalog-panel { text-align: left; }
+.studio-inspector h2 { margin: 0 0 10px; font-size: 18px; }
+.studio-inspector p { font-size: 13px; line-height: 1.45; }
+.studio-inspector .board-catalog-surfer { text-align: left; }
+@media (max-width: 550px) { .studio-toolbar-divider { display: none; } }
