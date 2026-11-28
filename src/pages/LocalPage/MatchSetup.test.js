@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import MatchSetup from './MatchSetup'
+import { createDeck } from '../../game/SurfKingGame'
 
 test('default Duel starts only on Play', () => {
     const play = jest.fn()
@@ -38,6 +39,7 @@ test('Classic shows its own resources and preserves player choice', () => {
     expect(screen.queryByRole('button', { name: /Competition/ })).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Match summary' })).toHaveTextContent('Fixed starts')
     expect(screen.getAllByLabelText('4 energy')).toHaveLength(2)
+    expect(within(screen.getByRole('region', { name: 'Match summary' })).getByText(String(createDeck().length))).toBeInTheDocument()
     expect(screen.getAllByLabelText('2 cards')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: '5 players' }))
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
