@@ -163,9 +163,11 @@ export function sharedTravelProgress(motion, now, reduced = false) {
 // The renderer may add its own idle sway, slot offset, height or rig pose.
 export function sampleGlideTravel(progress, from, to, reduced = false) {
   const dx = to.x - from.x, dz = to.z - from.z
+  const heading = Math.atan2(-dz, dx)
+  if (reduced || progress >= 1) return { x: to.x, z: to.z, lift: 0, heading, bank: 0 }
   const distance = Math.hypot(dx, dz)
   const carve = sampleCarve(progress, 0, distance, 0, reduced)
   return { x: from.x + dx * carve.progress - (distance ? dz / distance * carve.travel : 0),
     z: from.z + dz * carve.progress + (distance ? dx / distance * carve.travel : 0),
-    lift: carve.lift, heading: Math.atan2(-dz, dx), bank: carve.bank }
+    lift: carve.lift, heading, bank: carve.bank }
 }
