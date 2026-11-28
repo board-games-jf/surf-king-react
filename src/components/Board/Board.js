@@ -38,7 +38,8 @@ import {
     CardTsunami,
 } from '../../game/Cards'
 
-import { MOVE_DROP_IN, MOVE_MANEUVER } from '../../game/SurfKingGame'
+import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
+import { MOVE_DROP_IN, MOVE_MANEUVER, canClassicDropIn } from '../../game/SurfKingGame'
 
 // TODO: Move to another file
 const useKeyPress = function (targetKey) {
@@ -94,9 +95,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         setR1Selection(null)
         dropTimer.current = setTimeout(() => {
             dropTimer.current = null
-            moves.dropIn(cell, dice, target)
+            if (isR1) moves.dropIn(cell, dice, target)
+            else moves.dropIn(cell)
             setRollingDrop(false)
-        }, 1100)
+        }, DICE_ROLL_MS)
     }
     const [r1CardPreview, setR1CardPreview] = useState(null)
     const previewId =
@@ -409,7 +411,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     }
 
     const onHexClickedHandle = (cell, corners) => {
-        if (botTurn) { setHoveredHex(cell.position); return }
+        if (botTurn || rollingDrop) { setHoveredHex(cell.position); return }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (isR1) {
@@ -455,12 +457,13 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
 
                 return moves.maneuver(currentPlayerPosition, nextPosition)
             } else if (G.currentMove === MOVE_DROP_IN) {
-                return moves.dropIn(cell.position)
+                if (canClassicDropIn(G, ctx, cell.position)) startDrop(cell.position)
+                return
             }
         }
     }
 
-    const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA') moves.pass?.() }, [moves, ctx.phase])
+    const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA' && !rollingDrop) moves.pass?.() }, [moves, ctx.phase, rollingDrop])
 
     const onCardClickHandle = (card, cardPos) => {
         if (G.currentMove !== 'use_card' || ctx.phase === 'phaseA') return
@@ -698,7 +701,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : choosingTarget}
-                    botTurn={botTurn} controllers={controllers} rollingDrop={botAction?.move === 'dropIn'}
+                    botTurn={botTurn} controllers={controllers} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
