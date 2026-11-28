@@ -1,5 +1,7 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
+import useLocalBots from './useLocalBots'
 import { Client } from 'boardgame.io/client'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import Board from '../../components/Board/Board'
@@ -231,7 +233,7 @@ export function HistoryAction({ action, round, activeCellIds }) {
     )
 }
 
-export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1 }) {
+export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers }) {
     const client = useMemo(() => Client({ game: gameDefinition, numPlayers, debug: false }), [gameDefinition, numPlayers])
     const initial = useMemo(() => client.store.getState(), [client])
     const [game, setGame] = useState(() => client.getState())
@@ -243,6 +245,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     // Preserve the chosen renderer when switching between live and historical snapshots.
     const [viewMode, setViewMode] = useState('3d')
     const [open, setOpen] = useState(false)
+    const [fastBots, setFastBots] = useState(false)
+    const [botsPaused, setBotsPaused] = useState(false)
+    const botError = useLocalBots(client, game, controllers, preview !== null || botsPaused, fastBots)
     const cursor = useRef({
         node: 0,
         branch: 0,
@@ -307,14 +312,27 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const selected = nodes.find((item) => item.id === preview)
     const boardState = selected ? { ...game, ...selected.state } : game
     if (!boardState) return null
+    const level = controllerFor(controllers, boardState.ctx.currentPlayer)
+    const botTurn = isBot(level)
+    const hasBots = controllers?.some(isBot)
+    const expected = client.store.getState()
+    const humanMoves = !hasBots ? client.moves : Object.fromEntries(Object.entries(client.moves).map(([key, move]) => [key, (...args) => {
+        if (client.store.getState() === expected && !isBot(controllerFor(controllers, expected.ctx.currentPlayer))) move(...args)
+    }]))
+    const boardMoves = selected || botTurn ? noMoves : humanMoves
     return (
         <div className="bgio-client r1-local-history-game">
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={selected ? noMoves : client.moves} readOnly={!!selected} /> :
-                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={selected ? noMoves : client.moves}
+                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} /> :
+                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers}
                         viewMode={viewMode} onViewModeChange={setViewMode} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
+                {hasBots && <div className="r1-bot-toolbar">
+                    {botTurn && !boardState.ctx.gameover && boardState.G.winner == null && <span role="status">Player {Number(boardState.ctx.currentPlayer) + 1} · {botLabel(level)}{botError ? ' · Action failed' : botsPaused || selected ? ' · Paused' : ' · Thinking'}</span>}
+                    <button type="button" aria-pressed={botsPaused} onClick={() => setBotsPaused(value => !value)}>{botsPaused ? 'Resume bots' : 'Pause bots'}</button>
+                    <button type="button" aria-pressed={fastBots} onClick={() => setFastBots(value => !value)}>{fastBots ? 'Normal speed' : 'Fast bots'}</button>
+                </div>}
                 {open && (
                     <section className="r1-history-panel">
                         <header>
