@@ -89,7 +89,26 @@ export function actionPresentationPlan(previous, current, sequence = 0) {
     const movedWinner = victory && previous.players?.[victory.playerId]?.cellPosition !== current.players?.[victory.playerId]?.cellPosition
     const approach = !first.length && !terrain.length && (movedFall || movedWinner) ?
         [{ key: 'life:' + sequence + ':approach', kind: 'wait', durationMs: TERRAIN_MOVE_MS }] : []
-    return [...first, ...terrain, ...approach, ...life, ...(victory ? [victory] : [])]
+    const plan = [...first, ...terrain, ...approach, ...life, ...(victory ? [victory] : [])]
+    return attachMovementCues(previous, current, plan, sequence)
+}
+
+// Ordinary moves use the same action clock. Routes already carry their own
+// authoritative origin/obstacle/destination, so never add a second glide.
+export function attachMovementCues(previous, current, plan, sequence) {
+    if (!previous || !current || previous.ruleset !== current.ruleset) return plan
+    const routed = new Set(plan.filter(cue => cue.kind === 'route').map(cue => String(cue.playerId)))
+    const special = plan[0]?.kind === 'card' && ['Jumping', 'Change', 'Surf Current'].includes(plan[0].name)
+    const moves = Object.entries(current.players || {}).flatMap(([playerId, p]) => {
+        const from = previous.players?.[playerId]?.cellPosition, to = p.cellPosition
+        if (routed.has(playerId) || from === to || !validHex(from, current) || !validHex(to, current)) return []
+        return [{ playerId: Number(playerId), from, to, kind: 'glide',
+            durationMs: TERRAIN_MOVE_MS, rendererSpecific: !!special }]
+    })
+    if (!moves.length) return plan
+    if (!plan.length) return [{ key: 'move:' + sequence, kind: 'wait', durationMs: TERRAIN_MOVE_MS, motions: moves }]
+    const first = plan[0]
+    return [{ ...first, motions: moves }, ...plan.slice(1)]
 }
 
 export function createTerrainPlayback(source, fast = false, resetKey = null) {
@@ -134,7 +153,7 @@ export function advanceTerrainPlayback(playback, key) {
 
 // Stage only public visual positions; legal actions and engine state remain live.
 // The first pending route for each rider defines their next visual position.
-export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false) {
+export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false, startedAt = null) {
     const cue = playback.queue[0] || null
     const staged = playback.stage && !reducedMotion
     const activeStage = staged && playback.stageKeys.includes(cue?.key)
@@ -150,7 +169,13 @@ export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false
         if (!routes.length && fallen === player.fallen) return player
         return { ...player, cellId: routes.length ? (active ? routes[0].to : routes[0].from) : player.cellId, fallen }
     }) : snapshot.players
-    return { ...projectVictory(snapshot, playback), players,
+    const motions = activeStage ? [
+        ...(cue.motions || []),
+        ...(cue.kind === 'route' ? [{ playerId: cue.playerId, from: cue.from, via: cue.via, to: cue.to,
+            kind: 'route', durationMs: cue.durationMs }] : [])
+    ].filter(motion => players.some(p => p.id === String(motion.playerId) && p.cellId === motion.to))
+        .map(motion => ({ ...motion, key: cue.key + ':' + motion.playerId, startedAt })) : []
+    return { ...projectVictory(snapshot, playback), players, motions,
         cycloneTravelEvent: activeStage && cue?.kind === 'route' ? cue : undefined,
         cardVisualEvent: activeStage && cue?.kind === 'card' ? cue : undefined,
         terrainEnergyEvent: undefined, terrainCue: cue }

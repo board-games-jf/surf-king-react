@@ -150,3 +150,22 @@ export function sampleCycloneTravel(progress, from, via, to, heading, boardYaw =
     lift: height * (1-k) + .22 * Math.sin(Math.PI*k), heading: mix(inHeading,outHeading,k) - Math.PI*4,
     bank: -.24 * Math.sin(Math.PI*k) }
 }
+
+// A session-owned elapsed time, not a renderer frame counter. Resuming a view
+// samples the current point instead of replaying from its first frame.
+export function sharedTravelProgress(motion, now, reduced = false) {
+  if (reduced) return 1
+  if (!motion || motion.startedAt == null) return 0
+  return clamp01((now - motion.startedAt) / motion.durationMs)
+}
+
+// 2D and 3D use these exact planar coordinates for an ordinary glide.
+// The renderer may add its own idle sway, slot offset, height or rig pose.
+export function sampleGlideTravel(progress, from, to, reduced = false) {
+  const dx = to.x - from.x, dz = to.z - from.z
+  const distance = Math.hypot(dx, dz)
+  const carve = sampleCarve(progress, 0, distance, 0, reduced)
+  return { x: from.x + dx * carve.progress - (distance ? dz / distance * carve.travel : 0),
+    z: from.z + dz * carve.progress + (distance ? dx / distance * carve.travel : 0),
+    lift: carve.lift, heading: Math.atan2(-dz, dx), bank: carve.bank }
+}

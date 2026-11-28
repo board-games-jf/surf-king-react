@@ -8,6 +8,7 @@ import R1Controls from './R1Controls'
 import ClassicControls from './ClassicControls'
 import TerrainFeedback2D from './TerrainFeedback2D'
 import MatchVictory from './MatchVictory'
+import AnimatedRiders2D from './AnimatedRiders2D'
 import HexInspector from './HexInspector'
 import { placeHexInspector } from './r1HexActions'
 import { getEditionHexInspection, getClassicHexCommand } from './editionHexInspection'
@@ -128,7 +129,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const contextualHexId = boardAction?.scope === inspectionScope && !r1Selection ? boardAction.id : null
     const pinnedHexId = contextualHexId ?? (clickedHex?.scope === inspectionScope ? clickedHex.id : null)
     const inspectedHexId = hoveredHex ?? pinnedHexId
-    const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion)
+    const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion, terrainPlayback.cueStartedAt)
     const terrainCue = mapSnapshot.terrainCue
     const activeVictory = terrainCue?.kind === 'victory' ? terrainCue : null
     const visualWinner = mapSnapshot.winnerPlayerId
@@ -260,8 +261,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         }
     }
 
-    const renderCell = (cellPosition) => {
-        const cell = G.cells[cellPosition]
+    const renderRiders = (cellPosition, offsets = {}) => {
         {
             const occupants = displayPlayers.filter(p => p.cellPosition === cellPosition)
             if (occupants.length)
@@ -269,11 +269,13 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     <>
                         {occupants.map((p, slot) => {
                             const x = occupants.length === 1 ? 200 : slot === 0 ? 115 : 285
+                            const offset = offsets[p.position]
                             const current = winner == null && String(p.position) === String(ctx.currentPlayer)
                             const block = targetHighlight?.blocked?.find((item) => item.playerId === p.position)
                             const valid = targetHighlight?.playerIds?.includes(p.position)
                             return (
-                                <g key={p.position} data-surfer-id={p.position} transform={`translate(${x},170)`}>
+                                <g key={p.position} data-surfer-id={p.position} transform={`translate(${x + (offset?.x || 0)},${170 + (offset?.y || 0)})`}>
+                                    <g transform={offset?.rotation ? `rotate(${offset.rotation})` : undefined}>
                                     <circle
                                         r={occupants.length === 1 ? 65 : 52}
                                         fill={PLAYER_BOARD_COLORS[p.position]}
@@ -363,12 +365,18 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                             </text>
                                         </g>
                                     )}
+                                    </g>
                                 </g>
                             )
                         })}
                     </>
                 )
         }
+    }
+
+    const renderCell = (cellPosition) => {
+        const cell = G.cells[cellPosition]
+        if (displayPlayers.some(p => p.cellPosition === cellPosition)) return null
         if (cell.obstacle) {
             if (cell.obstacle.Name === CardStone.Name) {
                 let elem = null
@@ -586,6 +594,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         activeCellIds={G.activeCellIds}
                         cellProps={cellProps}
                         renderCell={renderCell}
+                        overlay={<AnimatedRiders2D players={displayPlayers} motions={mapSnapshot.motions}
+                            renderRiders={renderRiders}/>}
                         onHexHover={isR1 ? setHoveredHex : undefined}
                         inspectedCellId={isR1 ? inspectedHexId : null}
                         hoveredCellId={isR1 ? hoveredHex : null}

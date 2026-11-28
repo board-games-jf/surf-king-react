@@ -22,7 +22,7 @@ import { createHexDepth } from './hexDepth'
 import { createTargetHighlights } from './createTargetHighlights'
 import { getTargetBlockStyle } from '../../contract/targetHighlight'
 import { createBoardViewportResize } from './resizeBoardViewport'
-import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, MOVE_SECONDS, CYCLONE_SECONDS, cycloneTravelMatches, sampleCycloneTravel } from './surferMotion'
+import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, MOVE_SECONDS, CYCLONE_SECONDS, cycloneTravelMatches, sampleCycloneTravel, sharedTravelProgress, sampleGlideTravel } from './surferMotion'
 
 // This renderer receives public state and never validates moves or changes rules.
 const R = layoutManifest.hexRadius
@@ -1024,12 +1024,19 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.badge.material.map.needsUpdate = true
         a.badgeKey = badgeKey
       }
-      const immediate = a.cellId === null || reducedMotion.matches || studioVictory
-      const redirected = !immediate && cycloneTravelMatches(cycloneEvent, cycloneEventSeen, hasSnapshot,
+      const sharedMotion = !studioVictory && !reducedMotion.matches ?
+        snapshot.motions?.find(m => String(m.playerId) === p.id && !m.rendererSpecific &&
+          m.to === p.cellId && active(m.from) && (m.kind !== 'route' || active(m.via))) : null
+      const hadSharedMotion = !!a.sharedTravel
+      const newSharedMotion = sharedMotion && a.sharedTravel?.key !== sharedMotion.key
+      a.sharedTravel = sharedMotion || null
+      const immediate = !sharedMotion && (a.cellId === null || reducedMotion.matches || studioVictory ||
+        (hadSharedMotion && a.cellId === p.cellId))
+      const redirected = sharedMotion?.kind === 'route' ? !!newSharedMotion : !immediate && cycloneTravelMatches(cycloneEvent, cycloneEventSeen, hasSnapshot,
         p.id, a.cellId, p.cellId, active)
       if (immediate || a.cellId !== p.cellId) a.cycloneTravel = null
       if (redirected) {
-        a.cycloneTravel = { via: BOARD_LAYOUT[cycloneEvent.via], heading: a.heading, fallen: p.fallen === true }
+        a.cycloneTravel = { via: BOARD_LAYOUT[sharedMotion?.via ?? cycloneEvent.via], heading: a.heading, fallen: p.fallen === true }
         a.previewJump = false
         a.previewChange = false
         a.fallMotion = createFallMotion(false)
@@ -1038,6 +1045,16 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       }
       if (!a.cycloneTravel) a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
       if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1;if(studioVictory)a.islandWeight=celebrating?1:0}
+      else if (newSharedMotion) {
+        const origin = BOARD_LAYOUT[sharedMotion.from]
+        a.from = new THREE.Vector3(origin.x, .13, origin.z); a.to = target; a.t = 0
+        a.dx = target.x - a.from.x; a.dz = target.z - a.from.z
+        a.distance = Math.hypot(a.dx, a.dz)
+        a.startHeading = a.heading
+        a.endHeading = shortestHeading(a.heading, Math.atan2(-a.dz, a.dx) - a.boardYaw)
+        if (a.cycloneTravel) a.cycloneTravel.heading = Math.atan2(origin.z - a.cycloneTravel.via.z, a.cycloneTravel.via.x - origin.x) - a.boardYaw
+      }
+      else if (sharedMotion && a.from) { a.to = target }
       else if(a.cycloneTravel && !redirected) {
         // A shared-cell offset can change while the rider is airborne.
         a.to = target
@@ -1178,7 +1195,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const phase=elapsed+Number(a.id)*.71
       const cyclone = a.cycloneTravel
       if (cyclone && a.from && a.to) {
-        a.t = reduce ? 1 : Math.min(1, a.t + dt / CYCLONE_SECONDS)
+        a.t = a.sharedTravel ? sharedTravelProgress(a.sharedTravel, Date.now(), reduce) : reduce ? 1 : Math.min(1, a.t + dt / CYCLONE_SECONDS)
         const travel = sampleCycloneTravel(a.t, a.from, cyclone.via, a.to, cyclone.heading, a.boardYaw, reduce)
         a.anchor.set(travel.x, .13, travel.z)
         a.heading = travel.heading
@@ -1212,7 +1229,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       a.fallMotion=stepFallMotion(a.fallMotion,dt,reduce)
       const fall=a.fallMotion.value
       if (a.from && a.to) {
-        if (reduce) a.t = 1
+        if (a.sharedTravel) a.t = sharedTravelProgress(a.sharedTravel, Date.now(), reduce)
+        else if (reduce) a.t = 1
         else if (a.previewJump && a.jumpDelay > 0) a.jumpDelay = Math.max(0, a.jumpDelay - dt)
         else a.t = Math.min(1, a.t + dt / (a.previewJump ? 1.45 : MOVE_SECONDS))
       }
@@ -1221,7 +1239,10 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const carve=sampleCarve(a.t,phase,a.distance,a.fallMotion.remount ? 1 : fall,reduce)
       if(a.from&&a.to){
         a.anchor.lerpVectors(a.from,a.to,carve.progress)
-        if(a.distance>1e-6){
+        if (a.sharedTravel) {
+          const sample = sampleGlideTravel(a.t, a.from, a.to, reduce)
+          a.anchor.x = sample.x; a.anchor.z = sample.z
+        } else if(a.distance>1e-6){
           const lateral = a.previewChange && !reduce ? R * .6 * Math.sin(Math.PI * carve.progress) ** 2 : carve.travel
           a.anchor.x+=-a.dz/a.distance*lateral
           a.anchor.z+=a.dx/a.distance*lateral

@@ -81,8 +81,10 @@ test('equivalent snapshot updates preserve staging and never append duplicate cu
     expect(equivalent.stage).toBe(true)
     expect(equivalent.queue).toEqual(initial.queue)
     const moved = updateTerrainPlayback(equivalent, { ...after, players: players(29, 9) })
-    expect(moved.stage).toBe(false)
-    expect(moved.queue).toEqual(initial.queue)
+    expect(moved.stage).toBe(true)
+    expect(moved.queue.map(c => c.kind)).toEqual(['route', 'wait'])
+    expect(moved.queue[1].motions[0].from).toBe(22)
+    expect(moved.queue[1].motions[0].to).toBe(29)
 })
 
 test('rejects a mismatched R1 route and retains real zero-gain feedback', () => {
