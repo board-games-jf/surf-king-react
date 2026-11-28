@@ -299,11 +299,13 @@ export const executeCardAction = (G, ctx, cardPos, args) => {
     }
 
     if (hasBeenUsed && mustBeDiscarded) {
-        const card = currentPlayer.cards[cardPos]
-        if (card.Category !== CardCategoryObstacle) {
-            G.discardedCards.push(card)
+        // Jumping can remove an earlier owned Stone from this same hand.
+        // Discard the actual played card, not the shifted index.
+        const usedIndex = currentPlayer.cards.indexOf(card)
+        if (usedIndex >= 0) {
+            if (card.Category !== CardCategoryObstacle) G.discardedCards.push(card)
+            currentPlayer.cards.splice(usedIndex, 1)
         }
-        currentPlayer.cards.splice(cardPos, 1)
     }
 
     return hasBeenUsed
