@@ -1,6 +1,7 @@
 import CloseButton from './CloseButton'
 import React, { useEffect, useRef, useState } from 'react'
-import { HexInspectionBody, PlayerIcon } from './R1Controls'
+import HexInspectionBody from './HexInspectionBody'
+import PlayerIcon from './PlayerIcon'
 import DropInAdvantage from './DropInAdvantage'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 
