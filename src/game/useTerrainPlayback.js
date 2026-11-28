@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { victoryCueDuration } from './victoryPresentation'
 import { advanceTerrainPlayback, createTerrainPlayback, updateTerrainPlayback } from './terrainPresentation'
 
 // Owned by the local session, not by a mounted renderer. The render-phase
@@ -9,13 +10,24 @@ export function useTerrainPlayback(source, fast = false, resetKey = null) {
     const playback = updateTerrainPlayback(stored, source, fast, resetKey)
     if (playback !== stored) setStored(playback)
     const cue = playback.queue[0]
+    const reducedMotion = useReducedTerrainMotion()
+    const [clock, setClock] = useState(null)
     useEffect(() => {
-        if (!cue) return
-        const timer = setTimeout(() => setStored(current => current.queue[0] === cue
-            ? advanceTerrainPlayback(current, cue.key) : current), cue.durationMs)
-        return () => clearTimeout(timer)
+        setClock(cue ? { cue, startedAt: Date.now() } : null)
     }, [cue])
-    return playback
+    const cueStartedAt = cue && clock?.cue === cue ? clock.startedAt : null
+    const duration = victoryCueDuration(cue, reducedMotion)
+    useEffect(() => {
+        if (!cue || cueStartedAt == null) return
+        const timer = setTimeout(() => setStored(current => current.queue[0] === cue
+            ? advanceTerrainPlayback(current, cue.key) : current), Math.max(0, duration - (Date.now() - cueStartedAt)))
+        return () => clearTimeout(timer)
+    }, [cue, cueStartedAt, duration])
+    const skipVictory = () => {
+        if (cue?.kind === 'victory') setStored(current => current.queue[0] === cue
+            ? advanceTerrainPlayback(current, cue.key) : current)
+    }
+    return { ...playback, cueStartedAt, skipVictory, reducedMotion }
 }
 
 export function useReducedTerrainMotion() {

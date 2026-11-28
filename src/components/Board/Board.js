@@ -7,6 +7,7 @@ import Board3D from '../../map/views/Board3D/Board3D'
 import R1Controls from './R1Controls'
 import ClassicControls from './ClassicControls'
 import TerrainFeedback2D from './TerrainFeedback2D'
+import MatchVictory from './MatchVictory'
 import HexInspector from './HexInspector'
 import { placeHexInspector } from './r1HexActions'
 import { getEditionHexInspection, getClassicHexCommand } from './editionHexInspection'
@@ -22,7 +23,7 @@ import { CardStone } from '../../game/Cards'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { projectTerrainSnapshot } from '../../game/terrainPresentation'
 import { isVictoryPending } from '../../game/victoryPresentation'
-import { useTerrainPlayback, useReducedTerrainMotion } from '../../game/useTerrainPlayback'
+import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 
 
 // TODO: Move to another file
@@ -57,7 +58,7 @@ const useKeyPress = function (targetKey) {
 const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback }) => {
     const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
-    const reducedTerrainMotion = useReducedTerrainMotion()
+    const reducedTerrainMotion = terrainPlayback.reducedMotion
     const isR1 = G.ruleset === 'R1'
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -129,6 +130,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const inspectedHexId = hoveredHex ?? pinnedHexId
     const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion)
     const terrainCue = mapSnapshot.terrainCue
+    const activeVictory = terrainCue?.kind === 'victory' ? terrainCue : null
     const visualWinner = mapSnapshot.winnerPlayerId
     const victoryPending = isVictoryPending(terrainPlayback, winner)
     const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId, visualFallen: p.fallen }))
@@ -533,7 +535,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     if (!event.target.closest('.r1-board-action')) setBoardAction(null)
                 }}
             >
-                {viewMode === '3d' ? (
+                {activeVictory && viewMode === '3d' && activeVictory.reason === 'beach' && !reducedTerrainMotion ? null : viewMode === '3d' ? (
                     <Board3D
                         viewToggle={
                             isR1 ? (
@@ -593,9 +595,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         }}
                     />
                 )}
-                {(['card', 'route', 'combat', 'fall', 'recover', 'victory'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
+                {activeVictory && <MatchVictory key={activeVictory.key} cue={activeVictory} startedAt={terrainPlayback.cueStartedAt}
+                    reduced={reducedTerrainMotion} viewMode={viewMode} onViewModeChange={setViewMode} onSkip={terrainPlayback.skipVictory}/>}
+                {(['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
                     <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
-                {inspectorInfo && (
+                {!activeVictory && inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
                         info={inspectorInfo}

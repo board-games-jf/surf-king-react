@@ -64,7 +64,7 @@ test('victory waits for final travel, survives view switching and never replays 
         rerender(<Harness state={finish} mode="3d"/>)
         act(() => jest.advanceTimersByTime(450))
         expect(screen.getByText('victory')).toBeInTheDocument()
-        act(() => jest.advanceTimersByTime(2000))
+        act(() => jest.advanceTimersByTime(8400))
         expect(screen.getByText('idle')).toBeInTheDocument()
         rerender(<Harness state={finish} timeline="history"/>)
         expect(screen.getByText('idle')).toBeInTheDocument()

@@ -177,3 +177,9 @@
 .sk-terrain-feedback-2d .sk-combat-dice { font-variant-numeric: tabular-nums; opacity: .9; }
 
 .sk-terrain-feedback-2d .sk-victory-event { color: #ffdf82; }
+
+/* Live victory uses the shared Studio scene without mounting two GPU canvases. */
+.sk-match-victory { position:absolute; inset:0; z-index:5; isolation:isolate; }
+.sk-match-victory-actions { position:absolute; z-index:4; bottom:12px; right:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+.sk-match-victory-actions button { color:#fff4d0; background:#0e3942; border:1px solid #f0d49d; border-radius:8px; padding:8px 12px; }
+.sk-match-victory-fallback { position:absolute; z-index:4; left:12px; bottom:55px; color:white; background:#0e3942; padding:6px 10px; }
