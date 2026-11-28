@@ -239,4 +239,4 @@ Victory opens a dedicated single-actor `VictoryStudio` in that workspace. Its `v
 
 The victory wave now uses an authored blue/cyan palette with vertex-painted white foam, and the final emblem/title/name overlay uses staggered absolute-playhead samples rather than an independent CSS animation.
 
-Victory-only scenery proportions and placement use `victoryStageLayout`; normal board scenery and gameplay models keep their original scales. The decorative scene board is omitted in the studio victory shot.
+Victory-only scenery proportions and placement use `victoryStageLayout`; normal board scenery and gameplay models keep their original scales. The decorative scene board is omitted in the studio victory shot. Hero camera framing uses the actual selected board world bounds and padded pose joint bounds, fitting both within a playhead-dependent safe rectangle that reserves the right side for the result overlay.

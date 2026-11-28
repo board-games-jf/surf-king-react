@@ -2,6 +2,7 @@ import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
 import { createVictoryWave } from './createVictoryWave'
 import { sampleVictoryWaveFace } from './victoryWaveProfile'
+import { fitVictoryFrame, victoryFrameRightEdge } from './victoryStageLayout'
 import { sampleVictoryMotion, victoryFacingHeading, clampVictoryTime, VICTORY_DURATION } from './victoryMotion'
 import amuletIcon from '../../../assets/cards/r1/amulet-effect.png'
 import hangLooseIcon from '../../../assets/cards/r1/hangloose-effect-clean.png'
@@ -566,6 +567,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   const victoryFireworks = createVictoryFireworks(scene)
   const cinematicWave = studioVictory ? createVictoryWave(scene) : null
   const studioPitchAxis = new THREE.Vector3(1, 0, 0)
+  const studioViewOut = new THREE.Vector3(), studioViewRight = new THREE.Vector3(), studioViewUp = new THREE.Vector3()
+  const studioWorldUp = new THREE.Vector3(0, 1, 0), studioRelative = new THREE.Vector3()
   const studioWake = studioVictory ? new THREE.Group() : null
   const wakeParticles = studioWake ? Array.from({ length: 20 }, (_, index) => {
     const particle = new THREE.Mesh(new THREE.CircleGeometry(.055, 12), new THREE.MeshBasicMaterial({ color: index % 3 ? '#c6f6e8' : '#fff9dd', transparent: true, depthWrite: false, side: THREE.DoubleSide }))
@@ -1059,6 +1062,20 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         } else a.legacy.animate(frameTime / 1000, 0, motion.bank)
         a.g.userData.motionState = motion.standing > .98 ? 'celebrating' : 'riding'
         renderer.domElement.dataset['surferMotion'+a.id] = a.g.userData.motionState
+        if (motion.hero && a.avatar?.getVictoryFramePoints) {
+          studioViewOut.copy(cameraPosition).sub(target).normalize()
+          studioViewRight.crossVectors(studioWorldUp, studioViewOut).normalize()
+          studioViewUp.crossVectors(studioViewOut, studioViewRight).normalize()
+          const points = a.avatar.getVictoryFramePoints().map(point => {
+            studioRelative.copy(point).sub(target)
+            return { x: studioRelative.dot(studioViewRight), y: studioRelative.dot(studioViewUp), z: studioRelative.dot(studioViewOut) }
+          })
+          if (points.every(point => Object.values(point).every(Number.isFinite))) {
+            const fit = fitVictoryFrame(points, camera.fov, camera.aspect, radius, victoryFrameRightEdge(frameTime))
+            target.addScaledVector(studioViewRight, fit.right).addScaledVector(studioViewUp, fit.up)
+            cameraPosition.copy(target).addScaledVector(studioViewOut, fit.distance)
+          }
+        }
         controls.target.copy(target)
         camera.position.copy(cameraPosition)
         camera.lookAt(target)

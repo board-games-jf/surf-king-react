@@ -758,6 +758,7 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
   }
   const setVictoryMotion = ({ hero, gesture, sway }) => {
     preparePlantedBoard()
+    reviewBoard.visible = true
     reviewBoard.scale.setScalar(boardLayout.scale)
     if (!hero) {
       root.position.copy(surfRootPosition)
@@ -772,11 +773,31 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     reviewBoard.quaternion.copy(plantQuaternion)
     reviewBoard.position.copy(plantPosition)
   }
+  // World-space bounds from the actual selected board and the posed rig.
+  // Bone bounds avoid rescanning skinned vertices every animation frame.
+  const victoryBoardBounds = new THREE.Box3(), victoryBodyBounds = new THREE.Box3()
+  const victoryJoint = new THREE.Vector3()
+  const victoryFramePoints = Array.from({ length: 16 }, () => new THREE.Vector3())
+  const getVictoryFramePoints = () => {
+    display.updateWorldMatrix(true, true)
+    victoryBoardBounds.setFromObject(reviewBoard)
+    victoryBodyBounds.makeEmpty()
+    bones.forEach(bone => victoryBodyBounds.expandByPoint(bone.getWorldPosition(victoryJoint)))
+    victoryBodyBounds.expandByScalar(Math.max(.06, athleteHeight * scale * .13))
+    const boxes = [victoryBoardBounds, victoryBodyBounds]
+    boxes.forEach((box, index) => {
+      for (let i = 0; i < 8; i++) victoryFramePoints[index * 8 + i].set(
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z)
+    })
+    return victoryFramePoints
+  }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)
     setIslandMotion(1, 0, 0, victoryPreview)
     setPose('surf')
     display.scale.setScalar(scale)
   }
-  return { display, get surfboard() { return reviewBoard }, get riderPivot() { return riderPivot }, get head() { return bones.get('Head') || bones.get('Neck') }, get facingYaw() { return Math.atan2(anatomicalForward.x, anatomicalForward.z) }, setPose, setBoardStyle, setBoardMotion, setIslandMotion, setVictoryMotion, animate, dispose }
+  return { display, get surfboard() { return reviewBoard }, get riderPivot() { return riderPivot }, get head() { return bones.get('Head') || bones.get('Neck') }, get facingYaw() { return Math.atan2(anatomicalForward.x, anatomicalForward.z) }, setPose, setBoardStyle, setBoardMotion, setIslandMotion, setVictoryMotion, getVictoryFramePoints, animate, dispose }
 }
