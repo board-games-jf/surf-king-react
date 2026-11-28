@@ -231,6 +231,9 @@ function arrive(G, ctx, p, from, to) {
             if (!exits.length) break
             const destination = choose(ctx, exits)
             G.redirected = true
+            // Public visual cue only: the engine has already selected the authoritative exit.
+            G.cycloneTravelEvent = { id: (G.cycloneTravelEvent?.id || 0) + 1,
+                playerId: p.position, from, via: to, to: destination }
             relocate(G, p, destination)
             G.message = 'Cyclone redirected Player ' + (p.position + 1) + '.'
             arrive(G, ctx, p, to, destination)
