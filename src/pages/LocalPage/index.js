@@ -6,5 +6,5 @@ import MatchSetup from './MatchSetup'
 export default function LocalPage() {
     const [match, setMatch] = useState(null)
     if (!match) return <MatchSetup onPlay={setMatch} />
-    return <LocalHistoryGame numPlayers={match.numPlayers} gameDefinition={resolveGameDefinition(match)} />
+    return <LocalHistoryGame numPlayers={match.numPlayers} gameDefinition={resolveGameDefinition(match)} controllers={match.controllers} />
 }

@@ -76,3 +76,27 @@ test('switching editions replaces incompatible options and restores the adaptive
     expect(play).toHaveBeenLastCalledWith({ numPlayers: 3, ruleset: 'adaptive', positions: 'draft' })
     expect(screen.getByRole('button', { name: /Play$/ }).closest('footer')).not.toBeNull()
 })
+
+test('solo example configures one human and three individually editable bots', () => {
+    const play = jest.fn()
+    render(<MatchSetup onPlay={play}/>)
+    fireEvent.click(screen.getByRole('button', { name: /Solo example/ }))
+    expect(screen.getByLabelText('Player 1 controller')).toHaveValue('human')
+    expect(screen.getByLabelText('Player 2 controller')).toHaveValue('medium')
+    expect(screen.getByLabelText('Player 3 controller')).toHaveValue('easy')
+    expect(screen.getByLabelText('Player 4 controller')).toHaveValue('hard')
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenCalledWith({ numPlayers: 4, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'medium', 'easy', 'hard'] })
+    fireEvent.change(screen.getByLabelText('Player 3 controller'), { target: { value: 'human' } })
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenLastCalledWith({ numPlayers: 4, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'medium', 'human', 'hard'] })
+})
+
+test('Classic accepts the same solo configuration', () => {
+    const play = jest.fn()
+    render(<MatchSetup onPlay={play}/>)
+    fireEvent.click(screen.getByRole('button', { name: /Classic Original rules/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Solo example/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenCalledWith({ numPlayers: 4, ruleset: 'legacy', positions: 'random', controllers: ['human', 'medium', 'easy', 'hard'] })
+})
