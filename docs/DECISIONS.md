@@ -108,6 +108,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-063 | Accepted | R1 local history groups actual terrain consequences with the triggering action: Cyclone redirect route, Shark/Stone/Storm loss, Island gain and terrain-caused fall. Reuse shared art and historical hex numbering. Preserve one history node per action, snapshot restore and RNG. | Owner approved the grouped effect timeline after reviewing Cyclone animation. | [#69](https://github.com/board-games-jf/surf-king-react/issues/69) |
 
+| SK-DEC-064 | Accepted | Treat rule edition, shared gameplay experience and 2D/3D rendering as independent architectural concerns. Classic preserves original rules but receives the same applicable interface and interaction improvements as Fixed Board and Dynamic Board. Reuse shared components; use authoritative edition-specific rule adapters and equivalent public feedback in both views. Require explicit applicability and regression coverage for each future change. Do not force incompatible mechanics across editions. | Owner approved modular cross-edition and cross-view parity as a permanent architectural requirement. | [#82](https://github.com/board-games-jf/surf-king-react/issues/82) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.
