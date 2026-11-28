@@ -4,6 +4,7 @@ import { HexGrid } from '../HexGrid'
 import './Board.css'
 import Board3D from '../../map/views/Board3D/Board3D'
 import R1Controls from './R1Controls'
+import ClassicControls from './ClassicControls'
 import HexInspector from './HexInspector'
 import { getR1HexActions, getR1HexDropBlocks, placeHexInspector } from './r1HexActions'
 import { getR1HexFeedback } from './r1HexFeedback'
@@ -36,7 +37,6 @@ import {
     CardTsunami,
 } from '../../game/Cards'
 
-import EnergyImage from '../../assets/energy.png'
 import { MOVE_DROP_IN, MOVE_MANEUVER } from '../../game/SurfKingGame'
 
 // TODO: Move to another file
@@ -69,7 +69,6 @@ const useKeyPress = function (targetKey) {
 }
 
 const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }) => {
-    const gameMode = 1
     const isR1 = G.ruleset === 'R1'
     const [r1Selection, setR1Selection] = useState(null)
     const [rollingDrop, setRollingDrop] = useState(false)
@@ -464,9 +463,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         }
     }
 
-    const onSkipHandle = useCallback(() => moves.pass(G, ctx), [moves, G, ctx])
+    const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA') moves.pass?.() }, [moves, ctx.phase])
 
-    const onCardClickHandle = (G, ctx, moves, mode, card, cardPos, args) => {
+    const onCardClickHandle = (card, cardPos) => {
+        if (G.currentMove !== 'use_card' || ctx.phase === 'phaseA') return
         switch (card.Name) {
             case CardCyclone.Name:
             case CardIsland.Name:
@@ -489,7 +489,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
             case CardLifeGuardFloat.Name:
             case CardSwimmingFin.Name:
             case CardAmulet.Name:
-                moves.useCard(cardPos, args)
+                moves.useCard(cardPos, [])
                 break
             case CardJumping.Name:
                 setRemovingObstacle({ card, cardPos })
@@ -502,64 +502,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         }
     }
 
-    const renderPlayerEnergy = (quantity, playerPosition) => {
-        var energies = []
-        for (let i = 0; i < quantity; ++i) {
-            energies.push(<img key={`energy_${playerPosition}_${i}`} alt="" src={EnergyImage} width={24} />)
-        }
-        return (
-            <div className="surf-energy" aria-label={quantity + ' energy'}>
-                {energies}
-            </div>
-        )
-    }
-
-    const renderCardByName = (card, index, activeCards) => {
-        const name = card.Name.replace(/\s+/g, '').toLowerCase()
-        const src = require(`../../assets/cards/${name}.png`)
-        const activeCard = activeCards.find((c) => c.Name === card.Name && c.CellPosition === card.CellPosition)
-        const opacity = activeCard ? 0.5 : 1
-        const remaningTurn = activeCard ? activeCard.RemaningTurn : 0
-        return (
-            <div className="surf-card" key={index}>
-                <button
-                    type="button"
-                    aria-label={card.Name}
-                    title={card.Name}
-                    onClick={() => onCardClickHandle(G, ctx, moves, gameMode, card, index)}
-                >
-                    <img style={{ opacity }} alt="" src={src} />
-                </button>
-                {remaningTurn > 0 && (
-                    <div
-                        style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            background: 'white',
-                            width: 18,
-                            height: 18,
-                            borderRadius: 18,
-                            textAlign: 'center',
-                        }}
-                    >
-                        {remaningTurn}
-                    </div>
-                )}
-            </div>
-        )
-    }
-
-    const renderDices = (G) => {
-        return (
-            G.atkDices?.length > 0 && (
-                <div style={{ textAlign: 'left' }}>
-                    <div>atk: {G.atkDices.join(' ')}</div>
-                    <div>def: {G.defDices.join(' ')}</div>
-                </div>
-            )
-        )
+    const cancelClassicSelection = () => {
+        setPlacingObstacle(null)
+        setRemovingObstacle(null)
+        setSelectPlayerTarget(null)
+        setSelectTsunami(null)
     }
 
     const skipWasPressed = useRef(false)
@@ -571,6 +518,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
 
     useEffect(() => {
         setR1Selection(null)
+        setPlacingObstacle(null)
+        setRemovingObstacle(null)
+        setSelectPlayerTarget(null)
+        setSelectTsunami(null)
     }, [ctx.currentPlayer, G.turn, G.currentMove])
     useEffect(() => {
         setBoardAction(null)
@@ -587,7 +538,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
 
     const choosingTarget = placingObstacle || removingObstacle || selectPlayerTarget || selectTsunami
     return (
-        <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match'}>
+        <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match surf-match-classic'}>
             {!isR1 && (
                 <div className="surf-map-toolbar" aria-label="Board view">
                     <button
@@ -747,49 +698,9 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     onClearHex={clearHexInspection}
                 />
             ) : (
-                <section className="surf-hud" aria-label="Match controls">
-                    <div className="surf-turn">
-                        <strong aria-live="polite">
-                            {'Turn ' +
-                                G.turn +
-                                ' · Player ' +
-                                (Number(ctx.currentPlayer) + 1) +
-                                ' · ' +
-                                G.currentMove.replace(/_/g, ' ')}
-                        </strong>
-                        {choosingTarget ? (
-                            <span>Choose a hex</span>
-                        ) : (
-                            <>
-                                {renderDices(G)}
-                                <button type="button" onClick={onSkipHandle}>
-                                    Skip
-                                </button>
-                            </>
-                        )}
-                    </div>
-                    {!choosingTarget && (
-                        <div className="surf-hands">
-                            {Object.values(G.players).map((player) => (
-                                <div
-                                    key={player.position}
-                                    className="surf-hand"
-                                    data-current={String(player.position) === ctx.currentPlayer}
-                                >
-                                    <div className="surf-hand-heading">
-                                        <strong>{'Player ' + (player.position + 1)}</strong>
-                                        {renderPlayerEnergy(player.energy, player.position)}
-                                    </div>
-                                    <div className="surf-cards">
-                                        {player.cards.map((card, index) =>
-                                            renderCardByName(card, index, player.activeCard)
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
+                <ClassicControls G={G} ctx={ctx} moves={moves} selection={choosingTarget}
+                    onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
+                    onFocusPlayer={id => { setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
         </div>
     )
