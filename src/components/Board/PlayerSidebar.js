@@ -1,0 +1,105 @@
+import React from 'react'
+import PlayerIcon from './PlayerIcon'
+import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
+import { FeedbackIcon } from './r1FeedbackVisuals'
+import { editionEnergyCap, editionWinner, editionRoundOrder } from '../../game/editionPresentation'
+import { getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS } from './r1HudState'
+
+export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer }) {
+    const roundOrder = editionRoundOrder(G, ctx)
+    const energyCap = editionEnergyCap(G)
+    const winner = editionWinner(G)
+    return (
+        <div className="r1-round-order" aria-label="Round play order">
+                {roundOrder.map(({ id, status }, slot) => {
+                    const p = G.players[id]
+                    const turnStatus = getPlayerHudStatus(roundOrder, slot)
+                    const turnPosition = getTurnPositionLabel(slot)
+                    const state =
+                        winner === p.position
+                            ? 'Winner'
+                            : p.cellPosition >= 49
+                            ? 'Finished'
+                            : p.energy === 0
+                            ? 'Fallen'
+                            : p.activeCard.some((c) => c.Name === 'Amulet')
+                            ? 'Protected'
+                            : p.activeCard.some((c) => c.Name === 'Hang loose')
+                            ? 'Drop In shield'
+                            : ''
+                    return (
+                        <button
+                            type="button"
+                            key={p.position}
+                            className="surf-hand r1-player-badge r1-glass"
+                            style={{
+                                '--r1-player-color': PLAYER_BOARD_COLORS[p.position % PLAYER_BOARD_COLORS.length],
+                            }}
+                            data-current={status === 'now'}
+                            data-order-status={status}
+                            data-turn-status={turnStatus}
+                            data-attack-target={targetPlayerIds.includes(p.position) || false}
+                            aria-current={status === 'now' ? 'step' : undefined}
+                            aria-label={
+                                'Focus camera on Player ' +
+                                (p.position + 1) +
+                                ', ' +
+                                p.energy +
+                                ' of ' + energyCap + ' energy, ' +
+                                p.cards.length +
+                                ' cards, ' +
+                                (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
+                                ', ' + turnPosition + ' in turn order' +
+                                (state ? ', ' + state : '')
+                            }
+                            title={'Focus camera on Player ' + (p.position + 1)}
+                            onClick={() => onFocusPlayer(p.position)}
+                        >
+                            <span className="r1-sidebar-player-heading">
+                                <PlayerIcon playerId={p.position} />
+                                <span className="r1-sidebar-player-copy">
+                                    <strong>Player {p.position + 1}</strong>
+                                    <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
+                                </span>
+                                <span className="r1-sidebar-player-meta" aria-hidden="true">
+                                    <span className="r1-sidebar-player-rank">
+                                        <span className={status === 'played' ? 'r1-player-played' : 'r1-sidebar-status-icon'}>
+                                            <FeedbackIcon kind={status === 'played' ? 'check' : status === 'now' ? 'active' : turnStatus === 'upNext' ? 'move' : 'clock'} />
+                                        </span>
+                                        <span className="r1-sidebar-turn-position">{turnPosition}</span>
+                                    </span>
+                                    <span className="r1-sidebar-hand-count" title={p.cards.length + ' cards in hand'}>
+                                        <FeedbackIcon kind="cards" />
+                                        {p.cards.length}
+                                    </span>
+                                </span>
+                            </span>
+                            <span className="r1-player-compact-energy" aria-hidden="true">
+                                <FeedbackIcon kind="energy" />
+                                <span className="r1-player-energy-segments">
+                                    {Array.from({ length: energyCap }, (_, i) => (
+                                        <span key={i} data-filled={i < p.energy} />
+                                    ))}
+                                </span>
+                                {p.energy}/{energyCap}
+                            </span>
+                            {state && (
+                                <span className="r1-player-compact-state" aria-hidden="true" title={state}>
+                                    <FeedbackIcon
+                                        kind={
+                                            state === 'Protected' || state === 'Drop In shield'
+                                                ? 'shield'
+                                                : state === 'Winner' || state === 'Finished'
+                                                ? 'flag'
+                                                : 'warning'
+                                        }
+                                    />
+                                    {state}
+                                </span>
+                            )}
+                        </button>
+                    )
+                })}
+            </div>
+    )
+}
