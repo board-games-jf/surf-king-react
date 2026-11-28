@@ -2,17 +2,17 @@ import React from 'react'
 import PlayerSidebar from './PlayerSidebar'
 import R1Card from './R1Card'
 import { FeedbackIcon } from './r1FeedbackVisuals'
-import { editionWinner } from '../../game/editionPresentation'
+import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight }) {
     const player = G.players[ctx.currentPlayer]
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer}/>
+            <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} targetPlayerIds={targetHighlight?.playerIds || []}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">
@@ -26,7 +26,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             {winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">
                 {player.cards.map((card, index) => {
                     const active = player.activeCard.find(c => c.Name === card.Name && c.CellPosition === card.CellPosition)
-                    return <R1Card key={index} name={card.Name} interactive disabled={!canPlay}
+                    return <R1Card key={index} name={card.Name} interactive disabled={!canPlay || !classicCardOptions(G, ctx, index).available}
                         aria-label={card.Name} onClick={() => onCard(card, index)} className="sk-classic-card">
                         {active?.RemaningTurn > 0 && <small className="sk-classic-card-duration">{active.RemaningTurn}</small>}
                     </R1Card>
