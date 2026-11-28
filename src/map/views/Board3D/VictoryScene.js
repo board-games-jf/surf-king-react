@@ -14,7 +14,7 @@ export default function VictoryScene({ profile, time, reduced = false, name = ''
     staticResult = false, ready, error, onReady, onUnavailable }) {
     const playerId = profile.playerId
     const stage = victoryStageAt(staticResult ? VICTORY_DURATION : time)
-    const snapshot = useMemo(() => createVictorySnapshot(playerId, stage), [playerId, stage])
+    const snapshot = useMemo(() => staticResult ? null : createVictorySnapshot(playerId, stage), [playerId, stage, staticResult])
     const reveal = sampleVictoryReveal(staticResult ? VICTORY_DURATION : time, reduced || staticResult)
     const winner = victoryWinnerName(name, playerId)
     return <div className={'victory-scene' + (staticResult ? ' victory-scene-static' : '')}>

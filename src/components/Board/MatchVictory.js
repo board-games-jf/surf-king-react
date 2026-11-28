@@ -13,8 +13,8 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
         const style = resolveBoardSurferStyle(playerId, readLocalSurferProfiles()[playerId])
         return { playerId, character: style.character, boardType: style.boardType }
     }, [playerId])
-    const staticResult = reduced || viewMode !== '3d' || cue.reason !== 'beach' || !!error
-    const [sample, setSample] = useState(() => victoryCueTime(startedAt, Date.now(), reduced))
+    const staticResult = reduced || viewMode !== '3d' || cue.reason !== 'beach' || !!error || ready === false
+    const [, setSample] = useState(0)
     useEffect(() => {
         if (staticResult || startedAt == null) return
         let frame
@@ -26,7 +26,7 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
         return () => cancelAnimationFrame(frame)
     }, [startedAt, staticResult])
     const time = staticResult ? victoryCueTime(startedAt, Date.now(), true) :
-        Math.max(sample, victoryCueTime(startedAt, Date.now()))
+        victoryCueTime(startedAt, Date.now())
     return <div className="sk-match-victory" aria-label="Match victory presentation">
         <VictoryScene profile={profile} time={time} reason={cue.reason} reduced={reduced}
             staticResult={staticResult} ready={ready} error={error} onReady={setReady} onUnavailable={setError}/>
@@ -34,6 +34,6 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
             <button type="button" onClick={() => onViewModeChange(viewMode === '3d' ? '2d' : '3d')}>Switch to {viewMode === '3d' ? '2D' : '3D'} view</button>
             <button type="button" onClick={onSkip}>{staticResult ? 'Continue to result' : 'Skip celebration'}</button>
         </div>
-        {error && <p className="sk-match-victory-fallback" role="status">3D celebration unavailable. Showing the match result.</p>}
+        {(error || ready === false) && <p className="sk-match-victory-fallback" role="status">3D celebration unavailable. Showing the match result.</p>}
     </div>
 }

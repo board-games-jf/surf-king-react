@@ -1,5 +1,5 @@
 import React from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useTerrainPlayback } from './useTerrainPlayback'
 
 const before = { turn: 1, players: { 0: { cellPosition: 8 } } }
@@ -10,7 +10,8 @@ const after = { ...before, players: { 0: { cellPosition: 22 } }, classicTerrainS
     ] }
 function Harness({ state, mode = '2d', timeline = 'live', fast = false }) {
     const playback = useTerrainPlayback(state, fast, timeline)
-    return <output data-mode={mode}>{playback.queue[0]?.kind || 'idle'}</output>
+    return <><output data-mode={mode} data-start={playback.cueStartedAt}>{playback.queue[0]?.kind || 'idle'}</output>
+        <button type="button" onClick={playback.skipVictory}>Skip victory</button></>
 }
 
 test('one session timer survives renderer changes and cancels on history reset', () => {
@@ -67,6 +68,27 @@ test('victory waits for final travel, survives view switching and never replays 
         act(() => jest.advanceTimersByTime(8400))
         expect(screen.getByText('idle')).toBeInTheDocument()
         rerender(<Harness state={finish} timeline="history"/>)
+        expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})
+
+test('skip completes only the active victory; switching views does not reset its start', () => {
+    jest.useFakeTimers()
+    try {
+        const start = { ruleset: 'R1', turn: 2, players: { 0: { position: 0, cellPosition: 43 } }, winner: null }
+        const finish = { ...start, players: { 0: { position: 0, cellPosition: 50 } }, winner: 0 }
+        const { rerender } = render(<Harness state={start}/>)
+        rerender(<Harness state={finish}/>)
+        fireEvent.click(screen.getByRole('button', { name: 'Skip victory' }))
+        expect(screen.getByText('wait')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(950))
+        const timestamp = screen.getByText('victory').getAttribute('data-start')
+        act(() => jest.advanceTimersByTime(2000))
+        rerender(<Harness state={finish} mode="3d"/>)
+        expect(screen.getByText('victory')).toHaveAttribute('data-start', timestamp)
+        fireEvent.click(screen.getByRole('button', { name: 'Skip victory' }))
+        expect(screen.getByText('idle')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(8400))
         expect(screen.getByText('idle')).toBeInTheDocument()
     } finally { jest.useRealTimers() }
 })
