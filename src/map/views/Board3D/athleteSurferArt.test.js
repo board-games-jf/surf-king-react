@@ -427,3 +427,25 @@ test('victory keeps the supporting arm down and the celebrating arm up', () => {
   expect(reviewVictoryArmDirections(frame,false).forearm.dot(frame.lateral)).toBeLessThan(0)
   expect(reviewVictoryArmDirections(frame,true).forearm.dot(frame.up)).toBeGreaterThan(.8)
 })
+
+test.each(['shortboard','fish','longboard'])('victory preserves the selected %s hull and deck stripe throughout the salute', boardType => {
+  const {root,material,geometry}=makeAthleteRig()
+  const art=createAthleteSurferArt(root,{scale:.6,boardType,color:'#ffbb41',victoryPreview:true})
+  const board=art.surfboard
+  const hull=board.getObjectByName('premium-board-hull')
+  const stripe=board.getObjectByName('premium-deck-stripe')
+  const apply=gesture=>{art.setBoardMotion({fall:0,travelBank:0});art.setVictoryMotion({hero:true,gesture,sway:0});art.display.updateMatrixWorld(true)}
+  apply(0)
+  const position=board.position.clone()
+  const deckNormal=new THREE.Vector3(0,1,0).applyQuaternion(board.quaternion)
+  expect(deckNormal.dot(new THREE.Vector3(0,0,1))).toBeGreaterThan(.9)
+  apply(1)
+  expect(board.position.distanceTo(position)).toBeLessThan(1e-6)
+  expect(art.surfboard).toBe(board)
+  expect(board.getObjectByName('premium-board-hull')).toBe(hull)
+  expect(board.getObjectByName('premium-deck-stripe')).toBe(stripe)
+  expect(hull.material.color.getHexString()).toBe('ffbb41')
+  apply(0)
+  expect(board.position.distanceTo(position)).toBeLessThan(1e-6)
+  art.dispose();geometry.dispose();material.dispose()
+})

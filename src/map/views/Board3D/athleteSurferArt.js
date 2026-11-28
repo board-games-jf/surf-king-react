@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createPremiumSurfboardProof } from './premiumSurfboardProof'
+import { createPremiumSurfboardProof, getPremiumBoardShape } from './premiumSurfboardProof'
 import { BOARD_TYPES } from './surferStyle'
 
 export const ATHLETE_SURFER_PATH = '/assets/surfers/female-athlete-rigged-review.glb'
@@ -81,13 +81,13 @@ export const ATHLETE_POSES = Object.freeze(['standing', 'relaxed', 'surf'])
 export function reviewVictoryArmDirections({ lateral, forward, up }, left = true) {
   // Right arm stays low beside the torso and supports the board.
   if (!left) return {
-    upperArm: up.clone().negate().addScaledVector(lateral, -.43).addScaledVector(forward,.12).normalize(),
-    forearm: lateral.clone().multiplyScalar(-.40).addScaledVector(up,-.22).addScaledVector(forward,.65).normalize()
+    upperArm: up.clone().negate().addScaledVector(lateral, -.26).addScaledVector(forward,.12).normalize(),
+    forearm: lateral.clone().multiplyScalar(-.46).addScaledVector(up,.12).addScaledVector(forward,.76).normalize()
   }
   // Strong asymmetric raised-arm salute with elbow bent, not an open-hand wave.
   return {
     upperArm: lateral.clone().multiplyScalar(.80).addScaledVector(up,.60).addScaledVector(forward,.18).normalize(),
-    forearm: up.clone().addScaledVector(lateral,.08).addScaledVector(forward,.34).normalize()
+    forearm: up.clone().addScaledVector(lateral,-.06).addScaledVector(forward,.22).normalize()
   }
 }
 
@@ -300,6 +300,31 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
         aimBone(side + 'ForeArm', side + 'Hand',
           point(side + 'ForeArm').addScaledVector(directions.forearm, lower))
       })
+      if (pose === 'victory') {
+        // Only articulate finger chains exposed by the loaded rig.
+        sides.forEach(side => {
+          const hand = bones.get(side + 'Hand')
+          const chains = ['Index', 'Middle', 'Ring', 'Pinky'].map(digit =>
+            [...bones.values()].filter(bone => bone.name.startsWith(side) && new RegExp(digit + '0?[123]$', 'i').test(bone.name))
+              .sort((a,b) => a.name.localeCompare(b.name)))
+          const middle = chains[1][0], index = chains[0][0], pinky = chains[3][0]
+          if (!middle) return
+          const wrist = hand.getWorldPosition(new THREE.Vector3())
+          const direction = middle.getWorldPosition(new THREE.Vector3()).sub(wrist).normalize()
+          const armDirection = wrist.clone().sub(point(side + 'ForeArm')).normalize()
+          if (direction.lengthSq() > .5 && armDirection.lengthSq() > .5) turn(hand, direction, armDirection)
+          if (!index || !pinky) return
+          const along = middle.getWorldPosition(new THREE.Vector3()).sub(wrist).normalize()
+          const across = index.getWorldPosition(new THREE.Vector3()).sub(pinky.getWorldPosition(new THREE.Vector3())).normalize()
+          const palm = along.clone().cross(across).multiplyScalar(side === 'Left' ? -1 : 1).normalize()
+          if (palm.lengthSq() < .5) return
+          const axis = along.clone().cross(palm).normalize()
+          chains.forEach(chain => chain.forEach((bone,i) => {
+            const angle = side === 'Left' ? [1.05, .98, .55][i] : [.65, .70, .36][i]
+            if (axis.lengthSq() > .5 && angle) rotateWorld(bone, new THREE.Quaternion().setFromAxisAngle(axis,angle))
+          }))
+        })
+      }
       if (pose === 'relaxed') {
         const bone = bones.get('RightForeArm')
         const axis = forward.clone().applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert())
@@ -688,7 +713,7 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
       bone.position.lerp(position, weight).lerp(sitting.bones[i].position, weight * sit)
       bone.quaternion.slerp(quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
       if (celebrating) {
-        const amount = weight * (/^Right(Arm|ForeArm|Hand)/.test(bone.name) ? 1 : gesture)
+        const amount = weight * (/^Right(Arm|ForeArm|Hand|Index|Middle|Ring|Pinky|Thumb)/.test(bone.name) ? 1 : gesture)
         bone.position.lerp(victoryPose[i].position, amount)
         bone.quaternion.slerp(victoryPose[i].quaternion, amount)
       }
@@ -713,15 +738,23 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     display.updateWorldMatrix(true,true)
     carryPosition.copy(bones.get('RightHand').getWorldPosition(scratchPosition))
     display.worldToLocal(carryPosition)
-    // A low diagonal under-arm carry, deck facing outward. The upper rail
-    // is anchored at the wrist throughout the entire champion shot.
-    carryLong.copy(anatomicalForward).addScaledVector(verticalAxis,.34).normalize()
-    carryNormal.copy(motionAxis).negate().normalize()
+    // Show the original decorated deck to the lens. The nose rises outward
+    // and the inner rail stays at the supporting hand.
+    carryLong.copy(motionAxis).multiplyScalar(-.72).addScaledVector(verticalAxis,.69).normalize()
+    carryNormal.copy(anatomicalForward).addScaledVector(carryLong,-anatomicalForward.dot(carryLong)).normalize()
     carryWidth.crossVectors(carryLong,carryNormal).normalize()
     carryMatrix.makeBasis(carryLong,carryNormal,carryWidth)
     reviewBoard.quaternion.setFromRotationMatrix(carryMatrix)
-    const rail=(currentType==='fish'?.285:.25)*BOARD_SCALE
-    carryAnchor.set(0,.10*BOARD_SCALE,Math.sign(carryWidth.y || 1)*rail).applyQuaternion(reviewBoard.quaternion)
+    const shape = getPremiumBoardShape(currentType)
+    const t = .37
+    const grip = (t-.5)*shape.length*BOARD_SCALE
+    const rail = shape.halfWidth * Math.pow(Math.sin(Math.PI*t),.68) * (shape.tail+(1-shape.tail)*(1-t)) * BOARD_SCALE
+    const fingers = bones.get('RightHand').children.filter(node => node.isBone && /(?:Index|Middle)0?1$/i.test(node.name))
+    if (fingers.length) {
+      const knuckle = display.worldToLocal(fingers[0].getWorldPosition(scratchPosition))
+      carryPosition.lerp(knuckle,.5)
+    }
+    carryAnchor.set(grip,.10*BOARD_SCALE,Math.sign(carryWidth.dot(motionAxis) || 1)*rail).applyQuaternion(reviewBoard.quaternion)
     reviewBoard.position.copy(carryPosition).sub(carryAnchor)
   }
   if (initialPose === 'surf') {
