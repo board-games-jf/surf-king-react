@@ -6,8 +6,8 @@ import { R1_INVENTORY, R1_ADAPTIVE_INVENTORY } from '../../game/r1/SurfKingR1'
 import './MatchSetup.css'
 
 const editions = [
-    { id: 'adaptive', title: 'Adaptive', subtitle: 'Current playtest', description: 'Board scales with player count. Choose Random or Strategic Draft.' },
-    { id: 'R1', title: 'Fixed Board', subtitle: 'R1 reference', description: 'Previous R1 balance, full board and random starts.' },
+    { id: 'adaptive', title: 'Dynamic Board', subtitle: 'Current playtest', description: 'Board size adjusts to the number of players (23, 37 or 53 hexes). Choose Random or Strategic Draft.' },
+    { id: 'R1', title: 'Fixed Board', subtitle: 'R1 reference', description: 'Full 53-hex board regardless of player count. Previous R1 balance and random starts.' },
     { id: 'legacy', title: 'Classic', subtitle: 'Original rules', description: 'Original cards, starting order and movement rules.' },
 ]
 const icons = ['⚔', '🏆', '♛']
@@ -41,8 +41,8 @@ export default function MatchSetup({ onPlay }) {
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Start Match</h1></header>
         <div className="sk-setup-layout">
             <section className="sk-setup-panel sk-setup-options" aria-label="Match configuration">
-                <h2>Choose rules</h2>
-                <div className="sk-setup-editions" role="group" aria-label="Rule editions">
+                <h2>Game Edition</h2>
+                <div className="sk-setup-editions" role="group" aria-label="Game Edition">
                     {editions.map(item => <button key={item.id} type="button" aria-pressed={ruleset === item.id} onClick={() => setRuleset(item.id)}>
                         <strong>{item.title}</strong><small>{item.subtitle}</small>
                     </button>)}
@@ -78,13 +78,13 @@ export default function MatchSetup({ onPlay }) {
                 {!adaptive && <div className="sk-edition-notice">
                     <strong>{edition.title} rules selected</strong>
                     <p>{ruleset === 'R1' ? 'All player counts use the full board, shuffled initiative and random starting hexes.' : 'All player counts use the full board with fixed starting hexes and player order.'}</p>
-                    <p>Adaptive game modes and Strategic Draft are only available with Adaptive rules.</p>
-                    <button type="button" onClick={() => setRuleset('adaptive')}>Return to Adaptive</button>
+                    <p>Duel, Competition, Dominion and Strategic Draft are only available in the Dynamic Board edition.</p>
+                    <button type="button" onClick={() => setRuleset('adaptive')}>Return to Dynamic Board</button>
                 </div>}
             </section>
             <section className="sk-setup-panel sk-setup-summary" aria-label="Match summary">
                 <h2>Match Summary</h2>
-                <div className="sk-setup-summary-title"><strong>{adaptive ? info.format : edition.title}</strong><span>{numPlayers} players · {startLabel} · {edition.title} rules</span></div>
+                <div className="sk-setup-summary-title"><strong>{adaptive ? info.format : edition.title}</strong><span>{numPlayers} players · {startLabel} · {edition.title} edition</span></div>
                 <>
                     <div className="sk-setup-stats">
                         <span><strong>{adaptive ? info.hexes : 53}</strong> Hexagons</span><span><strong>{adaptive ? info.sharks : 4}</strong> Sharks</span><span><strong>{deckSize}</strong> Deck cards</span>
@@ -107,7 +107,7 @@ export default function MatchSetup({ onPlay }) {
             </section>
         </div>
         <footer className="sk-setup-footer">
-            <div><strong>{adaptive ? info.format : edition.title} · {numPlayers} players</strong><small>{startLabel} · {edition.subtitle}</small></div>
+            <div><strong>{adaptive ? info.format : edition.title} · {numPlayers} players</strong><small>{startLabel} · {edition.title}</small></div>
             <button type="button" className="sk-setup-play" onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random' })}>▶ Play</button>
         </footer>
     </main>
