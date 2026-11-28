@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { MATCH_FORMATS, adaptiveMatchInfo, adaptiveStartingResources } from '../../game/r1/matchSetup'
+import { R1_ADAPTIVE_INVENTORY } from '../../game/r1/SurfKingR1'
 import './MatchSetup.css'
 
 const icons = ['⚔', '🏆', '♛']
@@ -21,6 +22,8 @@ export default function MatchSetup({ onPlay }) {
     const mode = MATCH_FORMATS.find(m => m.id === info.format)
     const adaptive = ruleset === 'adaptive'
     const counts = adaptive ? mode.players : [2, 3, 4, 5, 6, 7]
+    const deckSize = R1_ADAPTIVE_INVENTORY.reduce((total, [, count]) => total + count, 0)
+    const dealtCards = Array.from({ length: numPlayers }, (_, slot) => adaptiveStartingResources(numPlayers, slot, positions).cards).reduce((total, count) => total + count, 0)
     const legacyName = ruleset === 'R1' ? 'R1 reference pilot' : 'Original rules'
     return <main className="sk-match-setup">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
@@ -68,8 +71,9 @@ export default function MatchSetup({ onPlay }) {
                 <div className="sk-setup-summary-title"><strong>{adaptive ? info.format : legacyName}</strong><span>{numPlayers} players · {adaptive ? positions === 'draft' ? 'Strategic Draft' : 'Random' : 'Legacy'}</span></div>
                 {adaptive ? <>
                     <div className="sk-setup-stats">
-                        <span><strong>{info.hexes}</strong> Hexagons</span><span><strong>{info.sharks}</strong> Sharks</span><span><strong>64</strong> Deck cards</span>
+                        <span><strong>{info.hexes}</strong> Hexagons</span><span><strong>{info.sharks}</strong> Sharks</span><span><strong>{deckSize}</strong> Deck cards</span>
                     </div>
+                    <p className="sk-setup-caption">{dealtCards} cards dealt · {deckSize - dealtCards} in the draw pile. Same deck in Random and Strategic Draft.</p>
                     <h3>Starting resources</h3>
                     <p className="sk-setup-caption">Later turns may receive extra energy or cards to balance initiative. Gold highlights and +1 show the bonus.</p>
                     <table className="sk-setup-resources"><thead><tr><th scope="col">Turn order</th><th scope="col">ϟ Energy</th><th scope="col">▰ Cards</th></tr></thead><tbody>
