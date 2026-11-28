@@ -1,6 +1,7 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Client } from 'boardgame.io/client'
+import { normalizeHistoryArgs, isClassicState } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import Board from '../../components/Board/Board'
 import DraftBoard from './DraftBoard'
@@ -49,7 +50,7 @@ export function describeAction(state, previous) {
     const payload = entry?.action?.payload
     const move = payload?.type
     const player = payload?.playerID ?? (move ? previous?.ctx?.currentPlayer : null)
-    const args = payload?.args || []
+    const args = normalizeHistoryArgs(move, payload?.args || [], previous)
     const names = {
         quickManeuver: 'Move',
         maneuver: 'Move',
@@ -93,11 +94,18 @@ export function describeAction(state, previous) {
         const landing = state.G?.players?.[player]?.cellPosition
         if (hexLabel(landing) && landing !== args[0]) details.push(hexDetail(landing, true))
     } else if (move === 'dropIn') {
+        const classic = isClassicState(previous?.G, previous?.ctx)
         const result = state.G?.dropResult
         const target = result?.defenderId ?? args[2]
         if (playerId(target) !== null) details.push(targetDetail(target))
         if (hexLabel(args[0])) details.push(hexDetail(args[0]))
-        if (result && String(result.attackerId) === String(player)) {
+        if (classic) {
+            const before = previous.G.players[player], after = state.G.players[player]
+            const opponentBefore = previous.G.players[target], opponentAfter = state.G.players[target]
+            const ownLoss = before?.energy - after?.energy, targetLoss = opponentBefore?.energy - opponentAfter?.energy
+            if (ownLoss > 0) details.push({ kind: 'energy', delta: -ownLoss, subject: 'own' })
+            if (targetLoss > 0) details.push({ kind: 'energy', delta: -targetLoss, subject: 'target' })
+        } else if (result && String(result.attackerId) === String(player)) {
             if (result.attackerLoss === 0 && result.defenderLoss === 0) details.push({ kind: 'result', text: 'Tie' })
             else {
                 if (result.attackerLoss > 0) details.push({ kind: 'energy', delta: -result.attackerLoss, subject: 'own' })
@@ -305,7 +313,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         node = nodes.find((item) => item.id === parentId)
     }
     const selected = nodes.find((item) => item.id === preview)
-    const boardState = selected ? { ...game, ...selected.state } : game
+    const boardState = selected ? { ...game, ...selected.state, isActive: !selected.state.ctx.gameover } : game
     if (!boardState) return null
     return (
         <div className="bgio-client r1-local-history-game">
