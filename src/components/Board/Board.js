@@ -19,6 +19,7 @@ import { createPublicMapSnapshot } from '../../map/contract/createPublicMapSnaps
 import { seaColor } from '../../constants/Colors'
 import { CardStone } from '../../game/Cards'
 
+import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { MOVE_DROP_IN, MOVE_MANEUVER } from '../../game/SurfKingGame'
 
 // TODO: Move to another file
@@ -50,7 +51,7 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction }) => {
     const isR1 = G.ruleset === 'R1'
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -76,9 +77,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         setR1Selection(null)
         dropTimer.current = setTimeout(() => {
             dropTimer.current = null
-            moves.dropIn(cell, dice, target)
+            if (isR1) moves.dropIn(cell, dice, target)
+            else moves.dropIn(cell)
             setRollingDrop(false)
-        }, 1100)
+        }, DICE_ROLL_MS)
     }
     const [r1CardPreview, setR1CardPreview] = useState(null)
     const previewId =
@@ -387,6 +389,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     }
 
     const onHexClickedHandle = (cell, corners) => {
+        if (botTurn || rollingDrop) { setHoveredHex(cell.position); return }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (isR1) {
@@ -417,11 +420,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         } else if (G.currentMove === MOVE_MANEUVER) {
             moves.maneuver(G.players[ctx.currentPlayer].cellPosition, cell.position)
         } else if (G.currentMove === MOVE_DROP_IN) {
-            moves.dropIn(cell.position)
+            startDrop(cell.position)
         }
     }
 
-    const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA') moves.pass?.() }, [moves, ctx.phase])
+    const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA' && !rollingDrop) moves.pass?.() }, [moves, ctx.phase, rollingDrop])
 
     const onCardClickHandle = (card, cardPos) => {
         const option = classicCardOptions(G, ctx, cardPos)
@@ -436,8 +439,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     useEffect(() => {
         const newPress = skipPress && !skipWasPressed.current
         skipWasPressed.current = skipPress
-        if (newPress && !isR1) onSkipHandle()
-    }, [skipPress, onSkipHandle, isR1])
+        if (newPress && !isR1 && !botTurn) onSkipHandle()
+    }, [skipPress, onSkipHandle, isR1, botTurn])
 
     useEffect(() => {
         setR1Selection(null)
@@ -596,10 +599,12 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     G={G}
                     ctx={ctx}
                     moves={moves}
+                    botTurn={botTurn}
+                    controllers={controllers}
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
-                    rollingDrop={rollingDrop}
+                    rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
                     onBackAttack={backToHexInspection}
@@ -618,7 +623,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     onClearHex={clearHexInspection}
                 />
             ) : (
-                <ClassicControls G={G} ctx={ctx} moves={moves} selection={classicSelection} targetHighlight={targetHighlight}
+                <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
+                    botTurn={botTurn} controllers={controllers} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}

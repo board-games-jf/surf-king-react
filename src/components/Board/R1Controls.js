@@ -446,6 +446,8 @@ export default function R1Controls({
     discardOpen: externalDiscardOpen,
     onDiscardOpenChange,
     onFocusPlayer = () => {},
+    botTurn = false,
+    controllers,
 }) {
     const player = G.players[ctx.currentPlayer]
     const roundOrder = getR1RoundOrder(G, ctx)
@@ -877,7 +879,7 @@ export default function R1Controls({
                         title={dropPresentation.title}
                         backLabel="Back from dice result"
                         closeLabel="Close dice result"
-                        onBack={swapChoice ? undefined : () => {
+                        onBack={botTurn || swapChoice ? undefined : () => {
                             setDismissedDice(diceKey)
                             if (lastDropOrigin?.kind === 'hex') onBackAttack(lastDropOrigin)
                             else if (lastDropOrigin?.kind !== 'board')
@@ -897,10 +899,10 @@ export default function R1Controls({
                         currentPlayer={ctx.currentPlayer}
                         attackDice={G.atkDices}
                         defenseDice={G.defDices}
-                        revealFall={!swapChoice || swapReadyKey === diceKey}
+                        revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
                     />
                 )}
-                {showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
+                {!botTurn && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
                     <div className="r1-received-card" aria-label={'Received card: ' + receivedCard.name}>
                         <R1Card name={receivedCard.name} variant="thumbnail" />
                         <span>
@@ -908,8 +910,8 @@ export default function R1Controls({
                         </span>
                     </div>
                 )}
-                {showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
-                {showDice && repeatTarget != null && (
+                {!botTurn && showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
+                {!botTurn && showDice && repeatTarget != null && (
                     <div className="r1-repeat-controls" aria-label="Repeat Drop In">
                         <div className="r1-repeat-dice" role="group" aria-label="Attack dice">
                             <DiceChoices
@@ -1031,7 +1033,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            <PlayerSidebar G={G} ctx={ctx} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />
+            <PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />
             <div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
@@ -1065,7 +1067,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            {!showDice && resultPanel}
+            {(!showDice || botTurn) && resultPanel}
             {rollingDrop && (
                 <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">
                     <div className="r1-roll-animation" aria-hidden="true">
@@ -1074,7 +1076,7 @@ export default function R1Controls({
                     </div>
                 </div>
             )}
-            {!winner && (
+            {!winner && !botTurn && (
                 <div className="r1-hud-dock">
                     <div className="r1-dock-scroll">
                         {showDice && resultPanel}

@@ -143,16 +143,18 @@ export const createDeck = (random = Math.random) => {
     return deck
 }
 
-export const checkAndProcessAnyObstacle = (G, ctx, to, energyToLose, trace = []) => {
+export const checkAndProcessAnyObstacle = (G, ctx, to, energyToLose, trace = [], visited = new Set()) => {
+    if (visited.has(to)) return { newTo: to, newEnergyToLose: energyToLose }
+    visited.add(to)
     const source = G.cells[to].obstacle?.Name
     switch (source) {
         case CardCyclone.Name: {
             // TODO: Check when "To" is negative.
             const via = to
             to = nextCellUnoccupied(G, to, ctx.currentPlayer, randomFor(ctx))
-            trace.push({ source, via, to })
+            if (via !== to) trace.push({ source, via, to })
             if (!oneOfTheLastEndCell(to)) {
-                return checkAndProcessAnyObstacle(G, ctx, to, energyToLose, trace)
+                return checkAndProcessAnyObstacle(G, ctx, to, energyToLose, trace, visited)
             }
             break
         }
@@ -325,11 +327,12 @@ export const executeCardAction = (G, ctx, cardPos, args) => {
     }
 
     if (hasBeenUsed && mustBeDiscarded) {
-        const card = currentPlayer.cards[cardPos]
-        if (card.Category !== CardCategoryObstacle) {
-            G.discardedCards.push(card)
+        // Jumping can remove an earlier owned Stone from this same hand.
+        const usedIndex = currentPlayer.cards.indexOf(card)
+        if (usedIndex >= 0) {
+            if (card.Category !== CardCategoryObstacle) G.discardedCards.push(card)
+            currentPlayer.cards.splice(usedIndex, 1)
         }
-        currentPlayer.cards.splice(cardPos, 1)
     }
 
     return hasBeenUsed
@@ -425,7 +428,9 @@ const movePlayer = (G, ctx, player, from, to, energyToLose, trace = []) => {
     recordClassicTerrain(G, player, from, trace, energyBefore, baseCost)
 }
 
-export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to, trace = []) => {
+export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to, trace = [], visited = new Set()) => {
+    if (!G.cells[to] || visited.has(to)) return false
+    visited.add(to)
     const targetPlayer = G.players[playerPos]
     if (isPlayerWearingAmulet(targetPlayer)) {
         return false
@@ -433,11 +438,11 @@ export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to, tr
 
     const hasAnotherPlayer = G.cells[to].player && G.cells[to].player.position !== playerPos
     if (hasAnotherPlayer) {
-        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD, trace)
+        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD, trace, visited)
     }
 
     if (G.cells[to].obstacle?.Name === CardStone.Name) {
-        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD, trace)
+        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to + MOVE_BACKWARD, trace, visited)
     }
 
     if (G.cells[to].obstacle?.Name === CardCyclone.Name) {
@@ -445,7 +450,7 @@ export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to, tr
         const via = to
         to = nextCellUnoccupied(G, to, playerPos, randomFor(ctx))
         trace.push({ source: CardCyclone.Name, via, to })
-        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to, trace)
+        return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to, trace, visited)
     }
 
     movePlayer(G, ctx, targetPlayer, from, to, 0, trace)
@@ -474,6 +479,8 @@ const nextCellUnoccupied = (G, cellPosition, playerIndex, random) => {
             break
         }
         nextUnoccupiedPosition += newPos[dice]
+        // A blocked ray cannot redirect outside the board. Keep the current cell.
+        if (!G.cells[nextUnoccupiedPosition]) return cellPosition
         const hasAnotherPlayer =
             G.cells[nextUnoccupiedPosition].player &&
             G.cells[nextUnoccupiedPosition].player.position !== G.players[playerIndex].position
@@ -593,7 +600,7 @@ const tsunami = (G, ctx, cellPosition) => {
         return false
     }
 
-    if (G.cells[cellPosition].player) {
+    if (G.cells[cellPosition]?.player) {
         moveToNextHexUnoccupiedByTsunami(
             G,
             ctx,
@@ -605,7 +612,7 @@ const tsunami = (G, ctx, cellPosition) => {
 
     for (let i = 0; i < 3; ++i) {
         cellPosition += MOVE_FORWARD_RIGHT
-        if (G.cells[cellPosition].player) {
+        if (G.cells[cellPosition]?.player) {
             moveToNextHexUnoccupiedByTsunami(
                 G,
                 ctx,
@@ -616,7 +623,7 @@ const tsunami = (G, ctx, cellPosition) => {
         }
 
         cellPosition += MOVE_BACKWARD_LEFT
-        if (G.cells[cellPosition].player) {
+        if (G.cells[cellPosition]?.player) {
             moveToNextHexUnoccupiedByTsunami(
                 G,
                 ctx,

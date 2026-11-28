@@ -18,4 +18,4 @@ Ideas below are not authorization to implement. See [DECISIONS.md](DECISIONS.md)
 - Do not activate automatic deploys or paid/external infrastructure without owner approval.
 
 ## Future
-- Consider AI opponents, advanced animations and richer social features only after MVP prioritization.
+- Local bots are an approved playtest subset (#84); deeper AI search, advanced animations and richer social features remain future exploration.
