@@ -32,3 +32,20 @@ test('card feedback uses the same public outcome in 2D and 3D', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 affected · P1, P2')
     expect(screen.getByRole('status')).not.toHaveTextContent('energy')
 })
+
+test('combat, fall and recovery use the same public cue in both views', () => {
+    const cue = { key: 'combat:1', kind: 'combat', attackerId: 0, defenderId: 1,
+        attackerLoss: 1, defenderLoss: 2, attackerDice: [6, 2], defenderDice: [5, 4] }
+    const { rerender } = render(<TerrainFeedback2D cue={cue}/>)
+    expect(screen.getByRole('status')).toHaveTextContent('Drop In')
+    expect(screen.getByRole('status')).toHaveTextContent('−1 energy')
+    expect(screen.getByRole('status')).toHaveTextContent('−2 energy')
+    expect(screen.getByLabelText('Attack dice')).toHaveTextContent('6 · 2')
+    rerender(<TerrainFeedback2D cue={cue} viewMode="3d"/>)
+    expect(screen.getByRole('status')).toHaveTextContent('−2 energy')
+    rerender(<TerrainFeedback2D cue={{ key: 'life:1:fall', kind: 'fall', riders: [{ playerId: 1 }] }}/>)
+    expect(screen.getByRole('status')).toHaveTextContent('Fell off the board')
+    rerender(<TerrainFeedback2D cue={{ key: 'life:2:recover', kind: 'recover', riders: [{ playerId: 1, amount: 1 }] }}/>)
+    expect(screen.getByRole('status')).toHaveTextContent('Recovered')
+    expect(screen.getByRole('status')).toHaveTextContent('+1 energy')
+})

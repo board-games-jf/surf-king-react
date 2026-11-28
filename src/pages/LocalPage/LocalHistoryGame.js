@@ -114,11 +114,14 @@ export function describeAction(state, previous) {
         if (hexLabel(landing) && landing !== args[0]) details.push(hexDetail(landing, true))
     } else if (move === 'dropIn') {
         const classic = isClassicState(previous?.G, previous?.ctx)
-        const result = state.G?.dropResult
+        const combat = state.G?.combatVisualEvent
+        const freshCombat = combat && combat.id > (previous?.G?.combatVisualEvent?.id ?? 0) &&
+            String(combat.attackerId) === String(player) ? combat : null
+        const result = freshCombat || state.G?.dropResult
         const target = result?.defenderId ?? args[2]
         if (playerId(target) !== null) details.push(targetDetail(target))
         if (hexLabel(args[0])) details.push(hexDetail(args[0]))
-        if (classic) {
+        if (classic && !freshCombat) {
             const before = previous.G.players[player], after = state.G.players[player]
             const opponentBefore = previous.G.players[target], opponentAfter = state.G.players[target]
             const ownLoss = before?.energy - after?.energy, targetLoss = opponentBefore?.energy - opponentAfter?.energy

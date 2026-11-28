@@ -13,6 +13,10 @@ export default function TerrainFeedback2D({ cue, activeCellIds, viewMode = '2d' 
                 {cue.attackerLoss === 0 && cue.defenderLoss === 0 && <span>Tie</span>}</div>
             <div><PlayerIcon playerId={cue.attackerId}/><span>{cue.attackerLoss ? '−' + cue.attackerLoss + ' energy' : 'No loss'}</span>
                 <FeedbackIcon kind="dice"/><PlayerIcon playerId={cue.defenderId}/><span>{cue.defenderLoss ? '−' + cue.defenderLoss + ' energy' : 'No loss'}</span></div>
+            {!!cue.attackerDice?.length && !!cue.defenderDice?.length && <div className="sk-combat-dice">
+                <span aria-label="Attack dice">{cue.attackerDice.join(' · ')}</span><span>vs</span>
+                <span aria-label="Defense dice">{cue.defenderDice.join(' · ')}</span>
+            </div>}
         </>}
         {['fall', 'recover'].includes(cue.kind) && cue.riders.map(rider => <div key={rider.playerId}>
             <PlayerIcon playerId={rider.playerId}/><FeedbackIcon kind={cue.kind === 'fall' ? 'wave' : 'energy'}/>
