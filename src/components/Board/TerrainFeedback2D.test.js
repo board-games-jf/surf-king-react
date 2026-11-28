@@ -18,3 +18,17 @@ test('both views display the same ordered public cue without owning a timer', ()
     rerender(<TerrainFeedback2D cue={null}/>)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
+
+test('card feedback uses the same public outcome in 2D and 3D', () => {
+    const cue = { kind: 'card', key: 'card:2', playerId: 0, targetId: 1,
+        name: 'Big wave', direction: 'loss', amount: 1 }
+    const { rerender } = render(<TerrainFeedback2D cue={cue}/>)
+    expect(screen.getByRole('status')).toHaveTextContent('Big wave')
+    expect(screen.getByRole('status')).toHaveTextContent('−1 energy')
+    rerender(<TerrainFeedback2D cue={cue} viewMode="3d"/>)
+    expect(screen.getByRole('status')).toHaveTextContent('−1 energy')
+    rerender(<TerrainFeedback2D cue={{ kind: 'card', key: 'card:3', playerId: 2,
+        name: 'Tsunami', affected: [0, 1], amount: 0 }}/>)
+    expect(screen.getByRole('status')).toHaveTextContent('2 affected · P1, P2')
+    expect(screen.getByRole('status')).not.toHaveTextContent('energy')
+})

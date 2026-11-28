@@ -31,3 +31,23 @@ test('one session timer survives renderer changes and cancels on history reset',
         expect(screen.getByText('idle')).toBeInTheDocument()
     } finally { jest.useRealTimers() }
 })
+
+test('a card notice and a newer route share one timer sequence across view changes', () => {
+    jest.useFakeTimers()
+    try {
+        const start = { ...before, ruleset: 'R1' }
+        const card = { ...start, cardVisualEvent: { id: 1, name: 'Amulet', playerId: 0, origin: 8 } }
+        const redirected = { ...card, players: { 0: { cellPosition: 22 } },
+            cycloneTravelEvent: { id: 1, playerId: 0, from: 8, via: 15, to: 22 } }
+        const { rerender } = render(<Harness state={start}/>)
+        rerender(<Harness state={card}/>)
+        expect(screen.getByText('card')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(1000))
+        rerender(<Harness state={redirected} mode="3d"/>)
+        expect(screen.getByText('card')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(3000))
+        expect(screen.getByText('route')).toBeInTheDocument()
+        rerender(<Harness state={redirected} mode="3d" fast/>)
+        expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})
