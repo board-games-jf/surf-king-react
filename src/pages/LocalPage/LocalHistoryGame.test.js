@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
 import { SurfKingR1, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
@@ -271,4 +271,31 @@ test('history rejects persisted effects, non-entry actions, and events from anot
 test.each([['useCard', [0, 15, 1]], ['resolveSwap', [true]]])('terrain entry from %s keeps effects in the original action', (move, args) => {
     const { state, previous } = terrainHistoryFixture('Storm', 1, 1, true, move, args)
     expect(describeAction(state, previous).details.filter(d => d.kind === 'terrain').map(d => d.name)).toEqual(['Cyclone', 'Storm'])
+})
+
+test('bot turns reject manual commands and pause in historical preview', () => {
+    jest.useFakeTimers()
+    const definition = { ...SurfKingR1, seed: 'bot-history-regression' }
+    const { unmount } = render(<LocalHistoryGame numPlayers={2} gameDefinition={definition} controllers={['easy', 'hard']} />)
+    try {
+        fireEvent.click(screen.getByRole('button', { name: /History/ }))
+        const history = screen.getByRole('complementary', { name: 'Match history' })
+        const entries = () => within(history).getAllByRole('listitem').length
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getByRole('button', { name: /Match started/ }))
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Back to game' }))
+        act(() => { jest.advanceTimersByTime(1200) })
+        expect(entries()).toBeGreaterThan(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Pause bots' }))
+        const paused = entries()
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(entries()).toBe(paused)
+    } finally {
+        unmount()
+        jest.useRealTimers()
+    }
 })
