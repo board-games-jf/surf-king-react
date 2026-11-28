@@ -316,6 +316,7 @@ export default function R1Controls({
     pinnedHex = false,
     onClearHex = () => {},
     worldPiles = false,
+    terrainNotice = null,
     discardOpen: externalDiscardOpen,
     onDiscardOpenChange,
     onFocusPlayer = () => {},
@@ -473,27 +474,6 @@ export default function R1Controls({
         const timer = setTimeout(() => setReshuffling(false), 1100)
         return () => clearTimeout(timer)
     }, [reshuffling])
-    const [terrainNotice, setTerrainNotice] = useState(null)
-    const {
-        id: terrainEventId,
-        playerId: terrainPlayer,
-        amount: terrainAmount,
-        source: terrainSource,
-        direction: terrainDirection,
-    } = G.terrainEnergyEvent || {}
-    const seenTerrainEvent = useRef(terrainEventId ?? null)
-    useEffect(() => {
-        if (terrainEventId == null || terrainEventId === seenTerrainEvent.current) return
-        seenTerrainEvent.current = terrainEventId
-        setTerrainNotice({
-            playerId: terrainPlayer,
-            amount: terrainAmount,
-            source: terrainSource,
-            direction: terrainDirection,
-        })
-        const timer = setTimeout(() => setTerrainNotice(null), 2800)
-        return () => clearTimeout(timer)
-    }, [terrainEventId, terrainPlayer, terrainAmount, terrainSource, terrainDirection])
     const [inspection, setInspection] = useState(null)
     const inspected =
         handVisible && inspection?.playerId === ctx.currentPlayer && inspection?.turn === G.turn

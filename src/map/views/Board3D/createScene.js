@@ -1,3 +1,4 @@
+import { TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from '../../../game/terrainPresentation'
 import { hexNumber } from '../../layout/hexNumber'
 import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
@@ -355,6 +356,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   scene.add(lossText)
   let lossPreview = null
   let terrainEventSeen = null, cycloneEventSeen = null, hasSnapshot = false
+  let terrainCueSeen = null
   let cardEventSeen = null, hasCardSnapshot = false
   function showEnergyLoss(playerId, amount, delay) {
     const context = lossCanvas.getContext('2d')
@@ -994,7 +996,27 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       a.slotOffset=offset
     }
     const terrainEvent = snapshot.terrainEnergyEvent
-    if (hasSnapshot && terrainEvent && terrainEvent.id !== terrainEventSeen) {
+    const cue = snapshot.terrainCue
+    if (snapshot.terrainCue !== undefined) {
+      // Only the shared controller schedules live terrain effects. A remounted
+      // view samples the current positions without replaying a started cue.
+      if (energyPreview?.terrainCueKey && energyPreview.terrainCueKey !== cue?.key) {
+        energyPreview = null; energyEffect.visible = false
+      }
+      if (lossPreview?.terrainCueKey && lossPreview.terrainCueKey !== cue?.key) {
+        lossPreview = null; lossText.visible = false
+      }
+      if (hasSnapshot && cue?.kind === 'energy' && cue.key !== terrainCueSeen && cue.amount > 0) {
+        if (cue.direction === 'gain') {
+          playEnergy(cue.playerId, cue.amount, 0)
+          energyPreview.terrainCueKey = cue.key
+        } else {
+          showEnergyLoss(cue.playerId, cue.amount, 0)
+          lossPreview.terrainCueKey = cue.key
+        }
+      }
+      terrainCueSeen = cue?.key ?? null
+    } else if (hasSnapshot && terrainEvent && terrainEvent.id !== terrainEventSeen) {
       const delay = reducedMotion.matches ? 0 : actors.get(String(terrainEvent.playerId))?.cycloneTravel ? CYCLONE_SECONDS : MOVE_SECONDS
       if (terrainEvent.direction === 'gain') {
         if (terrainEvent.amount > 0) playEnergy(terrainEvent.playerId, terrainEvent.amount, delay)
@@ -1361,7 +1383,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     if (energyPreview) {
       const target = actors.get(energyPreview.playerId)
       const t = (now - energyPreview.started) / 1000 - energyPreview.delay
-      if (!target || !target.g.visible || t >= 3) {
+      if (!target || !target.g.visible || t >= TERRAIN_GAIN_MS / 1000) {
         energyEffect.visible = false
         energyPreview = null
       } else if (t >= 0) {
@@ -1386,7 +1408,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     if (lossPreview) {
       const target = actors.get(lossPreview.playerId)
       const t = (now - lossPreview.started) / 1000 - lossPreview.delay
-      if (!target || !target.g.visible || t >= 1.8) {
+      if (!target || !target.g.visible || t >= TERRAIN_LOSS_MS / 1000) {
         lossText.visible = false
         lossPreview = null
       } else if (t >= 0) {

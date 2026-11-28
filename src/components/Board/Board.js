@@ -20,6 +20,8 @@ import { createPublicMapSnapshot } from '../../map/contract/createPublicMapSnaps
 import { seaColor } from '../../constants/Colors'
 import { CardStone } from '../../game/Cards'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
+import { projectTerrainSnapshot } from '../../game/terrainPresentation'
+import { useTerrainPlayback, useReducedTerrainMotion } from '../../game/useTerrainPlayback'
 
 
 // TODO: Move to another file
@@ -51,7 +53,10 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback }) => {
+    const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
+    const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
+    const reducedTerrainMotion = useReducedTerrainMotion()
     const isR1 = G.ruleset === 'R1'
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -121,6 +126,9 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const contextualHexId = boardAction?.scope === inspectionScope && !r1Selection ? boardAction.id : null
     const pinnedHexId = contextualHexId ?? (clickedHex?.scope === inspectionScope ? clickedHex.id : null)
     const inspectedHexId = hoveredHex ?? pinnedHexId
+    const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion)
+    const terrainCue = mapSnapshot.terrainCue
+    const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId }))
     const clearHexInspection = () => {
         setBoardAction(null)
         setClickedHex(null)
@@ -250,7 +258,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const renderCell = (cellPosition) => {
         const cell = G.cells[cellPosition]
         {
-            const occupants = isR1 ? r1Occupants(G, cellPosition) : Object.values(G.players).filter(p => p.cellPosition === cellPosition)
+            const occupants = displayPlayers.filter(p => p.cellPosition === cellPosition)
             if (occupants.length)
                 return (
                     <>
@@ -543,7 +551,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         snapshot={
                             isR1
                                 ? {
-                                      ...createPublicMapSnapshot(G, ctx, pinnedHexId),
+                                      ...mapSnapshot,
                                       inspectedPlayerCellId: contextualHexId,
                                       maneuverDestinations: r1Targets,
                                       targetHighlight,
@@ -555,7 +563,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                           event: G.cardVisualEvent || null,
                                       },
                                   }
-                                : { ...createPublicMapSnapshot(G, ctx, pinnedHexId), inspectedPlayerCellId: contextualHexId, targetHighlight }
+                                : { ...mapSnapshot, inspectedPlayerCellId: contextualHexId, targetHighlight }
                         }
                         onDiscardSelect={isR1 ? () => setDiscardOpen((value) => !value) : undefined}
                         onCellHover={isR1 ? setHoveredHex : undefined}
@@ -582,7 +590,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         }}
                     />
                 )}
-                {viewMode === '2d' && <TerrainFeedback2D route={G.cycloneTravelEvent} energy={isR1 ? null : G.terrainEnergyEvent} activeCellIds={G.activeCellIds}/>}
+                {(terrainCue?.kind === 'route' || (!isR1 && terrainCue?.kind === 'energy')) &&
+                    <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
                 {inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
@@ -614,6 +623,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         setFocusPlayerRequest({ playerId: id })
                         setViewMode('3d')
                     }}
+                    terrainNotice={terrainCue?.kind === 'energy' ? terrainCue : null}
                     worldPiles={viewMode === '3d'}
                     discardOpen={discardOpen}
                     onDiscardOpenChange={setDiscardOpen}

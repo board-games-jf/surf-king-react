@@ -2,6 +2,7 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
+import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
 import { normalizeHistoryArgs, isClassicState } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
@@ -272,7 +273,6 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const [open, setOpen] = useState(false)
     const [fastBots, setFastBots] = useState(false)
     const [botsPaused, setBotsPaused] = useState(false)
-    const { error: botError, pending: botAction } = useLocalBots(client, game, controllers, preview !== null || botsPaused, fastBots)
     const cursor = useRef({
         node: 0,
         branch: 0,
@@ -282,6 +282,13 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         stateID: initial._stateID,
         state: initial,
     })
+    const selected = nodes.find(item => item.id === preview)
+    const lastAction = nodes.find(item => item.id === cursor.current.node)?.action
+    const fastTerrain = fastBots && lastAction?.playerId != null && isBot(controllerFor(controllers, lastAction.playerId))
+    const terrainPlayback = useTerrainPlayback(selected?.state.G ?? game?.G, fastTerrain,
+        activeBranch + ':' + (selected?.id ?? 'live'))
+    const { error: botError, pending: botAction } = useLocalBots(client, game, controllers,
+        preview !== null || botsPaused, fastBots, terrainPlayback.queue.length > 0)
     const noMoves = useMemo(() => Object.fromEntries(Object.keys(client.moves).map((key) => [key, () => {}])), [client])
 
     useEffect(() => {
@@ -334,7 +341,6 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         const parentId = node.parent
         node = nodes.find((item) => item.id === parentId)
     }
-    const selected = nodes.find((item) => item.id === preview)
     const boardState = selected ? { ...game, ...selected.state } : game
     if (!boardState) return null
     const level = controllerFor(controllers, boardState.ctx.currentPlayer)
@@ -351,7 +357,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             <div className={selected ? 'r1-history-preview-board' : undefined}>
                 {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} /> :
                     <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
-                        viewMode={viewMode} onViewModeChange={setViewMode} />}
+                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {hasBots && !selected && liveAction?.action.move && <div className="r1-bot-last-action" role="status" aria-label={formatAction(liveAction.action, liveAction.state.G.activeCellIds)}>

@@ -1,7 +1,8 @@
+import { TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS } from '../../../game/terrainPresentation'
 // Presentation-only interpolation. Authoritative snapshots always win.
 export const FALL_SECONDS = 1.08
 export const REMOUNT_SECONDS = 2.20
-export const MOVE_SECONDS = .95
+export const MOVE_SECONDS = TERRAIN_MOVE_MS / 1000
 
 export const clamp01 = value => Math.min(1, Math.max(0, value))
 export const ease = value => {
@@ -116,7 +117,7 @@ export function sampleRemount(progress, time = 0, reducedMotion = false) {
 
 // Presentation-only route: approach the real obstacle, orbit upward, then fly to the
 // authoritative landing position (including the existing shared-cell offset).
-export const CYCLONE_SECONDS = 1.75
+export const CYCLONE_SECONDS = CYCLONE_TRAVEL_MS / 1000
 export function cycloneTravelMatches(event, seenId, hasSnapshot, playerId, previousCell, nextCell, activeCell) {
   return !!event && hasSnapshot && Number.isInteger(event.id) && event.id > (seenId ?? 0) &&
     String(event.playerId) === String(playerId) && event.from === previousCell &&
