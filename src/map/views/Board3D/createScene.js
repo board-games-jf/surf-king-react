@@ -1,6 +1,6 @@
 import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
-import { sampleVictoryMotion, clampVictoryTime, VICTORY_DURATION } from './victoryMotion'
+import { sampleVictoryMotion, victoryFacingHeading, clampVictoryTime, VICTORY_DURATION } from './victoryMotion'
 import amuletIcon from '../../../assets/cards/r1/amulet-effect.png'
 import hangLooseIcon from '../../../assets/cards/r1/hangloose-effect-clean.png'
 import layoutManifest from '../../layout/board-layout.json'
@@ -1035,28 +1035,32 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         const motion = sampleVictoryMotion(frameTime, reduce)
         a.g.position.set(motion.x, motion.y, motion.z)
         a.anchor.copy(a.g.position)
-        // Face along the shoreward path during travel; ease into a camera-facing finish.
+        // The board's long axis and the rig's anatomical forward are different.
+        const target = new THREE.Vector3(motion.x + motion.cameraX, motion.cameraY, motion.z - .2)
+        const radius = motion.cameraRadius * Math.max(1, .85 / camera.aspect)
+        const cameraPosition = new THREE.Vector3().setFromSphericalCoords(radius, motion.cameraPhi, motion.cameraTheta).add(target)
+        const cameraYaw = Math.atan2(cameraPosition.x - motion.x, cameraPosition.z - motion.z)
         const shoreHeading = Math.PI / 2 - a.boardYaw
-        const celebrationHeading = shortestHeading(shoreHeading, Math.PI - a.boardYaw)
-        a.g.rotation.set(0, THREE.MathUtils.lerp(shoreHeading, celebrationHeading, motion.standing), 0)
+        const finalHeading = victoryFacingHeading(shoreHeading, a.avatar?.facingYaw ?? 0, cameraYaw, motion.turn)
+        a.g.rotation.set(0, finalHeading, 0)
         a.g.rotateOnAxis(a.rollAxis, motion.bank)
         const sample = sampleRiderMotion(0, Math.min(1, frameTime / 4400), frameTime / 1000, reduce, motion.bank)
         if (a.avatar?.setBoardMotion) {
           a.avatar.setBoardMotion(sample)
-          a.avatar.setIslandMotion?.(motion.standing, 0, 0, true, motion.gesture, motion.sway)
+          a.avatar.setVictoryMotion?.(motion)
         } else a.legacy.animate(frameTime / 1000, 0, motion.bank)
         a.g.userData.motionState = motion.standing > .98 ? 'celebrating' : 'riding'
         renderer.domElement.dataset['surferMotion'+a.id] = a.g.userData.motionState
-        const target = new THREE.Vector3(motion.x + motion.cameraX, motion.cameraY, motion.z - .2)
         controls.target.copy(target)
-        camera.position.setFromSphericalCoords(motion.cameraRadius * Math.max(1, .85 / camera.aspect), motion.cameraPhi, motion.cameraTheta).add(target)
+        camera.position.copy(cameraPosition)
         camera.lookAt(target)
-        // Follow the rider from behind rather than sweeping an attack through them.
+        // Keep the curl entirely on the far side of the rider from the lens.
         bigWave.visible = motion.wave > .01
-        bigWave.position.set(motion.x, .04, motion.z + 1.28)
-        bigWave.scale.set(1.35, .25 + motion.wave * .92, 1.10)
-        water.material.opacity = .85 * motion.wave
-        foam.material.opacity = motion.wave
+        bigWave.position.set(motion.x + motion.waveX, .04, motion.z + motion.waveZ)
+        bigWave.rotation.y = motion.waveYaw
+        bigWave.scale.set(1.18, .25 + motion.wave * .76, .85)
+        water.material.opacity = .74 * motion.wave
+        foam.material.opacity = .85 * motion.wave
         studioWake.visible = motion.spray > .01
         wakeParticles.forEach((particle, i) => {
           const age = (i + 1) / wakeParticles.length

@@ -3,7 +3,7 @@ import path from 'path'
 import crypto from 'crypto'
 import * as THREE from 'three'
 import { sampleRiderMotion, sampleRemount } from './surferMotion'
-import { inspectRiggedAsset, reviewStanceFrame, reviewKneeTarget, reviewSurfDirections, reviewStandingArmDirections, createAthleteSurferArt } from './athleteSurferArt'
+import { inspectRiggedAsset, reviewStanceFrame, reviewKneeTarget, reviewSurfDirections, reviewStandingArmDirections, reviewVictoryArmDirections, createAthleteSurferArt } from './athleteSurferArt'
 
 describe('isolated external GLB art review', () => {
   test('reports real skinning, distinct joints, triangles and actual clip names', () => {
@@ -409,4 +409,14 @@ test('a fallen island surfer sits lower with the board flat and returns to stand
   art.dispose()
   geometry.dispose()
   material.dispose()
+})
+
+test.each([0, Math.PI / 2, Math.PI])('victory arm stays on the anatomical left at yaw %s', yaw => {
+  const up = new THREE.Vector3(0, 1, 0)
+  const lateral = new THREE.Vector3(1, 0, 0).applyAxisAngle(up, yaw)
+  const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(up, yaw)
+  const pose = reviewVictoryArmDirections({ lateral, forward, up })
+  expect(pose.upperArm.dot(lateral)).toBeGreaterThan(.7)
+  expect(pose.forearm.dot(up)).toBeGreaterThan(.8)
+  expect(pose.forearm.dot(forward)).toBeGreaterThan(0)
 })

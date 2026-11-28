@@ -78,6 +78,14 @@ export function reviewSurfDirections({ lateral, forward, up }, lead) {
 
 export const ATHLETE_POSES = Object.freeze(['standing', 'relaxed', 'surf'])
 
+export function reviewVictoryArmDirections({ lateral, forward, up }) {
+  // Left is positive lateral in reviewStanceFrame; keep elbow and hand outside the torso.
+  return {
+    upperArm: lateral.clone().multiplyScalar(.88).addScaledVector(up, .46).addScaledVector(forward, .22).normalize(),
+    forearm: up.clone().addScaledVector(lateral, .12).addScaledVector(forward, .38).normalize()
+  }
+}
+
 export function reviewStandingArmDirections({ lateral, forward, up }, lead, relaxed) {
   const sign = lead ? 1 : -1
   // The owner's previous relaxed pose becomes the exact standing pose.
@@ -280,10 +288,9 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
         const shoulder = point(side + 'Arm')
         const upper = shoulder.distanceTo(point(side + 'ForeArm'))
         const lower = point(side + 'ForeArm').distanceTo(point(side + 'Hand'))
-        const directions = pose === 'victory' && side === 'Left' ? {
-          upperArm: lateral.clone().multiplyScalar(-.58).addScaledVector(up, .82).addScaledVector(forward, .12).normalize(),
-          forearm: up.clone().addScaledVector(lateral, -.12).addScaledVector(forward, .16).normalize()
-        } : reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
+        const directions = pose === 'victory' && side === 'Left'
+          ? reviewVictoryArmDirections(frame)
+          : reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
         aimBone(side + 'Arm', side + 'ForeArm', shoulder.addScaledVector(directions.upperArm, upper))
         aimBone(side + 'ForeArm', side + 'Hand',
           point(side + 'ForeArm').addScaledVector(directions.forearm, lower))
@@ -688,11 +695,43 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)
   }
+  // Studio only: finish the body transition before collecting the board.
+  // Its near rail tracks the real right hand, independent of rig orientation.
+  const carryMatrix = new THREE.Matrix4()
+  const carryQuaternion = new THREE.Quaternion()
+  const carryPosition = new THREE.Vector3()
+  const carryLong = new THREE.Vector3(), carryNormal = new THREE.Vector3(), carryWidth = new THREE.Vector3()
+  const carryAnchor = new THREE.Vector3()
+  const setVictoryMotion = ({ standing, dismount, carry, gesture, sway, ground, y }) => {
+    setIslandMotion(standing, 0, 0, true, gesture, sway)
+    // A short lateral step off the deck, retained as part of the final pose.
+    riderPivot.position.addScaledVector(anatomicalForward, .72 * dismount)
+    reviewBoard.position.copy(boardRestPosition)
+    reviewBoard.quaternion.copy(boardRest)
+    // Do not let the flat hull disappear into the sandy ramp during the step.
+    reviewBoard.position.y = Math.max(reviewBoard.position.y, (ground - y) / scale - .04)
+    if (!carry) return
+    display.updateWorldMatrix(true, true)
+    carryPosition.copy(bones.get('RightHand').getWorldPosition(scratchPosition))
+    display.worldToLocal(carryPosition)
+    // Low diagonal carry: the board length follows the body forward direction.
+    carryLong.copy(anatomicalForward).addScaledVector(verticalAxis, .18).normalize()
+    carryNormal.copy(motionAxis).negate().normalize()
+    carryWidth.crossVectors(carryLong, carryNormal).normalize()
+    carryMatrix.makeBasis(carryLong, carryNormal, carryWidth)
+    carryQuaternion.setFromRotationMatrix(carryMatrix)
+    const rail = (currentType === 'fish' ? .285 : .25) * BOARD_SCALE
+    carryAnchor.set(0, .10 * BOARD_SCALE, Math.sign(carryWidth.y || 1) * rail)
+      .applyQuaternion(carryQuaternion)
+    carryPosition.sub(carryAnchor)
+    reviewBoard.position.lerp(carryPosition, carry)
+    reviewBoard.quaternion.slerp(carryQuaternion, carry)
+  }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)
     setIslandMotion(1, 0, 0, victoryPreview)
     setPose('surf')
     display.scale.setScalar(scale)
   }
-  return { display, get surfboard() { return reviewBoard }, get riderPivot() { return riderPivot }, get head() { return bones.get('Head') || bones.get('Neck') }, setPose, setBoardStyle, setBoardMotion, setIslandMotion, animate, dispose }
+  return { display, get surfboard() { return reviewBoard }, get riderPivot() { return riderPivot }, get head() { return bones.get('Head') || bones.get('Neck') }, get facingYaw() { return Math.atan2(anatomicalForward.x, anatomicalForward.z) }, setPose, setBoardStyle, setBoardMotion, setIslandMotion, setVictoryMotion, animate, dispose }
 }

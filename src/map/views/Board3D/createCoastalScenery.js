@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { createScenePrimitives, palette } from './scenePrimitives'
+import { SHORE_BASE_Z, SHORE_CURVE, shoreZ } from './coastalSurface'
 
 // Scenery from the standalone Surf King preview. The game owns the playable cells.
 // Match the ocean vertex shader at the mean nominal surface.
@@ -31,11 +32,8 @@ export function createCoastalScenery(scene) {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   }
-  const shoreBaseZ = -9.85;
-  const shoreCurve = .014;
-  function shoreZ(x) {
-    return shoreBaseZ - x * x * shoreCurve + Math.sin(x * .5) * .12;
-  }
+  const shoreBaseZ = SHORE_BASE_Z;
+  const shoreCurve = SHORE_CURVE;
   const shoreline = Array.from({ length: 45 }, (_, i) => {
     const x = -11 + i * .5;
     return new THREE.Vector2(x, shoreZ(x));
