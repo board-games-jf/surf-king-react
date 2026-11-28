@@ -1,5 +1,7 @@
 # Project Handoff
 
+- #75 setup follow-up: reuse the actual R1 card-back WebP as the header brand (whole artwork, not a separate cropped logo). Replace collapsed Legacy Rules with visible Adaptive / Fixed Board / Classic editions and explanatory subtitles; hide inapplicable adaptive mode/draft controls, retain player count and prior adaptive start selection, show edition-specific deck, energy, cards and victory summary. Fixed viewport shell; desktop panels scroll internally, mobile central area scrolls, persistent Play footer. No engine changes. 36 edition/count/start combinations and 473 isolated source assertions passed, including legacy inventory and viewport CSS contract. React regression cases added, not executed; live viewport, browser, build and full dependency-enabled tests remain pending. Branch `fix/75-setup-viewport-editions`, stacked on #72; no merge/deployment without authorization.
+
 - PR #74 / issue #60: reconciled the approved live hand counts and fixed initiative ordinals into the adaptive playtest after #76. Preserves continuous hex numbers, adaptive ranges and draft setup. The main sidebar decision keeps SK-DEC-059; the colliding branch-only hex numbering decision is renumbered SK-DEC-061. Full client/browser validation remains pending.
 
 ## Match setup and Strategic Draft pilot (#75)
