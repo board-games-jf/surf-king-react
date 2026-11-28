@@ -162,12 +162,15 @@ export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false
         const lifecycle = playback.queue.find(item => ['fall', 'recover'].includes(item.kind) &&
             playback.stageKeys.includes(item.key) && item.riders.some(rider => String(rider.playerId) === player.id))
         const active = routes[0] === cue
+        const moveCue = playback.queue.find(item => playback.stageKeys.includes(item.key) &&
+            item.motions?.some(motion => String(motion.playerId) === player.id))
+        const pendingMove = moveCue && moveCue !== cue ? moveCue.motions.find(motion => String(motion.playerId) === player.id) : null
         // A pending lifecycle stage holds the prior pose; the existing 3D
         // sampler starts only when that stage becomes active.
         const fallen = lifecycle ? (lifecycle === cue ? lifecycle.kind === 'fall' : lifecycle.kind === 'recover') :
             routes.length && (!active || routes.length > 1) ? false : player.fallen
-        if (!routes.length && fallen === player.fallen) return player
-        return { ...player, cellId: routes.length ? (active ? routes[0].to : routes[0].from) : player.cellId, fallen }
+        if (!routes.length && !pendingMove && fallen === player.fallen) return player
+        return { ...player, cellId: routes.length ? (active ? routes[0].to : routes[0].from) : pendingMove?.from ?? player.cellId, fallen }
     }) : snapshot.players
     const motions = activeStage ? [
         ...(cue.motions || []),

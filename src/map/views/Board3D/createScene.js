@@ -1030,11 +1030,11 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const hadSharedMotion = !!a.sharedTravel
       const newSharedMotion = sharedMotion && a.sharedTravel?.key !== sharedMotion.key
       a.sharedTravel = sharedMotion || null
-      const immediate = !sharedMotion && (a.cellId === null || reducedMotion.matches || studioVictory ||
-        (hadSharedMotion && a.cellId === p.cellId))
+      const settleShared = !sharedMotion && hadSharedMotion && a.cellId === p.cellId
+      const immediate = !sharedMotion && (a.cellId === null || reducedMotion.matches || studioVictory)
       const redirected = sharedMotion?.kind === 'route' ? !!newSharedMotion : !immediate && cycloneTravelMatches(cycloneEvent, cycloneEventSeen, hasSnapshot,
         p.id, a.cellId, p.cellId, active)
-      if (immediate || a.cellId !== p.cellId) a.cycloneTravel = null
+      if (immediate || settleShared || a.cellId !== p.cellId) a.cycloneTravel = null
       if (redirected) {
         a.cycloneTravel = { via: BOARD_LAYOUT[sharedMotion?.via ?? cycloneEvent.via], heading: a.heading, fallen: p.fallen === true }
         a.previewJump = false
@@ -1044,7 +1044,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.cycloneTravel.fallen = p.fallen === true
       }
       if (!a.cycloneTravel) a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
-      if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1;if(studioVictory)a.islandWeight=celebrating?1:0}
+      if(immediate || settleShared){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1;if(studioVictory)a.islandWeight=celebrating?1:0}
       else if (newSharedMotion) {
         const origin = BOARD_LAYOUT[sharedMotion.from]
         a.from = new THREE.Vector3(origin.x, .13, origin.z); a.to = target; a.t = 0

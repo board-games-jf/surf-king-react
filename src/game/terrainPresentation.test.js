@@ -68,8 +68,11 @@ test('new actions append without replaying old visual positions or losing notice
     const playback = updateTerrainPlayback(updateTerrainPlayback(createTerrainPlayback(before), after), newer)
     expect(playback.stage).toBe(true)
     expect(playback.queue.map(c => c.kind)).toEqual(['route', 'wait', 'energy'])
-    expect(projectTerrainSnapshot(snapshot, playback).players).toEqual(snapshot.players)
+    expect(projectTerrainSnapshot(snapshot, playback).players[0].cellId).toBe(22)
+    expect(projectTerrainSnapshot(snapshot, playback).motions).toEqual([])
     expect(projectTerrainSnapshot(snapshot, playback).cycloneTravelEvent).toBeUndefined()
+    const next = advanceTerrainPlayback(playback, 'classic:1')
+    expect(projectTerrainSnapshot(snapshot, next, false, 1000).motions[0]).toMatchObject({ from: 22, to: 29, startedAt: 1000 })
 })
 
 test('equivalent snapshot updates preserve staging and never append duplicate cues', () => {
@@ -217,4 +220,45 @@ test('Dominion reveals only after combat and fall, never invents a beach arrival
     expect(playback.queue[0].reason).toBe('dominion')
     expect(projectTerrainSnapshot(visual, playback).winnerPlayerId).toBe('0')
     expect(updateTerrainPlayback(playback, before, false, 'rewind').queue).toEqual([])
+})
+
+test.each([undefined, 'R1'])('ordinary travel is queued for both editions (%s), with public positions and absolute start', ruleset => {
+    const before = { ruleset, turn: 2, players: players() }
+    const after = { ...before, players: players(29, 9) }
+    const visual = { players: [{ id: '0', cellId: 29, fallen: false }, { id: '1', cellId: 9, fallen: false }] }
+    const playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(playback.queue.map(cue => cue.kind)).toEqual(['wait'])
+    expect(playback.queue[0].durationMs).toBe(TERRAIN_MOVE_MS)
+    const projected = projectTerrainSnapshot(visual, playback, false, 1000)
+    expect(projected.players).toEqual(visual.players)
+    expect(projected.motions).toEqual([{ playerId: 0, from: 8, to: 29, kind: 'glide', durationMs: TERRAIN_MOVE_MS,
+        rendererSpecific: false, key: 'move:1:0', startedAt: 1000 }])
+    expect(projectTerrainSnapshot(visual, playback, true, 1000).motions).toEqual([])
+    expect(projectTerrainSnapshot(visual, advanceTerrainPlayback(playback, 'move:1')).motions).toEqual([])
+    expect(updateTerrainPlayback(playback, before, false, 'history').queue).toEqual([])
+    expect(updateTerrainPlayback(createTerrainPlayback(before), after, true).queue).toEqual([])
+})
+
+test('chained routes keep only the active authoritative route on the shared playhead', () => {
+    const before = classic()
+    const after = classic({ players: players(29, 9), classicTerrainSequence: 2,
+        classicTerrainEvents: [route(1, 0, 15, 22), route(2, 0, 22, 29)] })
+    const visual = { players: [{ id: '0', cellId: 29, fallen: false }] }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    const first = projectTerrainSnapshot(visual, playback, false, 1000)
+    expect(first.motions).toEqual([{ key: 'classic:1:0', playerId: 0, kind: 'route',
+        from: 8, via: 15, to: 22, durationMs: CYCLONE_TRAVEL_MS, startedAt: 1000 }])
+    playback = advanceTerrainPlayback(playback, 'classic:1')
+    expect(projectTerrainSnapshot(visual, playback, false, 2750).motions[0]).toMatchObject({ from: 22, via: 22, to: 29, startedAt: 2750 })
+    expect(projectTerrainSnapshot(visual, playback, true).motions).toEqual([])
+})
+
+test('special card movement keeps its dedicated 3D choreography and projects 2D travel', () => {
+    const before = { ruleset: 'R1', players: players(), turn: 2 }
+    const after = { ...before, players: players(29, 9),
+        cardVisualEvent: { id: 1, name: 'Jumping', playerId: 0, origin: 8, to: 29 } }
+    const playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    const visual = { players: [{ id: '0', cellId: 29, fallen: false }] }
+    expect(playback.queue.map(cue => cue.kind)).toEqual(['card'])
+    expect(projectTerrainSnapshot(visual, playback).motions[0].rendererSpecific).toBe(true)
 })

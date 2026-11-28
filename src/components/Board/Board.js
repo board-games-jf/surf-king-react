@@ -594,7 +594,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         activeCellIds={G.activeCellIds}
                         cellProps={cellProps}
                         renderCell={renderCell}
-                        overlay={<AnimatedRiders2D players={displayPlayers} motions={mapSnapshot.motions}
+                        overlay={<AnimatedRiders2D players={displayPlayers} motions={mapSnapshot.motions} activeCellIds={G.activeCellIds}
                             renderRiders={renderRiders}/>}
                         onHexHover={isR1 ? setHoveredHex : undefined}
                         inspectedCellId={isR1 ? inspectedHexId : null}

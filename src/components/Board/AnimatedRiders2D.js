@@ -8,7 +8,7 @@ const scale = Math.min(2 * radius / 400, 2 * halfHeight / 340)
 
 // A top-level SVG layer keeps traveling markers above every hex and preserves
 // hit-testing on the authoritative cells. Only this small layer ticks.
-export default function AnimatedRiders2D({ players, motions, renderRiders }) {
+export default function AnimatedRiders2D({ players, motions, renderRiders, activeCellIds }) {
     const [, setFrame] = useState(0)
     const moving = motions.length > 0
     useEffect(() => {
@@ -32,7 +32,7 @@ export default function AnimatedRiders2D({ players, motions, renderRiders }) {
             rotation: motion.kind === 'route' ? -sample.heading * 180 / Math.PI : 0
         }
     }
-    const cells = [...new Set(players.map(p => p.cellPosition))].filter(id => Number.isInteger(id) && BOARD_LAYOUT[id])
+    const cells = [...new Set(players.map(p => p.cellPosition))].filter(id => Number.isInteger(id) && BOARD_LAYOUT[id] && (!activeCellIds || activeCellIds.includes(id)))
     return <g pointerEvents="none" data-rider-layer="true">
         {cells.map(id => <svg key={id} x={BOARD_LAYOUT[id].x - radius} y={BOARD_LAYOUT[id].z - halfHeight}
             width={2 * radius} height={2 * halfHeight} viewBox="0 0 400 340" overflow="visible">
