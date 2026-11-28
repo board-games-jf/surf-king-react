@@ -204,7 +204,7 @@ function HistoryDetail({ detail, activeCellIds }) {
         </span>
     )
     if (detail.kind === 'energy') return (
-        <EffectChip kind="energy" tone={detail.delta < 0 || detail.zeroLoss ? 'bad' : 'good'}>
+        <EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>
             {(detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}{detail.subject ? ' ' + detail.subject : ''}
         </EffectChip>
     )
@@ -216,7 +216,7 @@ function HistoryDetail({ detail, activeCellIds }) {
                 <strong>{detail.playerId != null && <PlayerIcon playerId={detail.playerId}/>} {detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
                 <span className="r1-history-terrain-route">
                     {detail.name === 'Cyclone' ? <><HexBadge id={detail.from} activeCellIds={activeCellIds}/><FeedbackIcon kind="swirl"/><FeedbackIcon kind="move"/><HexBadge id={detail.to} activeCellIds={activeCellIds}/></> :
-                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>{detail.zeroLoss ? 'No extra loss' : detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
+                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 || detail.zeroLoss ? 'bad' : 'good'}>{detail.zeroLoss ? 'No extra loss' : detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
                 </span>
             </span>
         </span>
