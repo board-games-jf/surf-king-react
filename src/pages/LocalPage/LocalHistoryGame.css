@@ -198,3 +198,16 @@
     box-sizing: border-box;
     align-self: center;
 }
+
+/* Consequences belong to the same clickable history node, below its action. */
+.r1-history-terrain-list { grid-column: 2 / -1; display: grid; gap: 4px; min-width: 0; }
+.r1-history-terrain { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-left: 2px solid #ffae93; background: #ffffff0b; border-radius: 6px; min-width: 0; }
+.r1-history-terrain[data-terrain="Cyclone"] { border-color: #89d9f2; }
+.r1-history-terrain[data-terrain="Island"] { border-color: #a6f3cb; }
+.r1-history-terrain > img { width: 29px; height: 35px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.r1-history-terrain-copy { display: grid; gap: 3px; min-width: 0; }
+.r1-history-terrain-copy strong { font-size: 11px; line-height: 1.2; color: #f0f8f5; overflow-wrap: anywhere; }
+.r1-history-terrain-route { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; color: #a8dce5; }
+.r1-history-terrain-route > .r1-feedback-icon { width: 13px; height: 13px; flex: 0 0 13px; }
+.r1-history-fall { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 5px; color: #ffb5a1; background: #b5422929; font-size: 11px; }
+.r1-history-fall > .r1-feedback-icon { width: 14px; height: 14px; flex: 0 0 14px; }

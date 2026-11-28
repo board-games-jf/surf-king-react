@@ -7,11 +7,42 @@ import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
 import { FeedbackIcon, HexBadge, EffectChip } from '../../components/Board/r1FeedbackVisuals'
-import { cardArt, cardTone } from '../../components/Board/r1CardArt'
+import { cardArt, cardTone, terrainArt } from '../../components/Board/r1CardArt'
 import './LocalHistoryGame.css'
 
 // RESET restores the complete local boardgame.io state, including its random plugin.
 export const restoreState = (client, state) => client.store.dispatch({ type: 'RESET', state, clientOnly: true })
+
+// Compare adjacent snapshots, never the last event alone: event metadata persists
+// across turns and is restored with each history branch.
+function terrainDetails(state, previous, player, move, args, cardName) {
+    if (!previous?.G || !state.G || player == null) return []
+    const entered = ['quickManeuver', 'maneuver'].includes(move) ||
+        (move === 'resolveSwap' && args[0] === true) || (move === 'useCard' && cardName === 'Change')
+    if (!entered) return []
+    const before = previous.G.players?.[player], after = state.G.players?.[player]
+    if (!before || !after) return []
+    const validHex = id => hexNumber(id, state.G.activeCellIds ?? previous.G.activeCellIds) != null
+    const fresh = key => {
+        const event = state.G[key]
+        return event && Number.isInteger(event.id) && event.id > (previous.G[key]?.id ?? 0) &&
+            String(event.playerId) === String(player) ? event : null
+    }
+    const effects = []
+    const route = fresh('cycloneTravelEvent')
+    if (route && route.from === before.cellPosition && route.to === after.cellPosition &&
+        [route.from, route.via, route.to].every(validHex)) {
+        effects.push({ kind: 'terrain', name: 'Cyclone', from: route.via, to: route.to })
+    }
+    const energy = fresh('terrainEnergyEvent')
+    if (energy && ['Shark', 'Stone', 'Storm', 'Island'].includes(energy.source) &&
+        Number.isFinite(energy.amount) && energy.amount >= 0 && validHex(after.cellPosition)) {
+        effects.push({ kind: 'terrain', name: energy.source, id: after.cellPosition,
+            delta: energy.direction === 'gain' ? energy.amount : -energy.amount })
+        if (before.energy > 0 && after.energy === 0) effects.push({ kind: 'fall', text: 'Fell off the board' })
+    }
+    return effects
+}
 
 export function describeAction(state, previous) {
     const entry = (state.deltalog || []).find((item) => item.action?.type === 'MAKE_MOVE')
@@ -82,6 +113,20 @@ export function describeAction(state, previous) {
     } else if (move === 'recover') {
         details.push({ kind: 'energy', delta: 1 })
     }
+    const effects = terrainDetails(state, previous, player, move, args, cardName)
+    if (effects.length) {
+        const route = effects.find(effect => effect.name === 'Cyclone')
+        if (['quickManeuver', 'maneuver'].includes(move)) {
+            const from = previous.G.players[player].cellPosition
+            if (hexLabel(from)) details.unshift({ kind: 'hex', id: from, landed: false, origin: true })
+        }
+        // A real redirect row supplies the landing, so do not repeat the landing badge.
+        if (route) {
+            const i = details.findIndex(detail => detail.kind === 'hex' && detail.landed)
+            if (i >= 0) details.splice(i, 1)
+        }
+        details.push(...effects)
+    }
     return { playerId: playerId(player), move, cardName, label, details }
 }
 
@@ -95,6 +140,11 @@ function formatAction(action, activeCellIds) {
         if (detail.kind === 'player') return playerLabel(detail.playerId)
         if (detail.kind === 'hex') return (detail.landed ? 'Landed ' : '') + 'Hex ' + hexNumber(detail.id, activeCellIds)
         if (detail.kind === 'energy') return energyText(detail)
+        if (detail.kind === 'terrain') {
+            const hex = id => 'Hex ' + hexNumber(id, activeCellIds)
+            if (detail.name === 'Cyclone') return 'Cyclone: redirected ' + hex(detail.from) + ' → ' + hex(detail.to)
+            return detail.name + ' · ' + hex(detail.id) + ' · ' + (detail.delta === 0 ? 'Energy full' : energyText(detail))
+        }
         return detail.text
     })
     return [playerLabel(action.playerId), action.label, ...details].filter(Boolean).join(' · ')
@@ -125,12 +175,26 @@ function HistoryDetail({ detail, activeCellIds }) {
         <span className="r1-history-detail">
             {detail.landed && <FeedbackIcon kind="move" />}
             <HexBadge id={detail.id} activeCellIds={activeCellIds} />
+            {detail.origin && <FeedbackIcon kind="move" />}
         </span>
     )
     if (detail.kind === 'energy') return (
         <EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>
             {(detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}{detail.subject ? ' ' + detail.subject : ''}
         </EffectChip>
+    )
+    if (detail.kind === 'fall') return <span className="r1-history-fall"><FeedbackIcon kind="wave" />{detail.text}</span>
+    if (detail.kind === 'terrain') return (
+        <span className="r1-history-terrain" data-terrain={detail.name}>
+            <img src={terrainArt[detail.name]} alt="" draggable={false} />
+            <span className="r1-history-terrain-copy">
+                <strong>{detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
+                <span className="r1-history-terrain-route">
+                    {detail.name === 'Cyclone' ? <><HexBadge id={detail.from} activeCellIds={activeCellIds}/><FeedbackIcon kind="swirl"/><FeedbackIcon kind="move"/><HexBadge id={detail.to} activeCellIds={activeCellIds}/></> :
+                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>{detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
+                </span>
+            </span>
+        </span>
     )
     return <EffectChip kind="balanced">{detail.text}</EffectChip>
 }
@@ -140,6 +204,8 @@ export function HistoryAction({ action, round, activeCellIds }) {
     const visual = moveVisual[action.move] || { icon: 'flag', tone: 'neutral' }
     const tone = cardTone[action.cardName] || visual.tone
     const hasArtwork = Boolean(cardArt[action.cardName])
+    const effects = action.details.filter(detail => ['terrain', 'fall'].includes(detail.kind))
+    const details = action.details.filter(detail => !['terrain', 'fall'].includes(detail.kind))
     return (
         <span className="r1-history-entry" data-tone={tone} aria-hidden="true">
             <span className="r1-history-identity">
@@ -153,11 +219,14 @@ export function HistoryAction({ action, round, activeCellIds }) {
                     <FeedbackIcon kind={visual.icon} />
                     {action.cardName || action.label}
                 </strong>
-                {action.details.length > 0 && <span className="r1-history-details">
-                    {action.details.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} />)}
+                {details.length > 0 && <span className="r1-history-details">
+                    {details.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} />)}
                 </span>}
             </span>
             {hasArtwork && <R1Card name={action.cardName} variant="thumbnail" className="r1-history-card-art" />}
+            {effects.length > 0 && <span className="r1-history-terrain-list">
+                {effects.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} />)}
+            </span>}
         </span>
     )
 }
