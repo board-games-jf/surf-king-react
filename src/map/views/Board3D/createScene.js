@@ -549,6 +549,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     scene.background.set('#f9c58b')
     scene.fog.color.copy(scene.background)
     controls.minDistance = 3
+    controls.enabled = false
     scene.traverse(object => {
       if (object.isHemisphereLight) object.color.set('#ffe1bd')
       if (object.isDirectionalLight && object.castShadow) { object.color.set('#ffbe79'); object.position.set(-12, 10, -14) }
@@ -603,14 +604,14 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       finishFill.position.set(cell.x, .19, cell.z)
       finishFill.scale.setScalar(.96)
       scene.add(finishFill)
-    finishFill.visible = !studioVictory
+      finishFill.visible = !studioVictory
       for (const scale of [.96, .88]) {
         const finishEdge = new THREE.LineLoop(outlineGeo, finishEdgeMaterial)
         finishEdge.position.set(cell.x, .205, cell.z)
         finishEdge.scale.setScalar(scale)
         finishEdge.renderOrder = 2
         scene.add(finishEdge)
-    finishEdge.visible = !studioVictory
+        finishEdge.visible = !studioVictory
       }
     }
 
@@ -851,7 +852,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const winnerCell = snapshot.players.find(player => player.id === snapshot.winnerPlayerId)?.cellId
     victoryFireworks.setActive(snapshot.winnerPlayerId != null, BOARD_LAYOUT[winnerCell]?.x ?? 0)
     positionRing(selected, layeredInteraction ? null : snapshot.selectedCellId);hexDepth.select(layeredInteraction ? null : snapshot.selectedCellId)
-    positionRing(hovered, layeredInteraction ? null : hoverId)
+    positionRing(hovered, studioVictory || layeredInteraction ? null : hoverId)
     targetHighlights.setHover(layeredInteraction ? hoverId : null)
     targetHighlights.setSelection(layeredInteraction ? snapshot.selectedCellId : null)
     turnMarkerPlayerId = snapshot.turnMarkerPlayerId ?? null
@@ -949,9 +950,9 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.badge.material.map.needsUpdate = true
         a.badgeKey = badgeKey
       }
-      const immediate = a.cellId === null || reducedMotion.matches || (studioVictory && (snapshot.studioPhase === 'ready' || snapshot.studioPhase === 'wave'))
+      const immediate = a.cellId === null || reducedMotion.matches || (studioVictory && (snapshot.studioPhase === 'ready' || snapshot.studioPhase === 'wave' || (snapshot.studioPhase === 'result' && studioPhase !== 'celebrate')))
       a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
-      if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1}
+      if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1;if(studioVictory)a.islandWeight=celebrating?1:0}
       else if(a.cellId!==p.cellId || a.slotOffset!==offset || (studioVictory && a.studioCelebrating !== celebrating)){
         a.from=a.anchor.clone();a.to=target;a.t=0
         a.dx=target.x-a.from.x;a.dz=target.z-a.from.z
@@ -1049,7 +1050,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       a.g.position.z-=Math.sin(heading)*carve.idleForward*(1-a.islandWeight)
       const jumpHeight = a.previewJump && !reduce ? 1.25 * Math.sin(Math.PI * a.t) ** 1.2 : 0
       if (a.t >= 1) { a.previewJump = false; a.previewChange = false; a.g.visible = true }
-      a.g.position.y=.13+carve.lift*(1-a.islandWeight)+jumpHeight+a.islandWeight*(a.studioCelebrating ? .45 : .12)+(reduce?0:Math.sin(phase*1.6)*.012*(1-a.islandWeight))
+      a.g.position.y=.13+carve.lift*(a.studioCelebrating ? 1-a.islandWeight : 1)+jumpHeight+a.islandWeight*(a.studioCelebrating ? .45 : .12)+(reduce?0:Math.sin(phase*1.6)*.012*(1-a.islandWeight))
       a.g.rotation.set(0,a.heading+carve.yaw*(1-a.islandWeight),0)
       const bank=carve.bank*(1-a.islandWeight)
       // Roll around the board's own longitudinal axis, not a fixed world axis.
