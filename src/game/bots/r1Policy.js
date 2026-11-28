@@ -119,7 +119,7 @@ export function chooseR1BotAction(G, ctx, level) {
         }
     }
     if (!options.length) return null
-    const noise = hard ? 0 : advanced ? .8 : 4.5
+    const noise = hard ? 0 : advanced ? 3.8 : 8.5
     const score = (a, i) => a.score + noise * ((Math.sin((G.turn + 1) * 71 + p.position * 29 + i * 17) + 1) / 2)
     const best = options.map((a, i) => ({ ...a, score: score(a, i) })).sort((a, b) => b.score - a.score)[0]
     return { move: best.move, args: best.args }
