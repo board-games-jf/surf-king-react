@@ -117,11 +117,11 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   sunburn.visible = false
   scene.add(sunburn)
   let sunburnPreview = null
-  function playSunburn(playerId) {
+  function playSunburn(playerId, amount = 1) {
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
     sunburnPreview = { playerId: String(playerId), started: performance.now() }
-    showEnergyLoss(playerId, 1, .4)
+    if (amount > 0) showEnergyLoss(playerId, amount, .4)
   }
   // Local review effect: a breaking wave passes through the chosen actor.
   const bigWave = new THREE.Group()
@@ -244,7 +244,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   scene.add(stoneSplash)
   let stonePreview = null
   function playStone(cellId) {
-    const stone = obstacles.get(cellId + ':Stone:')
+    const stone = [...obstacles.entries()].find(([key]) => key.startsWith(cellId + ':Stone:'))?.[1]
     if (!stone) return
     if (stonePreview) stonePreview.stone.position.y = .1
     stonePreview = { stone, cellId, started: performance.now() }
@@ -406,9 +406,13 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   scene.add(lifeguardEffect)
   let lifeguardPreview = null
   const rescueRiderPosition = new THREE.Vector3()
-  function playLifeguard(playerId) {
+  function playLifeguard(playerId, amount = 3) {
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
+    rescueContext.clearRect(0, 0, 256, 128)
+    rescueContext.strokeText('+' + amount, 128, 64)
+    rescueContext.fillText('+' + amount, 128, 64)
+    rescueTexture.needsUpdate = true
     lifeguardPreview = { playerId: String(playerId), started: performance.now() }
   }
   // The launch wave shares the board's curved water geometry, with its own materials.
@@ -1032,20 +1036,20 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     for(const [key,g] of obstacles)if(!keys.has(key)){removeGroup(g);obstacles.delete(key)}
     const cardEvent = snapshot.cardVisualEvent
     if (hasCardSnapshot && cardEvent && cardEvent.id !== cardEventSeen) {
-      const { name, playerId, targetId, targetOrigin, to, amount } = cardEvent
-      if (name === 'Sunburn') playSunburn(targetId)
-      else if (name === 'Big wave' || name === 'Tsunami') playBigWave(targetId, name === 'Tsunami', amount)
-      else if (name === 'Energy x2') playEnergy(playerId, amount)
-      else if (name === 'Lifeguard float') playLifeguard(playerId)
+      const { name, playerId, targetId, targetOrigin, to, amount, classic, hasTerrainRoute } = cardEvent
+      if (name === 'Sunburn') playSunburn(targetId, amount)
+      else if (name === 'Big wave' || (name === 'Tsunami' && !classic)) playBigWave(targetId, name === 'Tsunami', amount)
+      else if (['Energy', 'Energy x2', 'Energy x3', 'Coconut', 'Swimming fin'].includes(name) && amount > 0) playEnergy(playerId, amount)
+      else if (name === 'Lifeguard float') playLifeguard(playerId, amount)
       else if (name === 'Amulet') playAmulet(playerId)
       else if (name === 'Hang loose') playHangLoose(playerId)
       else if (name === 'Stone') playStone(to)
       else if (name === 'Storm') playStorm(to)
       else if (name === 'Cyclone') playCyclone(to)
       else if (name === 'Island') playIsland(to)
-      else if (name === 'Jumping') playJump(playerId)
-      else if (name === 'Surf Current' && !cardEvent.discarded) playSurfCurrent(playerId)
-      else if (name === 'Change') playChange(playerId, targetId, targetOrigin)
+      else if (name === 'Jumping' && !classic) playJump(playerId)
+      else if (name === 'Surf Current') playSurfCurrent(playerId)
+      else if (name === 'Change' && !hasTerrainRoute) playChange(playerId, targetId, targetOrigin)
     }
     cardEventSeen = cardEvent?.id ?? null
     hasCardSnapshot = true
@@ -1309,7 +1313,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     if (stonePreview) {
       const { stone, cellId, started } = stonePreview
       const t = (now - started) / 1000
-      if (!obstacles.has(cellId + ':Stone:') || t >= 2.7) {
+      if (![...obstacles.values()].includes(stone) || t >= 2.7) {
         stone.position.y = .1
         stoneSplash.visible = false
         stonePreview = null

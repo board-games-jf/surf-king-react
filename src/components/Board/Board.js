@@ -560,7 +560,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                           deck: G.deck.length,
                                           discard: G.discardedCards.length,
                                           topDiscard: G.discardedCards[G.discardedCards.length - 1]?.Name || null,
-                                          event: G.cardVisualEvent || null,
+                                          event: mapSnapshot.cardVisualEvent || null,
                                       },
                                   }
                                 : { ...mapSnapshot, inspectedPlayerCellId: contextualHexId, targetHighlight }
@@ -590,7 +590,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         }}
                     />
                 )}
-                {(terrainCue?.kind === 'route' || (!isR1 && terrainCue?.kind === 'energy')) &&
+                {(terrainCue?.kind === 'card' || terrainCue?.kind === 'route' || (!isR1 && terrainCue?.kind === 'energy')) &&
                     <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
                 {inspectorInfo && (
                     <HexInspector

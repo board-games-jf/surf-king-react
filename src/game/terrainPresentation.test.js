@@ -1,4 +1,4 @@
-import { collectTerrainCues, createTerrainPlayback, updateTerrainPlayback,
+import { collectTerrainCues, createTerrainPlayback, updateTerrainPlayback, actionPresentationPlan,
     advanceTerrainPlayback, projectTerrainSnapshot, terrainPresentationDuration,
     TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS, TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from './terrainPresentation'
 
@@ -66,9 +66,9 @@ test('new actions append without replaying old visual positions or losing notice
     const newer = classic({ players: players(29, 9), classicTerrainSequence: 2,
         classicTerrainEvents: [energy(2, 0, 'Shark', 1, 29)] })
     const playback = updateTerrainPlayback(updateTerrainPlayback(createTerrainPlayback(before), after), newer)
-    expect(playback.stage).toBe(false)
+    expect(playback.stage).toBe(true)
     expect(playback.queue.map(c => c.kind)).toEqual(['route', 'wait', 'energy'])
-    expect(projectTerrainSnapshot(snapshot, playback).players).toBe(snapshot.players)
+    expect(projectTerrainSnapshot(snapshot, playback).players).toEqual(snapshot.players)
     expect(projectTerrainSnapshot(snapshot, playback).cycloneTravelEvent).toBeUndefined()
 })
 
@@ -92,4 +92,34 @@ test('rejects a mismatched R1 route and retains real zero-gain feedback', () => 
         terrainEnergyEvent: { id: 1, playerId: 0, source: 'Island', amount: 0, direction: 'gain' } }
     expect(collectTerrainCues(before, after).map(c => c.kind)).toEqual(['energy'])
     expect(collectTerrainCues(after, { ...after })).toEqual([])
+})
+
+test('card and terrain share one queue; a subsequent route remains eligible after a card notice', () => {
+    const before = { ruleset: 'R1', turn: 2, players: players() }
+    const card = { ...before, cardVisualEvent: { id: 1, name: 'Amulet', playerId: 0, origin: 8 } }
+    const next = { ...card, players: players(22, 9), cycloneTravelEvent: { id: 1, playerId: 0, from: 8, via: 15, to: 22 } }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), card)
+    expect(playback.queue.map(c => c.kind)).toEqual(['card'])
+    expect(projectTerrainSnapshot(snapshot, playback).cardVisualEvent.name).toBe('Amulet')
+    playback = updateTerrainPlayback(playback, next)
+    expect(playback.queue.map(c => c.kind)).toEqual(['card', 'route'])
+    expect(projectTerrainSnapshot(snapshot, playback).cardVisualEvent).toBeUndefined()
+    expect(projectTerrainSnapshot(snapshot, playback).players[0].cellId).toBe(8)
+    playback = advanceTerrainPlayback(playback, 'card:1')
+    expect(projectTerrainSnapshot(snapshot, playback).cycloneTravelEvent.to).toBe(22)
+    expect(projectTerrainSnapshot(snapshot, playback, true).cycloneTravelEvent).toBeUndefined()
+})
+
+test('Classic Tsunami is a card notice followed by each authoritative route and energy consequence', () => {
+    const before = classic()
+    const after = classic({ players: players(22, 9), classicTerrainSequence: 2,
+        cardVisualEvent: { id: 1, name: 'Tsunami', playerId: 1, origin: 9, to: 15, affected: [0], amount: 0 },
+        classicTerrainEvents: [route(1, 0, 15, 22), energy(2, 0, 'Shark', 1, 22)] })
+    const plan = actionPresentationPlan(before, after)
+    expect(plan.map(c => c.kind)).toEqual(['card', 'route', 'energy'])
+    expect(plan[0].classic).toBe(true)
+    expect(plan[0].hasTerrainRoute).toBe(true)
+    expect(plan[0].affected).toEqual([0])
+    expect(plan[0].direction).toBe(null)
+    expect(actionPresentationPlan(after, { ...after })).toEqual([])
 })

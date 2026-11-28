@@ -1,3 +1,4 @@
+import { captureClassicCard, resolvedClassicCard } from './cardPresentation'
 import { INVALID_MOVE, TurnOrder } from 'boardgame.io/core'
 import _ from 'lodash'
 import {
@@ -647,6 +648,7 @@ export const useCard = (G, ctx, cardPos, args) => {
 
     const currentPlayer = G.players[ctx.currentPlayer]
 
+    const publicCardBefore = captureClassicCard(G, ctx.currentPlayer, cardPos, args)
     const previousTerrain = G.classicTerrainEvents
     if (previousTerrain) G.classicTerrainEvents = []
     const hasBeenUsed = executeCardAction(G, ctx, cardPos, args)
@@ -655,6 +657,7 @@ export const useCard = (G, ctx, cardPos, args) => {
         return INVALID_MOVE
     }
 
+    G.cardVisualEvent = resolvedClassicCard(G, publicCardBefore)
     currentPlayer.shouldReceiveCard = true
 
     if (!currentPlayer.played && ctx.numMoves === 1) {

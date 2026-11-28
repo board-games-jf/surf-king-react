@@ -1,4 +1,6 @@
-// Presentation-only terrain timeline. Never dispatch moves, choose exits or consume RNG.
+import { collectCardCue } from './cardPresentation'
+
+// Presentation-only action timeline. Never dispatch moves, choose exits or consume RNG.
 export const TERRAIN_MOVE_MS = 950
 export const CYCLONE_TRAVEL_MS = 1750
 export const TERRAIN_GAIN_MS = 3000
@@ -70,8 +72,15 @@ export function terrainPresentationDuration(previous, current) {
     return terrainPresentationPlan(previous, current).reduce((sum, cue) => sum + cue.durationMs, 0)
 }
 
+// A played card precedes the actual terrain outcomes of the same accepted action.
+export function actionPresentationPlan(previous, current) {
+    const terrain = terrainPresentationPlan(previous, current)
+    const card = collectCardCue(previous, current)
+    return card ? [{ ...card, hasTerrainRoute: terrain.some(cue => cue.kind === 'route') }, ...terrain] : terrain
+}
+
 export function createTerrainPlayback(source, fast = false, resetKey = null) {
-    return { source, fast, resetKey, queue: [], stage: false }
+    return { source, fast, resetKey, queue: [], stage: false, stageKeys: [] }
 }
 
 export function updateTerrainPlayback(playback, source, fast = false, resetKey = null) {
@@ -80,10 +89,11 @@ export function updateTerrainPlayback(playback, source, fast = false, resetKey =
         source.ruleset !== playback.source.ruleset || source.turn < playback.source.turn ||
         (source.classicTerrainSequence ?? 0) < (playback.source.classicTerrainSequence ?? 0) ||
         (source.cycloneTravelEvent?.id ?? 0) < (playback.source.cycloneTravelEvent?.id ?? 0) ||
-        (source.terrainEnergyEvent?.id ?? 0) < (playback.source.terrainEnergyEvent?.id ?? 0)) {
+        (source.terrainEnergyEvent?.id ?? 0) < (playback.source.terrainEnergyEvent?.id ?? 0) ||
+        (source.cardVisualEvent?.id ?? 0) < (playback.source.cardVisualEvent?.id ?? 0)) {
         return createTerrainPlayback(source, fast, resetKey)
     }
-    const added = terrainPresentationPlan(playback.source, source)
+    const added = actionPresentationPlan(playback.source, source)
     // Preserve notices in FIFO order even when a human acts quickly, but never
     // move a rider back to a historical position after a newer engine state.
     const changed = added.length > 0 || Object.entries(source.players || {}).some(([id, p]) => {
@@ -91,14 +101,20 @@ export function updateTerrainPlayback(playback, source, fast = false, resetKey =
         return !prior || p.cellPosition !== prior.cellPosition || p.energy !== prior.energy ||
             p.fellOffTheBoard !== prior.fellOffTheBoard
     })
+
+    // Only the latest action may stage positions. Older notices remain in FIFO
+    // order, but must never replay a rider's obsolete position or card clip.
+    // The latest route can still animate after an earlier card notice.
+    const stageKeys = changed ? added.map(cue => cue.key) : playback.stageKeys
     return { source, fast, resetKey, queue: [...playback.queue, ...added],
-        stage: playback.queue.length ? playback.stage && !changed : added.length > 0 }
+        stage: stageKeys.length > 0, stageKeys }
 }
 
 export function advanceTerrainPlayback(playback, key) {
     if (playback.queue[0]?.key !== key) return playback
     const queue = playback.queue.slice(1)
-    return { ...playback, queue, stage: playback.stage && queue.length > 0 }
+    const stageKeys = playback.stageKeys.filter(stageKey => stageKey !== key)
+    return { ...playback, queue, stage: stageKeys.length > 0, stageKeys }
 }
 
 // Stage only public visual positions; legal actions and engine state remain live.
@@ -106,14 +122,16 @@ export function advanceTerrainPlayback(playback, key) {
 export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false) {
     const cue = playback.queue[0] || null
     const staged = playback.stage && !reducedMotion
+    const activeStage = staged && playback.stageKeys.includes(cue?.key)
     const players = staged ? snapshot.players.map(player => {
-        const routes = playback.queue.filter(item => item.kind === 'route' && String(item.playerId) === player.id)
+        const routes = playback.queue.filter(item => item.kind === 'route' && playback.stageKeys.includes(item.key) && String(item.playerId) === player.id)
         if (!routes.length) return player
         const active = routes[0] === cue
         return { ...player, cellId: active ? routes[0].to : routes[0].from,
             fallen: active && routes.length === 1 ? player.fallen : false }
     }) : snapshot.players
     return { ...snapshot, players,
-        cycloneTravelEvent: staged && cue?.kind === 'route' ? cue : undefined,
+        cycloneTravelEvent: activeStage && cue?.kind === 'route' ? cue : undefined,
+        cardVisualEvent: activeStage && cue?.kind === 'card' ? cue : undefined,
         terrainEnergyEvent: undefined, terrainCue: cue }
 }

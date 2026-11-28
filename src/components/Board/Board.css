@@ -171,3 +171,5 @@
 
 /* In 3D keep the shared event label above the rider choreography. */
 .sk-terrain-feedback-2d[data-view='3d'] { top: 16%; }
+
+.sk-terrain-feedback-2d .sk-card-event .r1-card-thumbnail { width: 27px; height: 38px; object-fit: contain; }
