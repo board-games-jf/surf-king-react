@@ -49,15 +49,15 @@ export function chooseR1BotAction(G, ctx, level) {
             own += a * n / odds.total; damage += d * n / odds.total
             if (d >= q.energy) knock += n / odds.total
         }
-        const gain = damage * (hard ? 1.8 + threat(q) * .35 : 1.5) + knock * (G.format === 'Dominion' ? 5 : 3)
-        const risk = own * (energy <= 2 ? 3.5 : 1.8) + (dist(p.cellPosition) <= 2 ? .8 : 0)
+        const gain = damage * (hard ? 1.6 + threat(q) * .25 : 1.5) + knock * (G.format === 'Dominion' ? 5 : 3)
+        const risk = own * (energy <= 2 ? 4.5 : hard ? 2.8 : 1.8) + (dist(p.cellPosition) <= 2 ? .8 : 0)
         return gain - risk + (odds.position - .5) * (hard ? 4 : 2) - .55
     }
     const landing = (to, safe = false) => {
         if (isBeach(to)) return 1000
         const terrain = safe ? null : G.cells[to]?.obstacle?.Name
         const loss = terrainRisk[terrain] || 0
-        let value = 4 * (dist(p.cellPosition) - dist(to))
+        let value = (hard ? 5.5 : 4) * (dist(p.cellPosition) - dist(to))
         if (!advanced) return value - loss * .6
         value -= loss * 2.5 + (loss >= p.energy ? 14 : 0)
         if (terrain === 'Island') value += Math.min(2, MAX_ENERGY - p.energy) * 1.8
@@ -136,7 +136,7 @@ export function chooseR1BotAction(G, ctx, level) {
             const bonus = duelValue(p.energy, q, dice)
             // Avoid spending an entire turn on a stalemate; prefer a different target
             // or a card/movement when the previous roll did not change the situation.
-            const hesitation = noProgress ? (last.defenderId === id ? 12 : 4) : 0
+            const hesitation = noProgress ? (last.defenderId === id ? 20 : 12) : 0
             options.push(command('dropIn', [q.cellPosition, dice, id], baseline + bonus - hesitation))
         }
     }
