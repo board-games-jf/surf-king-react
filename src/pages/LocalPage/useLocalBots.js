@@ -4,18 +4,7 @@ import { dispatchBotCommand } from './localBotTransport'
 import { chooseR1BotAction } from '../../game/bots/r1Policy'
 import { chooseClassicBotAction } from '../../game/bots/classicPolicy'
 
-// Presentation timing is separate from policy and gameplay. No game RNG is used.
-export function botPresentationDelay(previous, current, fast) {
-    if (!previous || previous === current) return 0
-    const a = previous.G, b = current.G
-    if (fast) return 100
-    if (b.cycloneTravelEvent && b.cycloneTravelEvent.id !== a.cycloneTravelEvent?.id) return 1850
-    if (b.dropResult && b.dropResult.id !== a.dropResult?.id) return 1500
-    if (b.cardVisualEvent && b.cardVisualEvent.id !== a.cardVisualEvent?.id) return 1100
-    if (Object.keys(b.players).some(id => b.players[id].cellPosition !== a.players[id]?.cellPosition)) return 1100
-    if (Object.keys(b.players).some(id => b.players[id].energy !== a.players[id]?.energy)) return 900
-    return 300
-}
+import { DICE_ROLL_MS, botPresentationDelay } from '../../game/actionPresentationTiming'
 
 export default function useLocalBots(client, game, controllers, paused, fast) {
     const [error, setError] = useState(null)
@@ -46,7 +35,7 @@ export default function useLocalBots(client, game, controllers, paused, fast) {
                     if (!dispatchBotCommand(client, expected, command)) setError(expected)
                 } catch (e) { setError(expected) }
                 setPending(null)
-            }, fast ? 80 : command.move === 'dropIn' ? 1100 : 350)
+            }, fast ? 80 : command.move === 'dropIn' ? DICE_ROLL_MS : 350)
         }, wait)
         return () => { clearTimeout(timer); clearTimeout(actionTimer); setPending(null) }
     }, [client, game, controllers, paused, fast])
