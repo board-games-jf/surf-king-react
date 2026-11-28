@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
-import { SurfKingR1, setupR1 } from '../../game/r1/SurfKingR1'
+import { SurfKingR1, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
 
 jest.mock('../../components/Board/Board', () => {
     const React = require('react')
@@ -200,4 +200,21 @@ test('preserves 2D and 3D across history preview, view switching, return and for
     expect(mode()).toHaveTextContent('2d')
     expect(state()).toBe(initial)
     expect(screen.getByLabelText('Timeline')).toHaveValue('1')
+})
+
+
+test('draft selection history can be previewed and forked without revealing hands', () => {
+    render(<LocalHistoryGame numPlayers={2} gameDefinition={SurfKingR1StrategicDraft} />)
+    const choices = screen.getAllByRole('button', { name: /^Hex / })
+    const first = choices[0].textContent
+    const second = choices[1].textContent
+    fireEvent.click(choices[0])
+    const completed = screen.getByTestId('state').textContent
+    fireEvent.click(screen.getByRole('button', { name: /History/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Setup · Draft started/ }))
+    expect(screen.getByRole('button', { name: first })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Play from here' }))
+    fireEvent.click(screen.getByRole('button', { name: second }))
+    expect(screen.getByTestId('state').textContent).not.toBe(completed)
+    expect(screen.getAllByRole('button', { name: /Setup · P[12] · Choose start/ }).length).toBe(1)
 })
