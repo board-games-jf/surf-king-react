@@ -211,3 +211,6 @@
 .r1-history-terrain-route > .r1-feedback-icon { width: 13px; height: 13px; flex: 0 0 13px; }
 .r1-history-fall { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 5px; color: #ffb5a1; background: #b5422929; font-size: 11px; }
 .r1-history-fall > .r1-feedback-icon { width: 14px; height: 14px; flex: 0 0 14px; }
+
+.r1-bot-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .4rem; border-radius: .6rem; background: rgba(8, 35, 45, .9); color: white; font-size: .78rem; pointer-events: auto; }
+.r1-bot-toolbar button { font: inherit; padding: .25rem .5rem; border-radius: .35rem; }
