@@ -1,0 +1,37 @@
+import React from 'react'
+import PlayerSidebar from './PlayerSidebar'
+import R1Card from './R1Card'
+import { FeedbackIcon } from './r1FeedbackVisuals'
+import { editionWinner } from '../../game/editionPresentation'
+
+// Classic keeps its original phase/dispatch semantics; only the presentation is shared.
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer }) {
+    const player = G.players[ctx.currentPlayer]
+    const winner = editionWinner(G)
+    const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
+    const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
+    return <>
+        <div className="r1-floating-hud sk-classic-sidebar">
+            <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer}/>
+        </div>
+        <section className="surf-hud sk-classic-controls" aria-label="Match controls">
+            <div className="surf-turn">
+                <strong aria-live="polite">{winner != null ? 'Player ' + (winner + 1) + ' wins!' :
+                    'Round ' + G.turn + ' · Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose a hex for ' + selection.card.Name : phaseLabel)}</strong>
+                <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
+                {selection ? <button type="button" onClick={onCancel}>Cancel</button> :
+                    winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>}
+            </div>
+            {!!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
+            {winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">
+                {player.cards.map((card, index) => {
+                    const active = player.activeCard.find(c => c.Name === card.Name && c.CellPosition === card.CellPosition)
+                    return <R1Card key={index} name={card.Name} interactive disabled={!canPlay}
+                        aria-label={card.Name} onClick={() => onCard(card, index)} className="sk-classic-card">
+                        {active?.RemaningTurn > 0 && <small className="sk-classic-card-duration">{active.RemaningTurn}</small>}
+                    </R1Card>
+                })}
+            </div>}
+        </section>
+    </>
+}
