@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { controllerFor, isBot, r1DecisionView, dispatchBotCommand } from '../../game/bots/controllers'
+import { controllerFor, isBot, r1DecisionView } from '../../game/bots/controllers'
+import { dispatchBotCommand } from './localBotTransport'
 import { chooseR1BotAction } from '../../game/bots/r1Policy'
 
 // A local scheduling adapter only. The policy is synchronous and transport-independent.
