@@ -1,6 +1,7 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useRef, useState } from 'react'
 import './R1Hud.css'
+import { botLabel, controllerFor, isBot } from '../../game/bots/controllers'
 import PlayerIcon from './PlayerIcon'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import {
@@ -447,6 +448,8 @@ export default function R1Controls({
     discardOpen: externalDiscardOpen,
     onDiscardOpenChange,
     onFocusPlayer = () => {},
+    botTurn = false,
+    controllers,
 }) {
     const player = G.players[ctx.currentPlayer]
     const roundOrder = getR1RoundOrder(G, ctx)
@@ -901,7 +904,7 @@ export default function R1Controls({
                         revealFall={!swapChoice || swapReadyKey === diceKey}
                     />
                 )}
-                {showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
+                {!botTurn && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
                     <div className="r1-received-card" aria-label={'Received card: ' + receivedCard.name}>
                         <R1Card name={receivedCard.name} variant="thumbnail" />
                         <span>
@@ -909,8 +912,8 @@ export default function R1Controls({
                         </span>
                     </div>
                 )}
-                {showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
-                {showDice && repeatTarget != null && (
+                {!botTurn && showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
+                {!botTurn && showDice && repeatTarget != null && (
                     <div className="r1-repeat-controls" aria-label="Repeat Drop In">
                         <div className="r1-repeat-dice" role="group" aria-label="Attack dice">
                             <DiceChoices
@@ -1080,7 +1083,7 @@ export default function R1Controls({
                             <span className="r1-sidebar-player-heading">
                                 <PlayerIcon playerId={p.position} />
                                 <span className="r1-sidebar-player-copy">
-                                    <strong>Player {p.position + 1}</strong>
+                                    <strong>Player {p.position + 1}{isBot(controllerFor(controllers, p.position)) ? ' · ' + botLabel(controllerFor(controllers, p.position)) : ''}</strong>
                                     <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
                                 <span className="r1-sidebar-player-meta" aria-hidden="true">
@@ -1156,7 +1159,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            {!showDice && resultPanel}
+            {(!showDice || botTurn) && resultPanel}
             {rollingDrop && (
                 <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">
                     <div className="r1-roll-animation" aria-hidden="true">
@@ -1165,7 +1168,7 @@ export default function R1Controls({
                     </div>
                 </div>
             )}
-            {!winner && (
+            {!winner && !botTurn && (
                 <div className="r1-hud-dock">
                     <div className="r1-dock-scroll">
                         {showDice && resultPanel}
