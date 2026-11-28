@@ -20,7 +20,7 @@ export function r1DecisionView(G, ctx) {
                 cards: String(id) === String(ctx.currentPlayer) ? p.cards.map(c => ({ Name: c.Name })) : [],
             }])),
         },
-        ctx: { currentPlayer: ctx.currentPlayer, gameover: ctx.gameover },
+        ctx: { currentPlayer: ctx.currentPlayer, gameover: Boolean(ctx.gameover) },
     }
 }
 
@@ -36,7 +36,7 @@ export function classicDecisionView(G, ctx) {
     }]))
     view.cells = G.cells.map(c => ({ position: c.position,
         obstacle: c.obstacle && { ...c.obstacle }, player: c.player && { position: c.player.position } }))
-    return { G: view, ctx: { currentPlayer: ctx.currentPlayer, phase: ctx.phase, numMoves: ctx.numMoves, gameover: ctx.gameover } }
+    return { G: view, ctx: { currentPlayer: ctx.currentPlayer, phase: ctx.phase, numMoves: ctx.numMoves, gameover: Boolean(ctx.gameover) } }
 }
 
 // Stable variation without touching the gameplay RNG. Difficulty affects judgment, not legal moves.
