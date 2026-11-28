@@ -246,3 +246,7 @@ R1 card presentation and victory (SK-DEC-057): `R1Card` provides the common DOM 
 
 
 Surf Current (SK-DEC-058): `current_first` and `current_second` require legal movement; `passR1` rejects both phases. First-step beach arrival or fall terminates movement through existing turn resolution. The HUD does not offer voluntary finish and exposes keyboard destinations for both steps. Pre-movement conquest rules are unchanged.
+
+## Edition parity: implemented first slice (#82)
+
+`src/game/editionPresentation.js` is the shared entry point for edition selection, legal movement projection, energy cap, round order, winner and history argument adaptation. The local session/history client is common to all editions; original Classic phase moves still dispatch their original arguments. Classic stochastic operations use the boardgame.io random plugin in a live match, preserving zero-based dice, shuffle/draw/discard and other sampling algorithms; standalone helper callers can supply an RNG or use the original default. No rule balance was changed. `PlayerSidebar` and `R1Card` are now reused in Classic and R1. Classic-only art uses original images. Both renderers consume the movement highlight IDs and player identity data. The Classic controls still own phase-specific dispatch; full card/attack legality, contextual inspection, public terrain/card outcome event normalization, equivalent effects and draft view parity are pending. This is an incremental migration, not a claim of full parity.
