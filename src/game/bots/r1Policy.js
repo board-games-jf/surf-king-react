@@ -53,8 +53,17 @@ export function chooseR1BotAction(G, ctx, level) {
         const risk = own * (energy <= 2 ? 4.5 : hard ? 2.8 : 1.8) + (dist(p.cellPosition) <= 2 ? .8 : 0)
         return gain - risk + (odds.position - .5) * (hard ? 4 : 2) - .55
     }
+    const canFinishNextStep = to => {
+        const terrain = G.cells[to]?.obstacle?.Name
+        if (terrain === 'Cyclone' || (terrainRisk[terrain] || 0) >= p.energy) return false
+        const next = { ...G, currentMove: 'current_second', players: {
+            ...G.players, [ctx.currentPlayer]: { ...p, cellPosition: to }
+        } }
+        return r1MoveTargets(next, ctx).some(isBeach)
+    }
     const landing = (to, safe = false) => {
         if (isBeach(to)) return 1000
+        if (hard && phase === 'current_first' && !safe && canFinishNextStep(to)) return 950
         const terrain = safe ? null : G.cells[to]?.obstacle?.Name
         const loss = terrainRisk[terrain] || 0
         let value = (hard ? 5.5 : 4) * (dist(p.cellPosition) - dist(to))
@@ -114,12 +123,14 @@ export function chooseR1BotAction(G, ctx, level) {
                     options.push(command('useCard', [i, to], score))
                 }
                 if (!cells.length) {
-                    const bonus = name === 'Energy x2' ? Math.min(2, MAX_ENERGY - p.energy) * 2 - 1 :
-                        name === 'Surf Current' ? (hard ? Math.max(1, ...targets.map(to => {
-                            const loss = terrainRisk[G.cells[to]?.obstacle?.Name] || 0
-                            if (loss >= p.energy) return -3
-                            return neighbors(to).some(id => isBeach(id) && r1Occupants(G, id).length < HEX_CAPACITY) ? 900 : 3.5
-                        })) : 3) : name === 'Amulet' ? (hard && opponents.some(q => q.energy >= p.energy && neighbors(p.cellPosition).includes(q.cellPosition)) ? 2.5 : 1.1) :
+                    const extraEnergy = Math.min(2, MAX_ENERGY - p.energy)
+                    const bestCombo = hard && name === 'Energy x2' ? Math.max(0, ...r1DropPlayerTargets(G, ctx).map(id => {
+                        const q = G.players[id], energy = p.energy + extraEnergy
+                        return duelValue(energy, q, r1MaxAttackDice(energy)) -
+                            Math.max(0, duelValue(p.energy, q, r1MaxAttackDice(p.energy)))
+                    })) : 0
+                    const bonus = name === 'Energy x2' ? extraEnergy * 2 - 1 + bestCombo * .6 :
+                        name === 'Surf Current' ? (hard ? (targets.some(canFinishNextStep) ? 900 : 3.5) : 3) : name === 'Amulet' ? (hard && opponents.some(q => q.energy >= p.energy && neighbors(p.cellPosition).includes(q.cellPosition)) ? 2.5 : 1.1) :
                         name === 'Hang loose' ? (G.boardSize && p.energy < MAX_ENERGY ? 2 : .4) : -10
                     options.push(command('useCard', [i], base + bonus))
                 }
