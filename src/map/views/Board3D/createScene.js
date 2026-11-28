@@ -1,6 +1,10 @@
 import { hexNumber } from '../../layout/hexNumber'
 import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
+import { createVictoryWave } from './createVictoryWave'
+import { sampleVictoryWaveFace } from './victoryWaveProfile'
+import { fitVictoryFrame, victoryFrameRightEdge } from './victoryStageLayout'
+import { sampleVictoryMotion, victoryFacingHeading, clampVictoryTime, VICTORY_DURATION } from './victoryMotion'
 import amuletIcon from '../../../assets/cards/r1/amulet-effect.png'
 import hangLooseIcon from '../../../assets/cards/r1/hangloose-effect-clean.png'
 import layoutManifest from '../../layout/board-layout.json'
@@ -25,7 +29,9 @@ const colors = { sand:'#f4d49b', rock:'#a6aaa0', trunk:'#b5804f', green:'#4c9755
   cream:'#fff3cb', orange:'#ffbb41', coral:'#f27763', teal:'#38b4ae', blue:'#337a91',
   skin:'#c8824b', dark:'#294b46' }
 
-export function createScene(container,onCellSelect,onError, { previewFemaleAthlete = false, athleteBoardType = null, onCellHover, onDiscardSelect } = {}) {
+export function createScene(container,onCellSelect,onError, { previewFemaleAthlete = false, athleteBoardType = null, onCellHover, onDiscardSelect, studioProfile = null, onStudioReady, previewProfiles = null } = {}) {
+  const studioVictory = !!studioProfile
+  let studioTime = 0, studioAmbience = 0, studioWinnerX = 0, studioWinnerActive = false
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#c8e8e5')
   scene.fog = new THREE.Fog('#c8e8e5',42,105)
@@ -543,8 +549,45 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   }
   controls.addEventListener('start', () => { cameraTransition = null })
   const resetCamera = () => moveCamera(defaultOffset(), defaultTarget)
-  const animateScenery = createCoastalScenery(scene)
+  const animateScenery = createCoastalScenery(scene, { victoryPreview: studioVictory })
+  if (studioVictory) {
+    scene.background.set('#f5c891')
+    scene.fog.near = 14
+    scene.fog.far = 45
+    scene.fog.color.copy(scene.background)
+    controls.minDistance = 3
+    controls.enabled = false
+    scene.traverse(object => {
+      if (object.isHemisphereLight) object.color.set('#ffe1bd')
+      if (object.isDirectionalLight && object.castShadow) { object.color.set('#ffdbad'); object.position.set(-8, 12, 7) }
+    })
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 32, 20), new THREE.MeshBasicMaterial({ color: '#ffad50', toneMapped: false }))
+    sun.position.set(-6.5, 4.2, -25)
+    scene.add(sun)
+  }
   const victoryFireworks = createVictoryFireworks(scene)
+  const cinematicWave = studioVictory ? createVictoryWave(scene) : null
+  const studioPitchAxis = new THREE.Vector3(1, 0, 0)
+  const studioViewOut = new THREE.Vector3(), studioViewRight = new THREE.Vector3(), studioViewUp = new THREE.Vector3()
+  const studioWorldUp = new THREE.Vector3(0, 1, 0), studioRelative = new THREE.Vector3()
+  const studioWake = studioVictory ? new THREE.Group() : null
+  const wakeParticles = studioWake ? Array.from({ length: 20 }, (_, index) => {
+    const particle = new THREE.Mesh(new THREE.CircleGeometry(.055, 12), new THREE.MeshBasicMaterial({ color: index % 3 ? '#c6f6e8' : '#fff9dd', transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    particle.rotation.x = -Math.PI / 2
+    studioWake.add(particle)
+    return particle
+  }) : []
+  if (studioWake) { studioWake.visible = false; scene.add(studioWake) }
+  function setStudioTime(value) {
+    if (!studioVictory) return
+    const next = clampVictoryTime(value)
+    if (next < studioTime || next - studioTime > 250) {
+      victoryFireworks.setActive(false)
+      victoryFireworks.setActive(studioWinnerActive, studioWinnerX)
+    }
+    if (next !== studioTime) studioAmbience = 0
+    studioTime = next
+  }
   const modelHelpers = createScenePrimitives(scene)
   const hex=new THREE.Shape(),outline=[]
   for(let i=0;i<=6;i++){const a=i*Math.PI/3,x=Math.cos(a)*R,z=Math.sin(a)*R;if(!i)hex.moveTo(x,z);else hex.lineTo(x,z);outline.push(new THREE.Vector3(x,0,z))}
@@ -557,7 +600,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   let activeCellIds = null
   const active = id => !activeCellIds || activeCellIds.has(id)
   const hexDepth = createHexDepth(BOARD_LAYOUT, R)
-  hexDepth.group.visible = true
+  hexDepth.group.visible = !studioVictory
   scene.add(hexDepth.group)
   const fillMaterial = new THREE.MeshBasicMaterial({
     color: '#b4f2df', transparent: true, opacity: .15, depthWrite: false, side: THREE.DoubleSide
@@ -585,21 +628,25 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     // Keep the board fill above the ocean's maximum wave height (.08).
     fill.position.set(cell.x, .11, cell.z)
     cellGroup.add(fill)
+    fill.visible = !studioVictory
     const edge = new THREE.LineLoop(outlineGeo, lines)
     edge.position.set(cell.x, .187, cell.z)
     cellGroup.add(edge)
+    edge.visible = !studioVictory
     if (cell.id >= 49) {
       const finishFill = new THREE.Mesh(shapeGeo, finishFillMaterial)
       finishFill.rotation.x = -Math.PI / 2
       finishFill.position.set(cell.x, .19, cell.z)
       finishFill.scale.setScalar(.96)
       cellGroup.add(finishFill)
+      finishFill.visible = !studioVictory
       for (const scale of [.96, .88]) {
         const finishEdge = new THREE.LineLoop(outlineGeo, finishEdgeMaterial)
         finishEdge.position.set(cell.x, .205, cell.z)
         finishEdge.scale.setScalar(scale)
         finishEdge.renderOrder = 2
         cellGroup.add(finishEdge)
+        finishEdge.visible = !studioVictory
       }
     }
 
@@ -657,6 +704,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function positionRing(ring,id){const cell=Number.isInteger(id)&&active(id)?BOARD_LAYOUT[id]:null;ring.visible=!!cell;if(cell)ring.position.set(cell.x,.23,cell.z)}
   const cardPiles = createCardPiles()
   scene.add(cardPiles.group)
+  if (studioVictory) cardPiles.group.visible = false
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   function pickDiscard(event) {
     if (!cardPiles.group.visible) return false
@@ -678,6 +726,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     onCellHover?.(id)
   }
   function move(e) {
+    if (studioVictory) return
     if (start && e.pointerId === start.id && Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 6) start = null
     const id = pressedPointers.size || e.pointerType === 'touch' ? null : pick(e)
     setHover(id)
@@ -719,7 +768,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   const actors=new Map(),obstacles=new Map()
   const riggedTemplates = {}
   const failedRiggedCharacters = new Set()
-  const localProfiles = previewFemaleAthlete ? readLocalSurferProfiles() : {}
+  const localProfiles = studioVictory ? { [studioProfile.playerId]: studioProfile } : previewFemaleAthlete ? (previewProfiles ?? readLocalSurferProfiles()) : {}
   function upgradeSurfer(actor) {
     const id = Number(actor.id)
     const style = resolveBoardSurferStyle(id, localProfiles[String(id)])
@@ -728,7 +777,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       // One independent bone hierarchy per rider; keep the existing procedural
       // model invisible as a safe fallback if GLB parsing or styling fails.
       const avatar = createRiggedBoardSurfer(riggedTemplates, actor.id, {
-        previewFemaleAthlete, athleteBoardType, localProfile: localProfiles[String(id)]
+        previewFemaleAthlete, athleteBoardType, localProfile: localProfiles[String(id)], victoryPreview: studioVictory
       })
       actor.g.add(avatar.display)
       actor.legacy.group.visible = false
@@ -737,12 +786,14 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         actor.boardYaw = avatar.surfboard.rotation.y
         actor.rollAxis.set(Math.cos(actor.boardYaw),0,-Math.sin(actor.boardYaw))
       }
+      if (studioVictory) onStudioReady?.(true)
       if (avatar.display.userData.athletePreview) {
         renderer.domElement.dataset.athleteReady = 'true'
         renderer.domElement.dataset[avatar.display.userData.character === 'male' ? 'athleteMaleReady' : 'athleteFemaleReady'] = 'true'
       }
     } catch (error) {
       actor.legacy.group.visible = true
+      if (studioVictory) onStudioReady?.(false)
       console.warn('Using the procedural surfer fallback:', error)
     }
   }
@@ -793,6 +844,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       }
     }
     upgradeSurfer(actor)
+    if (studioVictory && !actor.avatar && failedRiggedCharacters.has(style.character)) onStudioReady?.(false)
     return actor
   }
   function createObstacle(cell) {
@@ -849,7 +901,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     cellGroups.forEach((group, id) => { group.visible = active(id) })
     cellLabels.children.forEach(label => {
       const id = label.userData.cellId
-      label.visible = active(id)
+      label.visible = active(id) && !studioVictory
       if (!label.visible) return
       const number = hexNumber(id, snapshot.activeCellIds)
       const adaptive = !!snapshot.activeCellIds
@@ -865,8 +917,9 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     cardPiles.update(snapshot.cardPiles);layeredInteraction = !!snapshot.targetHighlight;
     const winnerCell = snapshot.players.find(player => player.id === snapshot.winnerPlayerId)?.cellId
     victoryFireworks.setActive(snapshot.winnerPlayerId != null, BOARD_LAYOUT[winnerCell]?.x ?? 0)
+    if (studioVictory) { studioWinnerActive = snapshot.winnerPlayerId != null; studioWinnerX = BOARD_LAYOUT[winnerCell]?.x ?? 0 }
     positionRing(selected, layeredInteraction ? null : snapshot.selectedCellId);hexDepth.select(layeredInteraction ? null : snapshot.selectedCellId)
-    positionRing(hovered, layeredInteraction ? null : hoverId)
+    positionRing(hovered, studioVictory || layeredInteraction ? null : hoverId)
     targetHighlights.setHover(layeredInteraction ? hoverId : null)
     targetHighlights.setSelection(layeredInteraction ? snapshot.selectedCellId : null)
     turnMarkerPlayerId = snapshot.turnMarkerPlayerId ?? null
@@ -900,7 +953,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.islandSlot = null
         offset = shared ? (slot - (occupants.length - 1) / 2) * 1.24 : 0
       }
-      const target=new THREE.Vector3(cell.x+offset+(onIsland && offset === 0 ? .2 : 0),.13,cell.z+(onIsland ? .3 : 0))
+      const celebrating = studioVictory && snapshot.winnerPlayerId === p.id
+      const target=new THREE.Vector3(cell.x+offset+(onIsland && offset === 0 ? .2 : 0),.13,celebrating ? -10.65 : cell.z+(onIsland ? .3 : 0))
       const protections = p.previewProtection ? [p.previewProtection] : (p.activeProtections || [])
       ;[a.protection, a.protection2].forEach((marker, i) => {
         const protection = protections[i]
@@ -913,7 +967,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const legal = snapshot.targetHighlight?.playerIds?.includes(Number(p.id))
       const inspected = p.cellId != null && snapshot.inspectedPlayerCellId === p.cellId
       const winner = snapshot.winnerPlayerId === p.id
-      a.badge.visible = !!blocked || !!legal || inspected || winner
+      a.badge.visible = !studioVictory && (!!blocked || !!legal || inspected || winner)
       const playerIcon = (legal || blocked || inspected) && !winner
       a.badge.scale.set(playerIcon ? 2 : shared ? 1.35 : 1.9, playerIcon ? .5 : shared ? .34 : .48, 1)
       const label = 'P' + (Number(p.id)+1) + (winner ? ' · WINNER' : legal ? ' · TARGET' :
@@ -964,7 +1018,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.badge.material.map.needsUpdate = true
         a.badgeKey = badgeKey
       }
-      const immediate = a.cellId === null || reducedMotion.matches
+      const immediate = a.cellId === null || reducedMotion.matches || studioVictory
       const redirected = !immediate && cycloneTravelMatches(cycloneEvent, cycloneEventSeen, hasSnapshot,
         p.id, a.cellId, p.cellId, active)
       if (immediate || a.cellId !== p.cellId) a.cycloneTravel = null
@@ -977,12 +1031,12 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.cycloneTravel.fallen = p.fallen === true
       }
       if (!a.cycloneTravel) a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
-      if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1}
+      if(immediate){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1;if(studioVictory)a.islandWeight=celebrating?1:0}
       else if(a.cycloneTravel && !redirected) {
         // A shared-cell offset can change while the rider is airborne.
         a.to = target
       }
-      else if(a.cellId!==p.cellId || a.slotOffset!==offset){
+      else if(a.cellId!==p.cellId || a.slotOffset!==offset || (studioVictory && a.studioCelebrating !== celebrating)){
         a.from=a.anchor.clone();a.to=target;a.t=0
         a.dx=target.x-a.from.x;a.dz=target.z-a.from.z
         a.distance=Math.hypot(a.dx,a.dz)
@@ -990,6 +1044,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         a.endHeading=shortestHeading(a.heading,Math.atan2(-a.dz,a.dx)-a.boardYaw)
       }
       a.onIsland = onIsland
+      a.studioCelebrating = celebrating
       a.cellId=p.cellId
       a.slotOffset=offset
     }
@@ -1029,12 +1084,70 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   }
   let elapsed=0,last=performance.now(),raf=0,disposed=false
   function frame(now){if(disposed)return;const dt=Math.min((now-last)/1000,.1);last=now;elapsed+=dt
-    animateScenery(elapsed)
-    cardPiles.animate(now, reducedMotion.matches, elapsed)
     const reduce = reducedMotion.matches
+    if (studioVictory && studioTime >= VICTORY_DURATION && !reduce) studioAmbience += dt
+    const sceneTime = studioVictory ? studioTime / 1000 + studioAmbience : elapsed
+    animateScenery(sceneTime)
+    cardPiles.animate(now, reduce, sceneTime)
     targetHighlights.animate(elapsed, reduce)
     for(const a of actors.values()){
       if(a.cellId===null) continue
+      if (studioVictory) {
+        // Capture one immutable playhead for the entire actor and particle update.
+        const frameTime = studioTime
+        const motion = sampleVictoryMotion(frameTime, reduce)
+        a.g.position.set(motion.x, motion.y, motion.z)
+        a.anchor.copy(a.g.position)
+        // The board's long axis and the rig's anatomical forward are different.
+        const target = new THREE.Vector3(motion.x + motion.cameraX, motion.cameraY, motion.z)
+        const radius = motion.cameraRadius * Math.max(1, .85 / camera.aspect)
+        const cameraPosition = new THREE.Vector3().setFromSphericalCoords(radius, motion.cameraPhi, motion.cameraTheta).add(target)
+        const cameraYaw = Math.atan2(cameraPosition.x - motion.x, cameraPosition.z - motion.z)
+        const shoreHeading = Math.PI / 2 - a.boardYaw
+        // Fix the hero's world heading so the planted board cannot orbit with the lens.
+        const finalHeading = victoryFacingHeading(shoreHeading, a.avatar?.facingYaw ?? 0, motion.hero ? .48 : cameraYaw, motion.turn)
+        a.g.rotation.set(0, finalHeading, 0)
+        a.g.rotateOnAxis(a.rollAxis, motion.bank)
+        a.g.rotateOnWorldAxis(studioPitchAxis, motion.pitch)
+        const sample = sampleRiderMotion(0, Math.min(1, frameTime / 4400), frameTime / 1000, reduce, motion.bank)
+        if (a.avatar?.setBoardMotion) {
+          a.avatar.setBoardMotion(sample)
+          a.avatar.setVictoryMotion?.(motion)
+        } else a.legacy.animate(frameTime / 1000, 0, motion.bank)
+        a.g.userData.motionState = motion.standing > .98 ? 'celebrating' : 'riding'
+        renderer.domElement.dataset['surferMotion'+a.id] = a.g.userData.motionState
+        if (motion.hero && a.avatar?.getVictoryFramePoints) {
+          studioViewOut.copy(cameraPosition).sub(target).normalize()
+          studioViewRight.crossVectors(studioWorldUp, studioViewOut).normalize()
+          studioViewUp.crossVectors(studioViewOut, studioViewRight).normalize()
+          const points = a.avatar.getVictoryFramePoints().map(point => {
+            studioRelative.copy(point).sub(target)
+            return { x: studioRelative.dot(studioViewRight), y: studioRelative.dot(studioViewUp), z: studioRelative.dot(studioViewOut) }
+          })
+          if (points.every(point => Object.values(point).every(Number.isFinite))) {
+            const fit = fitVictoryFrame(points, camera.fov, camera.aspect, radius, victoryFrameRightEdge(frameTime))
+            target.addScaledVector(studioViewRight, fit.right).addScaledVector(studioViewUp, fit.up)
+            cameraPosition.copy(target).addScaledVector(studioViewOut, fit.distance)
+          }
+        }
+        controls.target.copy(target)
+        camera.position.copy(cameraPosition)
+        camera.lookAt(target)
+        // Follow the actual leading face, not an attack aimed at the lens.
+        cinematicWave.update(motion)
+        studioWake.visible = motion.spray > .01
+        wakeParticles.forEach((particle, i) => {
+          const age = (i + 1) / wakeParticles.length, side = i % 2 ? -1 : 1
+          const x = motion.x + side * (.045 + age * .16)
+          const z = motion.z + .23 + age * .48
+          const surface = sampleVictoryWaveFace(x - motion.waveCenterX, z - motion.waveCenterZ, motion.wave)
+          particle.position.set(x, Math.max(sampleOceanHeight(x,z,sceneTime), surface.y + .015) + .018, z)
+          particle.rotation.set(-Math.PI / 2 - Math.atan(surface.slope), 0, 0)
+          particle.scale.set(.45 + age * .55, 2.8 + age * 2.2, 1)
+          particle.material.opacity = motion.spray * (1 - age * .82) * .65
+        })
+        continue
+      }
       const phase=elapsed+Number(a.id)*.71
       const cyclone = a.cycloneTravel
       if (cyclone && a.from && a.to) {
@@ -1076,7 +1189,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         else if (a.previewJump && a.jumpDelay > 0) a.jumpDelay = Math.max(0, a.jumpDelay - dt)
         else a.t = Math.min(1, a.t + dt / (a.previewJump ? 1.45 : MOVE_SECONDS))
       }
-      const islandTarget = a.onIsland && a.t >= 1 ? 1 : 0
+      const islandTarget = (a.onIsland || a.studioCelebrating) && a.t >= 1 ? 1 : 0
       a.islandWeight = reduce ? islandTarget : THREE.MathUtils.clamp(a.islandWeight + (islandTarget ? 1 : -1) * dt / .55, 0, 1)
       const carve=sampleCarve(a.t,phase,a.distance,a.fallMotion.remount ? 1 : fall,reduce)
       if(a.from&&a.to){
@@ -1097,7 +1210,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       a.g.position.z-=Math.sin(heading)*carve.idleForward*(1-a.islandWeight)
       const jumpHeight = a.previewJump && !reduce ? 1.25 * Math.sin(Math.PI * a.t) ** 1.2 : 0
       if (a.t >= 1) { a.previewJump = false; a.previewChange = false; a.g.visible = true }
-      a.g.position.y=.13+carve.lift+jumpHeight+a.islandWeight*.12+(reduce?0:Math.sin(phase*1.6)*.012*(1-a.islandWeight))
+      a.g.position.y=.13+carve.lift*(a.studioCelebrating ? 1-a.islandWeight : 1)+jumpHeight+a.islandWeight*(a.studioCelebrating ? .45 : .12)+(reduce?0:Math.sin(phase*1.6)*.012*(1-a.islandWeight))
       a.g.rotation.set(0,a.heading+carve.yaw*(1-a.islandWeight),0)
       const bank=carve.bank*(1-a.islandWeight)
       // Roll around the board's own longitudinal axis, not a fixed world axis.
@@ -1113,9 +1226,9 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       sample.waterOffset=sampleOceanHeight(a.g.position.x,a.g.position.z,elapsed)-a.g.position.y
       a.animate(elapsed,Number(a.id),bank)
       if(a.avatar?.setBoardMotion) {
-        a.avatar.setBoardMotion(a.onIsland && a.t >= 1 ? { fall: 0, travelBank: 0 } : sample)
+        a.avatar.setBoardMotion((a.onIsland || a.studioCelebrating) && a.t >= 1 ? { fall: 0, travelBank: 0 } : sample)
         const islandFall = sampleIslandFall(fall)
-        a.avatar.setIslandMotion?.(a.islandWeight, islandFall.sitting, islandFall.board)
+        a.avatar.setIslandMotion?.(a.islandWeight, islandFall.sitting, islandFall.board, a.studioCelebrating === true)
       }
       else if(!a.avatar&&a.legacyBody){
         const immersion=sample.immersion
@@ -1478,8 +1591,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const coconut = islandPreview.island.getObjectByName('island-falling-coconut')
       if (coconut) coconut.visible = false
     }
-    animateCamera(now)
-    controls.update();camera.updateMatrixWorld();victoryFireworks.update(elapsed, reduce, camera);renderer.render(scene,camera);raf=requestAnimationFrame(frame)
+    if (!studioVictory) { animateCamera(now); controls.update() }
+    camera.updateMatrixWorld();victoryFireworks.update(sceneTime, reduce, camera);renderer.render(scene,camera);raf=requestAnimationFrame(frame)
   }
   const resize = createBoardViewportResize(container, camera, renderer)
   let observer
@@ -1509,7 +1622,10 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       failedRiggedCharacters.add(character)
       actors.forEach(actor => {
         const style = resolveBoardSurferStyle(Number(actor.id), localProfiles[String(actor.id)])
-        if (style.character === character && !actor.avatar) actor.legacy.group.visible = true
+        if (style.character === character && !actor.avatar) {
+          actor.legacy.group.visible = true
+          if (studioVictory) onStudioReady?.(false)
+        }
       })
       console.warn('Using procedural ' + character + ' surfer fallback:', error)
     }
@@ -1542,5 +1658,5 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     )
     moveCamera(offset, cameraTransition?.target)
   }
-  return {update,resetCamera,zoom,orbit,focusCell,focusPlayer,playSunburn,playBigWave,playAmulet,playStone,playStorm,playCyclone,playIsland,playEnergy,playLifeguard,playJump,playSurfCurrent,playChange,playHangLoose,toggleIds(visible){cellLabels.visible=visible;cardPiles.toggleLabels(visible)},dispose(){disposed=true;victoryFireworks.dispose();cardPiles.dispose();cancelAnimationFrame(raf);if(observer)observer.disconnect();else window.removeEventListener('resize',resize);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',cancel);renderer.domElement.removeEventListener('pointerleave',leave);renderer.domElement.removeEventListener('webglcontextlost',contextLost);controls.dispose();actors.forEach(actor => {if(actor.avatar){actor.avatar.dispose();actor.g.remove(actor.avatar.display)}});const geometries=new Set(),mats=new Set();const collect=o=>{if(o.isLight&&o.shadow)o.shadow.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m))};scene.traverse(collect);Object.values(riggedTemplates).forEach(template => template.traverse(collect));geometries.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map)m.map.dispose();m.dispose()});renderer.dispose();renderer.domElement.remove()}}
+  return {update,setStudioTime,resetCamera,zoom,orbit,focusCell,focusPlayer,playSunburn,playBigWave,playAmulet,playStone,playStorm,playCyclone,playIsland,playEnergy,playLifeguard,playJump,playSurfCurrent,playChange,playHangLoose,toggleIds(visible){cellLabels.visible=visible && !studioVictory;cardPiles.toggleLabels(visible && !studioVictory)},dispose(){disposed=true;victoryFireworks.dispose();cardPiles.dispose();cancelAnimationFrame(raf);if(observer)observer.disconnect();else window.removeEventListener('resize',resize);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',cancel);renderer.domElement.removeEventListener('pointerleave',leave);renderer.domElement.removeEventListener('webglcontextlost',contextLost);controls.dispose();actors.forEach(actor => {if(actor.avatar){actor.avatar.dispose();actor.g.remove(actor.avatar.display)}});const geometries=new Set(),mats=new Set();const collect=o=>{if(o.isLight&&o.shadow)o.shadow.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m))};scene.traverse(collect);Object.values(riggedTemplates).forEach(template => template.traverse(collect));geometries.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map)m.map.dispose();m.dispose()});renderer.dispose();renderer.domElement.remove()}}
 }

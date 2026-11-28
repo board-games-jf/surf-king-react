@@ -1,6 +1,7 @@
 import * as THREE from 'three'
-import { createPremiumSurfboardProof } from './premiumSurfboardProof'
+import { createPremiumSurfboardProof, getPremiumBoardShape } from './premiumSurfboardProof'
 import { BOARD_TYPES } from './surferStyle'
+import { victoryBoardLayout } from './victoryStageLayout'
 
 export const ATHLETE_SURFER_PATH = '/assets/surfers/female-athlete-rigged-review.glb'
 export const ATHLETE_ASSET_PATHS = Object.freeze({
@@ -78,6 +79,16 @@ export function reviewSurfDirections({ lateral, forward, up }, lead) {
 
 export const ATHLETE_POSES = Object.freeze(['standing', 'relaxed', 'surf'])
 
+export function reviewVictoryArmDirections({ lateral, forward, up }, left = true) {
+  // The board is planted in the sand; the free right arm rests naturally.
+  if (!left) return reviewStandingArmDirections({ lateral, forward, up }, false, false)
+  // Strong asymmetric raised-arm salute with elbow bent, not an open-hand wave.
+  return {
+    upperArm: lateral.clone().multiplyScalar(.80).addScaledVector(up,.60).addScaledVector(forward,.18).normalize(),
+    forearm: up.clone().addScaledVector(lateral,-.06).addScaledVector(forward,.22).normalize()
+  }
+}
+
 export function reviewStandingArmDirections({ lateral, forward, up }, lead, relaxed) {
   const sign = lead ? 1 : -1
   // The owner's previous relaxed pose becomes the exact standing pose.
@@ -121,7 +132,7 @@ function createAthleteBoard(type, color) {
 
 // Pose an independently-owned skeleton at identity, before attaching the display to a scene actor.
 // Geometry and textures belong to the caller's GLB template; only the board and cloned skin are owned here.
-export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, initialPose = 'surf', boardType = 'shortboard', ownsSkeleton = false } = {}) {
+export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, initialPose = 'surf', boardType = 'shortboard', ownsSkeleton = false, victoryPreview = false } = {}) {
   if (!inspectRiggedAsset({ scene: root }).rigged) throw new Error('The athlete model has no skeleton.')
   const deckY = .12
   const display = new THREE.Group()
@@ -280,11 +291,38 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
         const shoulder = point(side + 'Arm')
         const upper = shoulder.distanceTo(point(side + 'ForeArm'))
         const lower = point(side + 'ForeArm').distanceTo(point(side + 'Hand'))
-        const directions = reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
+        const directions = pose === 'victory'
+          ? reviewVictoryArmDirections(frame, i === 0)
+          : reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
         aimBone(side + 'Arm', side + 'ForeArm', shoulder.addScaledVector(directions.upperArm, upper))
         aimBone(side + 'ForeArm', side + 'Hand',
           point(side + 'ForeArm').addScaledVector(directions.forearm, lower))
       })
+      if (pose === 'victory') {
+        // Only articulate finger chains exposed by the loaded rig.
+        sides.filter(side => side === 'Left').forEach(side => {
+          const hand = bones.get(side + 'Hand')
+          const chains = ['Index', 'Middle', 'Ring', 'Pinky'].map(digit =>
+            [...bones.values()].filter(bone => bone.name.startsWith(side) && new RegExp(digit + '0?[123]$', 'i').test(bone.name))
+              .sort((a,b) => a.name.localeCompare(b.name)))
+          const middle = chains[1][0], index = chains[0][0], pinky = chains[3][0]
+          if (!middle) return
+          const wrist = hand.getWorldPosition(new THREE.Vector3())
+          const direction = middle.getWorldPosition(new THREE.Vector3()).sub(wrist).normalize()
+          const armDirection = wrist.clone().sub(point(side + 'ForeArm')).normalize()
+          if (direction.lengthSq() > .5 && armDirection.lengthSq() > .5) turn(hand, direction, armDirection)
+          if (!index || !pinky) return
+          const along = middle.getWorldPosition(new THREE.Vector3()).sub(wrist).normalize()
+          const across = index.getWorldPosition(new THREE.Vector3()).sub(pinky.getWorldPosition(new THREE.Vector3())).normalize()
+          const palm = along.clone().cross(across).multiplyScalar(side === 'Left' ? -1 : 1).normalize()
+          if (palm.lengthSq() < .5) return
+          const axis = along.clone().cross(palm).normalize()
+          chains.forEach(chain => chain.forEach((bone,i) => {
+            const angle = side === 'Left' ? [1.05, .98, .55][i] : [.65, .70, .36][i]
+            if (axis.lengthSq() > .5 && angle) rotateWorld(bone, new THREE.Quaternion().setFromAxisAngle(axis,angle))
+          }))
+        })
+      }
       if (pose === 'relaxed') {
         const bone = bones.get('RightForeArm')
         const axis = forward.clone().applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert())
@@ -638,8 +676,9 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     if (rescuing && handContact > 0) remountHands(handContact)
   }
   let islandPose = null
+  let victoryPose = null
   const surfRootPosition = root.position.clone()
-  const setIslandMotion = (weight, seated = 0, boardSeated = seated) => {
+  const setIslandMotion = (weight, seated = 0, boardSeated = seated, celebrating = false, gesture = 1, sway = 0) => {
     if (!weight) { root.position.copy(surfRootPosition); return }
     if (!islandPose) {
       const captureIsland = () => ({
@@ -659,6 +698,11 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
       islandPose = { standing, sitting }
       setPose('surf')
     }
+    if (celebrating && !victoryPose) {
+      setPose('victory')
+      victoryPose = [...bones.values()].map(bone => ({ position: bone.position.clone(), quaternion: bone.quaternion.clone() }))
+      setPose('surf')
+    }
     const sit = THREE.MathUtils.clamp(seated, 0, 1)
     const boardSit = THREE.MathUtils.clamp(boardSeated, 0, 1)
     const { standing, sitting } = islandPose
@@ -666,15 +710,94 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     standing.bones.forEach(({ bone, position, quaternion }, i) => {
       bone.position.lerp(position, weight).lerp(sitting.bones[i].position, weight * sit)
       bone.quaternion.slerp(quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
+      if (celebrating) {
+        const amount = weight * (/^Right(Arm|ForeArm|Hand|Index|Middle|Ring|Pinky|Thumb)/.test(bone.name) ? 1 : gesture)
+        bone.position.lerp(victoryPose[i].position, amount)
+        bone.quaternion.slerp(victoryPose[i].quaternion, amount)
+      }
     })
+    if (celebrating && sway) {
+      // Add a small upper-body weight shift without moving the planted feet.
+      const spine = bones.get('Spine') || bones.get('Spine1')
+      if (spine) spine.quaternion.multiply(scratchQuaternion.setFromAxisAngle(verticalAxis, sway))
+    }
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)
   }
+  // The same decorated board is resized proportionally in both studio shots.
+  // At the covered cut it is planted beside the athlete, not attached to a hand.
+  const athleteHeight = bounds.max.y - bounds.min.y
+  const plantMatrix = new THREE.Matrix4()
+  const plantLong = new THREE.Vector3(), plantNormal = new THREE.Vector3(), plantWidth = new THREE.Vector3()
+  const plantVertex = new THREE.Vector3(), deckNormal = new THREE.Vector3()
+  const plantQuaternion = new THREE.Quaternion(), plantPosition = new THREE.Vector3()
+  let plantedBoard = null
+  let boardLayout = null
+  const preparePlantedBoard = () => {
+    if (plantedBoard === reviewBoard) return
+    boardLayout = victoryBoardLayout(athleteHeight, getPremiumBoardShape(currentType))
+    plantLong.copy(verticalAxis).multiplyScalar(Math.cos(boardLayout.lean))
+      .addScaledVector(motionAxis, -Math.sin(boardLayout.lean)).normalize()
+    plantNormal.copy(anatomicalForward).addScaledVector(plantLong, -anatomicalForward.dot(plantLong)).normalize()
+    plantWidth.crossVectors(plantLong, plantNormal).normalize()
+    plantMatrix.makeBasis(plantLong, plantNormal, plantWidth)
+    plantQuaternion.setFromRotationMatrix(plantMatrix)
+    // Measure the actual hull's lowest vertex after rotation and scale.
+    // The tail is just below the same sand plane used for the planted feet.
+    const vertices = reviewBoard.getObjectByName('premium-board-hull').geometry.attributes.position
+    let lowest = Infinity
+    for (let i = 0; i < vertices.count; i++) {
+      plantVertex.fromBufferAttribute(vertices, i).multiplyScalar(boardLayout.scale).applyQuaternion(plantQuaternion)
+      lowest = Math.min(lowest, plantVertex.y)
+    }
+    plantPosition.copy(boardRestPosition)
+      .addScaledVector(motionAxis, -boardLayout.sideOffset)
+      .addScaledVector(anatomicalForward, boardLayout.forwardOffset)
+    plantPosition.y = deckY - boardLayout.burial - lowest
+    plantedBoard = reviewBoard
+  }
+  const setVictoryMotion = ({ hero, gesture, sway }) => {
+    preparePlantedBoard()
+    reviewBoard.visible = true
+    reviewBoard.scale.setScalar(boardLayout.scale)
+    if (!hero) {
+      root.position.copy(surfRootPosition)
+      // Keep the deck at the same sole height when resizing the board.
+      deckNormal.copy(verticalAxis).applyQuaternion(reviewBoard.quaternion)
+      reviewBoard.position.addScaledVector(deckNormal, .167 * (BOARD_SCALE - boardLayout.scale))
+      return
+    }
+    setIslandMotion(1, 0, 0, true, gesture, sway)
+    riderPivot.position.set(0, 0, 0)
+    riderPivot.quaternion.identity()
+    reviewBoard.quaternion.copy(plantQuaternion)
+    reviewBoard.position.copy(plantPosition)
+  }
+  // World-space bounds from the actual selected board and the posed rig.
+  // Bone bounds avoid rescanning skinned vertices every animation frame.
+  const victoryBoardBounds = new THREE.Box3(), victoryBodyBounds = new THREE.Box3()
+  const victoryJoint = new THREE.Vector3()
+  const victoryFramePoints = Array.from({ length: 16 }, () => new THREE.Vector3())
+  const getVictoryFramePoints = () => {
+    display.updateWorldMatrix(true, true)
+    victoryBoardBounds.setFromObject(reviewBoard)
+    victoryBodyBounds.makeEmpty()
+    bones.forEach(bone => victoryBodyBounds.expandByPoint(bone.getWorldPosition(victoryJoint)))
+    victoryBodyBounds.expandByScalar(Math.max(.06, athleteHeight * scale * .13))
+    const boxes = [victoryBoardBounds, victoryBodyBounds]
+    boxes.forEach((box, index) => {
+      for (let i = 0; i < 8; i++) victoryFramePoints[index * 8 + i].set(
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z)
+    })
+    return victoryFramePoints
+  }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)
-    setIslandMotion(1)
+    setIslandMotion(1, 0, 0, victoryPreview)
     setPose('surf')
     display.scale.setScalar(scale)
   }
-  return { display, get surfboard() { return reviewBoard }, get riderPivot() { return riderPivot }, get head() { return bones.get('Head') || bones.get('Neck') }, setPose, setBoardStyle, setBoardMotion, setIslandMotion, animate, dispose }
+  return { display, get surfboard() { return reviewBoard }, get riderPivot() { return riderPivot }, get head() { return bones.get('Head') || bones.get('Neck') }, get facingYaw() { return Math.atan2(anatomicalForward.x, anatomicalForward.z) }, setPose, setBoardStyle, setBoardMotion, setIslandMotion, setVictoryMotion, getVictoryFramePoints, animate, dispose }
 }
