@@ -24,12 +24,13 @@ export function getClassicHexInspection(G, ctx, id, selection = null) {
     const occupants = Object.values(G.players).filter(p => p.cellPosition === id)
     const target = G.players[cell.player?.position]
     const highlight = classicTargetHighlight(G, ctx, selection)
-    const legal = highlight.cellIds.includes(id)
+    const currentCard = selection ? actor.cards[selection.cardPos] : null
+    const legal = highlight.cellIds.includes(id) && (!selection || currentCard?.Name === selection.card.Name)
     const options = []
     const blocks = []
     const cost = !selection && winner == null ? classicMovementCost(G, ctx, actor.cellPosition, id) : null
     const damage = name === 'Shark' ? 2 : name === 'Storm' ? 1 : 0
-    const risk = cost != null && name !== 'Cyclone' && cost + damage >= actor.energy ? 'Entering will cause a fall.' : null
+    const risk = cost != null && name !== 'Cyclone' && name !== 'Island' && cost + damage >= actor.energy ? 'Entering will cause a fall.' : null
     if (legal && selection) {
         options.push({ key: 'card', kind: 'card', label: selection.card.Name === 'Jumping' ? 'Remove obstacle' :
             highlight.kind === 'placement' ? 'Place ' + selection.card.Name : 'Use ' + selection.card.Name,
