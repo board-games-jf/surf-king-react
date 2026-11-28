@@ -1090,7 +1090,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     for(const c of snapshot.cells)if(active(c.id) && c.obstacleType){const key=c.id+':'+c.obstacleType+':'+(c.remainingTurns??'');keys.add(key);if(!obstacles.has(key))obstacles.set(key,createObstacle(c))}
     for(const [key,g] of obstacles)if(!keys.has(key)){removeGroup(g);obstacles.delete(key)}
     const cardEvent = snapshot.cardVisualEvent
-    if (hasCardSnapshot && cardEvent && cardEvent.id !== cardEventSeen) {
+    if (cardEvent && (hasCardSnapshot || cardEvent.studioPreview) && cardEvent.id !== cardEventSeen) {
       const { name, playerId, targetId, targetOrigin, to, amount, classic, hasTerrainRoute } = cardEvent
       if (name === 'Sunburn') playSunburn(targetId, amount)
       else if (name === 'Big wave' || (name === 'Tsunami' && !classic)) playBigWave(targetId, name === 'Tsunami', amount)
