@@ -198,7 +198,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
         <button type="button" disabled={!isPlaced} onClick={() => focusCell(catalog.surfers[surferId])}>Focus surfer</button>
         <button type="button" onClick={() => setTool('Surfer')}>Place / move</button>
       </div>
-      {selection.id === 'surfer-recovery' || selectedCard === 'Lifeguard float' ? <button className="studio-secondary" type="button" disabled={!isPlaced || !!catalog.fallen?.[surferId]} onClick={() => previewMotion(true)}>Prepare fallen surfer</button> : null}
+      {selection.id === 'surfer-recovery' || (isCard && selectedCard === 'Lifeguard float') ? <button className="studio-secondary" type="button" disabled={!isPlaced || !!catalog.fallen?.[surferId]} onClick={() => previewMotion(true)}>Prepare fallen surfer</button> : null}
       {selection.group === 'cards' && <details className="studio-details"><summary>Card hand interaction</summary>
         <p>Hover or focus a card to review the existing hand animation.</p>
         <div className="r1-floating-hud animation-studio-cards"><div className="r1-hand">

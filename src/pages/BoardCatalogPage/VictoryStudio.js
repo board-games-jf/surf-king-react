@@ -4,19 +4,26 @@ import { BOARD_TYPES, CHARACTER_TYPES, resolveBoardSurferStyle } from '../../map
 import { readLocalSurferProfiles, normalizeLocalPlayerId } from '../../map/views/Board3D/localSurferProfiles'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import cardBack from '../../assets/cards/r1/cardback.webp'
-import { createVictorySnapshot, nextVictoryStage, victoryWinnerName, VICTORY_TIMING } from './victoryStudioState'
+import { createVictorySnapshot, victoryWinnerName, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION, VICTORY_REVEAL } from './victoryStudioState'
+import StudioWorkspace from './StudioWorkspace'
+import { studioSelection } from './studioLibraryState'
 import './VictoryStudio.css'
 
 const LABELS = { ready: 'Ready for the final wave', wave: 'The final wave', arrival: 'Ride into glory', celebrate: 'Champion of the beach', result: 'Victory' }
 const ignoreCell = () => {}
 
-export default function VictoryStudio({ initialPlayer, initialBoardType, initialCharacter, onClose }) {
+export default function VictoryStudio({ initialPlayer, initialBoardType, initialCharacter, onClose, library, clip = 'victory-full' }) {
   const [saved] = useState(readLocalSurferProfiles)
   const [playerId, setPlayerId] = useState(() => normalizeLocalPlayerId(initialPlayer) ?? '0')
   const [character, setCharacter] = useState(() => CHARACTER_TYPES.includes(initialCharacter) ? initialCharacter : resolveBoardSurferStyle(playerId, saved[playerId]).character)
   const [boardType, setBoardType] = useState(() => BOARD_TYPES.includes(initialBoardType) ? initialBoardType : resolveBoardSurferStyle(playerId, saved[playerId]).boardType)
   const [name, setName] = useState('')
-  const [stage, setStage] = useState('ready')
+  const range = victoryClipRange(clip)
+  const [time, setTime] = useState(range[0])
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [loop, setLoop] = useState(false)
+  const stage = victoryStageAt(time)
   const [ready, setReady] = useState(null)
   const [error, setError] = useState(null)
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -30,27 +37,41 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
     return () => query.removeEventListener?.('change', change)
   }, [])
   useEffect(() => {
-    if (!VICTORY_TIMING[stage]) return
-    if (reduced) { setStage('result'); return }
-    const timer = window.setTimeout(() => setStage(current => nextVictoryStage(current)), VICTORY_TIMING[stage])
-    return () => window.clearTimeout(timer)
-  }, [stage, reduced])
-  const reset = () => { setStage('ready'); setReady(null); setError(null) }
+    setPlaying(false)
+    setTime(range[0])
+  }, [range])
+  useEffect(() => {
+    if (!playing) return
+    if (reduced) { setTime(VICTORY_DURATION); setPlaying(false); return }
+    let previous = performance.now(), frame
+    const tick = now => {
+      const delta = Math.max(0, now - previous)
+      previous = now
+      setTime(current => advanceVictoryTime(current, delta, speed, range, loop))
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [playing, speed, loop, range, reduced])
+  useEffect(() => {
+    if (playing && !loop && time >= range[1]) setPlaying(false)
+  }, [playing, time, loop, range])
+  const reset = () => { setPlaying(false); setTime(range[0]); setReady(null); setError(null) }
   const choosePlayer = id => {
     if (id === playerId) return
     const style = resolveBoardSurferStyle(id, saved[id])
     reset(); setPlayerId(id); setCharacter(style.character); setBoardType(style.boardType); setName('')
   }
-  const play = () => setStage(reduced ? 'result' : 'wave')
-  const playing = !!VICTORY_TIMING[stage]
-  return (
-    <main className="board-catalog victory-studio">
-      <header className="board-catalog-header">
-        <div><button type="button" onClick={onClose}>← Animation Studio</button><h1>Surf King · Victory Celebration</h1><p>Live 3D art prototype · no match or profile changes.</p></div>
-      </header>
-      <div className="board-catalog-layout">
-        <section className="board-catalog-stage victory-stage" aria-label="Victory scene">
-          <Board3D key={playerId + ':' + character + ':' + boardType} snapshot={snapshot} studioProfile={profile}
+  const play = () => {
+    if (playing) { setPlaying(false); return }
+    if (reduced) { setTime(VICTORY_DURATION); return }
+    if (time >= range[1] || time < range[0]) setTime(range[0])
+    setPlaying(true)
+  }
+  const jumpTo = value => { setPlaying(false); setTime(value) }
+  const displayTime = Math.min(range[1], Math.max(range[0], time))
+  return <StudioWorkspace library={library} title={studioSelection(clip).label} onClose={onClose}
+    viewport={<div className="victory-scene"><Board3D key={playerId + ':' + character + ':' + boardType} snapshot={snapshot} studioProfile={profile} studioTime={time}
             onCellSelect={ignoreCell} onStudioReady={setReady} onUnavailable={setError} />
           <div className="victory-vignette" aria-hidden="true" />
           {stage === 'result' ? <div className="victory-result" role="status" style={{ '--victory-player-color': PLAYER_BOARD_COLORS[Number(playerId)] }}>
@@ -60,10 +81,10 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
             <span className="victory-rule" />
           </div> : <div className="victory-stage-label" role="status">{LABELS[stage]}</div>}
           {ready === null && !error && <div className="victory-loading" role="status">Loading surfer model…</div>}
-          {error && <div className="board-catalog-error" role="alert">{error}</div>}
-        </section>
-        <aside className="board-catalog-panel victory-controls" aria-label="Victory preview controls">
-          <h2>Personalize the winner</h2>
+          {error && <div className="board-catalog-error" role="alert">{error}</div>}</div>}
+    inspector={<div className="victory-controls studio-victory-inspector">
+      <div className="studio-section-label">Character &amp; identity</div>
+      <h2>Personalize the winner</h2>
           <label>Player identity<select value={playerId} onChange={e => choosePlayer(e.target.value)}>
             {PLAYER_BOARD_COLORS.map((color, index) => <option key={index} value={String(index)}>Player {index + 1}</option>)}
           </select></label>
@@ -76,15 +97,23 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
           <label>Winner name<input value={name} maxLength={40} placeholder={'Player ' + (Number(playerId) + 1)} onChange={e => setName(e.target.value)} /></label>
           <p><span className="victory-color" style={{ backgroundColor: PLAYER_BOARD_COLORS[Number(playerId)] }} /> Board color follows player identity. Hair, skin and clothing use the current athlete asset.</p>
           {ready === false && <p role="status">The athlete asset did not load. A procedural fallback is shown; model and pose fidelity cannot be reviewed.</p>}
-          <div className="victory-buttons">
-            <button type="button" disabled={ready === null || !!error || playing} onClick={play}>{stage === 'result' ? 'Replay victory' : 'Play victory'}</button>
-            <button type="button" disabled={!playing} onClick={() => setStage('result')}>Skip to result</button>
-            <button type="button" onClick={() => setStage('ready')}>Reset scene</button>
-          </div>
-          {reduced && <p>Reduced motion is enabled. Play opens the final result directly.</p>}
-          <p className="board-catalog-disclaimer">Studio prototype only. Art fidelity, camera framing and model contact still require visual review.</p>
-        </aside>
+      {reduced && <p>Reduced motion is enabled. Play opens the final result directly.</p>}
+      <p className="board-catalog-disclaimer">Studio prototype only. Board contact and art fidelity still require visual review.</p>
+    </div>}
+    transport={<>
+      <div className="studio-transport-row">
+        <div><strong>{LABELS[stage]}</strong><small>{(time / 1000).toFixed(1)}s / {(VICTORY_DURATION / 1000).toFixed(1)}s</small></div>
+        <button className="studio-primary" type="button" disabled={ready === null || !!error} onClick={play}>{playing ? 'Pause' : time >= range[1] ? 'Replay victory' : 'Play victory'}</button>
+        <button type="button" disabled={time >= VICTORY_REVEAL} onClick={() => jumpTo(VICTORY_DURATION)}>Skip to result</button>
+        <button type="button" onClick={() => jumpTo(range[0])}>Reset scene</button>
+        <label className="studio-speed">Speed<select value={speed} onChange={e => setSpeed(Number(e.target.value))}>
+          {[.25,.5,1,2].map(value => <option key={value} value={value}>{value}×</option>)}
+        </select></label>
+        <label className="studio-loop"><input type="checkbox" checked={loop} onChange={e => setLoop(e.target.checked)} /> Loop</label>
       </div>
-    </main>
-  )
+      <input className="studio-timeline" aria-label="Victory timeline" type="range" min={range[0]} max={range[1]} step="10" value={displayTime} onChange={e => jumpTo(Number(e.target.value))} disabled={ready === null || !!error} />
+      <div className="studio-markers" aria-label="Victory chapters">
+        {[[0,'Wave'],[2400,'Arrival'],[4400,'Celebration'],[VICTORY_REVEAL,'Reveal']].map(([value,label]) => <button key={label} type="button" disabled={value < range[0] || value > range[1]} onClick={() => jumpTo(value)}>{label}</button>)}
+      </div>
+    </>} />
 }

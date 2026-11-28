@@ -21,7 +21,7 @@ describe('isolated victory studio', () => {
   test('advances once through the stages and skips motion when requested', () => {
     expect(VICTORY_STAGES.map(stage => nextVictoryStage(stage))).toEqual(['wave','arrival','celebrate','result','result'])
     expect(nextVictoryStage('ready', true)).toBe('result')
-    expect(Object.values(VICTORY_TIMING).reduce((sum,value) => sum + value, 0)).toBe(5700)
+    expect(Object.values(VICTORY_TIMING).reduce((sum,value) => sum + value, 0)).toBe(7000)
   })
   test('uses a bounded dynamic name with a player fallback', () => {
     expect(victoryWinnerName('  Kai  ','1')).toBe('Kai')

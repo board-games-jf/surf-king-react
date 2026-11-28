@@ -20,3 +20,12 @@
 @keyframes victory-reveal { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: none; } }
 @media (max-width: 600px) { .victory-result { right: 2%; width: 48%; top: 8%; gap: 6px; } .victory-result strong { font-size: clamp(18px, 5vw, 30px); } .victory-eyebrow { letter-spacing: .1em; } }
 @media (prefers-reduced-motion: reduce) { .victory-result { animation: none; } }
+
+.victory-scene { position: absolute; inset: 0; background: #f0ba78; isolation: isolate; overflow: hidden; }
+.studio-victory-inspector.victory-controls { background: transparent; color: inherit; }
+.studio-victory-inspector input, .studio-victory-inspector select { color: #e9f4ed; background: #102e35; border-color: #527078; }
+.studio-timeline { display: block; width: 100%; margin: 8px 0 2px; accent-color: #f1cf91; }
+.studio-markers { display: flex; justify-content: space-between; gap: 3px; }
+.studio-markers button { border: 0; padding: 3px; background: transparent; font-size: 10px; }
+.studio-speed, .studio-loop { display: flex; gap: 4px; align-items: center; font-size: 11px; }
+.studio-speed select { padding: 4px; }

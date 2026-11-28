@@ -2,7 +2,7 @@ import { createCatalogSnapshot } from './catalogState'
 import { normalizeLocalPlayerId } from '../../map/views/Board3D/localSurferProfiles'
 
 export const VICTORY_STAGES = Object.freeze(['ready', 'wave', 'arrival', 'celebrate', 'result'])
-export const VICTORY_TIMING = Object.freeze({ wave: 1800, arrival: 1600, celebrate: 2300 })
+export { VICTORY_TIMING, VICTORY_DURATION, VICTORY_REVEAL, victoryStageAt, victoryClipRange, advanceVictoryTime } from '../../map/views/Board3D/victoryMotion'
 
 // A single isolated actor; no game moves, match RNG or stored profile mutations.
 export function createVictorySnapshot(playerId, stage) {

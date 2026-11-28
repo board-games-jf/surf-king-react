@@ -121,7 +121,7 @@ function createAthleteBoard(type, color) {
 
 // Pose an independently-owned skeleton at identity, before attaching the display to a scene actor.
 // Geometry and textures belong to the caller's GLB template; only the board and cloned skin are owned here.
-export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, initialPose = 'surf', boardType = 'shortboard', ownsSkeleton = false } = {}) {
+export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, initialPose = 'surf', boardType = 'shortboard', ownsSkeleton = false, victoryPreview = false } = {}) {
   if (!inspectRiggedAsset({ scene: root }).rigged) throw new Error('The athlete model has no skeleton.')
   const deckY = .12
   const display = new THREE.Group()
@@ -281,8 +281,8 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
         const upper = shoulder.distanceTo(point(side + 'ForeArm'))
         const lower = point(side + 'ForeArm').distanceTo(point(side + 'Hand'))
         const directions = pose === 'victory' && side === 'Left' ? {
-          upperArm: lateral.clone().multiplyScalar(.65).addScaledVector(up, .8).normalize(),
-          forearm: up.clone().addScaledVector(lateral, .18).normalize()
+          upperArm: lateral.clone().multiplyScalar(-.58).addScaledVector(up, .82).addScaledVector(forward, .12).normalize(),
+          forearm: up.clone().addScaledVector(lateral, -.12).addScaledVector(forward, .16).normalize()
         } : reviewStandingArmDirections(frame, i === 0, pose === 'relaxed')
         aimBone(side + 'Arm', side + 'ForeArm', shoulder.addScaledVector(directions.upperArm, upper))
         aimBone(side + 'ForeArm', side + 'Hand',
@@ -643,7 +643,7 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
   let islandPose = null
   let victoryPose = null
   const surfRootPosition = root.position.clone()
-  const setIslandMotion = (weight, seated = 0, boardSeated = seated, celebrating = false) => {
+  const setIslandMotion = (weight, seated = 0, boardSeated = seated, celebrating = false, gesture = 1, sway = 0) => {
     if (!weight) { root.position.copy(surfRootPosition); return }
     if (!islandPose) {
       const captureIsland = () => ({
@@ -673,16 +673,24 @@ export function createAthleteSurferArt(root, { color = '#19c8c2', scale = 1, ini
     const { standing, sitting } = islandPose
     root.position.copy(surfRootPosition).lerp(standing.rootPosition, weight).lerp(sitting.rootPosition, weight * sit)
     standing.bones.forEach(({ bone, position, quaternion }, i) => {
-      const target = celebrating ? victoryPose[i] : { position, quaternion }
-      bone.position.lerp(target.position, weight).lerp(sitting.bones[i].position, weight * sit)
-      bone.quaternion.slerp(target.quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
+      bone.position.lerp(position, weight).lerp(sitting.bones[i].position, weight * sit)
+      bone.quaternion.slerp(quaternion, weight).slerp(sitting.bones[i].quaternion, weight * sit)
+      if (celebrating) {
+        bone.position.lerp(victoryPose[i].position, weight * gesture)
+        bone.quaternion.slerp(victoryPose[i].quaternion, weight * gesture)
+      }
     })
+    if (celebrating && sway) {
+      // Add a small upper-body weight shift without moving the planted feet.
+      const spine = bones.get('Spine') || bones.get('Spine1')
+      if (spine) spine.quaternion.multiply(scratchQuaternion.setFromAxisAngle(verticalAxis, sway))
+    }
     reviewBoard.position.lerp(standing.boardPosition, weight).lerp(sitting.boardPosition, weight * boardSit)
     reviewBoard.quaternion.slerp(standing.boardQuaternion, weight).slerp(sitting.boardQuaternion, weight * boardSit)
   }
   if (initialPose === 'surf') {
     display.scale.setScalar(1)
-    setIslandMotion(1)
+    setIslandMotion(1, 0, 0, victoryPreview)
     setPose('surf')
     display.scale.setScalar(scale)
   }

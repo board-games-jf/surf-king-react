@@ -15,7 +15,7 @@ export { RIGGED_SURFER_ASSETS } from './riggedSurferAssets'
 export { PLAYER_BOARD_COLORS } from '../../../constants/playerBoardColors'
 
 export function createRiggedBoardSurfer(templates, playerId, {
-  previewFemaleAthlete = false, athleteBoardType = null, localProfile = null
+  previewFemaleAthlete = false, athleteBoardType = null, localProfile = null, victoryPreview = false
 } = {}) {
   const id = Number(playerId)
   const index = Number.isInteger(id) && id >= 0 ? id % PLAYER_BOARD_COLORS.length : 0
@@ -26,7 +26,7 @@ export function createRiggedBoardSurfer(templates, playerId, {
   const independentRig = cloneSkinned(template)
   if (previewFemaleAthlete) {
     const art = createAthleteSurferArt(independentRig, {
-      color: PLAYER_BOARD_COLORS[index], boardType: athleteBoardType || style.boardType, scale: .60, ownsSkeleton: true
+      color: PLAYER_BOARD_COLORS[index], boardType: athleteBoardType || style.boardType, scale: .60, ownsSkeleton: true, victoryPreview
     })
     art.display.userData.character = character
     art.display.userData.athletePreview = true
