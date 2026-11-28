@@ -35,7 +35,7 @@ export default function DraftBoard({ G, moves, readOnly = false }) {
                 <p>Choose in reverse turn order. The first surfer to play receives the final remaining position.</p>
                 <div className="sk-draft-order" aria-label="Draft order">
                     {G.order.slice().reverse().map(id => <span key={id} data-current={id === chooser}>
-                        <PlayerIcon playerId={id}/>{remainingPlayers.includes(id) ? id === G.order[0] ? 'Auto' : 'Waiting' : 'Ready'}
+                        <PlayerIcon playerId={id}/>{remainingPlayers.includes(id) ? id === chooser ? 'Choosing' : id === G.order[0] ? 'Auto' : 'Waiting' : 'Ready'}
                     </span>)}
                 </div>
                 <p role="status"><strong>Player {chooser + 1}</strong> · Choose a highlighted hex ({G.order.length - remainingPlayers.length + 1}/{G.order.length - 1})</p>
