@@ -69,7 +69,7 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction }) => {
     const isR1 = G.ruleset === 'R1'
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -409,6 +409,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     }
 
     const onHexClickedHandle = (cell, corners) => {
+        if (botTurn) { setHoveredHex(cell.position); return }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (isR1) {
@@ -509,8 +510,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     useEffect(() => {
         const newPress = skipPress && !skipWasPressed.current
         skipWasPressed.current = skipPress
-        if (newPress && !isR1) onSkipHandle()
-    }, [skipPress, onSkipHandle, isR1])
+        if (newPress && !isR1 && !botTurn) onSkipHandle()
+    }, [skipPress, onSkipHandle, isR1, botTurn])
 
     useEffect(() => {
         setR1Selection(null)
@@ -672,10 +673,12 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     G={G}
                     ctx={ctx}
                     moves={moves}
+                    botTurn={botTurn}
+                    controllers={controllers}
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
-                    rollingDrop={rollingDrop}
+                    rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
                     onBackAttack={backToHexInspection}
@@ -694,7 +697,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     onClearHex={clearHexInspection}
                 />
             ) : (
-                <ClassicControls G={G} ctx={ctx} moves={moves} selection={choosingTarget}
+                <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : choosingTarget}
+                    botTurn={botTurn} controllers={controllers} rollingDrop={botAction?.move === 'dropIn'}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
