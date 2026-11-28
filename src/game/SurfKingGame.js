@@ -530,7 +530,7 @@ const tsunami = (G, ctx, cellPosition) => {
         return false
     }
 
-    if (G.cells[cellPosition].player) {
+    if (G.cells[cellPosition]?.player) {
         moveToNextHexUnoccupiedByTsunami(
             G,
             ctx,
@@ -542,7 +542,7 @@ const tsunami = (G, ctx, cellPosition) => {
 
     for (let i = 0; i < 3; ++i) {
         cellPosition += MOVE_FORWARD_RIGHT
-        if (G.cells[cellPosition].player) {
+        if (G.cells[cellPosition]?.player) {
             moveToNextHexUnoccupiedByTsunami(
                 G,
                 ctx,
@@ -553,7 +553,7 @@ const tsunami = (G, ctx, cellPosition) => {
         }
 
         cellPosition += MOVE_BACKWARD_LEFT
-        if (G.cells[cellPosition].player) {
+        if (G.cells[cellPosition]?.player) {
             moveToNextHexUnoccupiedByTsunami(
                 G,
                 ctx,
