@@ -34,3 +34,13 @@
 .victory-foam-transition { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 35% 85%, #fff7e4, #fff8e7 45%, #ebfaf0 85%); z-index: 2; }
 .victory-vignette { background: linear-gradient(0deg, #092e3b45, transparent 30%), radial-gradient(ellipse at 50% 40%, transparent 55%, #18374628); }
 .victory-result { top: 19%; width: 40%; right: 3%; }
+
+/* Playhead-controlled reveal; leave the hero and board visible on the left. */
+.victory-result-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, transparent 45%, #08363f24 62%, #082e39b8 100%); }
+.victory-result { animation:none; top:50%; transform:translateY(-50%); width:37%; right:3%; gap:9px; }
+.victory-result img { opacity:var(--victory-emblem,1); transform:translateY(var(--victory-emblem-y,0)); width:clamp(58px,10vw,128px); max-height:22vh; object-fit:contain; box-shadow:0 0 18px #ffcf7240; }
+.victory-eyebrow { opacity:var(--victory-title,1); transform:translateY(var(--victory-title-y,0)); }
+.victory-result strong { opacity:var(--victory-name,1); transform:translateY(var(--victory-name-y,0)); font-size:clamp(20px,3.2vw,48px); line-height:1.05; }
+.victory-rule { opacity:var(--victory-name,1); transform:scaleX(var(--victory-name,1)); }
+@media (max-width:600px) { .victory-result { width:40%; right:2%; gap:5px; } .victory-result strong { font-size:clamp(15px,4vw,28px); } .victory-result img { width:clamp(42px,12vw,90px); } }
+@media (prefers-reduced-motion: reduce) { .victory-result img,.victory-eyebrow,.victory-result strong { transform:none; } }

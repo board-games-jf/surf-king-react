@@ -51,6 +51,13 @@ export function victoryTransitionOpacity(value, reduced = false) {
   return ramp(time, 4080, VICTORY_CUT) * (1 - ramp(time, VICTORY_CUT + 50, 4770))
 }
 
+// Reveal samples the same timeline as the scene, including pause and seeking.
+export function sampleVictoryReveal(value, reduced = false) {
+  const time = clampVictoryTime(value)
+  if (reduced) { const visible = Number(time >= VICTORY_REVEAL); return { backdrop: visible, emblem: visible, title: visible, name: visible } }
+  return { backdrop: ramp(time,7000,7550), emblem: ramp(time,7090,7680), title: ramp(time,7280,7850), name: ramp(time,7450,8200) }
+}
+
 export function sampleVictoryMotion(value, reduced = false) {
   const time = clampVictoryTime(value)
   const t = time / 1000

@@ -7,7 +7,7 @@ import cardBack from '../../assets/cards/r1/cardback.webp'
 import { createVictorySnapshot, victoryWinnerName, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION, VICTORY_REVEAL } from './victoryStudioState'
 import StudioWorkspace from './StudioWorkspace'
 import { studioSelection } from './studioLibraryState'
-import { victoryTransitionOpacity } from '../../map/views/Board3D/victoryMotion'
+import { victoryTransitionOpacity, sampleVictoryReveal } from '../../map/views/Board3D/victoryMotion'
 import './VictoryStudio.css'
 
 const LABELS = { ready: 'Ready for the final wave', wave: 'The final wave', arrival: 'Ride into glory', celebrate: 'Champion of the beach', result: 'Victory' }
@@ -31,6 +31,7 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
   const profile = useMemo(() => ({ playerId, character, boardType }), [playerId, character, boardType])
   const snapshot = useMemo(() => createVictorySnapshot(playerId, stage), [playerId, stage])
   const winner = victoryWinnerName(name, playerId)
+  const reveal = sampleVictoryReveal(time, reduced)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
     const change = event => setReduced(event.matches)
@@ -77,12 +78,12 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
             onCellSelect={ignoreCell} onStudioReady={setReady} onUnavailable={setError} />
           <div className="victory-vignette" aria-hidden="true" />
           <div className="victory-foam-transition" aria-hidden="true" style={{ opacity: victoryTransitionOpacity(time, reduced) }} />
-          {stage === 'result' ? <div className="victory-result" role="status" style={{ '--victory-player-color': PLAYER_BOARD_COLORS[Number(playerId)] }}>
+          {stage === 'result' ? <><div className="victory-result-shade" aria-hidden="true" style={{ opacity: reveal.backdrop }} /><div className="victory-result" role="status" style={{ '--victory-player-color': PLAYER_BOARD_COLORS[Number(playerId)], '--victory-emblem': reveal.emblem, '--victory-title': reveal.title, '--victory-name': reveal.name, '--victory-emblem-y': (1-reveal.emblem)*14+'px', '--victory-title-y': (1-reveal.title)*10+'px', '--victory-name-y': (1-reveal.name)*12+'px' }}>
             <img src={cardBack} alt="Surf King official crown and wave emblem" />
             <span className="victory-eyebrow">BEACH CHAMPION</span>
             <strong>{winner} wins!</strong>
             <span className="victory-rule" />
-          </div> : null}
+          </div></> : null}
           {ready === null && !error && <div className="victory-loading" role="status">Loading surfer model…</div>}
           {error && <div className="board-catalog-error" role="alert">{error}</div>}</div>}
     inspector={<div className="victory-controls studio-victory-inspector">

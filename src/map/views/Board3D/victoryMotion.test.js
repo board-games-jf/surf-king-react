@@ -1,4 +1,4 @@
-import { sampleVictoryMotion, victoryFacingHeading, victoryTransitionOpacity, VICTORY_CUT, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION } from './victoryMotion'
+import { sampleVictoryMotion, sampleVictoryReveal, victoryFacingHeading, victoryTransitionOpacity, VICTORY_CUT, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION } from './victoryMotion'
 import { shoreZ, sampleShoreHeight, BEACH_TOP_Y } from './coastalSurface'
 import { sampleVictoryWave, sampleVictoryWaveFace, WAVE_RIDER_OFFSET, WAVE_HALF_WIDTH } from './victoryWaveProfile'
 test('ride is continuous until the covered cut, then the hero is stationary', () => {
@@ -59,4 +59,11 @@ test.each([-Math.PI, -1, 0, 1, Math.PI])('faces the camera for anatomical yaw %s
   const cameraYaw = .3
   const heading = victoryFacingHeading(1.5, yaw, cameraYaw, 1)
   expect(Math.cos(heading + yaw - cameraYaw)).toBeCloseTo(1)
+})
+
+test('champion reveal is staggered, seekable and reduced-motion safe', () => {
+  expect(sampleVictoryReveal(6999)).toEqual({backdrop:0,emblem:0,title:0,name:0})
+  expect(sampleVictoryReveal(7350).emblem).toBeGreaterThan(sampleVictoryReveal(7350).name)
+  expect(sampleVictoryReveal(8400)).toEqual({backdrop:1,emblem:1,title:1,name:1})
+  expect(sampleVictoryReveal(7000,true)).toEqual(sampleVictoryReveal(8400))
 })
