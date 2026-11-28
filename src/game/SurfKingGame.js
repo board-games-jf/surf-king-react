@@ -74,7 +74,10 @@ const changePlayer = (G, ctx, targetCellPosition, card) => {
     return true
 }
 
-export const createDeck = () => {
+// Standalone helpers retain their optional RNG defaults; match actions use the restorable plugin.
+const randomFor = ctx => ctx?.random?.Number ? () => ctx.random.Number() : Math.random
+
+export const createDeck = (random = Math.random) => {
     const deck = []
 
     const addCards = (card, quantity) => {
@@ -108,8 +111,8 @@ export const createDeck = () => {
     // Acessories
     addCards(CardAmulet, 1)
 
-    shuffleArray(deck)
-    shuffleArray(deck)
+    shuffleArray(deck, random)
+    shuffleArray(deck, random)
 
     return deck
 }
@@ -118,7 +121,7 @@ export const checkAndProcessAnyObstacle = (G, ctx, to, energyToLose) => {
     switch (G.cells[to].obstacle?.Name) {
         case CardCyclone.Name:
             // TODO: Check when "To" is negative.
-            to = nextCellUnoccupied(G, to, ctx.currentPlayer)
+            to = nextCellUnoccupied(G, to, ctx.currentPlayer, randomFor(ctx))
             if (!oneOfTheLastEndCell(to)) {
                 return checkAndProcessAnyObstacle(G, ctx, to, energyToLose)
             }
@@ -165,7 +168,7 @@ export const decreasePlayerEnergyByCard = (G, ctx, cellPosition, card) => {
         applyEnergyToLose(G, ctx, targetPlayer, energyToLose)
 
         if (targetPlayer.energy === 0) {
-            transferRandomCardFromPlayerToOtherOne(targetPlayer, G.players[ctx.currentPlayer])
+            transferRandomCardFromPlayerToOtherOne(targetPlayer, G.players[ctx.currentPlayer], randomFor(ctx))
         }
 
         return true
@@ -206,11 +209,11 @@ export const decreaseRemainingTurnForActiveCards = (G, ctx, playerPosition) => {
     player.activeCard = player.activeCard.filter((card) => card.RemaningTurn > 0)
 }
 
-export const discardCardsIfNeeded = (G, player, cardLimitOnHand) => {
+export const discardCardsIfNeeded = (G, player, cardLimitOnHand, random = Math.random) => {
     if (player.cards.length >= MAX_CARDS_ON_HAND) {
         let i = player.cards.length - cardLimitOnHand
         while (i-- > 0) {
-            const cardPos = Math.floor(Math.random() * player.cards.length)
+            const cardPos = Math.floor(random() * player.cards.length)
             const card = player.cards[cardPos]
             if (card.Category !== CardCategoryObstacle) {
                 G.discardedCards.push(card)
@@ -308,24 +311,24 @@ export const getCard = (G, ctx) => {
     const currentPlayer = G.players[ctx.currentPlayer]
     if (currentPlayer.shouldReceiveCard) {
         currentPlayer.shouldReceiveCard = false
-        discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND - 1)
-        const card = getDeckCard(G)
+        discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND - 1, randomFor(ctx))
+        const card = getDeckCard(G, randomFor(ctx))
         currentPlayer.cards.push(card)
     } else {
-        discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND)
+        discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND, randomFor(ctx))
     }
 }
 
-export const getDeckCard = (G) => {
+export const getDeckCard = (G, random = Math.random) => {
     if (G.deck.length === 0) {
         G.deck = G.discardedCards
-            .map((value) => ({ value, sort: Math.random() }))
+            .map((value) => ({ value, sort: random() }))
             .sort((a, b) => a.sort - b.sort)
             .map(({ value }) => value)
     }
 
     // return G.deck.pop()
-    const cardPos = Math.floor(Math.random() * G.deck.length)
+    const cardPos = Math.floor(random() * G.deck.length)
     const card = G.deck[cardPos]
     G.deck.splice(cardPos, 1)
     return card
@@ -409,7 +412,7 @@ export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to) =>
 
     if (G.cells[to].obstacle?.Name === CardCyclone.Name) {
         // TODO: Check when "To" is negative.
-        to = nextCellUnoccupied(G, to, playerPos)
+        to = nextCellUnoccupied(G, to, playerPos, randomFor(ctx))
         return moveToNextHexUnoccupiedByTsunami(G, ctx, playerPos, from, to)
     }
 
@@ -418,9 +421,9 @@ export const moveToNextHexUnoccupiedByTsunami = (G, ctx, playerPos, from, to) =>
     return true
 }
 
-const nextCellUnoccupied = (G, cellPosition, playerIndex) => {
+const nextCellUnoccupied = (G, cellPosition, playerIndex, random) => {
     let nextUnoccupiedPosition = cellPosition
-    const dice = rollDice()
+    const dice = rollDice(random)
     const newPos = [
         MOVE_FORWARD,
         MOVE_FORWARD_RIGHT,
@@ -487,9 +490,9 @@ const resetPlayerPlayed = (G) => {
     Object.values(G.players).forEach((p) => (p.played = false))
 }
 
-const rollDice = () => Math.floor(Math.random() * 6)
+const rollDice = random => Math.floor(random() * 6)
 
-export const transferRandomCardFromPlayerToOtherOne = (fromPlayer, toPlayer) => {
+export const transferRandomCardFromPlayerToOtherOne = (fromPlayer, toPlayer, random = Math.random) => {
     const allowed = {}
     fromPlayer.cards.forEach((card, index) => {
         if (!fromPlayer.activeCard.find((c) => c.Name === card.Name && c.CellPosition === card.CellPosition)) {
@@ -499,7 +502,7 @@ export const transferRandomCardFromPlayerToOtherOne = (fromPlayer, toPlayer) => 
 
     const keys = [...Object.keys(allowed)]
     if (keys.length > 0) {
-        const cardPos = Math.floor(Math.random() * keys.length)
+        const cardPos = Math.floor(random() * keys.length)
         const card = { ...fromPlayer.cards[cardPos] }
         fromPlayer.cards.splice(cardPos, 1)
         if (!_.isEmpty(card)) {
@@ -508,9 +511,9 @@ export const transferRandomCardFromPlayerToOtherOne = (fromPlayer, toPlayer) => 
     }
 }
 
-const shuffleArray = (array) => {
+const shuffleArray = (array, random) => {
     for (let i = array.length - 1; i > 0; --i) {
-        const j = Math.floor(Math.random() * (i + 1))
+        const j = Math.floor(random() * (i + 1))
         ;[array[i], array[j]] = [array[j], array[i]]
     }
 }
@@ -605,10 +608,10 @@ export const dropIn = (G, ctx, targetCellPosition) => {
 
     let atkLosses = 0
     let defLosses = 0
-    G.atkDices = Array.from({ length: currentPlayer.energy }, () => rollDice())
+    G.atkDices = Array.from({ length: currentPlayer.energy }, () => rollDice(randomFor(ctx)))
         .sort()
         .reverse()
-    G.defDices = Array.from({ length: targetPlayer.energy }, () => rollDice())
+    G.defDices = Array.from({ length: targetPlayer.energy }, () => rollDice(randomFor(ctx)))
         .sort()
         .reverse()
     for (let i = 0; i < MAX_ENERGY; ++i) {
@@ -629,7 +632,7 @@ export const dropIn = (G, ctx, targetCellPosition) => {
     if (currentPlayer.energy === 0) {
         currentPlayer.fellOffTheBoard = getTurn(G, ctx)
 
-        targetPlayer.cards.push(getDeckCard(G))
+        targetPlayer.cards.push(getDeckCard(G, randomFor(ctx)))
     }
 
     targetPlayer.energy = Math.max(targetPlayer.energy - defLosses, 0)
@@ -637,7 +640,7 @@ export const dropIn = (G, ctx, targetCellPosition) => {
         targetPlayer.fellOffTheBoard = getTurn(G, ctx)
 
         if (targetPlayer.cards.length > 0) {
-            transferRandomCardFromPlayerToOtherOne(targetPlayer, currentPlayer)
+            transferRandomCardFromPlayerToOtherOne(targetPlayer, currentPlayer, randomFor(ctx))
         }
 
         if (!changePlayer(G, ctx, targetPlayer.cellPosition, null)) {
@@ -732,7 +735,7 @@ export const pass = (G, ctx) => {
                 currentPlayer.energy = Math.min(currentPlayer.energy + 1, MAX_ENERGY)
             }
 
-            discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND)
+            discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND, randomFor(ctx))
 
             gotoNextMove(G, ctx)
 
@@ -784,10 +787,11 @@ export const setup = (ctx) => {
     const cells = new Array(GRID_SIZE)
 
     // TODO: Create the deck base on game mode
-    const deck = createDeck()
+    const random = randomFor(ctx)
+    const deck = createDeck(random)
 
     const getRandomDeckCard = () => {
-        const cardPos = Math.floor(Math.random() * deck.length)
+        const cardPos = Math.floor(random() * deck.length)
         const card = deck[cardPos]
         deck.splice(cardPos, 1)
         return card
