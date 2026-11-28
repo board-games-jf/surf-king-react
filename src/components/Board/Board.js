@@ -6,6 +6,7 @@ import './Board.css'
 import Board3D from '../../map/views/Board3D/Board3D'
 import R1Controls from './R1Controls'
 import ClassicControls from './ClassicControls'
+import TerrainFeedback2D from './TerrainFeedback2D'
 import HexInspector from './HexInspector'
 import { getR1HexActions, getR1HexDropBlocks, placeHexInspector } from './r1HexActions'
 import { getR1HexFeedback } from './r1HexFeedback'
@@ -577,6 +578,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         }}
                     />
                 )}
+                {viewMode === '2d' && <TerrainFeedback2D route={G.cycloneTravelEvent} energy={G.terrainEnergyEvent} activeCellIds={G.activeCellIds}/>}
                 {inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
