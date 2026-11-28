@@ -68,7 +68,7 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers }) => {
     const gameMode = 1
     const isR1 = G.ruleset === 'R1'
     const [r1Selection, setR1Selection] = useState(null)
@@ -415,6 +415,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     }
 
     const onHexClickedHandle = (cell, corners) => {
+        if (botTurn) { setHoveredHex(cell.position); return }
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (isR1) {
             if (!r1Selection) {
@@ -725,6 +726,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     G={G}
                     ctx={ctx}
                     moves={moves}
+                    botTurn={botTurn}
+                    controllers={controllers}
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
