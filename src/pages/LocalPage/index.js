@@ -14,8 +14,8 @@ function OriginalMatch({ numPlayers }) {
 export default function LocalPage() {
     const [match, setMatch] = useState(null)
     if (!match) return <MatchSetup onPlay={setMatch} />
-    const { numPlayers, ruleset, positions } = match
+    const { numPlayers, ruleset, positions, controllers } = match
     if (ruleset === 'legacy') return <OriginalMatch numPlayers={numPlayers} />
     const gameDefinition = ruleset === 'R1' ? SurfKingR1 : positions === 'draft' ? SurfKingR1StrategicDraft : SurfKingR1Adaptive
-    return <LocalHistoryGame numPlayers={numPlayers} gameDefinition={gameDefinition} />
+    return <LocalHistoryGame numPlayers={numPlayers} gameDefinition={gameDefinition} controllers={controllers} />
 }
