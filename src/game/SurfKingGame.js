@@ -640,9 +640,11 @@ export const useCard = (G, ctx, cardPos, args) => {
 
     const currentPlayer = G.players[ctx.currentPlayer]
 
-    G.classicTerrainEvents = []
+    const previousTerrain = G.classicTerrainEvents
+    if (previousTerrain) G.classicTerrainEvents = []
     const hasBeenUsed = executeCardAction(G, ctx, cardPos, args)
     if (!hasBeenUsed) {
+        if (previousTerrain) G.classicTerrainEvents = previousTerrain
         return INVALID_MOVE
     }
 
@@ -663,7 +665,7 @@ export const canClassicDropIn = (G, ctx, targetCellPosition) => {
 
 export const dropIn = (G, ctx, targetCellPosition) => {
     if (!canClassicDropIn(G, ctx, targetCellPosition)) return INVALID_MOVE
-    G.classicTerrainEvents = []
+    if (G.classicTerrainEvents) G.classicTerrainEvents = []
     const currentPlayer = G.players[ctx.currentPlayer]
     const targetPlayer = G.players[G.cells[targetCellPosition].player.position]
 
@@ -732,7 +734,7 @@ export const maneuver = (G, ctx, from, to) => {
     }
 
     const currentPlayer = G.players[ctx.currentPlayer]
-    G.classicTerrainEvents = []
+    if (G.classicTerrainEvents) G.classicTerrainEvents = []
     const hasCardBottledWater = currentPlayer.activeCard.find((card) => card.Name === CardBottledWater.Name)
 
     if (G.cells[to].player && isFallOfTheBoard(getTurn(G, ctx), G.players[G.cells[to].player.position])) {
