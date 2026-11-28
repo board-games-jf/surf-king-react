@@ -86,7 +86,7 @@ export default function MatchSetup({ onPlay }) {
                     {positions === 'draft' && <p className="sk-setup-draft-note">◎ Last player chooses first. First player receives the remaining hex. Hands stay hidden until the race starts.</p>}
                     <h3>What to expect</h3>
                     <p>{mode.description}</p><p>🏁 First to reach the beach wins.{info.lastStanding && ' You can also win by being the last surfer standing.'}</p>
-                    <p className="sk-setup-caption">Move, play cards and attack from round 2. Avoid hazards.</p>
+                    <p className="sk-setup-caption">Move and play cards from round 1. Attacks unlock in round 2. Avoid hazards.</p>
                 </> : <><h3>What to expect</h3><p>{ruleset === 'R1' ? 'Earlier R1 pilot with a fixed 53-hex board and reference card rules.' : 'Original Surf King rules, retained for comparison.'}</p><p>Starting positions and resources follow the selected legacy rules.</p></>}
                 <button type="button" className="sk-setup-play" onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random' })}>▶ Play</button>
                 <small className="sk-setup-caption">Local playtest · Experimental balance</small>
