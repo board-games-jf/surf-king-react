@@ -25,8 +25,15 @@ export function editionWinner(G) {
     return SurfKingGame.endIf(G)?.winner?.position ?? null
 }
 
+export function r1RoundOrder(G, ctx) {
+    return G.order.map((id, slot) => ({
+        id, status: slot < G.completedInRound ? 'played' :
+            G.winner == null && String(id) === String(ctx.currentPlayer) ? 'now' : 'next',
+    }))
+}
+
 export function editionRoundOrder(G, ctx) {
-    if (G.ruleset === 'R1') return G.order.map((id, slot) => ({ id, status: slot < G.completedInRound ? 'played' : G.winner == null && String(id) === String(ctx.currentPlayer) ? 'now' : 'next' }))
+    if (G.ruleset === 'R1') return r1RoundOrder(G, ctx)
     const winner = editionWinner(G)
     return G.order.map(id => ({
         id,
