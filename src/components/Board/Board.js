@@ -20,7 +20,6 @@ import { createPublicMapSnapshot } from '../../map/contract/createPublicMapSnaps
 import { seaColor } from '../../constants/Colors'
 import { CardStone } from '../../game/Cards'
 
-import { MOVE_DROP_IN, MOVE_MANEUVER } from '../../game/SurfKingGame'
 
 // TODO: Move to another file
 const useKeyPress = function (targetKey) {
@@ -194,7 +193,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     const setViewMode = onViewModeChange ?? setInternalViewMode
     const [focusPlayerRequest, setFocusPlayerRequest] = useState(null)
     const [discardOpen, setDiscardOpen] = useState(false)
-    const [selectedCellId, setSelectedCellId] = useState(null)
     const [viewError, setViewError] = useState(null)
 
 
@@ -399,38 +397,32 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (!isR1 || !r1Selection) {
-                const rect = mapRef.current?.getBoundingClientRect()
-                if (rect) {
-                    const point = boardPointer.current || { x: rect.width / 2, y: rect.height / 2 }
-                    const polygon = corners?.map((p) => ({ x: p.x - rect.left, y: p.y - rect.top }))
-                    setBoardAction({
-                        id: cell.position,
-                        placement: placeHexInspector(rect.width, rect.height, point.x, point.y, polygon),
-                        scope: inspectionScope,
-                    })
-                    setClickedHex(null)
-                    setHoveredHex(null)
-                    boardPointer.current = null
-                    return
-                }
+            const rect = mapRef.current?.getBoundingClientRect()
+            if (rect) {
+                const point = boardPointer.current || { x: rect.width / 2, y: rect.height / 2 }
+                const polygon = corners?.map((p) => ({ x: p.x - rect.left, y: p.y - rect.top }))
+                setBoardAction({
+                    id: cell.position,
+                    placement: placeHexInspector(rect.width, rect.height, point.x, point.y, polygon),
+                    scope: inspectionScope,
+                })
+                setClickedHex(null)
+                setHoveredHex(null)
+                boardPointer.current = null
+                return
+            }
         }
         if (isR1) {
             setBoardAction(null)
             onR1Target(cell.position)
             return
         }
-        if (!targetHighlight.cellIds.includes(cell.position)) return
-        if (classicSelection) {
-            moves.useCard(classicSelection.cardPos, [cell.position])
-            setClassicSelection(null)
-        } else if (G.currentMove === MOVE_MANEUVER) {
-            moves.maneuver(G.players[ctx.currentPlayer].cellPosition, cell.position)
-        } else if (G.currentMove === MOVE_DROP_IN) {
-            moves.dropIn(cell.position)
-        }
+
     }
 
-    const onSkipHandle = useCallback(() => { if (ctx.phase !== 'phaseA') moves.pass?.() }, [moves, ctx.phase])
+    const onSkipHandle = useCallback(() => {
+        if (ctx.phase !== 'phaseA' && winner == null) { setClassicSelection(null); setBoardAction(null); moves.pass?.() }
+    }, [moves, ctx.phase, winner])
 
     const onCardClickHandle = (card, cardPos) => {
         const option = classicCardOptions(G, ctx, cardPos)
@@ -559,12 +551,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                           event: G.cardVisualEvent || null,
                                       },
                                   }
-                                : { ...createPublicMapSnapshot(G, ctx, pinnedHexId ?? selectedCellId), inspectedPlayerCellId: contextualHexId, targetHighlight }
+                                : { ...createPublicMapSnapshot(G, ctx, pinnedHexId), inspectedPlayerCellId: contextualHexId, targetHighlight }
                         }
                         onDiscardSelect={isR1 ? () => setDiscardOpen((value) => !value) : undefined}
                         onCellHover={isR1 ? setHoveredHex : undefined}
                         onCellSelect={(cellId, corners) => {
-                            setSelectedCellId(cellId)
                             onHexClickedHandle({ position: cellId }, corners)
                         }}
                         onUnavailable={(message) => {
@@ -583,7 +574,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         hoveredCellId={isR1 ? hoveredHex : null}
                         selectedCellId={pinnedHexId}
                         onHexClick={(cell, corners) => {
-                            setSelectedCellId(cell.position)
                             onHexClickedHandle(cell, corners)
                         }}
                     />
