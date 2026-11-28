@@ -2,11 +2,13 @@ import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
+import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
 import { SurfKingR1, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
 
 jest.mock('../../components/Board/Board', () => {
     const React = require('react')
     const { r1MoveTargets } = require('../../game/r1/SurfKingR1')
+    const { editionMoveTargets } = require('../../game/editionPresentation')
     return ({ G, ctx, moves, viewMode, onViewModeChange }) => (
         <div>
             <span data-testid="view-mode">{viewMode}</span>
@@ -20,8 +22,8 @@ jest.mock('../../components/Board/Board', () => {
                     .join(',')}
                 :{G.deck.length}
             </span>
-            {r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx).map((cell) => (
-                <button key={cell} onClick={() => moves.quickManeuver(cell)}>
+            {(G.ruleset === 'R1' ? r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx) : editionMoveTargets(G, ctx)).map((cell) => (
+                <button key={cell} onClick={() => G.ruleset === 'R1' ? moves.quickManeuver(cell) : moves.maneuver(G.players[ctx.currentPlayer].cellPosition, cell)}>
                     Move {cell}
                 </button>
             ))}
@@ -271,4 +273,33 @@ test('history rejects persisted effects, non-entry actions, and events from anot
 test.each([['useCard', [0, 15, 1]], ['resolveSwap', [true]]])('terrain entry from %s keeps effects in the original action', (move, args) => {
     const { state, previous } = terrainHistoryFixture('Storm', 1, 1, true, move, args)
     expect(describeAction(state, previous).details.filter(d => d.kind === 'terrain').map(d => d.name)).toEqual(['Cyclone', 'Storm'])
+})
+
+test('Classic uses the same history, view switching and fork shell', () => {
+    render(<LocalHistoryGame numPlayers={2} gameDefinition={SurfKingGame}/>)
+    const initial = screen.getByTestId('state').textContent
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D view' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+    const moved = screen.getByTestId('state').textContent
+    expect(moved).not.toBe(initial)
+    fireEvent.click(screen.getByRole('button', { name: /History/ }))
+    const history = screen.getByRole('complementary', { name: 'Match history' })
+    expect(within(history).getByRole('button', { name: /P1 · Move · Hex/ })).toBeInTheDocument()
+    fireEvent.click(within(history).getByRole('button', { name: /Match started/ }))
+    expect(screen.getByTestId('state')).toHaveTextContent(initial)
+    expect(screen.getByTestId('view-mode')).toHaveTextContent('2d')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to 3D view' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play from here' }))
+    expect(screen.getByTestId('state')).toHaveTextContent(initial)
+    expect(screen.getByTestId('view-mode')).toHaveTextContent('3d')
+})
+
+test('Classic history normalizes movement and nested card arguments without changing R1 signatures', () => {
+    const ctx = { currentPlayer: '0', numPlayers: 2, phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setupClassic(ctx)
+    G.players[0].cards = [{ Name: 'Sunburn' }]
+    const previous = { ctx, G }
+    const move = (type, args, updated = G) => ({ G: updated, deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type, args, playerID: '0' } } }] })
+    expect(describe(move('maneuver', [0, 7], { ...G, players: { ...G.players, 0: { ...G.players[0], cellPosition: 7 } } }), previous)).toBe('P1 · Move · Hex 8')
+    expect(describe(move('useCard', [0, [1]]), previous)).toBe('P1 · Play card: Sunburn · P2 · Hex 2')
 })
