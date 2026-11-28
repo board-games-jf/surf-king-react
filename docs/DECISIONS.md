@@ -100,6 +100,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-059 | Accepted | Adaptive boards display contiguous hex numbers 1–23, 1–37 or 1–53, in ascending original cell-ID order. Use the same display mapping in both board views, finish markers, inspection, action shortcuts and local history, including accessible labels. Keep stable internal IDs, action payloads, coordinates and replay snapshots unchanged; inactive cells are not numbered. Reference/legacy numbering remains unchanged. | Owner approved continuous visual numbering for each format; presentation only. | [#66](https://github.com/board-games-jf/surf-king-react/issues/66), [#72](https://github.com/board-games-jf/surf-king-react/pull/72) |
 
+| SK-DEC-060 | Accepted | Provide one responsive local setup with Duel/Competition/Dominion, compatible counts, explicit Play, live starting resources by initiative and concise victory/position guidance; retain reference R1 and original under Legacy Rules. Random remains default. Optional experimental Strategic Draft selects existing eligible starts in reverse initiative; first slot receives last cell. Keep original 64-card inventory and initial card bonuses, remove only extra energy for 3P and 7P in Draft, retain all other compensation and core rules. No permanent balance ratification until human validation. | Owner approved the setup design and implementation after R1.13.1 simulation; 4P compensation retained conservatively. | [#75](https://github.com/board-games-jf/surf-king-react/issues/75), [#11 research](https://github.com/board-games-jf/surf-king-react/issues/11#issuecomment-7245292114) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.
