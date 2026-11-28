@@ -23,11 +23,14 @@ import R1Card from '../../components/Board/R1Card'
 import '../../components/Board/R1Hud.css'
 import './BoardCatalogPage.css'
 import VictoryStudio from './VictoryStudio'
+import StudioWorkspace, { StudioLibrary } from './StudioWorkspace'
+import { STUDIO_GROUPS, studioSelection } from './studioLibraryState'
 
 const SURFER_COLORS = ['Orange', 'Coral', 'Teal', 'Blue', 'Yellow', 'Purple', 'Green']
 
 export default function BoardCatalogPage({ animationStudio = false }) {
-  const [victoryOpen, setVictoryOpen] = useState(false)
+  const [studioItem, setStudioItem] = useState('surfer-idle')
+  const [studioSearch, setStudioSearch] = useState('')
   const [selectedCard, setSelectedCard] = useState('Sunburn')
   const [sunburnPreview, setSunburnPreview] = useState(null)
   const [bigWavePreview, setBigWavePreview] = useState(null)
@@ -142,7 +145,139 @@ export default function BoardCatalogPage({ animationStudio = false }) {
       ? 'Surfer ' + (Number(snapshot.players.find(player => player.cellId === selectedCellId).id) + 1)
       : catalog.obstacles[selectedCellId] || 'Empty'
 
-  if (animationStudio && victoryOpen) return <VictoryStudio initialPlayer={surferId} initialBoardType={athleteBoardType} initialCharacter={requestedCharacter} onClose={() => setVictoryOpen(false)} />
+
+  const selection = studioSelection(studioItem)
+  const selectStudioItem = id => {
+    const item = studioSelection(id)
+    setStudioItem(item.id)
+    if (item.card) setSelectedCard(item.card)
+    if (item.tool) setTool(item.tool)
+    else setTool('Inspect')
+  }
+  const library = <StudioLibrary selected={selection.id} query={studioSearch} onQuery={setStudioSearch} onSelect={selectStudioItem} />
+  const cardDisabled = !['Sunburn', 'Big wave', 'Tsunami', 'Amulet', 'Stone', 'Storm', 'Cyclone', 'Island', 'Energy x2', 'Lifeguard float', 'Jumping', 'Surf Current', 'Change', 'Hang loose'].includes(selectedCard) || (selectedCard === 'Stone' ? stoneCell === undefined : selectedCard === 'Storm' ? stormCell === undefined : selectedCard === 'Cyclone' ? cycloneCell === undefined : selectedCard === 'Island' ? islandCell === undefined : selectedCard === 'Jumping' ? jumpTarget === null : selectedCard === 'Surf Current' ? currentRoute.length === 0 || !!currentPreview : selectedCard === 'Change' ? !changePlan : !Number.isInteger(catalog.surfers[surferId]) || (selectedCard === 'Lifeguard float' && !catalog.fallen?.[surferId]))
+  const playCard = () => { if (selectedCard === 'Stone') { focusCell(Number(stoneCell)); setStonePreview({ cellId: Number(stoneCell) }) } else if (selectedCard === 'Storm') { focusCell(Number(stormCell)); setStormPreview({ cellId: Number(stormCell) }) } else if (selectedCard === 'Cyclone') { focusCell(Number(cycloneCell)); setCyclonePreview({ cellId: Number(cycloneCell) }) } else if (selectedCard === 'Island') { focusCell(Number(islandCell)); setIslandPreview({ cellId: Number(islandCell) }) } else if (selectedCard === 'Jumping') { focusCell(jumpTarget); setCatalog(current => jumpCatalogSurfer(current, surferId)); setJumpPreview({ playerId: surferId }) } else if (selectedCard === 'Surf Current') { focusCell(currentRoute[currentRoute.length - 1]); setCatalog(current => placeCatalogAsset(current, currentRoute[0], 'Surfer', surferId)); setCurrentPreview({ playerId: surferId, route: currentRoute }) } else if (selectedCard === 'Change') { focusCell(changePlan.origin); setCatalog(current => applyCatalogChange(current, changePlan)); setChangePreview(changePlan) } else { focusCell(catalog.surfers[surferId]); if (selectedCard === 'Hang loose' || selectedCard === 'Amulet') setActiveProtections(current => ({ ...current, [surferId]: selectedCard })); (selectedCard === 'Hang loose' ? setHangLoosePreview : selectedCard === 'Sunburn' ? setSunburnPreview : selectedCard === 'Amulet' ? setAmuletPreview : selectedCard === 'Energy x2' ? setEnergyPreview : selectedCard === 'Lifeguard float' ? setLifeguardPreview : setBigWavePreview)({ playerId: surferId, tsunami: selectedCard === 'Tsunami' }) } }
+  const cardHint = selectedCard === 'Hang loose' ? 'Hang Loose: shaka symbol and protective dome preview.' : selectedCard === 'Sunburn' ? 'Sunburn: −1 energy. The displayed amount is a preview example.' : selectedCard === 'Big wave' ? 'Big wave: up to −2 energy. The displayed amount is a preview example.' : selectedCard === 'Tsunami' ? 'Tsunami: up to −3 energy. The displayed amount is a preview example.' : selectedCard === 'Amulet' ? 'Amulet: protection against attacks and Change until your next turn. Visual activation preview.' : selectedCard === 'Stone' ? (stoneCell === undefined ? 'Place a Stone on the board to preview its arrival.' : 'Stone: placement preview. Entry costs 1 energy and removes the stone.') : selectedCard === 'Storm' ? (stormCell === undefined ? 'Place a Storm on the board to preview its arrival.' : 'Storm: placement preview. Entering costs 1 energy.') : selectedCard === 'Cyclone' ? (cycloneCell === undefined ? 'Place a Cyclone on the board to preview its arrival.' : 'Cyclone: formation preview. Entry redirects to a random free neighboring hex.') : selectedCard === 'Island' ? (islandCell === undefined ? 'Place an Island on the board to preview its arrival.' : 'Island: sand emerges and palms grow. Entry restores 2 energy.') : selectedCard === 'Energy x2' ? 'Energy x2: gain up to 2 energy (maximum 5). The displayed amount is a preview example.' : selectedCard === 'Lifeguard float' ? (catalog.fallen?.[surferId] ? 'Lifeguard float: recover with 3 energy. Visual preview.' : 'Use Fall off board below first to preview the rescue.') : selectedCard === 'Jumping' ? (jumpTarget === null ? 'Place a hazard next to a standing surfer to preview Jumping.' : 'Jumping: a wave launches the surfer onto the neighboring hazard without triggering it.') : selectedCard === 'Surf Current' ? (currentRoute.length ? 'Surf Current: preview up to two neighboring steps with a flowing wake.' : 'Place a standing surfer near an empty hex to preview Surf Current.') : selectedCard === 'Change' ? (changePlan ? 'Change: preview a nearby two-surfer position exchange.' : 'Place two standing surfers to preview Change.') : selectedCard + ': animation not available yet.'
+
+  if (animationStudio && selection.group === 'victory') return <VictoryStudio
+    initialPlayer={surferId} initialBoardType={athleteBoardType} initialCharacter={requestedCharacter}
+    library={library} clip={selection.id} onClose={() => selectStudioItem('surfer-idle')} />
+
+  if (animationStudio) {
+    const isPlaced = Number.isInteger(catalog.surfers[surferId])
+    const motionActions = {
+      'surfer-idle': { label: 'Focus surfer', disabled: !isPlaced, run: () => focusCell(catalog.surfers[surferId]), hint: 'Idle carving runs continuously on the board.' },
+      'surfer-glide': { label: 'Play glide', disabled: nearby === null, run: previewGlide, hint: 'Moves the selected standing surfer to a nearby free hex.' },
+      'surfer-fall': { label: 'Play fall', disabled: !isPlaced || !!catalog.fallen?.[surferId], run: () => previewMotion(true), hint: 'Use Recovery to stand up before repeating a fall.' },
+      'surfer-recovery': { label: 'Play recovery', disabled: !catalog.fallen?.[surferId], run: () => previewMotion(false), hint: 'Use Fall off board first if the surfer is standing.' },
+    }
+    const motion = motionActions[selection.id]
+    const isCard = selection.group === 'cards' || !!selection.card
+    const primary = isCard ? { label: 'Play ' + selectedCard, disabled: cardDisabled, run: playCard, hint: cardHint } : motion
+    const inspector = <>
+      <div className="studio-section-label">Selection</div>
+      <h2>{selection.label}</h2>
+      {isCard && <div className="studio-card-preview"><R1Card name={selectedCard} /></div>}
+      {primary && <p aria-live="polite">{primary.hint}</p>}
+      {selection.id === 'environment-shark' && <p>Ambient shark motion runs continuously. Select Shark, then click a hex to place it; no standalone attack animation is implemented.</p>}
+      {selection.group === 'environment' && selection.tool && <button className="studio-secondary" type="button" onClick={() => setTool(selection.tool)}>Place {selection.tool} on board</button>}
+      {activeProtections[surferId] && <button className="studio-secondary" type="button" onClick={() => setActiveProtections(current => { const next = { ...current }; delete next[surferId]; return next })}>Clear protection preview</button>}
+      <div className="board-catalog-divider" />
+      <div className="studio-section-label">Character &amp; target</div>
+      <div>
+            <label className="board-catalog-surfer">
+              Surfer variant
+              <select value={surferId} onChange={event => setSurferId(event.target.value)}>
+                {SURFER_COLORS.map((label, id) => (
+                  <option key={label} value={String(id)}>{id + 1} · {label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+      <div className="studio-inline-actions">
+        <button type="button" disabled={!isPlaced} onClick={() => focusCell(catalog.surfers[surferId])}>Focus surfer</button>
+        <button type="button" onClick={() => setTool('Surfer')}>Place / move</button>
+      </div>
+      {selection.id === 'surfer-recovery' || selectedCard === 'Lifeguard float' ? <button className="studio-secondary" type="button" disabled={!isPlaced || !!catalog.fallen?.[surferId]} onClick={() => previewMotion(true)}>Prepare fallen surfer</button> : null}
+      {selection.group === 'cards' && <details className="studio-details"><summary>Card hand interaction</summary>
+        <p>Hover or focus a card to review the existing hand animation.</p>
+        <div className="r1-floating-hud animation-studio-cards"><div className="r1-hand">
+          {Object.keys(cardArt).map(name => <R1Card key={name} name={name} interactive aria-pressed={selectedCard === name} style={{ '--r1-fan-angle': '0deg' }} onClick={() => selectStudioItem(STUDIO_GROUPS.find(group => group.id === 'cards').items.find(item => item.card === name).id)} />)}
+        </div></div></details>}
+      <details className="studio-details" open={selection.group === 'scene' ? true : undefined}>
+        <summary>Scene setup &amp; objects</summary>
+        <p>Choose a tool and click a hex. Inspect focuses its contents.</p>
+        <div className="board-catalog-tools" role="group" aria-label="Catalog tool">
+            {CATALOG_TOOLS.map(id => (
+              <button key={id} type="button" aria-pressed={tool === id}
+                onClick={() => setTool(id)}>{id}</button>
+            ))}
+          </div>
+        <div className="board-catalog-selected" aria-live="polite">
+            {selectedCellId === null
+              ? 'No hex selected'
+              : 'Hex ' + (selectedCellId + 1) + ' · ' + selectedObject}
+          </div>
+          <div className="board-catalog-actions">
+            <button type="button" onClick={reset}>Reset showcase</button>
+            <button type="button" onClick={clear}>Clear board</button>
+          </div>
+          <div className="board-catalog-divider" />
+          <h3>Find on the board</h3>
+          <p className="board-catalog-help">Select a model to center the camera on its current hex.</p>
+          <div className="board-catalog-locations">
+            {OBSTACLE_TYPES.map(type => {
+              const cells = Object.entries(catalog.obstacles).filter(([, value]) => value === type)
+              return (
+                <div className="board-catalog-location" key={type}>
+                  <span>{type}</span>
+                  {cells.length ? (
+                    <button type="button" onClick={() => focusCell(Number(cells[0][0]))}>
+                      Hex {Number(cells[0][0]) + 1}{cells.length > 1 ? ' (+' + (cells.length - 1) + ')' : ''}
+                    </button>
+                  ) : <span className="board-catalog-muted">Not placed</span>}
+                </div>
+              )
+            })}
+            {Object.entries(catalog.surfers).map(([id, cellId]) => (
+              <div className="board-catalog-location" key={'surfer-' + id}>
+                <span>Surfer {Number(id) + 1}</span>
+                <button type="button" onClick={() => focusCell(cellId)}>Hex {cellId + 1}</button>
+              </div>
+            ))}
+          </div>
+      </details>
+      <p className="board-catalog-disclaimer">Preview only. No match rules are executed.</p>
+    </>
+    return <StudioWorkspace library={library} title={selection.label}
+      viewport={<><Board3D
+            previewFemaleAthlete
+            athleteBoardType={athleteBoardType}
+            snapshot={snapshot}
+            sunburnPreview={sunburnPreview}
+            bigWavePreview={bigWavePreview}
+            amuletPreview={amuletPreview}
+            stonePreview={stonePreview}
+            stormPreview={stormPreview}
+            cyclonePreview={cyclonePreview}
+            islandPreview={islandPreview}
+            energyPreview={energyPreview}
+            lifeguardPreview={lifeguardPreview}
+            jumpPreview={jumpPreview}
+            currentPreview={currentPreview}
+            changePreview={changePreview}
+            hangLoosePreview={hangLoosePreview}
+            onCellSelect={onCellSelect}
+            onUnavailable={setError}
+            focusCellId={tool === 'Inspect' ? selectedCellId : null}
+          />{error && <div className="board-catalog-error" role="alert">{error}</div>}</>}
+      inspector={inspector}
+      transport={<div className="studio-transport-row">
+        <div><strong>{selection.label}</strong><small>{primary ? 'Effect preview' : 'Scene editing / ambient motion'}</small></div>
+        {primary && <button className="studio-primary" type="button" disabled={primary.disabled} onClick={primary.run}>▶ {primary.label}</button>}
+        <button type="button" onClick={reset}>Reset showcase</button>
+      </div>} />
+  }
 
   return (
     <main className="board-catalog">
@@ -186,27 +321,6 @@ export default function BoardCatalogPage({ animationStudio = false }) {
         </section>
 
         <aside className="board-catalog-panel" aria-label="Catalog controls">
-          {animationStudio && <section>
-            <h2>Victory celebration</h2>
-            <p>Preview a personalized cinematic finish with the real surfer and original Surf King emblem.</p>
-            <button type="button" onClick={() => setVictoryOpen(true)}>Open Victory Studio</button>
-            <div className="board-catalog-divider" />
-            <h2>Card interaction preview</h2>
-            <p>Hover, focus or select each card to replay the existing hand transition. Select a card and a surfer below, then press Play. Other card effects are not implemented yet.</p>
-            <div className="r1-floating-hud animation-studio-cards"><div className="r1-hand">
-              {Object.keys(cardArt).map(name => <R1Card key={name} name={name} interactive
-                aria-pressed={selectedCard === name}
-                style={{ '--r1-fan-angle': '0deg' }}
-                onClick={() => setSelectedCard(name)} />)}
-            </div></div>
-            <button type="button" disabled={!['Sunburn', 'Big wave', 'Tsunami', 'Amulet', 'Stone', 'Storm', 'Cyclone', 'Island', 'Energy x2', 'Lifeguard float', 'Jumping', 'Surf Current', 'Change', 'Hang loose'].includes(selectedCard) || (selectedCard === 'Stone' ? stoneCell === undefined : selectedCard === 'Storm' ? stormCell === undefined : selectedCard === 'Cyclone' ? cycloneCell === undefined : selectedCard === 'Island' ? islandCell === undefined : selectedCard === 'Jumping' ? jumpTarget === null : selectedCard === 'Surf Current' ? currentRoute.length === 0 || !!currentPreview : selectedCard === 'Change' ? !changePlan : !Number.isInteger(catalog.surfers[surferId]) || (selectedCard === 'Lifeguard float' && !catalog.fallen?.[surferId]))}
-              onClick={() => { if (selectedCard === 'Stone') { focusCell(Number(stoneCell)); setStonePreview({ cellId: Number(stoneCell) }) } else if (selectedCard === 'Storm') { focusCell(Number(stormCell)); setStormPreview({ cellId: Number(stormCell) }) } else if (selectedCard === 'Cyclone') { focusCell(Number(cycloneCell)); setCyclonePreview({ cellId: Number(cycloneCell) }) } else if (selectedCard === 'Island') { focusCell(Number(islandCell)); setIslandPreview({ cellId: Number(islandCell) }) } else if (selectedCard === 'Jumping') { focusCell(jumpTarget); setCatalog(current => jumpCatalogSurfer(current, surferId)); setJumpPreview({ playerId: surferId }) } else if (selectedCard === 'Surf Current') { focusCell(currentRoute[currentRoute.length - 1]); setCatalog(current => placeCatalogAsset(current, currentRoute[0], 'Surfer', surferId)); setCurrentPreview({ playerId: surferId, route: currentRoute }) } else if (selectedCard === 'Change') { focusCell(changePlan.origin); setCatalog(current => applyCatalogChange(current, changePlan)); setChangePreview(changePlan) } else { focusCell(catalog.surfers[surferId]); if (selectedCard === 'Hang loose' || selectedCard === 'Amulet') setActiveProtections(current => ({ ...current, [surferId]: selectedCard })); (selectedCard === 'Hang loose' ? setHangLoosePreview : selectedCard === 'Sunburn' ? setSunburnPreview : selectedCard === 'Amulet' ? setAmuletPreview : selectedCard === 'Energy x2' ? setEnergyPreview : selectedCard === 'Lifeguard float' ? setLifeguardPreview : setBigWavePreview)({ playerId: surferId, tsunami: selectedCard === 'Tsunami' }) } }}>
-              ▶ Play
-            </button>
-            {activeProtections[surferId] && <button type="button" onClick={() => setActiveProtections(current => { const next = { ...current }; delete next[surferId]; return next })}>Clear protection preview</button>}
-            <p aria-live="polite">{selectedCard === 'Hang loose' ? 'Hang Loose: shaka symbol and protective dome preview.' : selectedCard === 'Sunburn' ? 'Sunburn: −1 energy. The displayed amount is a preview example.' : selectedCard === 'Big wave' ? 'Big wave: up to −2 energy. The displayed amount is a preview example.' : selectedCard === 'Tsunami' ? 'Tsunami: up to −3 energy. The displayed amount is a preview example.' : selectedCard === 'Amulet' ? 'Amulet: protection against attacks and Change until your next turn. Visual activation preview.' : selectedCard === 'Stone' ? (stoneCell === undefined ? 'Place a Stone on the board to preview its arrival.' : 'Stone: placement preview. Entry costs 1 energy and removes the stone.') : selectedCard === 'Storm' ? (stormCell === undefined ? 'Place a Storm on the board to preview its arrival.' : 'Storm: placement preview. Entering costs 1 energy.') : selectedCard === 'Cyclone' ? (cycloneCell === undefined ? 'Place a Cyclone on the board to preview its arrival.' : 'Cyclone: formation preview. Entry redirects to a random free neighboring hex.') : selectedCard === 'Island' ? (islandCell === undefined ? 'Place an Island on the board to preview its arrival.' : 'Island: sand emerges and palms grow. Entry restores 2 energy.') : selectedCard === 'Energy x2' ? 'Energy x2: gain up to 2 energy (maximum 5). The displayed amount is a preview example.' : selectedCard === 'Lifeguard float' ? (catalog.fallen?.[surferId] ? 'Lifeguard float: recover with 3 energy. Visual preview.' : 'Use Fall off board below first to preview the rescue.') : selectedCard === 'Jumping' ? (jumpTarget === null ? 'Place a hazard next to a standing surfer to preview Jumping.' : 'Jumping: a wave launches the surfer onto the neighboring hazard without triggering it.') : selectedCard === 'Surf Current' ? (currentRoute.length ? 'Surf Current: preview up to two neighboring steps with a flowing wake.' : 'Place a standing surfer near an empty hex to preview Surf Current.') : selectedCard === 'Change' ? (changePlan ? 'Change: preview a nearby two-surfer position exchange.' : 'Place two standing surfers to preview Change.') : selectedCard + ': animation not available yet.'}</p>
-            <div className="board-catalog-divider" />
-          </section>}
           <div className="board-catalog-panel-top">
             <h2>Place &amp; inspect</h2>
             <p>Choose a tool, then tap a hex. Inspect mode zooms to its contents.</p>
