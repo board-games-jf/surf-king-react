@@ -1,5 +1,9 @@
 # Architecture
 
+## Terrain consequences in local history (#69)
+
+`describeAction` compares adjacent state snapshots for newly emitted `cycloneTravelEvent` and `terrainEnergyEvent`, matching the acting player and entry action. It stores ordered terrain details with stable cell IDs and actual energy deltas, including a zero Island gain at cap and an energy-to-zero fall. `HistoryAction` renders these inside the same timeline node using existing terrain art, hex badges and effect chips; no synthetic moves, no new engine metadata, no replay or RNG changes. Historical labels use the node's active-cell IDs. Jumping and obstacle placement do not trigger terrain history effects.
+
 ## Cyclone travel presentation (#79)
 
 R1 emits `cycloneTravelEvent` only after choosing a real redirect exit; the public snapshot copies its sequence, player and stable from/via/to IDs. `createScene` accepts a fresh matching route for an existing actor, samples the 1.75-second approach/spiral/ejection path in `surferMotion`, and lands at the actual shared-cell target. Falling and terrain energy feedback are timed after arrival; subsequent authoritative cell updates can interrupt the visual route, and reduced motion skips it. Initial snapshots and stale or mismatched events do not initiate travel. The renderer consumes no gameplay RNG and does not select a destination or delay engine turns. No Classic/2D changes.
