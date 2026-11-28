@@ -1,5 +1,9 @@
 # Architecture
 
+## Cyclone travel presentation (#79)
+
+R1 emits `cycloneTravelEvent` only after choosing a real redirect exit; the public snapshot copies its sequence, player and stable from/via/to IDs. `createScene` accepts a fresh matching route for an existing actor, samples the 1.75-second approach/spiral/ejection path in `surferMotion`, and lands at the actual shared-cell target. Falling and terrain energy feedback are timed after arrival; subsequent authoritative cell updates can interrupt the visual route, and reduced motion skips it. Initial snapshots and stale or mismatched events do not initiate travel. The renderer consumes no gameplay RNG and does not select a destination or delay engine turns. No Classic/2D changes.
+
 ## Local match setup and optional Strategic Draft (#75)
 
 `matchSetup.js` shares adaptive format metadata and initiative-slot starting resources between `MatchSetup` and the R1 setup engine. Random and reference setup retain identical state and RNG. The separate `SurfKingR1StrategicDraft` game definition starts with unassigned player cells and a serializable draft queue/available IDs, rejects normal moves during drafting, validates each claim, auto-assigns the final cell and resumes round one at the original initiative leader. `LocalHistoryGame` renders the shared SVG `DraftBoard` while the draft exists, without hands or normal action controls; selection is stored and restored in the same branching snapshot history as gameplay. The normal Board/3D snapshot pipeline is only mounted after all positions exist. No new server, routes or external assets.
