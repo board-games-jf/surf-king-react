@@ -9,6 +9,7 @@
 - Surf King is a turn-based board game with **53 logical hexagonal cells**.
 - A **hybrid 3D board** is desired: clear hex boundaries with ocean, waves, and 3D characters.
 - Players should be able to choose between 2D and 3D representations of the same match without restarting it.
+- Dynamic Board, Fixed Board and Classic share the current gameplay experience, including applicable HUD, cards, targeting, history, replay and effect feedback. Editions differ in authoritative rules, not interface generation. Equivalent information and interactions must be available in both views; choreography may differ. Preserve each edition's mechanics. Delivery and full parity validation are tracked in [#82](https://github.com/board-games-jf/surf-king-react/issues/82).
 - Initial deployment research prioritizes **free-tier-first** development and small-scale testing, subject to platform restrictions and verification.
 - The official recovery repository is `board-games-jf/surf-king-react`.
 
