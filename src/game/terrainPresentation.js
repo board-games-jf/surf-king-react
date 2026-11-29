@@ -132,6 +132,13 @@ export function attachMovementCues(previous, current, plan, sequence) {
     return [{ ...first, motions: moves }, ...plan.slice(1)]
 }
 
+// A route may span several cues. Do not allow human actions to supersede a
+// currently staged R1 Cyclone sequence before its last redirect has played.
+export function isR1CycloneResolving(playback) {
+    return playback.source?.ruleset === 'R1' && playback.queue.some(cue =>
+        cue.kind === 'route' && playback.stageKeys.includes(cue.key))
+}
+
 export function createTerrainPlayback(source, fast = false, resetKey = null) {
     return { source, fast, resetKey, queue: [], stage: false, stageKeys: [], sequence: 0 }
 }
