@@ -1,18 +1,19 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { createContext, useEffect, useId, useRef, useState } from 'react'
 import Chevron from '../Icons/Chevron'
-import PlayerIcon from './PlayerIcon'
-import { useBotHud } from './BotHud'
+import useMediaQuery from '@mui/material/useMediaQuery'
+
+export const RosterExpandedContext = createContext(true)
 
 // The persistent roster and transient messages share a mobile stack without
 // resizing the board canvas or coupling presentation to either rule engine.
 export default function PlayerHud({ G, ctx, round, players, feedback, event }) {
     const roster = useRef(null)
     const listId = useId()
-    const [expanded, setExpanded] = useState(false)
-    const botHud = useBotHud()
+    const compact = useMediaQuery('(max-width: 800px), (max-height: 520px) and (orientation: landscape)')
+    const [override, setOverride] = useState(null)
+    const expanded = override ?? !compact
     const current = G?.players?.[ctx?.currentPlayer]
     const playerCount = Object.keys(G?.players || {}).length
-    const currentStatus = current && botHud?.activePlayerId === current.position ? botHud.status : null
     const toggleLabel = expanded ? 'Minimize players' : 'Restore players'
     useEffect(() => {
         const element = roster.current
@@ -41,20 +42,19 @@ export default function PlayerHud({ G, ctx, round, players, feedback, event }) {
         <div className="sk-player-hud-roster" ref={roster}>
             <div className="sk-player-hud-header" data-has-round={Boolean(round)}>
                 {round}
-                <button className="sk-roster-toggle" type="button" aria-expanded={expanded} aria-controls={listId}
-                    aria-label={toggleLabel + (current ? ', current Player ' + (current.position + 1) : '') + (currentStatus ? ', ' + currentStatus : '')}
-                    title={toggleLabel} onClick={() => setExpanded(value => !value)}>
-                    {current && <PlayerIcon playerId={current.position}/>}
-                    <span className="sk-roster-toggle-copy">
+                <div className="sk-roster-panel">
+                    <button className="sk-roster-toggle" type="button" aria-expanded={expanded} aria-controls={listId}
+                        aria-label={toggleLabel + (current ? ', current Player ' + (current.position + 1) : '')}
+                        title={toggleLabel} onClick={() => setOverride(!expanded)}>
                         <strong>Players{playerCount > 0 ? ' · ' + playerCount : ''}</strong>
-                        {current && <small>{currentStatus || 'Player ' + (current.position + 1) + ' playing'}</small>}
-                    </span>
-                    <Chevron direction={expanded ? 'up' : 'down'}/>
-                </button>
+                        <Chevron direction={expanded ? 'up' : 'down'}/>
+                    </button>
+                    <div id={listId} className="sk-player-hud-list">
+                        <RosterExpandedContext.Provider value={expanded}>{players}</RosterExpandedContext.Provider>
+                    </div>
+                </div>
             </div>
-            <div id={listId} className="sk-player-hud-list">{players}</div>
         </div>
-        {feedback}
-        {event}
+        <div className="sk-hud-feedback">{feedback}{event}</div>
     </div>
 }

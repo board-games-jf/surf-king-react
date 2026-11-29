@@ -2,6 +2,7 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { controllerFor, isBot } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
+import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import { BotHudContext } from '../../components/Board/BotHud'
 import Chevron from '../../components/Icons/Chevron'
 import { collectR1CycloneRoutes, isR1CycloneResolving } from '../../game/terrainPresentation'
@@ -277,6 +278,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     // Preserve the chosen renderer when switching between live and historical snapshots.
     const [viewMode, setViewMode] = useState(initialViewMode)
     const [open, setOpen] = useState(false)
+    const [mapOpen, setMapOpen] = useState(false)
+    const [mapHost, setMapHost] = useState(null)
+    const matchRoot = useRef(null)
     const [fastBots, setFastBots] = useState(false)
     const [botsPaused, setBotsPaused] = useState(false)
     const cursor = useRef({
@@ -348,7 +352,27 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         node = nodes.find((item) => item.id === parentId)
     }
     const boardState = selected ? { ...game, ...selected.state } : game
+    useEffect(() => {
+        const root = matchRoot.current
+        if (!root) return
+        const dock = root.querySelector('.r1-hud-dock, .sk-classic-controls')
+        const measure = () => {
+            const height = dock ? Math.ceil(root.getBoundingClientRect().bottom - dock.getBoundingClientRect().top) + 6 : 12
+            root.style.setProperty('--sk-utility-bottom', Math.max(12, height) + 'px')
+        }
+        measure()
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+        if (dock) observer?.observe(dock)
+        observer?.observe(root)
+        window.addEventListener('resize', measure)
+        return () => { observer?.disconnect(); window.removeEventListener('resize', measure) }
+    }, [boardState?.G.draft, selected, viewMode, mapHost, boardState?.G.winner])
     if (!boardState) return null
+    const viewerPlayerId = resolveLocalViewerSeat(game.G, game.ctx, controllers)
+    const mapTools = { host: mapHost, expanded: mapOpen, onExpandedChange: value => {
+        setMapOpen(value)
+        if (value) { setOpen(false); setPreview(null) }
+    }}
     const level = controllerFor(controllers, boardState.ctx.currentPlayer)
     const botTurn = isBot(level)
     const hasBots = controllers?.some(isBot)
@@ -372,11 +396,11 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     </main>
     return (
         <BotHudContext.Provider value={botHud}>
-        <div className="bgio-client r1-local-history-game">
+        <div ref={matchRoot} className="bgio-client r1-local-history-game" data-edition={boardState.G.ruleset === 'R1' ? 'r1' : 'classic'}>
             <div className={selected ? 'r1-history-preview-board' : undefined}>
                 {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} preview={!!selected} controllers={controllers} /> :
                     <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
-                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} />}
+                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (
@@ -449,10 +473,12 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                     onClick={() => {
                         setOpen(!open)
                         if (open) setPreview(null)
+                        else setMapOpen(false)
                     }}
                 >
                     <Chevron direction={open ? 'down' : 'up'}/> <span>History</span>
                 </button>
+                <div className="sk-map-tool-host" ref={setMapHost}/>
             </aside>
         </div>
         </BotHudContext.Provider>

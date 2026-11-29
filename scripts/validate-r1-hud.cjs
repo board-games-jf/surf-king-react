@@ -20,7 +20,10 @@ async function startMatch(browser, viewport, players) {
     const showMapControls = page.getByRole('button', { name: 'Show map controls' })
     if (await showMapControls.isVisible()) await showMapControls.click()
     if (await to2D.isVisible()) await to2D.click()
-    assert.equal(await page.locator('.r1-player-badge').count(), players)
+    const compact = viewport.width <= 800 || viewport.height <= 520
+    assert.equal(await page.locator('.r1-player-badge').count(), compact ? 1 : players)
+    const hideMap = page.getByRole('button', { name: 'Hide map controls' })
+    if (await hideMap.isVisible()) await hideMap.click()
     return { page, errors }
 }
 
@@ -144,7 +147,9 @@ async function main() {
     try {
         const desktop = await startMatch(browser, { width: 1440, height: 900 }, 2)
         await verifyStableViewport(desktop.page, 'desktop-2d')
+        await desktop.page.getByRole('button', { name: 'Show map controls' }).click()
         await desktop.page.getByRole('button', { name: 'Switch to 3D view', exact: true }).click()
+        await desktop.page.getByRole('button', { name: 'Hide map controls' }).click()
         const canvas = desktop.page.locator('canvas[aria-label="Interactive Surf King 3D board"]')
         await canvas.waitFor({ state: 'visible' })
         await canvas.evaluate(el => { el.dataset.hudValidation = 'same-canvas' })
@@ -160,7 +165,7 @@ async function main() {
         const order = mobile.page.getByLabel('Round play order')
         const restore = mobile.page.getByRole('button', { name: /^Restore players/ })
         assert.equal(await restore.getAttribute('aria-expanded'), 'false')
-        assert.equal(await order.isVisible(), false, 'Roster must start minimized on mobile')
+        assert.equal(await order.locator('.r1-player-badge').count(), 1, 'Collapsed roster retains current card')
         const compactHeight = await mobile.page.locator('.sk-player-hud-roster').evaluate(el => el.getBoundingClientRect().height)
         await restore.click()
         const minimize = mobile.page.getByRole('button', { name: /^Minimize players/ })
@@ -168,8 +173,9 @@ async function main() {
         await order.waitFor({ state: 'visible' })
         assert.ok(await mobile.page.locator('.sk-player-hud-roster').evaluate(el => el.getBoundingClientRect().height) > compactHeight, 'Restoring must occupy more space than minimizing')
         assert.ok(await order.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Player roster must not overflow horizontally')
-        assert.equal(await order.evaluate(el => getComputedStyle(el).display), 'grid')
-        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().top)).size > 1), 'Seven players must wrap into multiple rows')
+        assert.equal(await order.evaluate(el => getComputedStyle(el).flexDirection), 'column')
+        assert.equal(await order.locator('.r1-player-badge').count(), 7)
+        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().top)).size > 1), 'Seven players must occupy distinct vertical rows')
         const mobileRoster = mobile.page.locator('.sk-player-hud-roster')
         const board = mobile.page.locator('.surf-match-r1 .surf-map')
         const boardBefore = await board.boundingBox()
@@ -179,7 +185,7 @@ async function main() {
             event.className = 'sk-terrain-feedback-2d'
             event.dataset.view = '3d'
             event.textContent = 'Storm · Hex 5'
-            el.parentElement.append(event)
+            el.parentElement.querySelector('.sk-hud-feedback').append(event)
             const ok = event.getBoundingClientRect().top >= el.getBoundingClientRect().bottom
             event.remove()
             return ok
@@ -187,15 +193,17 @@ async function main() {
         assert.ok(noOverlap, 'Transient feedback must follow the roster, never cover it')
         assert.deepEqual(await board.boundingBox(), boardBefore)
         await minimize.click()
-        assert.equal(await order.isVisible(), false)
+        assert.equal(await order.locator('.r1-player-badge').count(), 1)
         assert.ok(Math.abs(await mobileRoster.evaluate(el => el.getBoundingClientRect().height) - compactHeight) <= 1)
         assert.deepEqual(await board.boundingBox(), boardBefore)
         await restore.click()
         await order.waitFor({ state: 'visible' })
+        await mobile.page.getByRole('button', { name: 'Show map controls' }).click()
         await mobile.page.getByRole('button', { name: 'Switch to 3D view' }).click()
+        await mobile.page.getByRole('button', { name: 'Hide map controls' }).click()
         assert.equal(await minimize.getAttribute('aria-expanded'), 'true', 'Renderer change must retain roster state')
         await minimize.click()
-        assert.equal(await order.isVisible(), false)
+        assert.equal(await order.locator('.r1-player-badge').count(), 1)
         const cameraToggle = mobile.page.getByRole('button', { name: 'Show map controls' })
         await cameraToggle.waitFor({ state: 'visible' })
         const cameraGroup = mobile.page.getByRole('group', { name: 'Camera controls' })
@@ -211,6 +219,17 @@ async function main() {
         await cameraToggle.click()
         assert.equal(await cameraGroup.getByRole('button', { name: 'Numbers' }).getAttribute('aria-pressed'), numbersPressed)
         await mobile.page.getByRole('button', { name: 'Hide map controls' }).click()
+        const dock = mobile.page.locator('.r1-hud-dock')
+        const history = mobile.page.getByRole('button', { name: 'History', exact: true })
+        const mapButton = mobile.page.getByRole('button', { name: 'Show map controls' })
+        assert.ok((await history.boundingBox()).y + (await history.boundingBox()).height <= (await dock.boundingBox()).y + 1)
+        assert.ok((await mapButton.boundingBox()).y + (await mapButton.boundingBox()).height <= (await dock.boundingBox()).y + 1)
+        await history.click()
+        await mapButton.click()
+        assert.equal(await mobile.page.getByText('Match history', { exact: true }).count(), 0)
+        await history.click()
+        assert.equal(await cameraGroup.getByRole('button', { name: 'Zoom in' }).isVisible(), false)
+        await history.click()
         assert.deepEqual(mobile.errors, [])
         await mobile.page.close()
         for (const viewport of [{ width: 780, height: 320 }, { width: 320, height: 460 }]) {

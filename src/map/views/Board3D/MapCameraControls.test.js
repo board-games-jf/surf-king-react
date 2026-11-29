@@ -53,3 +53,29 @@ test('desktop starts expanded; Escape hides tools and restores focus', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset view' }))
     expect(scene.resetCamera).toHaveBeenCalledTimes(1)
 })
+
+test('shared utility host exposes only the applicable 2D view control and supports a controlled disclosure', () => {
+    useMediaQuery.mockReturnValue(false)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const switchView = jest.fn()
+    function Frame() {
+        const [expanded, setExpanded] = useState(false)
+        return <MapCameraControls mapTools={{host, expanded, onExpandedChange: setExpanded}}
+            viewToggle={<button onClick={switchView}>3D</button>}/>
+    }
+    const result = render(<Frame/>)
+    try {
+        const toggle = screen.getByRole('button', { name: 'Show map controls' })
+        expect(host).toContainElement(toggle)
+        fireEvent.click(toggle)
+        fireEvent.click(screen.getByRole('button', { name: '3D' }))
+        expect(switchView).toHaveBeenCalledTimes(1)
+        expect(screen.queryByRole('button', { name: 'Zoom in' })).not.toBeInTheDocument()
+        fireEvent.click(toggle)
+        expect(screen.queryByRole('button', { name: '3D' })).not.toBeInTheDocument()
+    } finally {
+        result.unmount()
+        host.remove()
+    }
+})

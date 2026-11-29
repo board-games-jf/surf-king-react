@@ -3,8 +3,8 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { HexGrid } from '../HexGrid'
 import './Board.css'
-import useMediaQuery from '@mui/material/useMediaQuery'
 import Board3D from '../../map/views/Board3D/Board3D'
+import MapCameraControls from '../../map/views/Board3D/MapCameraControls'
 import R1Controls from './R1Controls'
 import ClassicControls from './ClassicControls'
 import TerrainFeedback2D from './TerrainFeedback2D'
@@ -58,12 +58,11 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback, viewerPlayerId, mapTools }) => {
     const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
     const reducedTerrainMotion = terrainPlayback.reducedMotion
     const isR1 = G.ruleset === 'R1'
-    const portraitHud = useMediaQuery('(max-width: 800px) and (orientation: portrait)')
     const cycloneResolving = isR1CycloneResolving(terrainPlayback)
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -493,7 +492,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>
     return (
         <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match surf-match-classic'}>
-            {!isR1 && (
+            {!mapTools && !isR1 && (
                 <div className="surf-map-toolbar" aria-label="Board view">
                     <button
                         type="button"
@@ -519,7 +518,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     {viewError && <span role="alert">{viewError}</span>}
                 </div>
             )}
-            {isR1 && viewMode === '2d' && (
+            {!mapTools && isR1 && viewMode === '2d' && (
                 <div className="surf-view-toggle-standalone">
                     <button
                         type="button"
@@ -535,6 +534,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     {viewError && <span role="alert">{viewError}</span>}
                 </div>
             )}
+            {mapTools && viewMode === '2d' && <MapCameraControls mapTools={mapTools} viewToggle={
+                <button type="button" aria-label="Switch to 3D view" onClick={() => {
+                    setHoveredHex(null); setViewError(null); setViewMode('3d')
+                }}>3D</button>}/>}
+            {mapTools && viewError && <span className="sk-map-error" role="alert">{viewError}</span>}
             <div
                 ref={mapRef}
                 className={'surf-map surf-map-' + viewMode}
@@ -553,8 +557,9 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
             >
                 {activeVictory && viewMode === '3d' && activeVictory.reason === 'beach' && !reducedTerrainMotion ? null : viewMode === '3d' ? (
                     <Board3D
+                        mapTools={mapTools}
                         viewToggle={
-                            isR1 ? (
+                            (isR1 || mapTools) ? (
                                 <button
                                     type="button"
                                     className="surf-view-toggle"
@@ -615,7 +620,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 )}
                 {activeVictory && <MatchVictory key={activeVictory.key} cue={activeVictory} startedAt={terrainPlayback.cueStartedAt}
                     reduced={reducedTerrainMotion} viewMode={viewMode} onViewModeChange={setViewMode} onSkip={terrainPlayback.skipVictory}/>}
-                {!portraitHud && eventFeedback}
                 {!activeVictory && !cycloneResolving && inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
@@ -636,7 +640,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     botTurn={botTurn}
                     actionsLocked={cycloneResolving}
                     controllers={controllers}
-                    mobileEventFeedback={portraitHud ? eventFeedback : null}
+                    mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId}
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
@@ -662,7 +666,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
-                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={portraitHud ? eventFeedback : null} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
+                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}

@@ -1,4 +1,6 @@
-import React from 'react'
+import React, { useContext } from 'react'
+import { RosterExpandedContext } from './PlayerHud'
+import PlayerEnergy from './PlayerEnergy'
 import PlayerIcon from './PlayerIcon'
 import { BotControls, BotIdentity, useBotHud } from './BotHud'
 import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
@@ -9,12 +11,14 @@ import { getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS } from './
 
 export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer, controllers }) {
     const botHud = useBotHud()
+    const expanded = useContext(RosterExpandedContext)
     const roundOrder = editionRoundOrder(G, ctx)
     const energyCap = editionEnergyCap(G)
     const winner = editionWinner(G)
     return (
         <div className="r1-round-order" aria-label="Round play order">
                 {roundOrder.map(({ id, status }, slot) => {
+                    if (!expanded && String(id) !== String(ctx.currentPlayer)) return null
                     const p = G.players[id]
                     const level = controllerFor(controllers, p.position)
                     const botStatus = isBot(level) && botHud?.activePlayerId === p.position ? botHud.status : null
@@ -82,15 +86,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                     </span>
                                 </span>
                             </span>
-                            <span className="r1-player-compact-energy" aria-hidden="true">
-                                <FeedbackIcon kind="energy" />
-                                <span className="r1-player-energy-segments">
-                                    {Array.from({ length: energyCap }, (_, i) => (
-                                        <span key={i} data-filled={i < p.energy} />
-                                    ))}
-                                </span>
-                                {p.energy}/{energyCap}
-                            </span>
+                            <PlayerEnergy energy={p.energy} cap={energyCap} />
                             {state && (
                                 <span className="r1-player-compact-state" aria-hidden="true" title={state}>
                                     <FeedbackIcon
@@ -108,7 +104,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                         </button>
                     )
                 })}
-                <BotControls />
+                {expanded && <BotControls />}
                 {botHud && <span className="sk-bot-live-status" role="status">{botHud.activePlayerId != null ? 'Player ' + (botHud.activePlayerId + 1) + ' · ' + botHud.status : ''}</span>}
             </div>
     )

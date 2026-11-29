@@ -1,24 +1,24 @@
 import React from 'react'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
+import PersonalResources from './PersonalResources'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, victoryPending = false }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, victoryPending = false, viewerPlayerId }) {
     const player = G.players[ctx.currentPlayer]
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerHud G={G} ctx={ctx} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
+            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">
-                <RoundStatus G={G} ctx={ctx}/>
                 <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
                     'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
                 <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
@@ -36,6 +36,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     </R1Card>
                 })}
             </div>}
+            <PersonalResources G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}/>
         </section>
     </>
 }

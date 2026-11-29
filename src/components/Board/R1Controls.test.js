@@ -1313,3 +1313,16 @@ test.each([undefined, 23])('movement card descriptions explain the spent movemen
     fireEvent.mouseEnter(change)
     expect(screen.getByText(/Uses all normal movement/, { selector: '.r1-card-description' })).toBeVisible()
 })
+
+test('personal resources remain visible during bot turns without showing its hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[1].energy = 2
+    G.players[1].cards = []
+    render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}}
+        onTarget={() => {}} botTurn controllers={['hard','human']} viewerPlayerId={1}/>)
+    const own = screen.getByRole('group', { name: 'Your resources: Player 2, 2 of 5 energy, 0 cards' })
+    expect(own).toHaveTextContent('Waiting for your turn')
+    expect(own.querySelectorAll('[data-filled="true"]')).toHaveLength(2)
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+})

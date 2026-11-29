@@ -4,6 +4,7 @@ import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
+import PersonalResources from './PersonalResources'
 import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
@@ -333,6 +334,7 @@ export default function R1Controls({
     actionsLocked = false,
     controllers,
     mobileEventFeedback,
+    viewerPlayerId,
 }) {
     const humanActionsBlocked = botTurn || actionsLocked
     const player = G.players[ctx.currentPlayer]
@@ -914,8 +916,8 @@ export default function R1Controls({
                     </div>
                 </div>
             )}
-            {!winner && !humanActionsBlocked && (
-                <div className="r1-hud-dock">
+            {!winner && <div className="r1-hud-dock">
+                {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
                         {showDice && resultPanel}
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
@@ -1259,8 +1261,9 @@ export default function R1Controls({
                                 maxAttackDice +
                                 ' energy'}
                     </span>
-                </div>
-            )}
+                </>}
+                <PersonalResources G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}/>
+            </div>}
         </section>
     )
 }
