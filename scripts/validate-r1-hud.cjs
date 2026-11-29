@@ -17,6 +17,8 @@ async function startMatch(browser, viewport, players) {
     await page.getByRole('button', { name: /Play$/ }).click()
     await page.locator('.r1-floating-hud').waitFor({ state: 'visible' })
     const to2D = page.getByRole('button', { name: 'Switch to 2D view' })
+    const showMapControls = page.getByRole('button', { name: 'Show map controls' })
+    if (await showMapControls.isVisible()) await showMapControls.click()
     if (await to2D.isVisible()) await to2D.click()
     assert.equal(await page.locator('.r1-player-badge').count(), players)
     return { page, errors }
@@ -192,6 +194,8 @@ async function main() {
         await order.waitFor({ state: 'visible' })
         await mobile.page.getByRole('button', { name: 'Switch to 3D view' }).click()
         assert.equal(await minimize.getAttribute('aria-expanded'), 'true', 'Renderer change must retain roster state')
+        await minimize.click()
+        assert.equal(await order.isVisible(), false)
         const cameraToggle = mobile.page.getByRole('button', { name: 'Show map controls' })
         await cameraToggle.waitFor({ state: 'visible' })
         const cameraGroup = mobile.page.getByRole('group', { name: 'Camera controls' })
@@ -207,8 +211,6 @@ async function main() {
         await cameraToggle.click()
         assert.equal(await cameraGroup.getByRole('button', { name: 'Numbers' }).getAttribute('aria-pressed'), numbersPressed)
         await mobile.page.getByRole('button', { name: 'Hide map controls' }).click()
-        await minimize.click()
-        assert.equal(await order.isVisible(), false)
         assert.deepEqual(mobile.errors, [])
         await mobile.page.close()
         for (const viewport of [{ width: 780, height: 320 }, { width: 320, height: 460 }]) {
