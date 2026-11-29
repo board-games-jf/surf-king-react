@@ -27,6 +27,8 @@ import { isR1CycloneResolving, projectTerrainSnapshot } from '../../game/terrain
 import { isVictoryPending } from '../../game/victoryPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import './ResponsivePlayerHud.css'
+import DiceTray from './DiceTray'
+import { pendingDiceTray, resolvedDiceTray } from './diceTrayModel'
 
 
 // TODO: Move to another file
@@ -83,7 +85,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const startDrop = (cell, dice, target) => {
         if (dropTimer.current !== null) return
         dropStartingState.current = G
-        setRollingDrop(true)
+        setRollingDrop([cell, dice, target])
         if (r1Selection?.kind === 'drop') setLastDropOrigin(r1Selection.returnTo || { kind: 'opponents' })
         setR1Selection(null)
         dropTimer.current = setTimeout(() => {
@@ -134,6 +136,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const inspectedHexId = hoveredHex ?? pinnedHexId
     const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion, terrainPlayback.cueStartedAt)
     const terrainCue = mapSnapshot.terrainCue
+    const pendingRollArgs = rollingDrop || (botAction?.move === 'dropIn' ? botAction.args : null)
+    const diceTrayModel = terrainPlayback.fast ? null : pendingRollArgs
+        ? pendingDiceTray(G, ctx, pendingRollArgs)
+        : resolvedDiceTray(terrainCue, !isR1)
+    const diceTray = diceTrayModel ? <DiceTray model={diceTrayModel}/> : null
     const activeVictory = terrainCue?.kind === 'victory' ? terrainCue : null
     const visualWinner = mapSnapshot.winnerPlayerId
     const victoryPending = isVictoryPending(terrainPlayback, winner)
@@ -644,7 +651,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
-                    rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
+                    rollingDrop={Boolean(pendingRollArgs)} diceTray={diceTray}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
                     onBackAttack={backToHexInspection}
@@ -666,7 +673,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
-                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
+                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={Boolean(pendingRollArgs)} diceTray={diceTray}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}

@@ -316,6 +316,7 @@ export default function R1Controls({
     setSelection,
     onTarget,
     rollingDrop = false,
+    diceTray,
     lastDropOrigin = null,
     onRepeatDrop = () => {},
     onBackAttack = () => {},
@@ -915,15 +916,10 @@ export default function R1Controls({
             </div>}
                 event={mobileEventFeedback} />
             {(!showDice || humanActionsBlocked) && resultPanel}
-            {rollingDrop && (
-                <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">
-                    <div className="r1-roll-animation" aria-hidden="true">
-                        <span />
-                        <span />
-                    </div>
-                </div>
-            )}
+            {rollingDrop && <div className="sk-dice-input-shield" role="status" aria-live="polite" aria-label="Rolling dice"/>}
+            {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
+                {diceTray}
                 {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
