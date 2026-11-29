@@ -4,6 +4,7 @@ import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
+import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
     r1CardPlayable,
@@ -288,10 +289,11 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 )}
                 {targetButtons && (playerTargets ? targetButtons : (
                     <details className="r1-card-hex-picker">
-                        <summary aria-label="Choose target hex by number">
+                        <summary className="sk-chevron-summary" aria-label="Choose target hex by number">
                             <FeedbackIcon kind="range" />
                             <span>Hex list</span>
                             <span className="r1-card-hex-count">{feedback.targets.length}</span>
+                            <Chevron />
                         </summary>
                         {targetButtons}
                     </details>
@@ -595,9 +597,7 @@ export default function R1Controls({
                 {hand.cards.length} of 5 cards in hand
                 {showTurnSteps || cardRailState === 'used' ? '; card ' + CARD_RAIL_LABELS[cardRailState].toLowerCase() : ''}
             </span>
-            <svg className="r1-hand-toggle-chevron" aria-hidden="true" viewBox="0 0 24 24">
-                <path d={handVisible ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'} />
-            </svg>
+            <Chevron className="r1-hand-toggle-chevron" direction={handVisible ? 'down' : 'up'} />
         </button>
     )
     const handCard = (
@@ -869,7 +869,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            <PlayerHud round={<RoundStatus G={G} ctx={ctx} />}
+            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
                 players={<PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
                 feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (

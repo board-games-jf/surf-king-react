@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { controllerFor, isBot } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
 import { BotHudContext } from '../../components/Board/BotHud'
+import Chevron from '../../components/Icons/Chevron'
 import { collectR1CycloneRoutes, isR1CycloneResolving } from '../../game/terrainPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
@@ -390,7 +391,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                                     setPreview(null)
                                 }}
                             >
-                                −
+                                <Chevron direction="down"/>
                             </button>
                         </header>
                         <label>
@@ -450,7 +451,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                         if (open) setPreview(null)
                     }}
                 >
-                    ↶ <span>History</span>
+                    <Chevron direction={open ? 'down' : 'up'}/> <span>History</span>
                 </button>
             </aside>
         </div>

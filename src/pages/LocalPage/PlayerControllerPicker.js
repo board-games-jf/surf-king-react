@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import Popover from '@mui/material/Popover'
+import Chevron from '../../components/Icons/Chevron'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 
@@ -47,7 +48,7 @@ export default function PlayerControllerPicker({ participants, onChange, onPrese
                     <span className="sk-controller-number" aria-hidden="true">{id + 1}</span>
                     <ControllerIcon level={value}/>
                     <span className="sk-controller-label">{shortLabel(value)}</span>
-                    <span className="sk-controller-chevron" aria-hidden="true">⌄</span>
+                    <Chevron className="sk-controller-chevron" direction={selected && active.id === id ? 'up' : 'down'}/>
                 </button>
             </div>)}
         </div>
