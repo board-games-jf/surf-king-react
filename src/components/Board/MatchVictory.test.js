@@ -52,16 +52,20 @@ test('WebGL failure falls back to a static winner without changing the selected 
     expect(onViewModeChange).not.toHaveBeenCalled()
 })
 
-test('local celebration retains the final frame and only exposes rematch and leave', () => {
-    const onPlayAgain = jest.fn(), onLeave = jest.fn()
-    const props = { cue, startedAt: Date.now(), viewMode: '3d', onPlayAgain, onLeave }
+test('local celebration can be skipped and retains the final frame with result actions', () => {
+    const onPlayAgain = jest.fn(), onLeave = jest.fn(), onSkip = jest.fn()
+    const props = { cue, startedAt: Date.now(), viewMode: '3d', onPlayAgain, onLeave, onSkip }
     const { rerender } = render(<MatchVictory {...props}/>)
-    expect(screen.queryByRole('button', { name: 'Skip celebration' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Launch fireworks' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Skip celebration' }))
+    expect(onSkip).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Play again' })).not.toBeInTheDocument()
-    act(() => jest.advanceTimersByTime(8500))
     rerender(<MatchVictory {...props} settled startedAt={null}/>)
     act(() => jest.advanceTimersByTime(60000))
     expect(scene().studioTime).toBe(8400)
+    expect(screen.queryByRole('button', { name: 'Skip celebration' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Launch fireworks' }))
+    expect(screen.getAllByTestId('victory-firework-burst')).toHaveLength(1)
     expect(screen.getByText('Player 3 wins!')).toBeInTheDocument()
     expect(screen.queryByText('BEACH CHAMPION')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
@@ -78,4 +82,14 @@ test('local static result offers both actions without replay or WebGL', () => {
     rerender(<MatchVictory {...props} viewMode="3d" forceStatic/>)
     expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Leave room' })).toBeInTheDocument()
+})
+
+test('natural cinematic completion also offers the persistent result and fireworks', () => {
+    const props = { cue, startedAt: Date.now(), viewMode: '3d', onPlayAgain: jest.fn(), onLeave: jest.fn(), onSkip: jest.fn() }
+    const { rerender } = render(<MatchVictory {...props}/>)
+    act(() => jest.advanceTimersByTime(8500))
+    rerender(<MatchVictory {...props} settled startedAt={null}/>)
+    expect(scene().studioTime).toBe(8400)
+    expect(screen.getByRole('button', { name: 'Launch fireworks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
 })
