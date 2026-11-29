@@ -4,7 +4,7 @@ import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
-import PersonalResources from './PersonalResources'
+import PlayerControlDock from './PlayerControlDock'
 import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
@@ -560,6 +560,13 @@ export default function R1Controls({
         (conquered ||
             (G.currentMove === 'maneuver' && !targets.length) ||
             noMoveAvailable)
+    const finishButton = showFinishControl && (
+        <button type="button" className="r1-move-button" disabled={!canPass || !!selection}
+            aria-label={moveLabel} onClick={() => { inspectCard(null); moves.pass() }}>
+            <span className="r1-board-action-icon"><FeedbackIcon kind="move"/></span>
+            <span className="r1-move-label">{moveLabel}</span>
+        </button>
+    )
     const handToggle = (
         <button
             type="button"
@@ -687,7 +694,7 @@ export default function R1Controls({
     )
     const compactSwap = !!swapChoice && !showDice
     const swapPanel = (
-        <div className="r1-swap-choice r1-glass" data-compact={compactSwap} role="group" aria-label="Position conquest">
+        <div className="r1-swap-choice" data-compact={compactSwap} role="group" aria-label="Position conquest">
             {compactSwap && (
                 <div className="r1-compact-swap-header">
                     <strong className="r1-fell-indicator">
@@ -724,7 +731,7 @@ export default function R1Controls({
                 !['Round 1: no attacks.', 'Choose a card, attack or move.'].includes(G.message) &&
                 /fell|lost|loses|recover|swap|redirect|jumped|surf current|kept/i.test(G.message))) && (
             <div
-                className={'r1-match-event r1-glass' + (showDice ? ' r1-dice-event' : '')}
+                className={'r1-match-event' + (showDice ? ' r1-dice-event' : '') + (showDice && !humanActionsBlocked ? '' : ' r1-glass')}
                 data-outcome={showDice ? dropPresentation.tone : undefined}
                 data-reopened={showDice && reopenedDice === diceKey}
                 aria-live="polite"
@@ -919,7 +926,6 @@ export default function R1Controls({
             {!winner && <div className="r1-hud-dock">
                 {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
-                        {showDice && resultPanel}
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
                             <div className="r1-movement-access" aria-label="Keyboard board actions">
                                 {keyboardMoves.map((id) => (
@@ -987,38 +993,7 @@ export default function R1Controls({
                                     }}
                                 />
                             )}
-                            {conquered && !selection && (
-                                <span>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
-                            )}
-                            {G.currentMove === 'recover' && (
-                                <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
-                                    <button
-                                        type="button"
-                                        className="r1-recover-button"
-                                        onClick={() => {
-                                            inspectCard(null)
-                                            setSelection(null)
-                                            moves.recover()
-                                        }}
-                                    >
-                                        Recover free (1 energy)
-                                    </button>
-                                    {recoveryCardIndex >= 0 && (
-                                        <button
-                                            type="button"
-                                            className="r1-lifeguard-button"
-                                            onClick={() => {
-                                                if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
-                                                inspectCard(null)
-                                                setSelection(null)
-                                                moves.useCard(recoveryCardIndex)
-                                            }}
-                                        >
-                                            Use Lifeguard float (3 energy)
-                                        </button>
-                                    )}
-                                </div>
-                            )}
+
                             {selection?.kind === 'drop' && !dropReason && selectedDefender && (
                                 <div className="r1-attack-dice" role="group" aria-label="Attack dice">
                                     <PanelHeader
@@ -1178,32 +1153,54 @@ export default function R1Controls({
                             </div>
                         )}
                     </div>
+                </>}
+                <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}
+                    showCardCount={humanActionsBlocked}>
+                {!humanActionsBlocked && <>
+                    {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
+                    {G.currentMove === 'recover' && (
+                                <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
+                                    <button
+                                        type="button"
+                                        className="r1-recover-button"
+                                        onClick={() => {
+                                            inspectCard(null)
+                                            setSelection(null)
+                                            moves.recover()
+                                        }}
+                                    >
+                                        Recover free (1 energy)
+                                    </button>
+                                    {recoveryCardIndex >= 0 && (
+                                        <button
+                                            type="button"
+                                            className="r1-lifeguard-button"
+                                            onClick={() => {
+                                                if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
+                                                inspectCard(null)
+                                                setSelection(null)
+                                                moves.useCard(recoveryCardIndex)
+                                            }}
+                                        >
+                                            Use Lifeguard float (3 energy)
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                    {conquered && !selection && (
+                                <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
+                            )}
                     {compactSwap && swapPanel}
-                    {!compactSwap && (!showTurnSteps || showFinishControl) && (
-                        <div className="r1-action-bar r1-glass">
+                    {!compactSwap && !showTurnSteps && (
+                        <div className="r1-action-bar">
                             {!showTurnSteps && handToggle}
                             {!showTurnSteps && reopenDiceButton}
-                            {showFinishControl && (
-                                <button
-                                    type="button"
-                                    className="r1-move-button"
-                                    disabled={!canPass || !!selection}
-                                    aria-label={moveLabel}
-                                    onClick={() => {
-                                        inspectCard(null)
-                                        moves.pass()
-                                    }}
-                                >
-                                    <span className="r1-board-action-icon">
-                                        <FeedbackIcon kind="move" />
-                                    </span>
-                                    <span className="r1-move-label">{moveLabel}</span>
-                                </button>
-                            )}
+
+                            {finishButton}
                         </div>
                     )}
                     {showTurnSteps && (
-                        <div className="r1-turn-progress r1-glass">
+                        <div className="r1-turn-progress">
                             <div className="r1-turn-summary" aria-label="Turn progress">
                                 {handCard}
                                 <button
@@ -1231,6 +1228,7 @@ export default function R1Controls({
                                     Drop In
                                 </button>
                                 {reopenDiceButton}
+                                {finishButton}
                                 <div className="r1-turn-guidance">
                                     {(!selection ||
                                         (selection.kind === 'drop' && selection.targetPlayerId === undefined)) && (
@@ -1262,7 +1260,7 @@ export default function R1Controls({
                                 ' energy'}
                     </span>
                 </>}
-                <PersonalResources G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}/>
+                </PlayerControlDock>
             </div>}
         </section>
     )

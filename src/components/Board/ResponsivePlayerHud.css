@@ -228,9 +228,9 @@
     .sk-hud-feedback {top:56px;left:55%;max-width:42%;}
 }
 .sk-personal-resources {
-    width:min(100%,480px);flex:0 0 auto;align-self:center;justify-self:center;
-    display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:6px 9px;
-    color:var(--hud-ink);background:var(--hud-glass);font-size:12px;pointer-events:auto;border-radius:12px;
+    width:100%;flex:0 0 auto;align-self:center;
+    display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:3px 2px;
+    color:var(--hud-ink);font-size:12px;pointer-events:auto;
 }
 .sk-personal-copy {display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.2;}
 .sk-personal-copy small {color:var(--hud-mute);font-size:10px;}
@@ -244,4 +244,43 @@
 .r1-local-history-game .surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {top:max(8px,env(safe-area-inset-top));}
 @media (max-width:800px) and (orientation:portrait) {
     .r1-local-history-game .sk-classic-sidebar .sk-player-hud {top:max(8px,env(safe-area-inset-top));}
+}
+
+/* The single player dock owns the chrome. Action modes are internal rows,
+   never independent floating bars. The card hand remains above it. */
+.sk-personal-dock {
+    width:min(520px,100%);min-width:0;box-sizing:border-box;
+    display:flex;flex-direction:column;align-items:stretch;gap:5px;
+    padding:7px 9px;pointer-events:auto;flex:0 1 auto;min-height:0;
+    color:var(--hud-ink);align-self:center;justify-self:center;
+}
+.sk-personal-dock > .sk-personal-resources:not(:last-child) {
+    padding-bottom:6px;border-bottom:1px solid var(--hud-edge);
+}
+.r1-floating-hud .sk-personal-dock > .r1-action-bar,
+.r1-floating-hud .sk-personal-dock > .r1-turn-progress,
+.r1-floating-hud .sk-personal-dock > .r1-swap-choice {
+    width:100%;max-width:100%;margin:0;padding:0;position:static;
+    border:0;background:transparent;box-shadow:none;flex:0 0 auto;
+}
+.r1-floating-hud .sk-personal-dock .r1-swap-choice {background:transparent;box-shadow:none;border:0;}
+.sk-personal-dock > .r1-dock-scroll {
+    width:100%;max-width:100%;min-width:0;min-height:0;
+    overflow-y:auto;flex:0 1 auto;
+}
+.r1-floating-hud .sk-personal-dock .r1-dice-event {
+    width:min(100%, 360px);border:0;background:transparent;box-shadow:none;
+    padding:4px 2px;position:static;transform:none;
+}
+.sk-personal-dock .r1-turn-summary {justify-content:center;}
+.sk-personal-dock .r1-turn-guidance {flex:1 1 120px;}
+.sk-personal-dock .r1-turn-guidance .r1-select-hex {white-space:normal;}
+.sk-personal-dock-guidance {font-size:12px;color:var(--hud-mute);text-align:center;}
+.sk-personal-dock > .r1-recovery-actions {flex:0 0 auto;}
+.sk-personal-dock > .surf-turn {flex-wrap:wrap;justify-content:center;gap:6px;}
+.surf-match-classic .sk-classic-controls {background:transparent;}
+.surf-match-classic .sk-personal-dock {width:min(680px,100%);}
+@media (max-height:520px) {
+    .sk-personal-dock {padding:4px 6px;gap:3px;}
+    .sk-personal-dock > .sk-personal-resources:not(:last-child) {padding-bottom:3px;}
 }

@@ -1,7 +1,7 @@
 import React from 'react'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
-import PersonalResources from './PersonalResources'
+import PlayerControlDock from './PlayerControlDock'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import { FeedbackIcon } from './r1FeedbackVisuals'
@@ -18,15 +18,6 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
-            <div className="surf-turn">
-                <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
-                    'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
-                <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
-                {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
-                    winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
-            </div>
-            {rollingDrop && <div className="r1-roll-overlay" role="status" aria-label="Rolling dice"><div className="r1-roll-animation" aria-hidden="true"><span/><span/></div></div>}
-            {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
             {!botTurn && winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">
                 {player.cards.map((card, index) => {
                     const active = player.activeCard.find(c => c.Name === card.Name && c.CellPosition === card.CellPosition)
@@ -36,7 +27,17 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     </R1Card>
                 })}
             </div>}
-            <PersonalResources G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}/>
+            <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}>
+            <div className="surf-turn">
+                <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
+                    'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
+                <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
+                {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
+                    winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
+            </div>
+            {rollingDrop && <div className="r1-roll-overlay" role="status" aria-label="Rolling dice"><div className="r1-roll-animation" aria-hidden="true"><span/><span/></div></div>}
+            {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
+            </PlayerControlDock>
         </section>
     </>
 }
