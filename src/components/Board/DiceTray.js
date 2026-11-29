@@ -6,7 +6,7 @@ import './DiceTray.css'
 
 function shadeColor(hex, shade) {
     const n = parseInt((hex || '#e5e5e5').slice(1),16)
-    return 'rgb(' + [n>>16&255,n>>8&255,n&255].map(v=>Math.min(255,Math.round(v*shade+20))).join(',') + ')'
+    return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v=>Math.min(255,Math.round(v*shade+20))).join(',') + ')'
 }
 function useProgress(duration, reduced) {
     const [progress,setProgress] = useState(reduced ? 1 : 0)
