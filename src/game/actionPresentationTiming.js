@@ -1,4 +1,4 @@
-export const DICE_ROLL_MS = 1100
+export const DICE_ROLL_MS = 1500
 
 // Presentation timing is separate from policy and gameplay. No game RNG is used.
 export function botPresentationDelay(previous, current, fast) {
