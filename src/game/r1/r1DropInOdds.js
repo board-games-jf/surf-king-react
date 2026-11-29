@@ -1,16 +1,12 @@
 // Exact fair-d6 enumeration of the current sorted pairwise R1 duel.
-import { DROP_IN_MAX_DICE, r1MaxAttackDice } from './SurfKingR1'
+import { DROP_IN_MAX_DICE, r1MaxAttackDice, r1DropInLosses } from './SurfKingR1'
 const rolls = n => n === 1 ? Array.from({ length: 6 }, (_, i) => [i + 1]) :
     Array.from({ length: 36 }, (_, i) => [Math.floor(i / 6) + 1, i % 6 + 1].sort((a, b) => b - a))
 function enumerate(a, d) {
     const outcomes = { favorable: 0, balanced: 0, unfavorable: 0, mutual: 0, noDamage: 0, total: 0 }
     const transitions = new Map()
     for (const attack of rolls(a)) for (const defense of rolls(d)) {
-        let own = 0, opponent = 0
-        for (let i = 0; i < Math.min(a, d); i++) {
-            if (attack[i] > defense[i]) opponent++
-            else if (attack[i] < defense[i]) own++
-        }
+        const { attackerLoss: own, defenderLoss: opponent } = r1DropInLosses(attack, defense)
         outcomes.total++
         const key = own + ':' + opponent
         transitions.set(key, (transitions.get(key) || 0) + 1)
