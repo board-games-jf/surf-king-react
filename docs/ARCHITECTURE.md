@@ -1,5 +1,22 @@
 # Architecture
 
+## Cross-edition and cross-view parity (#82)
+
+**Approved architecture, partially implemented.** Keep authoritative game engines separate from shared session, interaction and presentation. Classic uses its own original rules, Fixed Board uses reference R1, Dynamic Board uses adaptive R1 with optional Strategic Draft. An edition adapter should expose legal actions/targets, public resources and resolved outcomes to shared components; it must not reproduce or reinterpret rule logic in renderers. Both views consume the same normalized presentation contract. Equivalent feedback may use different choreography (e.g. 2D route highlight versus 3D spiral); unsupported mechanics are not introduced just for parity.
+
+```mermaid
+flowchart TD
+    C[Classic engine] --> A[Edition adapter contract]
+    R[Fixed Board R1 engine] --> A
+    D[Dynamic Board R1 engine] --> A
+    A --> S[Shared session, history and interaction]
+    S --> P[Shared HUD, cards and public feedback]
+    P --> V2[2D view]
+    P --> V3[3D view]
+```
+
+Current implementation: edition-aware public queries, shared local session/history, shared HUD and inspection, and the queued public presentation contract are available in the playtest branch after #92. Classic retains edition-specific action controls; the remaining action rail, 3D strategic draft, shared-cell visual offsets and real edition/view regression coverage are pending. See #82 for the acceptance matrix. Do not use R1 queries to reinterpret Classic rules.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid
