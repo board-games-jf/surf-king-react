@@ -123,12 +123,25 @@
 
 
 .sk-setup-bots { margin: 10px 0; }
-.sk-setup-controller-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); gap: 6px; }
-.sk-controller-seat { min-width: 0; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 5px; background: #fffdfa; border: 1px solid #d4d7cd; border-left: 3px solid var(--sk-seat-color); border-radius: 9px; padding: 4px; }
-.sk-controller-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sk-seat-color); color: #12323f; border: 1px solid #14334038; font-weight: 800; font-size: 12px; }
-.sk-controller-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
-.sk-match-setup .sk-controller-choices button { position: relative; min-width: 0; min-height: 44px; display: grid; place-items: center; align-content: center; gap: 1px; padding: 2px 1px; border: 1px solid #d4dedb; border-radius: 6px; background: #f5f8f6; color: #47646a; font-size: 10px; line-height: 1.1; }
-.sk-controller-choices svg { width: 21px; height: 21px; }
-.sk-match-setup .sk-controller-choices button[aria-pressed=true] { background: #dcefe8; border-color: #087b77; box-shadow: inset 0 0 0 1px #087b77; color: #075956; font-weight: 800; }
-.sk-controller-choices button[aria-pressed=true]::after { content: '✓'; position: absolute; right: 2px; top: 1px; font-size: 9px; font-weight: 900; }
-.sk-match-setup .sk-controller-choices button:hover { border-color: #087b77; }
+.sk-controller-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.sk-match-setup .sk-controller-header h2 { margin:0; }
+.sk-controller-presets { display:flex; flex-wrap:wrap; gap:5px; }
+.sk-match-setup .sk-controller-presets button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:4px 9px; border:1px solid #9eb6b8; border-radius:9px; background:#fffdfa; font-size:12px; font-weight:750; }
+.sk-match-setup .sk-controller-presets button:last-child { background:#087b77; border-color:#075956; color:#fff; }
+.sk-controller-presets svg { width:22px; height:22px; }
+.sk-setup-controller-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); gap:6px; }
+.sk-match-setup .sk-controller-seat { width:100%; min-width:0; min-height:44px; display:flex; align-items:center; gap:5px; background:#fffdfa; border:1px solid #d4d7cd; border-left:3px solid var(--sk-seat-color); border-radius:9px; padding:5px; text-align:left; color:#075956; }
+.sk-controller-seat svg { width:22px; height:22px; flex-shrink:0; }
+.sk-match-setup .sk-controller-seat:hover,.sk-match-setup .sk-controller-seat[aria-expanded=true] { border-color:#087b77; background:#e0f4ec; }
+.sk-controller-number { display:grid; place-items:center; width:24px; height:24px; flex-shrink:0; border-radius:50%; background:var(--sk-seat-color); color:#12323f; border:1px solid #14334038; font-weight:800; font-size:12px; }
+.sk-controller-label { flex:1; min-width:0; font-size:11px; font-weight:750; }
+.sk-controller-chevron { color:#47646a; font-size:15px; flex-shrink:0; line-height:1; }
+.sk-controller-popover .sk-controller-popup-content { box-sizing:border-box; padding:10px; background:#fffdfa; color:#143340; font:500 13px/1.45 system-ui,sans-serif; }
+.sk-controller-popup-content > strong { display:block; margin-bottom:6px; }
+.sk-controller-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+.sk-controller-choices button { position:relative; min-width:0; min-height:44px; display:grid; place-items:center; align-content:center; gap:2px; padding:5px; border:1px solid #d4dedb; border-radius:7px; background:#f5f8f6; color:#47646a; cursor:pointer; font:600 11px/1.1 system-ui,sans-serif; }
+.sk-controller-choices svg { width:24px; height:24px; }
+.sk-controller-choices button[aria-pressed=true] { background:#dcefe8; border-color:#087b77; box-shadow:inset 0 0 0 1px #087b77; color:#075956; font-weight:800; }
+.sk-controller-choices button[aria-pressed=true]::after { content:'✓'; position:absolute; right:2px; top:1px; font-size:9px; font-weight:900; }
+.sk-controller-choices button:hover { border-color:#087b77; }
+.sk-controller-choices button:focus-visible { outline:3px solid #1569a2; outline-offset:1px; }
