@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import Chevron from '../../../components/Icons/Chevron'
+import MapCameraControls from './MapCameraControls'
 
 // The heavy Three.js scene is imported only after the 3D view is selected.
 export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null, studioProfile = null, onStudioReady = null, studioTime = 0, previewProfiles = null }) {
@@ -136,21 +136,8 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
     return (
         <div className="surf-scene">
             <div ref={container} style={{ position: 'absolute', inset: 0 }} />
-            {!studioProfile && <div className="surf-camera-controls" role="group" aria-label="Camera controls">
-            {viewToggle}
-            <div className="surf-map-controls">
-                <button type="button" aria-label="Reset view" title="Reset view" onClick={() => scene.current?.resetCamera()}>⌂</button>
-                <button type="button" aria-label="Numbers" title="Show or hide hex numbers" aria-pressed={showIds} onClick={() => setShowIds(!showIds)}>#</button>
-                <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => scene.current?.zoom(1 / 1.25)}>+</button>
-                <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => scene.current?.zoom(1.25)}>−</button>
-            </div>
-            <div className="surf-map-controls surf-orbit-controls" role="group" aria-label="3D camera orientation">
-                <button type="button" aria-label="Rotate left" title="Rotate left" onClick={() => scene.current?.orbit(-Math.PI / 8, 0)}><Chevron direction="left"/></button>
-                <button type="button" aria-label="Rotate right" title="Rotate right" onClick={() => scene.current?.orbit(Math.PI / 8, 0)}><Chevron direction="right"/></button>
-                <button type="button" aria-label="Tilt toward horizon" title="Tilt toward horizon" onClick={() => scene.current?.orbit(0, Math.PI / 12)}><Chevron direction="up"/></button>
-                <button type="button" aria-label="Tilt toward overhead" title="Tilt toward overhead" onClick={() => scene.current?.orbit(0, -Math.PI / 12)}><Chevron direction="down"/></button>
-            </div>
-            </div>}
+            {!studioProfile && <MapCameraControls scene={scene} showIds={showIds}
+                onToggleIds={() => setShowIds(value => !value)} viewToggle={viewToggle}/>}
             {error && <div role="alert" style={{ position: 'absolute', bottom: 12, background: 'white' }}>{error}</div>}
         </div>
     )

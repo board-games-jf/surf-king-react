@@ -1,0 +1,86 @@
+/* Shared by Classic and both R1 match editions; independent of canvas layout. */
+.surf-match .surf-scene > .surf-camera-controls {
+    position: absolute;
+    z-index: 3;
+    top: auto;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--hud-edge, #8bb8b3);
+    border-radius: 14px;
+    background: var(--hud-glass, #0c303aeb);
+    color: var(--hud-ink, #f3f8ef);
+    box-shadow: 0 4px 16px #09252f40;
+    max-height: calc(100% - 24px);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+.surf-match .surf-scene > .surf-camera-controls .surf-camera-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+    padding: 4px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--hud-edge, #8bb8b3);
+    border-radius: 8px;
+    color: inherit;
+    background: #24565a;
+}
+.surf-camera-tools:not([hidden]) { display: flex; flex-direction: column; gap: 4px; }
+.surf-camera-tools[hidden] { display: none; }
+.surf-match .surf-scene > .surf-camera-controls .surf-map-controls {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, 36px);
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.surf-match .surf-scene > .surf-camera-controls .surf-orbit-controls {
+    padding-top: 4px;
+    border-top: 1px solid #ffffff30;
+}
+.surf-match .surf-scene > .surf-camera-controls .surf-map-controls button {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    font-size: 16px;
+    border-radius: 8px;
+}
+.surf-match .surf-camera-controls button:focus-visible {
+    outline: 2px solid #ffe0a1;
+    outline-offset: -2px;
+}
+@media (max-width: 800px) and (orientation: portrait) {
+    .surf-match .surf-scene > .surf-camera-controls {
+        top: 35%;
+        bottom: auto;
+        max-height: 60%;
+    }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+    .surf-match .surf-scene > .surf-camera-controls {
+        bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .surf-match .surf-scene > .surf-camera-controls .surf-map-controls {
+        grid-template-columns: repeat(4, 32px);
+    }
+    .surf-match .surf-scene > .surf-camera-controls .surf-map-controls button {
+        width: 32px;
+        height: 32px;
+        min-height: 32px;
+    }
+}
