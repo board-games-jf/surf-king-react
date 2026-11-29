@@ -55,12 +55,12 @@ export default function PlayerControllerPicker({ participants, onChange, onPrese
             anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
             transformOrigin={{ vertical: 'top', horizontal: 'center' }}
             transitionDuration={0}
-            PaperProps={{ className: 'sk-controller-popover', role: 'dialog', 'aria-label': 'Player controller options' }}>
+            PaperProps={{ className: 'sk-controller-popover', role: 'dialog', 'aria-modal': true, 'aria-label': 'Player controller options' }}>
             {selected && <div className="sk-controller-popup-content">
                 <strong>Player {active.id + 1}</strong>
                 <div className="sk-controller-choices" role="group" aria-label={'Choose controller for Player ' + (active.id + 1)}>
                     {choices.map(level => <button key={level} type="button" aria-label={botLabel(level)}
-                        aria-pressed={selected === level} autoFocus={selected === level}
+                        aria-pressed={selected === level}
                         onClick={() => { onChange(active.id, level); close() }}>
                         <ControllerIcon level={level}/>
                         <span>{shortLabel(level)}</span>
