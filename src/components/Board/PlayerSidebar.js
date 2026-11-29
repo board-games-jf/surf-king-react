@@ -1,5 +1,6 @@
 import React from 'react'
 import PlayerIcon from './PlayerIcon'
+import { BotControls, BotIdentity, useBotHud } from './BotHud'
 import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { FeedbackIcon } from './r1FeedbackVisuals'
@@ -7,6 +8,7 @@ import { editionEnergyCap, editionWinner, editionRoundOrder } from '../../game/e
 import { getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS } from './r1HudState'
 
 export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer, controllers }) {
+    const botHud = useBotHud()
     const roundOrder = editionRoundOrder(G, ctx)
     const energyCap = editionEnergyCap(G)
     const winner = editionWinner(G)
@@ -14,6 +16,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
         <div className="r1-round-order" aria-label="Round play order">
                 {roundOrder.map(({ id, status }, slot) => {
                     const p = G.players[id]
+                    const level = controllerFor(controllers, p.position)
+                    const botStatus = isBot(level) && botHud?.activePlayerId === p.position ? botHud.status : null
                     const turnStatus = getPlayerHudStatus(roundOrder, slot)
                     const turnPosition = getTurnPositionLabel(slot)
                     const state =
@@ -52,7 +56,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
                                 ', ' + turnPosition + ' in turn order' +
                                 (state ? ', ' + state : '') +
-                                (isBot(controllerFor(controllers, p.position)) ? ', ' + botLabel(controllerFor(controllers, p.position)) : '')
+                                (isBot(level) ? ', ' + botLabel(level) : '') +
+                                (botStatus ? ', ' + botStatus : '')
                             }
                             title={'Focus camera on Player ' + (p.position + 1)}
                             onClick={() => onFocusPlayer(p.position)}
@@ -61,8 +66,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 <PlayerIcon playerId={p.position} />
                                 <span className="r1-sidebar-player-copy">
                                     <strong>Player {p.position + 1}</strong>
-                                    {isBot(controllerFor(controllers, p.position)) && <small className="r1-sidebar-turn-label">{botLabel(controllerFor(controllers, p.position))}</small>}
-                                    <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
+                                    {isBot(level) && <BotIdentity level={level} />}
+                                    <small className="r1-sidebar-turn-label" role={botStatus ? "status" : undefined}>{botStatus || TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
                                 <span className="r1-sidebar-player-meta" aria-hidden="true">
                                     <span className="r1-sidebar-player-rank">
@@ -103,6 +108,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                         </button>
                     )
                 })}
+                <BotControls />
             </div>
     )
 }

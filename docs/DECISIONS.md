@@ -80,6 +80,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-075 | Accepted | R1 terrain entry into a Cyclone redirects the surfer; another Cyclone at the landing hex triggers a further redirect during the same entry. Preserve Jumping immunity, movement allowance, capacity, active-board topology, and final terrain resolution. | Owner requested chained redirects during playtesting (#101); the implementation excludes previously visited Cyclones and retains the existing no-immediate-return rule to bound traversal. | [#101](https://github.com/board-games-jf/surf-king-react/issues/101) |
 
+| SK-DEC-076 | Accepted | Integrate live bot identity, difficulty and status into the existing player HUD and Strategic Draft. Keep compact pause/speed controls and the normal match history; remove the independent bot and recent-action overlays. Preserve bot scheduling, rules and private hands. | Owner approved a smaller, human-like in-match presentation; responsive and renderer validation pending. | [#84](https://github.com/board-games-jf/surf-king-react/issues/84) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.

@@ -1,0 +1,47 @@
+.sk-bot-identity {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    line-height: 1.1;
+    font-weight: 550;
+    white-space: nowrap;
+}
+.sk-bot-identity svg { width: 12px; height: 12px; flex: 0 0 12px; }
+.sk-bot-controls {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid #689c99;
+    border-radius: 8px;
+    background: #0c3944ed;
+    color: #eaf8f2;
+    font: 600 11px system-ui, sans-serif;
+    pointer-events: auto;
+    align-self: flex-start;
+}
+.sk-bot-controls-label { display: inline-flex; align-items: center; gap: 3px; padding: 0 3px; }
+.sk-bot-controls-label svg, .sk-bot-controls button svg { width: 16px; height: 16px; }
+.sk-bot-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 4px;
+    color: inherit;
+    background: #174955;
+    border: 1px solid #689c99;
+    border-radius: 5px;
+    font: inherit;
+    cursor: pointer;
+}
+.sk-bot-controls button[aria-pressed="true"] { color: #173d36; background: #ffd477; }
+.sk-bot-controls button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+/* The horizontal player rail scrolls: keep the two controls at its start on smaller screens. */
+@media (max-width: 800px), (max-height: 520px) and (orientation: landscape) {
+    .r1-round-order > .sk-bot-controls { order: -1; align-self: center; }
+}
