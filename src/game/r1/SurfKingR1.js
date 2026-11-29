@@ -235,7 +235,7 @@ function arrive(G, ctx, p, from, to, visited = new Set()) {
             G.redirected = true
             // Public visual cue only: the engine has already selected the authoritative exit.
             G.cycloneTravelEvent = { id: (G.cycloneTravelEvent?.id || 0) + 1,
-                playerId: p.position, from, via: to, to: destination }
+                playerId: p.position, from: visited.size === 1 ? from : to, via: to, to: destination }
             G.cycloneTravelEvents.push({ ...G.cycloneTravelEvent })
             relocate(G, p, destination)
             G.message = 'Cyclone redirected Player ' + (p.position + 1) + '.'
