@@ -41,7 +41,7 @@ const descriptions = {
     Island: 'Place within 2 hexes; every ordinary entry restores 2 energy; Island stays in place.',
     Jumping: 'Land on an adjacent hazard, stay there and ignore its effect.',
     Amulet: 'Protect against opponent attacks and Change until your next turn.',
-    Change: 'Swap positions with an unprotected standing opponent within 2 hexes instead of moving.',
+    Change: 'Swap positions with an unprotected standing opponent within 2 hexes. Unlike a Drop In conquest, this card ends your turn.',
     'Hang loose': 'Block Drop In until your next turn; attack cards and Change still apply.',
     'Surf Current': 'Move two legal steps. Stop early only on reaching the beach or falling; draw only once if upright.',
 }
@@ -53,7 +53,12 @@ const adaptiveDescriptions = {
     Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex.',
     'Hang loose': 'Gain 1 energy (max 5) and block Drop In until your next turn; attack cards and Change still apply.',
 }
-const describeCard = (G, name) => (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
+const movementCardNote = 'Uses all normal movement. Unavailable after a conquest swap.'
+const movementCardNames = ['Jumping', 'Surf Current', 'Change']
+const describeCard = (G, name) => {
+    const description = (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
+    return movementCardNames.includes(name) ? description + ' ' + movementCardNote : description
+}
 
 export { r1SelectionTargets } from './r1TargetHighlight'
 
@@ -691,6 +696,7 @@ export default function R1Controls({
             <span className="r1-sr-only">
                 Player {(G.pendingSwap?.targetPlayerId ?? 0) + 1} fell. Swap to their hex and continue attacking without movement, or stay and continue.
             </span>
+            <span>Swap uses all movement. You can still attack and conquer again.</span>
             <div className="r1-action-row">
                 <button type="button" className="r1-move-button" onClick={() => resolveSwap(true)}>
                     Swap positions
@@ -1203,7 +1209,7 @@ export default function R1Controls({
                                         dropReason ||
                                         (selection && selection.kind !== 'drop'
                                             ? 'Close the selected card first.'
-                                            : 'Choose a Drop In opponent')
+                                            : 'Choose a Drop In opponent. Conquest swaps use all movement but allow further attacks.')
                                     }
                                     onClick={() => {
                                         inspectCard(null)

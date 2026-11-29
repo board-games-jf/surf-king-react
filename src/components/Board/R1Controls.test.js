@@ -291,6 +291,7 @@ test('a fallen opponent exposes a mandatory swap or keep decision, not movement'
     const { rerender } = render(<R1Controls {...props} />)
     const choice = screen.getByRole('group', { name: 'Position conquest' })
     expect(within(choice).getByText(/Player 2 fell\./)).toBeInTheDocument()
+    expect(within(choice).getByText('Swap uses all movement. You can still attack and conquer again.')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Move', exact: true })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Attack · Drop In/ })).not.toBeInTheDocument()
     fireEvent.click(within(choice).getByRole('button', { name: 'Swap positions' }))
@@ -1288,4 +1289,21 @@ test.each(['swap_card', 'swap_attack'])('post-conquest HUD keeps attacks and End
     expect(screen.queryByRole('button', { name: 'Move', exact: true })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Drop In', exact: true }))
     expect(setSelection).toHaveBeenCalledWith({ kind: 'drop', diceCount: 2 })
+})
+
+test.each([undefined, 23])('movement card descriptions explain the spent movement rule (board %s)', boardSize => {
+    const ctx = { numPlayers: 3, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.boardSize = boardSize
+    G.turn = 2
+    G.players[0].cards = ['Change', 'Jumping', 'Surf Current'].map(name => createR1Deck().find(card => card.Name === name))
+    render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={jest.fn()} onTarget={jest.fn()}/>)
+    const hand = screen.getByLabelText('Player 1 hand')
+    for (const name of ['Change', 'Jumping', 'Surf Current']) {
+        expect(within(hand).getByRole('button', { name: new RegExp('^' + name) })).toHaveTextContent('Uses all normal movement. Unavailable after a conquest swap.')
+    }
+    const change = within(hand).getByRole('button', { name: /^Change/ })
+    expect(change).toHaveTextContent('Unlike a Drop In conquest, this card ends your turn.')
+    fireEvent.mouseEnter(change)
+    expect(screen.getByText(/Uses all normal movement/, { selector: '.r1-card-description' })).toBeVisible()
 })
