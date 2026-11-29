@@ -4,7 +4,7 @@ import {
     r1Occupants, HEX_CAPACITY, MAX_ENERGY,
 } from '../r1/SurfKingR1'
 import { getDropInAdvantage } from '../r1/r1DropInOdds'
-import { isBot, selectBotCommand } from './controllers'
+import { isBot, selectBotCommand, projectBotTerrain, worthPlayingCard } from './controllers'
 
 const command = (move, args, score) => ({ move, args, score })
 const terrainRisk = { Shark: 2, Stone: 1, Storm: 1 }
@@ -61,20 +61,20 @@ export function chooseR1BotAction(G, ctx, level) {
         } }
         return r1MoveTargets(next, ctx).some(isBeach)
     }
-    const landing = (to, safe = false) => {
+    const landing = (to, safe = false, board = G) => {
         if (isBeach(to)) return 1000
         if (hard && phase === 'current_first' && !safe && canFinishNextStep(to)) return 950
-        const terrain = safe ? null : G.cells[to]?.obstacle?.Name
+        const terrain = safe ? null : board.cells[to]?.obstacle?.Name
         const loss = terrainRisk[terrain] || 0
         let value = (hard ? 5.5 : 4) * (dist(p.cellPosition) - dist(to))
+        if (terrain === 'Island') value += Math.min(2, MAX_ENERGY - p.energy) * 1.8
         if (!advanced) return value - loss * .6
         value -= loss * 2.5 + (loss >= p.energy ? 14 : 0)
-        if (terrain === 'Island') value += Math.min(2, MAX_ENERGY - p.energy) * 1.8
         if (terrain === 'Cyclone') value -= 3
         if (hard) {
             const exits = neighbors(to).filter(id => id === p.cellPosition || r1Occupants(G, id).length < HEX_CAPACITY)
             value += .6 * Math.max(-4, ...exits.map(id => (isBeach(id) ? 8 : 4 * (dist(to) - dist(id))) -
-                (terrainRisk[G.cells[id]?.obstacle?.Name] || 0) * 3))
+                (terrainRisk[board.cells[id]?.obstacle?.Name] || 0) * 3))
             value -= opponents.filter(q => q.energy > p.energy && neighbors(to).includes(q.cellPosition)).length * .75
         }
         return value
@@ -101,26 +101,61 @@ export function chooseR1BotAction(G, ctx, level) {
     if (finish) return { move: finish.move, args: finish.args }
     if (['use_card', 'swap_card'].includes(phase)) {
         const base = phase === 'swap_card' ? 0 : baseline
+        const offer = (args, score) => {
+            if (worthPlayingCard(score, base)) options.push(command('useCard', args, score))
+        }
+        const nearbyThreat = opponents.some(q => neighbors(p.cellPosition).includes(q.cellPosition) ||
+            neighbors(p.cellPosition).some(id => neighbors(id).includes(q.cellPosition)))
+        // Forecast the actual next policy choice, including difficulty variation and combat.
+        // No hidden information, RNG, or simulated engine mutation is involved.
+        const islandScore = to => {
+            if (!targets.includes(to) || dist(to) >= dist(p.cellPosition) || p.energy >= MAX_ENERGY) return -Infinity
+            const projected = projectBotTerrain(G, to, 'Island', 'maneuver')
+            const next = chooseR1BotAction(projected, ctx, level)
+            if (next?.move !== 'maneuver' || next.args[0] !== to) return -Infinity
+            const rivalBenefit = opponents.filter(q => neighbors(q.cellPosition).includes(to) && q.energy < MAX_ENERGY).length
+            return landing(to, false, projected) - .5 - rivalBenefit * .4
+        }
+        // Only spend Surf Current on a useful, predictable two-step route.
+        // Random Cyclone exits and damaging entries are deliberately not forecast here.
+        const currentBonus = () => {
+            const firstBoard = { ...G, currentMove: 'current_first' }
+            const first = chooseR1BotAction(firstBoard, ctx, level)
+            const to = first?.args[0]
+            if (first?.move !== 'maneuver' || !targets.includes(to)) return -Infinity
+            const firstTerrain = G.cells[to]?.obstacle?.Name
+            if (firstTerrain && firstTerrain !== 'Island') return -Infinity
+            const energy = Math.min(MAX_ENERGY, p.energy + (firstTerrain === 'Island' ? 2 : 0))
+            const secondBoard = { ...G, currentMove: 'current_second', moved: true,
+                players: { ...G.players, [ctx.currentPlayer]: { ...p, cellPosition: to, energy } } }
+            const second = chooseR1BotAction(secondBoard, ctx, level)
+            const end = second?.args[0]
+            if (second?.move !== 'maneuver') return -Infinity
+            if (isBeach(end)) return 900
+            const secondTerrain = G.cells[end]?.obstacle?.Name
+            if (secondTerrain && secondTerrain !== 'Island') return -Infinity
+            return dist(p.cellPosition) - dist(end) >= 2 ? (hard ? 3.5 : 3) : -Infinity
+        }
         p.cards.forEach((card, i) => {
             if (!r1CardPlayable(G, ctx, i)) return
             const name = card.Name
             if (r1PlayerCard(name)) {
                 for (const id of r1CardPlayerTargets(G, ctx, i)) {
                     const q = G.players[id]
-                    const score = name === 'Change' ? landing(q.cellPosition) + .4 :
-                        base + Math.min(cardDamage[name] || 0, q.energy - 1) * (advanced ? 1.4 : .6) +
-                        (hard ? threat(q) * .65 + (r1DropPlayerTargets(G, ctx).includes(id) && q.energy - Math.min(cardDamage[name] || 0, q.energy - 1) === 1 ? 2 : 0) : 0) - 1.5
-                    options.push(command('useCard', [i, q.cellPosition, id], score))
+                    const score = name === 'Change' ? landing(q.cellPosition) - .5 :
+                        base + Math.min(cardDamage[name] || 0, q.energy - 1) * (advanced ? 1.4 : 1.1) +
+                        (hard ? threat(q) * .65 + (r1DropPlayerTargets(G, ctx).includes(id) && q.energy - Math.min(cardDamage[name] || 0, q.energy - 1) === 1 ? 2 : 0) : 0) - .5
+                    offer([i, q.cellPosition, id], score)
                 }
             } else {
                 const cells = r1CardTargets(G, ctx, i)
                 for (const to of cells) {
                     const pressure = opponents.filter(q => neighbors(q.cellPosition).includes(to) && dist(to) < dist(q.cellPosition)).length
-                    const score = name === 'Jumping' ? landing(to, true) + .5 :
-                        name === 'Island' ? base + (neighbors(p.cellPosition).includes(to) && p.energy < 4 ? 2 : -2) :
-                        base + pressure * (hard ? 2 : 1) - 1.5 -
-                            (neighbors(p.cellPosition).includes(to) && dist(to) < dist(p.cellPosition) ? 2 : 0)
-                    options.push(command('useCard', [i, to], score))
+                    const score = name === 'Jumping' ? landing(to, true) - .5 :
+                        name === 'Island' ? islandScore(to) :
+                        // Do not obstruct any currently legal own landing to harass a rival.
+                        targets.includes(to) ? -Infinity : base + pressure * (hard ? 2 : 1) - .5
+                    offer([i, to], score)
                 }
                 if (!cells.length) {
                     const extraEnergy = Math.min(2, MAX_ENERGY - p.energy)
@@ -130,9 +165,9 @@ export function chooseR1BotAction(G, ctx, level) {
                             Math.max(0, duelValue(p.energy, q, r1MaxAttackDice(p.energy)))
                     })) : 0
                     const bonus = name === 'Energy x2' ? extraEnergy * 2 - 1 + bestCombo * .6 :
-                        name === 'Surf Current' ? (hard ? (targets.some(canFinishNextStep) ? 900 : 3.5) : 3) : name === 'Amulet' ? (hard && opponents.some(q => q.energy >= p.energy && neighbors(p.cellPosition).includes(q.cellPosition)) ? 2.5 : 1.1) :
-                        name === 'Hang loose' ? (G.boardSize && p.energy < MAX_ENERGY ? 2 : .4) : -10
-                    options.push(command('useCard', [i], base + bonus))
+                        name === 'Surf Current' ? currentBonus() : name === 'Amulet' ? (nearbyThreat ? (hard ? 2.5 : 1.1) : -1) :
+                        name === 'Hang loose' ? ((G.boardSize && p.energy < MAX_ENERGY ? 1.5 : 0) + (nearbyThreat ? 1 : 0) - .5) : -10
+                    offer([i], base + bonus)
                 }
             }
         })
