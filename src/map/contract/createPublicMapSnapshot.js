@@ -1,5 +1,6 @@
-import { canManeuver } from '../../game/SurfKingGame'
-import { r1MoveTargets } from '../../game/r1/SurfKingR1'
+import { victoryReason } from '../../game/victoryPresentation'
+import { isPublicFallen } from '../../game/combatPresentation'
+import { editionMoveTargets, editionWinner, isClassicState } from '../../game/editionPresentation'
 
 // Expose only the information required to draw the map: no cards or deck contents.
 export function createPublicMapSnapshot(G, ctx, selectedCellId = null) {
@@ -14,11 +15,11 @@ export function createPublicMapSnapshot(G, ctx, selectedCellId = null) {
             }
         })
     })
-    const activeCellId = G.players?.[ctx?.currentPlayer]?.cellPosition
+    const winner = editionWinner(G)
+    const hasTurnMarker = G.ruleset === 'R1' || isClassicState(G, ctx)
     return {
-        maneuverDestinations: G.ruleset === 'R1' ? r1MoveTargets(G, ctx) : G.cells.flatMap((_, id) =>
-            G.cells[activeCellId] && canManeuver(G, ctx, activeCellId, id) ? [id] : []
-        ),
+        maneuverDestinations: editionMoveTargets(G, ctx),
+        ...(G.activeCellIds ? { activeCellIds: G.activeCellIds.slice() } : {}),
         cells: G.cells.map((cell, id) => ({
             id,
             obstacleType: cell?.obstacle?.Name || null,
@@ -26,17 +27,18 @@ export function createPublicMapSnapshot(G, ctx, selectedCellId = null) {
         })),
         players: Object.values(G.players || {}).map((player) => ({
             id: String(player.position),
-            ...(G.ruleset === 'R1' && (player.activeCard || []).some(card => card.Name === 'Amulet' || card.Name === 'Hang loose') ? { activeProtections: player.activeCard.filter(card => card.Name === 'Amulet' || card.Name === 'Hang loose').map(card => card.Name) } : {}),
-            fallen: Number.isInteger(player.fellOffTheBoard) && player.fellOffTheBoard >= 0 && player.fellOffTheBoard <= G.turn,
+            ...((player.activeCard || []).some(card => card.Name === 'Amulet' || card.Name === 'Hang loose') ? { activeProtections: player.activeCard.filter(card => card.Name === 'Amulet' || card.Name === 'Hang loose').map(card => card.Name) } : {}),
+            fallen: isPublicFallen(player, G.turn),
             cellId: Number.isInteger(player.cellPosition) && player.cellPosition >= 0 && player.cellPosition < 53
                 ? player.cellPosition : null,
         })),
-        ...(G.ruleset === 'R1' ? { turnMarkerPlayerId: G.winner == null ? String(ctx.currentPlayer) : null, ...(G.winner != null ? { winnerPlayerId: String(G.winner) } : {}) } : {}),
-        ...(G.ruleset === 'R1' && G.terrainEnergyEvent ? { terrainEnergyEvent: G.terrainEnergyEvent } : {}),
+        ...(hasTurnMarker ? { turnMarkerPlayerId: winner == null && ctx?.currentPlayer != null ? String(ctx.currentPlayer) : null, ...(winner != null ? { winnerPlayerId: String(winner), winnerReason: victoryReason(G) } : {}) } : {}),
+        ...(hasTurnMarker && G.cycloneTravelEvent ? { cycloneTravelEvent: { ...G.cycloneTravelEvent } } : {}),
+        ...(hasTurnMarker && G.terrainEnergyEvent ? { terrainEnergyEvent: { ...G.terrainEnergyEvent } } : {}),
         ...(G.ruleset === 'R1' && G.cardVisualEvent ? { cardVisualEvent: G.cardVisualEvent } : {}),
         turn: G.turn,
         activePlayerId: ctx?.currentPlayer == null ? null : String(ctx.currentPlayer),
-        selectedCellId: Number.isInteger(selectedCellId) && selectedCellId >= 0 && selectedCellId < 53
+        selectedCellId: Number.isInteger(selectedCellId) && selectedCellId >= 0 && selectedCellId < 53 && (!G.activeCellIds || G.activeCellIds.includes(selectedCellId))
             ? selectedCellId : null,
     }
 }

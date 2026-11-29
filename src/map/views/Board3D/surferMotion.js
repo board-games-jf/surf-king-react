@@ -1,7 +1,10 @@
+import { cueElapsedMs } from '../../../game/cueTime'
+import { FALL_MS, REMOUNT_MS } from '../../../game/combatPresentation'
+import { TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS } from '../../../game/terrainPresentation'
 // Presentation-only interpolation. Authoritative snapshots always win.
-export const FALL_SECONDS = 1.08
-export const REMOUNT_SECONDS = 2.20
-export const MOVE_SECONDS = .95
+export const FALL_SECONDS = FALL_MS / 1000
+export const REMOUNT_SECONDS = REMOUNT_MS / 1000
+export const MOVE_SECONDS = TERRAIN_MOVE_MS / 1000
 
 export const clamp01 = value => Math.min(1, Math.max(0, value))
 export const ease = value => {
@@ -112,4 +115,71 @@ export function sampleRemount(progress, time = 0, reducedMotion = false) {
     boardRoll: .085 * Math.sin(Math.PI * ramp(.23, .70)),
     travelBank: 0, travelLift: 0, lean: 0, side: 0, sink: 0
   }
+}
+
+// Presentation-only route: approach the real obstacle, orbit upward, then fly to the
+// authoritative landing position (including the existing shared-cell offset).
+export const CYCLONE_SECONDS = CYCLONE_TRAVEL_MS / 1000
+export function cycloneTravelMatches(event, seenId, hasSnapshot, playerId, previousCell, nextCell, activeCell) {
+  return !!event && hasSnapshot && Number.isInteger(event.id) && event.id > (seenId ?? 0) &&
+    String(event.playerId) === String(playerId) && event.from === previousCell &&
+    event.to === nextCell && event.from !== event.to && event.via !== event.to &&
+    [event.from, event.via, event.to].every(id => Number.isInteger(id) && id >= 0 && id < 53 && activeCell(id))
+}
+
+export function sampleCycloneTravel(progress, from, via, to, heading, boardYaw = 0, reducedMotion = false) {
+  const t = reducedMotion ? 1 : clamp01(progress)
+  const approach = .25, release = .70, height = 1.65
+  const inHeading = shortestHeading(heading, Math.atan2(from.z - via.z, via.x - from.x) - boardYaw)
+  const outHeading = shortestHeading(inHeading, Math.atan2(via.z - to.z, to.x - via.x) - boardYaw)
+  const mix = (a,b,k) => a + (b-a)*k
+  if (t < approach) {
+    const k = ease(t / approach)
+    return { x: mix(from.x,via.x,k), z: mix(from.z,via.z,k), lift: 0,
+      heading: mix(heading,inHeading,k), bank: 0 }
+  }
+  if (t < release) {
+    const k = (t - approach) / (release - approach)
+    const angle = Math.atan2(from.z - via.z, from.x - via.x) + Math.PI * 4 * ease(k)
+    const radius = .48 * Math.sin(Math.PI * k)
+    return { x: via.x + radius * Math.cos(angle), z: via.z + radius * Math.sin(angle),
+      lift: height * ease(k), heading: inHeading - Math.PI * 4 * ease(k),
+      bank: .35 * Math.sin(Math.PI * k) }
+  }
+  const k = ease((t-release)/(1-release))
+  return { x: mix(via.x,to.x,k), z: mix(via.z,to.z,k),
+    lift: height * (1-k) + .22 * Math.sin(Math.PI*k), heading: mix(inHeading,outHeading,k) - Math.PI*4,
+    bank: -.24 * Math.sin(Math.PI*k) }
+}
+
+// A session-owned elapsed time, not a renderer frame counter. Resuming a view
+// samples the current point instead of replaying from its first frame.
+export function sharedTravelProgress(motion, now, reduced = false) {
+  if (reduced) return 1
+  if (!motion || motion.startedAt == null) return 0
+  return clamp01((cueElapsedMs(motion.startedAt, now) - (motion.delayMs || 0)) / motion.durationMs)
+}
+
+// 2D and 3D use these exact planar coordinates for an ordinary glide.
+// The renderer may add its own idle sway, slot offset, height or rig pose.
+export function sampleGlideTravel(progress, from, to, reduced = false, style = null, radius = 1.32501886779) {
+  const dx = to.x - from.x, dz = to.z - from.z
+  const heading = Math.atan2(-dz, dx)
+  if (reduced || progress >= 1) return { x: to.x, z: to.z, lift: 0, heading, bank: 0 }
+  const distance = Math.hypot(dx, dz)
+  const carve = sampleCarve(progress, 0, distance, 0, reduced)
+  const lateral = style === 'swap' ? radius * .6 * Math.sin(Math.PI * carve.progress) ** 2 : carve.travel
+  return { x: from.x + dx * carve.progress - (distance ? dz / distance * lateral : 0),
+    z: from.z + dz * carve.progress + (distance ? dx / distance * lateral : 0),
+    lift: style === 'jump' ? 1.25 * Math.sin(Math.PI * clamp01(progress)) ** 1.2 + carve.lift : carve.lift,
+    heading, bank: carve.bank }
+}
+
+// Absolute sampling of the existing fall/remount easing. The source and
+// destination pose are part of the public stage, never read from a new scene.
+export function sampleLifecycleMotion(motion, now, reduced = false) {
+  const falling = motion.kind === 'fall'
+  const initial = createFallMotion(!falling)
+  const target = targetFallMotion(initial, falling)
+  return stepFallMotion(target, cueElapsedMs(motion.startedAt, now) / 1000, reduced)
 }

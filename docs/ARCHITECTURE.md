@@ -1,5 +1,62 @@
 # Architecture
 
+## Cross-edition and cross-view parity (#82)
+
+**Approved architecture, partially implemented.** Keep authoritative game engines separate from shared session, interaction and presentation. Classic uses its own original rules, Fixed Board uses reference R1, Dynamic Board uses adaptive R1 with optional Strategic Draft. An edition adapter should expose legal actions/targets, public resources and resolved outcomes to shared components; it must not reproduce or reinterpret rule logic in renderers. Both views consume the same normalized presentation contract. Equivalent feedback may use different choreography (e.g. 2D route highlight versus 3D spiral); unsupported mechanics are not introduced just for parity.
+
+```mermaid
+flowchart TD
+    C[Classic engine] --> A[Edition adapter contract]
+    R[Fixed Board R1 engine] --> A
+    D[Dynamic Board R1 engine] --> A
+    A --> S[Shared session, history and interaction]
+    S --> P[Shared HUD, cards and public feedback]
+    P --> V2[2D view]
+    P --> V3[3D view]
+```
+
+Current implementation: edition-aware public queries, shared local session/history, shared HUD and inspection, and the queued public presentation contract are available in the playtest branch after #92. Classic retains edition-specific action controls; the remaining action rail, 3D strategic draft, shared-cell visual offsets and real edition/view regression coverage are pending. See #82 for the acceptance matrix. Do not use R1 queries to reinterpret Classic rules.
+
+## Local participant controllers and autonomous commands (#84)
+
+```mermaid
+flowchart LR
+  Setup[Participant controllers] --> Scheduler[Local scheduler]
+  Scheduler --> View[Actor-scoped public view and own hand]
+  View --> R1[R1 legal queries and policy]
+  View --> Classic[Classic legal queries and policy]
+  R1 --> Rank[Shared scored command selection]
+  Classic --> Rank
+  Rank --> Cmd[Serializable move and args]
+  Cmd --> Transport[Local snapshot-guarded transport]
+  Transport --> Engine[Authoritative edition engine]
+  Engine --> State[Shared state and history]
+  State --> Scheduler
+  State --> UI[2D and 3D shared Board and HUD]
+  Future[Future server scheduler and transport] -.-> View
+  Cmd -.-> Future
+```
+
+The `src/game/bots` modules are UI-independent and receive sanitized views (public occupancy, own hand, no deck, opponent card identities, or random plugin). The shared ranking uses deterministic decision variation; R1 policy enumerates authoritative targets and exact duel outcomes, chooses dice, evaluates terrain and threat, and plans energy/card combos and mandatory two-step finishes. It can attack the same or different opponents repeatedly; no-progress penalties alter preferences, not legality. Classic uses the original `canManeuver`, `canClassicDropIn` and `classicCardOptions` contracts; boundary guards keep existing terrain rays on-board and terminate cycles, and card consumption follows the played card identity. Valid existing Classic moves remain governed by its original engine.
+
+`useLocalBots` and `localBotTransport` schedule and execute ordinary commands only for active bot seats, cancel timers on state/preview changes and reject stale snapshot identity. `actionPresentationTiming` shares dice-roll time with human actions and waits for fresh card/dice/travel/fall/recovery events (not persisted cues). Shared PlayerSidebar and edition controls keep bot hands hidden and show public counts; shared history renders executed actions, including the compact recent-action panel in mixed matches. Fast mode shortens visual waits. No synthetic moves or future RNG access. Local browser still holds full match state; this is policy/UI isolation, not online security. A future authoritative online host must build views server-side, authenticate seat ownership, validate versioned commands and schedule bots itself. No online service is implemented.
+
+## Terrain consequences in local history (#69)
+
+`describeAction` compares adjacent state snapshots for newly emitted `cycloneTravelEvent` and `terrainEnergyEvent`, matching the acting player and entry action. It stores ordered terrain details with stable cell IDs and actual energy deltas, including a zero Island gain at cap and an energy-to-zero fall. `HistoryAction` renders these inside the same timeline node using existing terrain art, hex badges and effect chips; no synthetic moves, no new engine metadata, no replay or RNG changes. Historical labels use the node's active-cell IDs. Jumping and obstacle placement do not trigger terrain history effects.
+
+## Cyclone travel presentation (#79)
+
+R1 emits `cycloneTravelEvent` only after choosing a real redirect exit; the public snapshot copies its sequence, player and stable from/via/to IDs. `createScene` accepts a fresh matching route for an existing actor, samples the 1.75-second approach/spiral/ejection path in `surferMotion`, and lands at the actual shared-cell target. Falling and terrain energy feedback are timed after arrival; subsequent authoritative cell updates can interrupt the visual route, and reduced motion skips it. Initial snapshots and stale or mismatched events do not initiate travel. The renderer consumes no gameplay RNG and does not select a destination or delay engine turns. No Classic/2D changes.
+
+## Local match setup and optional Strategic Draft (#75)
+
+`matchSetup.js` shares adaptive format metadata and initiative-slot starting resources between `MatchSetup` and the R1 setup engine. Random and reference setup retain identical state and RNG. The separate `SurfKingR1StrategicDraft` game definition starts with unassigned player cells and a serializable draft queue/available IDs, rejects normal moves during drafting, validates each claim, auto-assigns the final cell and resumes round one at the original initiative leader. `LocalHistoryGame` renders the shared SVG `DraftBoard` while the draft exists, without hands or normal action controls; selection is stored and restored in the same branching snapshot history as gameplay. The normal Board/3D snapshot pipeline is only mounted after all positions exist. No new server, routes or external assets.
+
+## R1.12.1 adaptive pilot (#66; experimental branch)
+
+The adaptive local game uses the same R1 engine and history client, selected by game definition. Stable IDs and the 53-cell state array are preserved; adaptive adjacency/distance queries derive from 23/37/53-cell masks. Reference R1 keeps its original deck/ranges/setup. A public snapshot exposes active IDs without private card data. The SVG grid filters cells; the 3D scene groups cell meshes, hides inactive labels, filters raycast targets and status overlays, and rebuilds depth geometry for the active mask. Scenery is independent of playable geometry. `src/map/layout/hexNumber.js` derives a presentation-only 1-based ordinal from canonical active IDs, shared by SVG labels, Three.js label textures, contextual feedback, target shortcuts and match-history formatting. History derives the label from each node's snapshot and retains the actual engine destination IDs; inactive cells have no display number. Reference/legacy numbering is unchanged. The current branch retains the existing camera and ocean; fit/refinement and actual 2D/3D browser validation remain pending. See #66 and the R1.12.1 consolidated candidate. These are branch changes, not main behavior.
+
 **Reference main baseline before PR #14:** `6daa1705` (2026-11-15). Deployment status is not established by merge state.
 
 ## Existing browser architecture (C4-style L2)
@@ -231,6 +288,20 @@ R1 card presentation and victory (SK-DEC-057): `R1Card` provides the common DOM 
 
 Surf Current (SK-DEC-058): `current_first` and `current_second` require legal movement; `passR1` rejects both phases. First-step beach arrival or fall terminates movement through existing turn resolution. The HUD does not offer voluntary finish and exposes keyboard destinations for both steps. Pre-movement conquest rules are unchanged.
 
+## Edition parity: implemented first slice (#82)
+
+`src/game/editionPresentation.js` is the shared entry point for edition selection, legal movement projection, energy cap, round order, winner and history argument adaptation. The local session/history client is common to all editions; original Classic phase moves still dispatch their original arguments. Classic stochastic operations use the boardgame.io random plugin in a live match, preserving zero-based dice, shuffle/draw/discard and other sampling algorithms; standalone helper callers can supply an RNG or use the original default. No rule balance was changed. `PlayerSidebar` and `R1Card` are now reused in Classic and R1. Classic-only art uses original images. Both renderers consume the movement highlight IDs and player identity data. The Classic controls still own phase-specific dispatch; full card/attack legality, contextual inspection, public terrain/card outcome event normalization, equivalent effects and draft view parity are pending. This is an incremental migration, not a claim of full parity.
+
+## Edition parity: contextual targets and terrain outcomes (#82)
+
+The Classic engine now exposes `canClassicDropIn` and `classicCardOptions`, reusing the placement, damage/protection, removal, recovery and phase predicates used by the original move implementation. `editionPresentation.classicTargetHighlight` converts these into the same semantic cell-ID contract consumed by the SVG and WebGL views. One Classic selection state dispatches the original nested card arguments, with unavailable targets rejected before dispatch. Tsunami preserves the previous local UI's interior column subset. R1 queries and dispatch remain unchanged.
+
+Classic terrain traversal collects a public, ordered, action-scoped `classicTerrainEvents` batch with stable sequence IDs and affected players. Energy amounts measure actual incremental terrain impact relative to the clamped movement-only baseline; normal movement cost remains separate. Chained Cyclone steps are preserved in history; the existing singular public route/energy cues feed the 3D scene and shared 2D notice. Live cues intentionally simplify multi-rider/chain animation (latest event, first obstacle to final destination); the history stores the complete batch. R1 continues to use its existing engine events and energy HUD. No extra randomness, synthetic moves or rule changes. Full shared contextual inspector/action rail and multi-event visual scheduling are still pending, as are 3D draft selection and full browser validation.
+
+## Edition parity: shared contextual inspector and round status (#82)
+
+`editionHexInspection.js` provides a common read-only inspection shape (info, options, blocks). R1 delegates its existing queries; Classic uses its own legal movement, card and attack predicates, with the engine's `classicMovementCost` shared between movement and preview. It describes fixed energy-based dice, a one-space cell, the four-energy cap and Classic terrain semantics without rolling or simulating random outcomes. Classic confirmations re-query the option and translate it into the original move signature. Both renderers use the same Board click and confirmation path. `HexInspectionBody`, `EnergyMeter`, `HexInspector` and `RoundStatus` are shared visual primitives, with R1 defaults preserved. Classic's phase/action rail remains distinct, and live multi-event scheduling, 2D marker choreography and 3D draft picking are not yet unified. No new rules, balance or RNG changes.
+
 ## Animation Studio workspace and victory prototype (#50 / #85)
 
 The animation catalog uses a shared `StudioWorkspace` with a searchable `studioLibraryState` registry, viewport-height layout, contextual inspector and transport. Existing card/terrain events and catalog snapshots remain unchanged. Persistent board actions select, add, move, focus, remove, clear and reset; direct hex selection and the identity dropdown are equivalent accessible paths. The redundant Scene category and setup/location panels are removed. Surfer animations/appearance, card previews/hand interaction, and environmental placement/playback live in their own contextual inspector. Only victory renders the timeline transport; card and terrain previews reuse the same existing event handlers. Preview player character and board-shape overrides are browser-memory-only; player identity colors and saved appearance defaults are reused, without writing profiles. The standard board catalog retains its original layout.
@@ -240,3 +311,30 @@ Victory opens a dedicated single-actor `VictoryStudio` in that workspace. Its `v
 The victory wave now uses an authored blue/cyan palette with vertex-painted white foam, and the final emblem/title/name overlay uses staggered absolute-playhead samples rather than an independent CSS animation.
 
 Victory-only scenery proportions and placement use `victoryStageLayout`; normal board scenery and gameplay models keep their original scales. The decorative scene board is omitted in the studio victory shot. Hero camera framing uses the actual selected board world bounds and padded pose joint bounds, fitting both within a playhead-dependent safe rectangle that reserves the right side for the result overlay.
+
+The playtest branch retains the shared edition-aware PlayerSidebar and masked board. The Studio's opt-in absolute victory playhead remains isolated from ordinary match movement; both scene paths coexist with Cyclone travel and stable hex IDs.
+
+## Shared action playback (#82)
+
+The local session owns `useTerrainPlayback`; direct Board callers use the same hook locally. `terrainPresentation.js` collects fresh public terrain cues by comparing adjacent game snapshots, orders Classic batches by sequence ID, and orders the independent R1 route and energy IDs by cause. It projects temporary renderer-only positions for chained routes and publishes one current cue to both views and R1 HUD. Existing Three.js movement and terrain sprites reuse shared durations; SVG shows staged endpoints and notices. Normal bot scheduling waits for the queue to drain, while fast bot actions skip the sequence. Preview and fork reset playback; no engine state, history, RNG, legal actions or bot policy is changed. Reduced motion uses final positions and ordered notices. Newer authoritative actions supersede staged visual positions, and a view mounted mid-cue does not replay a started 3D clip. The queue now also consumes fresh, whitelisted `cardVisualEvent` cues before terrain consequences of the same accepted action. Classic records actual public card outcomes only after successful execution; R1 uses existing metadata. Both views display the same card notice and 3D reuses the existing samplers. Classic Tsunami preserves displacement/terrain outcomes rather than imitating R1 direct damage, and Classic Jumping has no movement clip. Latest-action stage keys permit a fresh route to animate after an older notice without replaying obsolete positions. Normal bot scheduling waits for card and terrain cues. Both engines also record a persistent public combat result after actual damage, before forced swaps, terrain or turn cleanup. Shared history and the queued combat notice consume this result without changing the existing dice HUD. Lifecycle stages derive only from the authoritative fallen marker, group simultaneous transitions and release existing fall/remount samplers after earlier cues; ordinary movement delays water entry. The 2D board shows equivalent status feedback. A final public victory cue uses the existing edition winner resolver and runs after prior effects; only the visual reveal is delayed, never engine completion or legal actions. The map exposes the winner reason and activates existing beach fireworks only for beach wins, not Dominion. Both views render the same short winner notice. The Studio cinematic prototype (merged #86) retains its own absolute playhead; the scene now contains both the isolated studio path and match queue; the shared cue supplies player identity and reason for that future bridge. Cinematic/Studio integration, continuous 2D motion and frame-accurate resume remain pending.
+
+### Shared cinematic match review (#82 / #85)
+
+`VictoryScene` is the same opt-in cinematic viewport used by Studio and the local match. Both consume the existing victoryMotion samples, single-actor visual snapshot and result artwork; Studio retains its editing/transport controls. On a fresh authoritative beach win, `useTerrainPlayback` queues the existing 8.4-second cinematic after preceding effects and owns the absolute start timestamp and guarded skip. The Board replaces its normal 3D canvas during that cue, with no second concurrent canvas; switching views uses the same timestamp. 2D and reduced motion show the shared static result without mounting a cinematic WebGL canvas, as do Dominion and cinematic asset/renderer failure. Reduced motion uses the short two-second result hold. The engine winner, saved appearance, actual board positions and history remain authoritative. This is a local draft for visual review: the cinematic is illustrative, not a reconstruction of the winning move. General Studio event/queue integration and frame-accurate movement resume outside victory remain pending.
+
+### Studio effect playback (#82 / #50)
+
+The existing Studio preview controls build isolated plans through `studioPlayback` (14 normalized R1-style card examples and glide/fall/recovery). `useStudioPlayback` and the match session reuse `useCueClock` and the same guarded queue advancement; each owner has independent state. The Studio projects staged catalog snapshots and sends the shared cardVisualEvent to the existing 3D dispatcher, replacing per-card props and page-owned Surf Current/Lifeguard timers. The prepared final placement is retained when stopped; reset/clear replace it. Ambient idle/Shark and CSS hand interaction are continuous rather than queued, and the existing manually seekable victory transport still consumes the shared VictoryScene. The catalog does not run game rules or mutate match/profile state. Full timeline seeking for non-victory effects, Classic-specific and combined-effect preview scenarios, and 2D Studio playback remain follow-ups, not implemented here.
+
+### Shared match travel sampling (#82)
+
+Ordinary authoritative position changes become movement descriptors on the current queued action (or a dedicated 950ms wait); each recorded Cyclone segment has its own 1750ms route descriptor. The projected map snapshot contains only player identity, visual origin/destination/obstacle, stage key, duration and session-owned start timestamp. Pending positions are held until their active stage; superseded stage keys cannot restart old routes. SVG markers render in a noninteractive top-level overlay and use the same glide/Cyclone planar samplers as the 3D scene. 3D remounts use the current elapsed fraction for these routes rather than relying on a new frame counter. Both views settle at the authoritative destination; reduced motion omits the descriptors. Renderer-specific slot offsets, height and pose are not identical. Dedicated Jumping/Change/Surf Current clips keep existing 3D timing, with simplified SVG glide; full card/terrain sprite and lifecycle resume is not yet implemented. Background timer throttling can still delay advancement between stages. No rules, RNG, history or legal cell selection is changed.
+
+### Absolute-time lifecycle and visual effects (#82)
+
+Active, non-superseded stages project lifecycle descriptors and card/terrain effect timestamps alongside travel descriptors. Both renderers sample the existing fall/remount easing from the session timestamp (2D marker opacity, 3D pose). Jumping and Change share their planar jump/swap paths; Surf Current follows only the positions actually resolved by the engine. The 3D dispatcher maps session wall time to its monotonic effect clock for existing card and terrain sprite samplers; an expired cue cannot start a new clip, and superseded timed clips run their existing cleanup. A matching discard flight resumes only within its 900ms window and only while the real top discard still matches; an unknown previous face is not invented. Studio card effects use the same timestamp contract, retaining the full clip across its prepared Surf Current/Lifeguard stages. The renderer can keep idle and ambient motion independent. Absolute stage sampling is implemented, but background-tab catch-up across multiple queued stages, shared-cell origin offsets, exact asset-loading behavior and non-card Studio pose seeking remain pending. Visual/real client verification is mandatory before acceptance.
+
+### Queue catch-up after browser suspension (#82)
+
+The match and Studio queue owners store an absolute start for the current cue. `cueQueueClock` advances all expired stages in one guarded transition using the existing queue reducer, carrying each deadline forward rather than restarting the next cue at wake time. A new action is appended only after settling the existing elapsed queue; an empty queue starts at arrival. Skip starts the next stage immediately, and stale callbacks are guarded by head identity and start timestamp. `useCueClock` now only schedules wake-ups (timer, visibilitychange, focus and pageshow), with cleanup on replacement/unmount. This is wall-clock catch-up, not pause-on-hide or persistent playback across a full reload. Normal bots retain the queue-empty gate; no rule, transport or bot policy is changed. Actual browser suspension and renderer/model behavior still require manual acceptance.
+

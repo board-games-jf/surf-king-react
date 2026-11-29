@@ -82,6 +82,7 @@ Keep branches focused on one coherent change.
 - Reuse existing components and shared utilities.
 - Avoid duplicated business logic.
 - Do not implement unrelated changes.
+- Treat rule editions and 2D/3D rendering as independent from shared gameplay presentation. For every interface, interaction, animation or feedback change, evaluate Dynamic Board, Fixed Board and Classic in both views, including applicable setup variants. Reuse shared components and authoritative edition-specific rule queries/results. Provide equivalent feedback where applicable; never port incompatible mechanics or silently change balance. Document justified exceptions.
 - Preserve existing behavior unless a change is explicitly approved.
 - Do not invent data or claim unsupported functionality.
 - Keep code maintainable, typed and testable where appropriate.
@@ -96,6 +97,7 @@ Before proposing a merge:
 - Test high-risk logic and relevant edge cases.
 - Validate UI changes in relevant screen sizes and interaction states.
 - Report tests that could not be executed.
+- For shared presentation changes, test applicable edition/view combinations and preserve edition-specific rule behavior. Include the coverage matrix and any pending or inapplicable cases in the PR.
 - Never report a test as passing unless it was actually executed successfully.
 
 ### Pull Requests

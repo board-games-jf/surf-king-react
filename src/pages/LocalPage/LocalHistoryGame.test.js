@@ -1,12 +1,14 @@
 import React from 'react'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
-import { SurfKingR1, setupR1 } from '../../game/r1/SurfKingR1'
+import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
+import { SurfKingR1, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
 
 jest.mock('../../components/Board/Board', () => {
     const React = require('react')
     const { r1MoveTargets } = require('../../game/r1/SurfKingR1')
+    const { editionMoveTargets } = require('../../game/editionPresentation')
     return ({ G, ctx, moves, viewMode, onViewModeChange }) => (
         <div>
             <span data-testid="view-mode">{viewMode}</span>
@@ -20,8 +22,8 @@ jest.mock('../../components/Board/Board', () => {
                     .join(',')}
                 :{G.deck.length}
             </span>
-            {r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx).map((cell) => (
-                <button key={cell} onClick={() => moves.quickManeuver(cell)}>
+            {(G.ruleset === 'R1' ? r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx) : editionMoveTargets(G, ctx)).map((cell) => (
+                <button key={cell} onClick={() => G.ruleset === 'R1' ? moves.quickManeuver(cell) : moves.maneuver(G.players[ctx.currentPlayer].cellPosition, cell)}>
                     Move {cell}
                 </button>
             ))}
@@ -154,6 +156,17 @@ test('Drop In loss uses compact energy chips and no card thumbnail', () => {
 })
 
 
+test('adaptive history shows contiguous numbers while retaining exact destination IDs', () => {
+    const activeCellIds = [1, 2, 5, 8, 9, 12, 15, 16, 19, 22, 23, 26, 29, 30, 33, 36, 37, 40, 43, 44, 47, 50, 51]
+    const previous = { G: { activeCellIds }, ctx: { currentPlayer: '0' } }
+    const state = { G: { activeCellIds, players: { 0: { cellPosition: 12 } } }, deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type: 'quickManeuver', playerID: '0', args: [8] } } }] }
+    const action = describeAction(state, previous)
+    expect(action.details).toEqual([{ kind: 'hex', id: 8, landed: false }, { kind: 'hex', id: 12, landed: true }])
+    expect(describe(state, previous)).toBe('P1 · Move · Hex 4 · Landed Hex 6')
+    const { container } = render(<HistoryAction action={action} round={1} activeCellIds={activeCellIds} />)
+    expect(Array.from(container.querySelectorAll('.r1-hex-badge'), node => node.textContent)).toEqual(['4', '6'])
+})
+
 test('preserves 2D and 3D across history preview, view switching, return and fork', () => {
     render(<LocalHistoryGame numPlayers={2} />)
     const mode = () => screen.getByTestId('view-mode')
@@ -189,4 +202,140 @@ test('preserves 2D and 3D across history preview, view switching, return and for
     expect(mode()).toHaveTextContent('2d')
     expect(state()).toBe(initial)
     expect(screen.getByLabelText('Timeline')).toHaveValue('1')
+})
+
+
+test('draft selection history can be previewed and forked without revealing hands', () => {
+    render(<LocalHistoryGame numPlayers={2} gameDefinition={SurfKingR1StrategicDraft} />)
+    const choices = screen.getAllByRole('button', { name: /^Hex / })
+    const first = choices[0].textContent
+    const second = choices[1].textContent
+    fireEvent.click(choices[0])
+    const completed = screen.getByTestId('state').textContent
+    fireEvent.click(screen.getByRole('button', { name: /History/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Setup · Draft started/ }))
+    expect(screen.getByRole('button', { name: first })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Play from here' }))
+    fireEvent.click(screen.getByRole('button', { name: second }))
+    expect(screen.getByTestId('state').textContent).not.toBe(completed)
+    expect(screen.getAllByRole('button', { name: /Setup · P[12] · Choose start/ }).length).toBe(1)
+})
+
+const terrainHistoryFixture = (source = 'Shark', amount = 2, afterEnergy = 0, redirect = true, move = 'maneuver', args = [15]) => {
+    const activeCellIds = [1, 2, 5, 8, 9, 12, 15, 16, 19, 22, 23, 26, 29, 30, 33, 36, 37, 40, 43, 44, 47, 50, 51]
+    const previous = { ctx: { currentPlayer: '0' }, G: { activeCellIds, players: { 0: { cellPosition: 8, energy: 2, cards: [{ Name: 'Change' }] } }, pendingSwap: { targetPlayerId: 1 }, terrainEnergyEvent: { id: 4 }, cycloneTravelEvent: { id: 2 } } }
+    const state = { G: { activeCellIds, players: { 0: { cellPosition: redirect ? 22 : 15, energy: afterEnergy } },
+        terrainEnergyEvent: { id: 5, playerId: 0, source, amount, ...(source === 'Island' ? { direction: 'gain' } : {}) },
+        cycloneTravelEvent: redirect ? { id: 3, playerId: 0, from: 8, via: 15, to: 22 } : previous.G.cycloneTravelEvent },
+        deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type: move, playerID: '0', args } } }] }
+    return { state, previous, activeCellIds }
+}
+
+test('history groups Cyclone, landing hazard and fall in authoritative order', () => {
+    const { state, previous, activeCellIds } = terrainHistoryFixture()
+    const action = describeAction(state, previous)
+    expect(action.details).toEqual([
+        { kind: 'hex', id: 8, landed: false, origin: true },
+        { kind: 'hex', id: 15, landed: false },
+        { kind: 'terrain', name: 'Cyclone', from: 15, to: 22 },
+        { kind: 'terrain', name: 'Shark', id: 22, delta: -2 },
+        { kind: 'fall', text: 'Fell off the board' },
+    ])
+    expect(describe(state, previous)).toBe('P1 · Move · Hex 4 · Hex 7 · Cyclone: redirected Hex 7 → Hex 10 · Shark · Hex 10 · −2 energy · Fell off the board')
+    const { container } = render(<HistoryAction action={action} round={3} activeCellIds={activeCellIds}/>)
+    expect(container.querySelectorAll('.r1-history-entry')).toHaveLength(1)
+    expect(Array.from(container.querySelectorAll('.r1-history-terrain'), node => node.dataset.terrain)).toEqual(['Cyclone', 'Shark'])
+    expect(container.querySelector('.r1-history-fall')).toHaveTextContent('Fell off the board')
+    expect(container.querySelector('.r1-history-terrain-list')).toHaveTextContent('−2')
+})
+
+test.each([['Stone', 1, 1], ['Storm', 1, 1], ['Shark', 2, 0], ['Island', 2, 4], ['Island', 0, 2]])('history shows actual %s delta %i', (source, amount, afterEnergy) => {
+    const { state, previous } = terrainHistoryFixture(source, amount, afterEnergy, false)
+    const effects = describeAction(state, previous).details.filter(d => d.kind === 'terrain')
+    expect(effects).toEqual([{ kind: 'terrain', name: source, id: 15, delta: source === 'Island' ? amount : -amount }])
+    if (amount === 0) expect(describe(state, previous)).toContain('Energy full')
+})
+
+test('history rejects persisted effects, non-entry actions, and events from another player', () => {
+    const { state, previous } = terrainHistoryFixture()
+    const effects = (s, p) => describeAction(s, p).details.filter(d => d.kind === 'terrain' || d.kind === 'fall')
+    expect(effects(state, { ...previous, G: { ...previous.G, terrainEnergyEvent: state.G.terrainEnergyEvent, cycloneTravelEvent: state.G.cycloneTravelEvent } })).toEqual([])
+    expect(effects(state, undefined)).toEqual([])
+    for (const [move, args] of [['useCard', [0, 15]], ['pass', []], ['resolveSwap', [false]]]) {
+        const f = terrainHistoryFixture('Shark', 2, 0, true, move, args)
+        f.previous.G.players[0].cards = [{ Name: 'Jumping' }]
+        expect(effects(f.state, f.previous)).toEqual([])
+    }
+    const other = { ...state, G: { ...state.G, terrainEnergyEvent: { ...state.G.terrainEnergyEvent, playerId: 1 }, cycloneTravelEvent: { ...state.G.cycloneTravelEvent, playerId: 1 } } }
+    expect(effects(other, previous)).toEqual([])
+})
+
+test.each([['useCard', [0, 15, 1]], ['resolveSwap', [true]]])('terrain entry from %s keeps effects in the original action', (move, args) => {
+    const { state, previous } = terrainHistoryFixture('Storm', 1, 1, true, move, args)
+    expect(describeAction(state, previous).details.filter(d => d.kind === 'terrain').map(d => d.name)).toEqual(['Cyclone', 'Storm'])
+})
+
+test('Classic uses the same history, view switching and fork shell', () => {
+    render(<LocalHistoryGame numPlayers={2} gameDefinition={SurfKingGame}/>)
+    const initial = screen.getByTestId('state').textContent
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D view' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+    const moved = screen.getByTestId('state').textContent
+    expect(moved).not.toBe(initial)
+    fireEvent.click(screen.getByRole('button', { name: /History/ }))
+    const history = screen.getByRole('complementary', { name: 'Match history' })
+    expect(within(history).getByRole('button', { name: /P1 · Move · Hex/ })).toBeInTheDocument()
+    fireEvent.click(within(history).getByRole('button', { name: /Match started/ }))
+    expect(screen.getByTestId('state')).toHaveTextContent(initial)
+    expect(screen.getByTestId('view-mode')).toHaveTextContent('2d')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to 3D view' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play from here' }))
+    expect(screen.getByTestId('state')).toHaveTextContent(initial)
+    expect(screen.getByTestId('view-mode')).toHaveTextContent('3d')
+})
+
+test('Classic history normalizes movement and nested card arguments without changing R1 signatures', () => {
+    const ctx = { currentPlayer: '0', numPlayers: 2, phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setupClassic(ctx)
+    G.players[0].cards = [{ Name: 'Sunburn' }]
+    const previous = { ctx, G }
+    const move = (type, args, updated = G) => ({ G: updated, deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type, args, playerID: '0' } } }] })
+    expect(describe(move('maneuver', [0, 7], { ...G, players: { ...G.players, 0: { ...G.players[0], cellPosition: 7 } } }), previous)).toBe('P1 · Move · Hex 8')
+    expect(describe(move('useCard', [0, [1]]), previous)).toBe('P1 · Play card: Sunburn · P2 · Hex 2')
+})
+
+test.each([SurfKingR1, SurfKingGame])('$name bot turns reject human commands and pause in history', definition => {
+    jest.useFakeTimers()
+    const gameDefinition = { ...definition, seed: 'bot-history-regression' }
+    const { unmount } = render(<LocalHistoryGame numPlayers={2} gameDefinition={gameDefinition} controllers={['easy', 'hard']} />)
+    try {
+        fireEvent.click(screen.getByRole('button', { name: /History/ }))
+        const history = screen.getByRole('complementary', { name: 'Match history' })
+        const entries = () => within(history).getAllByRole('listitem').length
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getByRole('button', { name: /Match started/ }))
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(entries()).toBe(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Back to game' }))
+        act(() => { jest.advanceTimersByTime(3000) })
+        expect(entries()).toBeGreaterThan(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Pause bots' }))
+        const paused = entries()
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(entries()).toBe(paused)
+    } finally {
+        unmount()
+        jest.useRealTimers()
+    }
+})
+
+test('history reads the persistent public combat result even when the turn HUD is cleared', () => {
+    const previous = { G: { ruleset: 'R1', players: { 0: { energy: 2 }, 1: { energy: 2 } } },
+        ctx: { currentPlayer: '0' } }
+    const state = { G: { ...previous.G, dropResult: null, combatVisualEvent: {
+        id: 1, attackerId: 0, defenderId: 1, attackerLoss: 1, defenderLoss: 0 } },
+        deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type: 'dropIn', playerID: '0', args: [7, 1, 1] } } }] }
+    expect(describeAction(state, previous).details).toContainEqual({ kind: 'energy', delta: -1, subject: 'own' })
 })

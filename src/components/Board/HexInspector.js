@@ -1,6 +1,7 @@
 import CloseButton from './CloseButton'
 import React, { useEffect, useRef, useState } from 'react'
-import { HexInspectionBody, PlayerIcon } from './R1Controls'
+import HexInspectionBody from './HexInspectionBody'
+import PlayerIcon from './PlayerIcon'
 import DropInAdvantage from './DropInAdvantage'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 
@@ -81,10 +82,10 @@ export default function HexInspector({ info, options, blocks, placement, onConfi
                                 <small>{option.detail}</small>
                             </span>
                             {option.kind === 'drop' ? (
-                                <DropInAdvantage odds={option.odds} />
+                                option.odds ? <DropInAdvantage odds={option.odds} /> : <span className="r1-hex-option-cost"><FeedbackIcon kind="dice"/> Fixed dice</span>
                             ) : (
                                 <span className="r1-hex-option-cost">
-                                    {option.cost !== 'Free' && option.cost !== 'Energy full' && (
+                                    {option.cost && option.cost !== 'Free' && option.cost !== 'Energy full' && (
                                         <FeedbackIcon kind="energy" />
                                     )}
                                     {option.cost}
@@ -102,7 +103,7 @@ export default function HexInspector({ info, options, blocks, placement, onConfi
                 {selected && (
                     <button type="button" className="r1-hex-confirm" onClick={() => onConfirm(selected.key)}>
                         <FeedbackIcon kind={selected.kind === 'drop' ? 'dropIn' : 'move'} />
-                        {selected.kind === 'drop' ? 'Choose dice' : 'Confirm move'}
+                        {selected.confirmLabel || (selected.kind === 'drop' ? 'Choose dice' : 'Confirm move')}
                     </button>
                 )}
             </section>

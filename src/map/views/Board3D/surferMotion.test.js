@@ -1,4 +1,4 @@
-import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, FALL_SECONDS, REMOUNT_SECONDS } from './surferMotion'
+import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, FALL_SECONDS, REMOUNT_SECONDS, sampleCycloneTravel, cycloneTravelMatches } from './surferMotion'
 
 test('a loaded fallen player starts in water without replaying a fall', () => {
   expect(createFallMotion(true).value).toBe(1)
@@ -153,4 +153,31 @@ test('an island occupant keeps their place when another arrives or leaves', () =
   expect(chooseIslandSlot(first, [second])).toBe(first)
   expect(chooseIslandSlot(second, [])).toBe(second)
   expect(chooseIslandSlot(null, [second])).toBe(first)
+})
+
+test('Cyclone passes through the actual obstacle, rotates twice, rises and lands at the shared-cell offset', () => {
+    const from = { x: -2, z: 0 }, via = { x: 0, z: 0 }, to = { x: .62, z: 2 }
+    const sample = t => sampleCycloneTravel(t, from, via, to, 0)
+    expect(sample(0)).toMatchObject({ x: -2, z: 0, lift: 0, heading: 0 })
+    expect(sample(.25)).toMatchObject({ x: 0, z: 0, lift: 0 })
+    expect(sample(.7).lift).toBeCloseTo(1.65)
+    expect(sample(.7).heading - sample(.25).heading).toBeCloseTo(-4 * Math.PI)
+    expect(Math.hypot(sample(.48).x, sample(.48).z)).toBeGreaterThan(.3)
+    expect(sample(1).x).toBeCloseTo(to.x)
+    expect(sample(1).z).toBeCloseTo(to.z)
+    expect(sample(1).lift).toBeCloseTo(0)
+    expect(sampleCycloneTravel(.3, from, via, to, 0, 0, true)).toEqual(sample(1))
+})
+
+test('Cyclone cue only applies to a fresh matching route on an existing snapshot', () => {
+    const event = { id: 2, playerId: 0, from: 8, via: 15, to: 22 }
+    const active = () => true
+    expect(cycloneTravelMatches(event, 1, true, '0', 8, 22, active)).toBe(true)
+    expect(cycloneTravelMatches(event, 2, true, '0', 8, 22, active)).toBe(false)
+    expect(cycloneTravelMatches(event, 3, true, '0', 8, 22, active)).toBe(false)
+    expect(cycloneTravelMatches(event, null, false, '0', 8, 22, active)).toBe(false)
+    expect(cycloneTravelMatches(event, 1, true, '1', 8, 22, active)).toBe(false)
+    expect(cycloneTravelMatches(event, 1, true, '0', 15, 22, active)).toBe(false)
+    expect(cycloneTravelMatches(event, 1, true, '0', 8, 29, active)).toBe(false)
+    expect(cycloneTravelMatches(event, 1, true, '0', 8, 22, id => id !== 15)).toBe(false)
 })

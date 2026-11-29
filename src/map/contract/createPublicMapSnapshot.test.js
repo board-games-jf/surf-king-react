@@ -96,3 +96,32 @@ test('R1 map receives the actual Island energy gain event', () => {
         terrainEnergyEvent: { id: 7, playerId: 1, amount: 1, source: 'Island', direction: 'gain' } }
     expect(createPublicMapSnapshot(G, { currentPlayer: '0' }).terrainEnergyEvent).toEqual(G.terrainEnergyEvent)
 })
+
+
+test('adaptive snapshot preserves stable IDs and rejects an inactive selection', () => {
+    const G = { ...game(), ruleset: 'R1', currentMove: 'use_card', winner: null, activeCellIds: [1, 2, 5, 50, 51] }
+    const snapshot = createPublicMapSnapshot(G, { currentPlayer: '0' }, 0)
+    expect(snapshot.cells).toHaveLength(53)
+    expect(snapshot.activeCellIds).toEqual(G.activeCellIds)
+    expect(snapshot.activeCellIds).not.toBe(G.activeCellIds)
+    expect(snapshot.selectedCellId).toBeNull()
+    expect(createPublicMapSnapshot(G, { currentPlayer: '0' }, 50).selectedCellId).toBe(50)
+})
+
+test('R1 projects a copy of the authoritative Cyclone travel cue only', () => {
+    const G = { ...game(), ruleset: 'R1', currentMove: 'use_card', winner: null,
+        cycloneTravelEvent: { id: 1, playerId: 0, from: 8, via: 15, to: 22 } }
+    const snapshot = createPublicMapSnapshot(G, { currentPlayer: '0' })
+    expect(snapshot.cycloneTravelEvent).toEqual(G.cycloneTravelEvent)
+    expect(snapshot.cycloneTravelEvent).not.toBe(G.cycloneTravelEvent)
+    expect(createPublicMapSnapshot({ ...G, ruleset: undefined }, { currentPlayer: '0' }).cycloneTravelEvent).toBeUndefined()
+})
+
+test('public winner reason distinguishes Dominion without moving the winner to the beach', () => {
+    const G = { ...game(), ruleset: 'R1', currentMove: 'finished', winner: 0, winnerReason: 'dominion' }
+    const snapshot = createPublicMapSnapshot(G, { currentPlayer: '0' })
+    expect(snapshot.winnerPlayerId).toBe('0')
+    expect(snapshot.winnerReason).toBe('dominion')
+    expect(snapshot.players.find(p => p.id === '0').cellId).toBe(G.players[0].cellPosition)
+    expect(createPublicMapSnapshot({ ...G, winnerReason: 'beach' }, {}).winnerReason).toBe('beach')
+})

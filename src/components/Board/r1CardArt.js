@@ -50,3 +50,14 @@ export const cardTone = {
 }
 
 export const terrainArt = { Shark: shark, Stone: cardArt.Stone, Storm: cardArt.Storm, Cyclone: cardArt.Cyclone, Island: cardArt.Island }
+
+// Classic-only faces retain the original assets. No R1 effect text is baked into
+// the shared frame; each edition supplies its own rules and feedback.
+const classicOnlyArt = {
+    'Bottled water': require('../../assets/cards/bottledwater.png'),
+    'Coconut': require('../../assets/cards/coconut.png'),
+    'Energy': require('../../assets/cards/energy.png'),
+    'Energy x3': require('../../assets/cards/energyx3.png'),
+    'Swimming fin': require('../../assets/cards/swimmingfin.png'),
+}
+export const resolveCardArt = name => cardArt[name] || classicOnlyArt[name]

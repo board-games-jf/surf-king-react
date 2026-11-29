@@ -121,3 +121,65 @@
 .r1-target-legend { display: inline-flex; align-items: center; gap: 5px; }
 .r1-target-swatch { display: inline-block; width: 13px; height: 12px; flex: 0 0 13px; clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
 .r1-targets { display: flex; gap: 3px; }
+
+/* Classic uses the shared player/card primitives while preserving its phase controls. */
+.surf-match-classic {
+    --hud-ink: #f3f8ef; --hud-mute: #b8d6d8; --hud-gold: #ffe0a1;
+    --hud-glass: rgba(12,48,58,.91); --hud-edge: rgba(164,220,218,.36);
+    --hud-inset: 8px; --hud-dock-bottom: 8px; --hud-dock-top: 76px;
+}
+.surf-match-classic .sk-classic-sidebar { z-index: 2; }
+.surf-match-classic .sk-classic-sidebar .r1-round-order {
+    top: 65px; left: 8px; right: auto; bottom: auto;
+    width: min(172px, 26vw); max-height: calc(100% - 230px);
+    display: flex; flex-direction: column; align-items: stretch; overflow: auto;
+}
+.surf-match-classic .sk-classic-sidebar .r1-player-badge,
+.surf-match-classic .sk-classic-sidebar .r1-player-badge:first-child {
+    width: 100%; min-width: 0; max-width: none; margin-left: 0; flex-shrink: 0;
+}
+.sk-classic-controls { background: #0c303a; color: #f3f8ef; z-index: 3; }
+.sk-classic-controls .surf-turn button { background: #215948; }
+.sk-classic-piles, .sk-classic-dice { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.sk-classic-piles svg, .sk-classic-dice svg { width: 16px; height: 16px; }
+.sk-classic-hand { display:flex; gap: 6px; overflow-x: auto; justify-content: safe center; padding: 2px 0 4px; }
+.sk-classic-hand .sk-classic-card { width: 82px; min-width: 68px; max-width: 82px; flex: 0 0 auto; position: relative; padding: 3px; }
+.sk-classic-hand .sk-classic-card .r1-card-art { width: 100%; height: 58px; object-fit: cover; }
+.sk-classic-hand .sk-classic-card strong { font-size: 10px; }
+.sk-classic-card:disabled { opacity: .6; cursor: default; }
+.sk-classic-card-duration { position: absolute; right: 5px; top: 5px; z-index: 1; border-radius: 8px; padding: 2px 5px; background: #fff4c5; color: #173640; }
+@media(max-width: 800px), (max-height: 520px) {
+    .surf-match-classic .sk-classic-sidebar .r1-round-order {
+        left: 8px; right: 8px; top: 48px; width: auto; max-height: none;
+        flex-direction: row; overflow-x: auto; overflow-y: hidden; align-items: stretch;
+    }
+    .surf-match-classic .sk-classic-sidebar .r1-player-badge { width: 130px; flex: 0 0 130px; }
+    .surf-match-classic .surf-map-2d > .surf-hex-grid { height: calc(100% - 120px); align-self: end; }
+}
+
+.sk-terrain-feedback-2d { position:absolute; z-index:3; left:50%; top:47%; transform:translate(-50%,-50%); display:grid; gap:5px; max-width:90%; padding:7px 12px; border:1px solid #8cddd9; border-radius:12px; background:#0c303aeb; color:#fff4c5; pointer-events:none; box-shadow:0 5px 15px #123c4880; font-size:12px; }
+.sk-terrain-feedback-2d > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.sk-terrain-feedback-2d svg { width:18px; height:18px; }
+@media(prefers-reduced-motion:no-preference) { .sk-terrain-feedback-2d { animation:sk-terrain-appear .22s ease-out; } }
+@keyframes sk-terrain-appear { from { opacity:0; transform:translate(-50%,-40%); } to { opacity:1; transform:translate(-50%,-50%); } }
+
+/* Shared round status stays in Classic's existing bottom rail, not over the map. */
+.surf-match-classic .sk-classic-controls .r1-hud-brand { position: static; inset: auto; flex: 0 0 auto; width: clamp(116px, 19vw, 166px); padding: 4px 8px; gap: 3px; }
+.surf-match-classic .sk-classic-controls .r1-round-heading > strong { font-size: 18px; }
+.surf-match-classic .sk-classic-controls .r1-round-heading .r1-brand-wave svg { width: 18px; height: 18px; }
+.surf-match-classic .sk-classic-controls .r1-round-progress-label { padding-top: 2px; }
+
+/* In 3D keep the shared event label above the rider choreography. */
+.sk-terrain-feedback-2d[data-view='3d'] { top: 16%; }
+
+.sk-terrain-feedback-2d .sk-card-event .r1-card-thumbnail { width: 27px; height: 38px; object-fit: contain; }
+
+.sk-terrain-feedback-2d .sk-combat-dice { font-variant-numeric: tabular-nums; opacity: .9; }
+
+.sk-terrain-feedback-2d .sk-victory-event { color: #ffdf82; }
+
+/* Live victory uses the shared Studio scene without mounting two GPU canvases. */
+.sk-match-victory { position:absolute; inset:0; z-index:5; isolation:isolate; }
+.sk-match-victory-actions { position:absolute; z-index:4; bottom:12px; right:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+.sk-match-victory-actions button { color:#fff4d0; background:#0e3942; border:1px solid #f0d49d; border-radius:8px; padding:8px 12px; }
+.sk-match-victory-fallback { position:absolute; z-index:4; left:12px; bottom:55px; color:white; background:#0e3942; padding:6px 10px; }

@@ -198,3 +198,25 @@
     box-sizing: border-box;
     align-self: center;
 }
+
+/* Consequences belong to the same clickable history node, below its action. */
+.r1-history-terrain-list { grid-column: 2 / -1; display: grid; gap: 4px; min-width: 0; }
+.r1-history-terrain { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-left: 2px solid #ffae93; background: #ffffff0b; border-radius: 6px; min-width: 0; }
+.r1-history-terrain[data-terrain="Cyclone"] { border-color: #89d9f2; }
+.r1-history-terrain[data-terrain="Island"] { border-color: #a6f3cb; }
+.r1-history-terrain > img { width: 29px; height: 35px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.r1-history-terrain-copy { display: grid; gap: 3px; min-width: 0; }
+.r1-history-terrain-copy strong { font-size: 11px; line-height: 1.2; color: #f0f8f5; overflow-wrap: anywhere; }
+.r1-history-terrain-route { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; color: #a8dce5; }
+.r1-history-terrain-route > .r1-feedback-icon { width: 13px; height: 13px; flex: 0 0 13px; }
+.r1-history-fall { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 5px; color: #ffb5a1; background: #b5422929; font-size: 11px; }
+.r1-history-fall > .r1-feedback-icon { width: 14px; height: 14px; flex: 0 0 14px; }
+
+/* The Classic toolbar is also presentation-only while previewing history. */
+.r1-history-preview-board .surf-map-toolbar,
+.r1-history-preview-board .surf-map-toolbar button { pointer-events: auto; }
+
+.r1-bot-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .4rem; border-radius: .6rem; background: rgba(8,35,45,.9); color: white; font-size: .78rem; pointer-events: auto; max-width: min(280px, calc(100vw - 24px)); }
+.r1-bot-toolbar button { font: inherit; padding: .25rem .5rem; border-radius: .35rem; background: #174955; border: 1px solid #689c99; }
+
+.r1-bot-last-action { box-sizing: border-box; width: min(250px, calc(100vw - 24px)); padding: .5rem; border: 1px solid #689c99; border-radius: .65rem; background: #0c3944ed; pointer-events: none; }

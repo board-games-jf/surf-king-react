@@ -9,6 +9,7 @@
 - Surf King is a turn-based board game with **53 logical hexagonal cells**.
 - A **hybrid 3D board** is desired: clear hex boundaries with ocean, waves, and 3D characters.
 - Players should be able to choose between 2D and 3D representations of the same match without restarting it.
+- Dynamic Board, Fixed Board and Classic share the current gameplay experience, including applicable HUD, cards, targeting, history, replay and effect feedback. Editions differ in authoritative rules, not interface generation. Equivalent information and interactions must be available in both views; choreography may differ. Preserve each edition's mechanics. Delivery and full parity validation are tracked in [#82](https://github.com/board-games-jf/surf-king-react/issues/82).
 - Initial deployment research prioritizes **free-tier-first** development and small-scale testing, subject to platform restrictions and verification.
 - The official recovery repository is `board-games-jf/surf-king-react`.
 
@@ -26,10 +27,18 @@
 
 ## Exclusions
 
-**Not yet approved.** Bots/AI, expensive water physics, advanced chat and commercial release remain candidates for later prioritization; this document neither authorizes nor excludes them.
+**Not yet approved.** Expensive water physics, advanced chat and commercial release remain candidates for later prioritization. Local bots are approved as the playtest subset below.
 
 ## Acceptance criteria and definition of done
 
 MVP acceptance criteria are **pending owner approval**. They should eventually specify supported player flows, platforms, rule references, game lifecycle, 53-cell interactions, and online recovery/persistence.
 
 Engineering completion for individual Issues follows [AGENTS.md](../AGENTS.md). The MVP itself has no approved Definition of Done yet.
+
+## Approved local adaptive playtest subset
+
+The owner approved Duel (2 players, 23 hexes), Competition (3 players on 23; 4–5 on 37), and Dominion (6–7 players, 53). First active beach arrival wins in every format; Dominion also ends after a fall leaves exactly one standing player. Unlimited Drop In remains. [Issue #66](https://github.com/board-games-jf/surf-king-react/issues/66) implements the separate selectable local trial; exact starts, shark locations, compensation and card ranges remain experimental. Acceptance for this subset requires both views to show only active hexes, authoritative legal targeting, correct immediate victory, reference R1/legacy regression protection and manual testing at each player count. This does not ratify the entire MVP or authorize release.
+
+## Approved local bot playtest subset
+
+The owner approved configurable Human/Easy/Medium/Hard controllers, a Human/Medium/Easy/Hard four-player example, parity with human legal actions across editions and views, and modular boundaries for a later authoritative online implementation. Acceptance includes repeated legal attacks, private hands, shared action feedback and history, and validation with real human play. See [#84](https://github.com/board-games-jf/surf-king-react/issues/84). Online services and release are not authorized.
