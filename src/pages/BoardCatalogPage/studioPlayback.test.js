@@ -20,7 +20,7 @@ test.each(STUDIO_CARD_NAMES)('uses the match card contract and total duration fo
     expect(cue.key).toBe(match.key)
     expect(cue.studioPreview).toBe(true)
     expect(plan.queue.reduce((sum, stage) => sum + stage.durationMs, 0)).toBe(match.durationMs)
-    expect(projectStudioCue({ players: [] }, cue).cardVisualEvent).toBe(cue)
+    expect(projectStudioCue({ players: [] }, cue, 1000).cardVisualEvent).toEqual({ ...cue, startedAt: 1000 })
     expect(JSON.stringify(catalog)).toBe(before)
 })
 

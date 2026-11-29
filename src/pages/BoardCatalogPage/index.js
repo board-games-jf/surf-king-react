@@ -74,9 +74,9 @@ export default function BoardCatalogPage({ animationStudio = false }) {
     () => {
       const result = createCatalogSnapshot(visualCatalog, selectedCellId)
       result.players = result.players.map(player => ({ ...player, previewProtection: activeProtections[player.id] || null }))
-      return projectStudioCue(result, animationStudio ? playback.cue : null)
+      return projectStudioCue(result, animationStudio ? playback.cue : null, playback.startedAt)
     },
-    [visualCatalog, selectedCellId, activeProtections, animationStudio, playback.cue]
+    [visualCatalog, selectedCellId, activeProtections, animationStudio, playback.cue, playback.startedAt]
   )
   const onCellSelect = useCallback((id) => {
     if (animationStudio) {

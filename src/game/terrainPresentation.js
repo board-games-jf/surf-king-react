@@ -178,8 +178,13 @@ export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false
             kind: 'route', durationMs: cue.durationMs }] : [])
     ].filter(motion => players.some(p => p.id === String(motion.playerId) && p.cellId === motion.to))
         .map(motion => ({ ...motion, key: cue.key + ':' + motion.playerId, startedAt })) : []
-    return { ...projectVictory(snapshot, playback), players, motions,
+    const lifecycleMotions = activeStage && ['fall', 'recover'].includes(cue.kind) ? cue.riders.map(rider => ({
+        playerId: rider.playerId, kind: cue.kind, key: cue.key + ':' + rider.playerId,
+        durationMs: cue.durationMs, startedAt
+    })) : []
+    const activeEffect = activeStage && ['energy', 'card'].includes(cue.kind) ? { ...cue, startedAt } : null
+    return { ...projectVictory(snapshot, playback), players, motions, lifecycleMotions, activeEffect,
         cycloneTravelEvent: activeStage && cue?.kind === 'route' ? cue : undefined,
-        cardVisualEvent: activeStage && cue?.kind === 'card' ? cue : undefined,
+        cardVisualEvent: activeEffect?.kind === 'card' ? activeEffect : undefined,
         terrainEnergyEvent: undefined, terrainCue: cue }
 }

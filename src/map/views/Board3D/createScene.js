@@ -1,3 +1,4 @@
+import { rendererCueStart, timedCueReady } from '../../../game/cueTime'
 import { TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from '../../../game/terrainPresentation'
 import { hexNumber } from '../../layout/hexNumber'
 import { createCardPiles } from './createCardPiles'
@@ -22,7 +23,7 @@ import { createHexDepth } from './hexDepth'
 import { createTargetHighlights } from './createTargetHighlights'
 import { getTargetBlockStyle } from '../../contract/targetHighlight'
 import { createBoardViewportResize } from './resizeBoardViewport'
-import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, MOVE_SECONDS, CYCLONE_SECONDS, cycloneTravelMatches, sampleCycloneTravel, sharedTravelProgress, sampleGlideTravel } from './surferMotion'
+import { createFallMotion, targetFallMotion, stepFallMotion, sampleRiderMotion, sampleRemount, sampleCarve, sampleIslandFall, chooseIslandSlot, shortestHeading, MOVE_SECONDS, CYCLONE_SECONDS, cycloneTravelMatches, sampleCycloneTravel, sharedTravelProgress, sampleGlideTravel, sampleLifecycleMotion } from './surferMotion'
 
 // This renderer receives public state and never validates moves or changes rules.
 const R = layoutManifest.hexRadius
@@ -122,11 +123,13 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   sunburn.add(sun, beam, flare)
   sunburn.visible = false
   scene.add(sunburn)
+  let timedEffectStart = null, timedEffectKey = null
+  const effectStart = () => timedEffectStart ?? performance.now()
   let sunburnPreview = null
   function playSunburn(playerId, amount = 1) {
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
-    sunburnPreview = { playerId: String(playerId), started: performance.now() }
+    sunburnPreview = { playerId: String(playerId), started: effectStart() }
     if (amount > 0) showEnergyLoss(playerId, amount, .4)
   }
   // Local review effect: a breaking wave passes through the chosen actor.
@@ -193,7 +196,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function playBigWave(playerId, tsunami = false, amount = tsunami ? 3 : 2) {
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
-    bigWavePreview = { playerId: String(playerId), tsunami, started: performance.now() }
+    bigWavePreview = { playerId: String(playerId), tsunami, started: effectStart() }
     if (amount > 0) showEnergyLoss(playerId, amount, tsunami ? 1.5 : .9)
   }
   // Amulet activation preview: a golden charm summons a protective aqua bubble.
@@ -232,7 +235,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function playAmulet(playerId) {
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
-    const started = performance.now()
+    const started = effectStart()
     actor.protectionVisibleAfter = started + 4000
     amuletPreview = { playerId: String(playerId), started }
   }
@@ -253,7 +256,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const stone = [...obstacles.entries()].find(([key]) => key.startsWith(cellId + ':Stone:'))?.[1]
     if (!stone) return
     if (stonePreview) stonePreview.stone.position.y = .1
-    stonePreview = { stone, cellId, started: performance.now() }
+    stonePreview = { stone, cellId, started: effectStart() }
   }
   const stormArrival = new THREE.Mesh(new THREE.RingGeometry(.52, .58, 48), new THREE.MeshBasicMaterial({ color: 0xa7ddff, transparent: true, side: THREE.DoubleSide, depthWrite: false }))
   stormArrival.rotation.x = -Math.PI / 2
@@ -264,7 +267,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const storm = obstacles.get(cellId + ':Storm:')
     if (!storm) return
     if (stormPreview) stormPreview.storm.position.y = .1
-    stormPreview = { storm, cellId, started: performance.now() }
+    stormPreview = { storm, cellId, started: effectStart() }
   }
   const cycloneArrival = new THREE.Group()
   const cycloneRings = Array.from({ length: 3 }, (_, i) => {
@@ -281,7 +284,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const cyclone = obstacles.get(cellId + ':Cyclone:')
     if (!cyclone) return
     if (cyclonePreview) cyclonePreview.cyclone.scale.set(1, 1, 1)
-    cyclonePreview = { cyclone, cellId, started: performance.now() }
+    cyclonePreview = { cyclone, cellId, started: effectStart() }
   }
   let islandPreview = null
   function resetIsland(island) {
@@ -292,7 +295,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const island = obstacles.get(cellId + ':Island:')
     if (!island) return
     if (islandPreview) resetIsland(islandPreview.island)
-    islandPreview = { island, cellId, started: performance.now() }
+    islandPreview = { island, cellId, started: effectStart() }
   }
   // Preview only: a rising golden charge around the selected rider.
   const energyEffect = new THREE.Group()
@@ -349,7 +352,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
     energyEffect.visible = false
-    energyPreview = { playerId: String(playerId), started: performance.now(), delay }
+    energyPreview = { playerId: String(playerId), started: effectStart(), delay }
   }
   const lossCanvas = document.createElement('canvas')
   lossCanvas.width = 256
@@ -362,7 +365,6 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   scene.add(lossText)
   let lossPreview = null
   let terrainEventSeen = null, cycloneEventSeen = null, hasSnapshot = false
-  let terrainCueSeen = null
   let cardEventSeen = null, hasCardSnapshot = false
   function showEnergyLoss(playerId, amount, delay) {
     const context = lossCanvas.getContext('2d')
@@ -377,7 +379,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     context.fillText('−' + amount, 128, 64)
     lossTexture.needsUpdate = true
     lossText.visible = false
-    lossPreview = { playerId: String(playerId), started: performance.now(), delay }
+    lossPreview = { playerId: String(playerId), started: effectStart(), delay }
   }
   // A preview lifebuoy approaches over the water before the rider remounts.
   const lifeguardEffect = new THREE.Group()
@@ -419,7 +421,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     rescueContext.strokeText('+' + amount, 128, 64)
     rescueContext.fillText('+' + amount, 128, 64)
     rescueTexture.needsUpdate = true
-    lifeguardPreview = { playerId: String(playerId), started: performance.now() }
+    lifeguardPreview = { playerId: String(playerId), started: effectStart() }
   }
   // The launch wave shares the board's curved water geometry, with its own materials.
   const jumpWave = new THREE.Group()
@@ -439,7 +441,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     actor.previewJump = true
     actor.jumpDelay = .35
     jumpWave.rotation.y = Math.atan2(actor.dx, actor.dz)
-    jumpingPreview = { playerId: String(playerId), started: performance.now() }
+    jumpingPreview = { playerId: String(playerId), started: effectStart() }
   }
   // A lightweight flowing wake follows the rider during the two-step preview.
   const currentEffect = new THREE.Group()
@@ -463,7 +465,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function playSurfCurrent(playerId) {
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
-    currentPreview = { playerId: String(playerId), started: performance.now() }
+    currentPreview = { playerId: String(playerId), started: effectStart() }
   }
   const hangLooseHalo = new THREE.Mesh(halo.geometry, halo.material.clone())
   hangLooseHalo.material.color.set(0xdfbcff)
@@ -495,7 +497,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function playHangLoose(playerId) {
     const actor = actors.get(String(playerId))
     if (!actor?.g.visible) return
-    const started = performance.now()
+    const started = effectStart()
     actor.protectionVisibleAfter = started + 2000
     hangLoosePreview = { playerId: String(playerId), started }
   }
@@ -1027,6 +1029,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       const sharedMotion = !studioVictory && !reducedMotion.matches ?
         snapshot.motions?.find(m => String(m.playerId) === p.id && !m.rendererSpecific &&
           m.to === p.cellId && active(m.from) && (m.kind !== 'route' || active(m.via))) : null
+      const sharedLifecycle = !studioVictory && snapshot.lifecycleMotions?.find(m => String(m.playerId) === p.id)
+      a.sharedLifecycle = sharedLifecycle || null
       const hadSharedMotion = !!a.sharedTravel
       const newSharedMotion = sharedMotion && a.sharedTravel?.key !== sharedMotion.key
       a.sharedTravel = sharedMotion || null
@@ -1043,7 +1047,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       } else if (a.cycloneTravel) {
         a.cycloneTravel.fallen = p.fallen === true
       }
-      if (!a.cycloneTravel) a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
+      if (sharedLifecycle) a.fallMotion = sampleLifecycleMotion(sharedLifecycle, Date.now(), reducedMotion.matches)
+      else if (!a.cycloneTravel) a.fallMotion = targetFallMotion(a.fallMotion, p.fallen === true, immediate)
       if(immediate || settleShared){a.anchor.copy(target);a.g.position.copy(target);a.from=null;a.to=null;a.t=1;if(studioVictory)a.islandWeight=celebrating?1:0}
       else if (newSharedMotion) {
         const origin = BOARD_LAYOUT[sharedMotion.from]
@@ -1073,6 +1078,22 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     }
     const terrainEvent = snapshot.terrainEnergyEvent
     const cue = snapshot.terrainCue
+    const sharedEffect = snapshot.activeEffect ?? (snapshot.cardVisualEvent?.studioPreview && Number.isFinite(snapshot.cardVisualEvent.startedAt) ? snapshot.cardVisualEvent : null)
+    const effectKey = sharedEffect?.key ?? null
+    // Expire the preceding timed clip without touching independent ambient
+    // effects. The regular frame cleanup restores obstacle/protection poses.
+    if (timedEffectKey && timedEffectKey !== effectKey) {
+      for (const preview of [sunburnPreview, bigWavePreview, amuletPreview, stonePreview, stormPreview,
+        cyclonePreview, islandPreview, energyPreview, lossPreview, lifeguardPreview, jumpingPreview,
+        currentPreview, hangLoosePreview]) if (preview) preview.started = -Infinity
+      for (const actor of actors.values()) actor.protectionVisibleAfter = 0
+      timedEffectKey = null
+    }
+    const freshTimedEffect = effectKey !== timedEffectKey && timedCueReady(sharedEffect, Date.now())
+    if (freshTimedEffect) {
+      timedEffectKey = effectKey
+      timedEffectStart = rendererCueStart(sharedEffect.startedAt, Date.now(), performance.now())
+    }
     if (snapshot.terrainCue !== undefined) {
       // Only the shared controller schedules live terrain effects. A remounted
       // view samples the current positions without replaying a started cue.
@@ -1082,7 +1103,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       if (lossPreview?.terrainCueKey && lossPreview.terrainCueKey !== cue?.key) {
         lossPreview = null; lossText.visible = false
       }
-      if (hasSnapshot && cue?.kind === 'energy' && cue.key !== terrainCueSeen && cue.amount > 0 &&
+      if (freshTimedEffect && sharedEffect.kind === 'energy' && cue?.amount > 0 &&
           actors.get(String(cue.playerId))?.cellId === cue.to) {
         if (cue.direction === 'gain') {
           playEnergy(cue.playerId, cue.amount, 0)
@@ -1092,7 +1113,6 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
           lossPreview.terrainCueKey = cue.key
         }
       }
-      terrainCueSeen = cue?.key ?? null
     } else if (hasSnapshot && terrainEvent && terrainEvent.id !== terrainEventSeen) {
       const delay = reducedMotion.matches ? 0 : actors.get(String(terrainEvent.playerId))?.cycloneTravel ? CYCLONE_SECONDS : MOVE_SECONDS
       if (terrainEvent.direction === 'gain') {
@@ -1107,7 +1127,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     for(const c of snapshot.cells)if(active(c.id) && c.obstacleType){const key=c.id+':'+c.obstacleType+':'+(c.remainingTurns??'');keys.add(key);if(!obstacles.has(key))obstacles.set(key,createObstacle(c))}
     for(const [key,g] of obstacles)if(!keys.has(key)){removeGroup(g);obstacles.delete(key)}
     const cardEvent = snapshot.cardVisualEvent
-    if (cardEvent && (hasCardSnapshot || cardEvent.studioPreview) && cardEvent.id !== cardEventSeen) {
+    const sharedCard = sharedEffect?.kind === 'card'
+    if (cardEvent && (sharedCard ? freshTimedEffect : (hasCardSnapshot || cardEvent.studioPreview) && cardEvent.id !== cardEventSeen)) {
       const { name, playerId, targetId, targetOrigin, to, amount, classic, hasTerrainRoute } = cardEvent
       if (name === 'Sunburn') playSunburn(targetId, amount)
       else if (name === 'Big wave' || (name === 'Tsunami' && !classic)) playBigWave(targetId, name === 'Tsunami', amount)
@@ -1123,6 +1144,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       else if (name === 'Surf Current') playSurfCurrent(playerId)
       else if (name === 'Change' && !hasTerrainRoute) playChange(playerId, targetId, targetOrigin)
     }
+    timedEffectStart = null
     cardEventSeen = cardEvent?.id ?? null
     hasCardSnapshot = true
   }
@@ -1226,7 +1248,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         }
         continue
       }
-      a.fallMotion=stepFallMotion(a.fallMotion,dt,reduce)
+      a.fallMotion = a.sharedLifecycle ? sampleLifecycleMotion(a.sharedLifecycle, Date.now(), reduce) : stepFallMotion(a.fallMotion,dt,reduce)
       const fall=a.fallMotion.value
       if (a.from && a.to) {
         if (a.sharedTravel) a.t = sharedTravelProgress(a.sharedTravel, Date.now(), reduce)

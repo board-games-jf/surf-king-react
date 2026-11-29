@@ -71,6 +71,6 @@ export function studioMotionPlan(catalog, surferId, kind, id) {
     return { focus, finalCatalog: next, queue: [{ key: 'studio:' + id + ':' + kind, kind, durationMs, catalog: next }] }
 }
 
-export function projectStudioCue(snapshot, cue) {
-    return cue?.kind === 'card' ? { ...snapshot, cardVisualEvent: cue } : snapshot
+export function projectStudioCue(snapshot, cue, startedAt = null) {
+    return cue?.kind === 'card' ? { ...snapshot, cardVisualEvent: { ...cue, startedAt }, activeEffect: { ...cue, startedAt } } : snapshot
 }

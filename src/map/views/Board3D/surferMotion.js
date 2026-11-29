@@ -1,3 +1,4 @@
+import { cueElapsedMs } from '../../../game/cueTime'
 import { FALL_MS, REMOUNT_MS } from '../../../game/combatPresentation'
 import { TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS } from '../../../game/terrainPresentation'
 // Presentation-only interpolation. Authoritative snapshots always win.
@@ -170,4 +171,13 @@ export function sampleGlideTravel(progress, from, to, reduced = false) {
   return { x: from.x + dx * carve.progress - (distance ? dz / distance * carve.travel : 0),
     z: from.z + dz * carve.progress + (distance ? dx / distance * carve.travel : 0),
     lift: carve.lift, heading, bank: carve.bank }
+}
+
+// Absolute sampling of the existing fall/remount easing. The source and
+// destination pose are part of the public stage, never read from a new scene.
+export function sampleLifecycleMotion(motion, now, reduced = false) {
+  const falling = motion.kind === 'fall'
+  const initial = createFallMotion(!falling)
+  const target = targetFallMotion(initial, falling)
+  return stepFallMotion(target, cueElapsedMs(motion.startedAt, now) / 1000, reduced)
 }

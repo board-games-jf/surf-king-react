@@ -280,7 +280,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                                         fill={PLAYER_BOARD_COLORS[p.position]}
                                         stroke={current ? '#ffcf53' : valid ? '#ff9882' : '#173d36'}
                                         strokeWidth={current || valid ? 12 : 5}
-                                        opacity={p.visualFallen ? 0.55 : 1}
+                                        opacity={offset?.fall != null ? 1 - .45 * offset.fall : p.visualFallen ? 0.55 : 1}
                                     />
                                     {offset?.rotation != null && <path
                                         d="M-48 -56 A74 74 0 0 1 65 -36" transform={`rotate(${offset.rotation})`}
@@ -595,7 +595,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                         activeCellIds={G.activeCellIds}
                         cellProps={cellProps}
                         renderCell={renderCell}
-                        overlay={<AnimatedRiders2D players={displayPlayers} motions={mapSnapshot.motions} activeCellIds={G.activeCellIds}
+                        overlay={<AnimatedRiders2D players={displayPlayers} motions={mapSnapshot.motions} lifecycleMotions={mapSnapshot.lifecycleMotions} activeCellIds={G.activeCellIds}
                             renderRiders={renderRiders}/>}
                         onHexHover={isR1 ? setHoveredHex : undefined}
                         inspectedCellId={isR1 ? inspectedHexId : null}
