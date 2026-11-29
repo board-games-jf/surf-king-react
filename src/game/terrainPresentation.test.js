@@ -288,3 +288,18 @@ test('a superseded card notice stays visible but cannot restart a timed visual e
     playback = advanceTerrainPlayback(playback, 'card:1')
     expect(projectTerrainSnapshot(snapshot, playback, false, 5000).activeEffect).toMatchObject({ name: 'Sunburn', startedAt: 5000, amount: 1 })
 })
+
+test('R1 queues all segments before the final terrain effect and never repeats stale routes', () => {
+    const before = { ruleset: 'R1', turn: 2, players: players() }
+    const routes = [{ id: 1, playerId: 0, from: 8, via: 15, to: 22 },
+        { id: 2, playerId: 0, from: 22, via: 22, to: 29 }]
+    const after = { ...before, players: players(29, 9), cycloneTravelEvents: routes,
+        cycloneTravelEvent: routes[1], terrainEnergyEvent: { id: 1, playerId: 0, source: 'Shark', amount: 2 } }
+    expect(collectTerrainCues(before, after).map(c => c.key)).toEqual(['r1-route:1', 'r1-route:2', 'r1-energy:1'])
+    expect(collectTerrainCues(after, { ...after })).toEqual([])
+    expect(collectTerrainCues(before, { ...after, players: players(36, 9) }).map(c => c.kind)).toEqual(['energy'])
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(projectTerrainSnapshot(snapshot, playback).players[0].cellId).toBe(22)
+    playback = advanceTerrainPlayback(playback, 'r1-route:1')
+    expect(projectTerrainSnapshot(snapshot, playback).motions[0]).toMatchObject({ from: 22, via: 22, to: 29 })
+})
