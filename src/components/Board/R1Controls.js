@@ -341,7 +341,8 @@ export default function R1Controls({
     const attacking = selection?.kind === 'drop' || r1PlayerCard(selectedCard?.Name)
     const swapChoice = G.currentMove === 'swap_choice' && G.pendingSwap
     const swapCard = G.currentMove === 'swap_card'
-    const showTurnSteps = ['use_card', 'maneuver', 'current_first', 'current_second'].includes(G.currentMove)
+    const conquered = swapCard || G.currentMove === 'swap_attack'
+    const showTurnSteps = conquered || ['use_card', 'maneuver', 'current_first', 'current_second'].includes(G.currentMove)
     const cardAvailable =
         ['use_card', 'swap_card', 'recover'].includes(G.currentMove) &&
         hand.cards.some((_, index) => r1CardPlayable(G, ctx, index))
@@ -358,7 +359,7 @@ export default function R1Controls({
             ? r1MoveTargets(G.currentMove === 'use_card' ? { ...G, currentMove: 'maneuver' } : G, ctx)
             : []
     const canPass =
-        swapCard ||
+        conquered ||
         G.currentMove === 'use_card' ||
         (G.currentMove === 'maneuver' && targets.length === 0)
     const winner = G.winner !== null ? G.players[G.winner] : null
@@ -543,7 +544,7 @@ export default function R1Controls({
             : 'Choose a hex'
     const showFinishControl =
         !swapChoice &&
-        (swapCard ||
+        (conquered ||
             (G.currentMove === 'maneuver' && !targets.length) ||
             noMoveAvailable)
     const handToggle = (
@@ -688,8 +689,7 @@ export default function R1Controls({
                 </div>
             )}
             <span className="r1-sr-only">
-                Player {(G.pendingSwap?.targetPlayerId ?? 0) + 1} fell. Take their hex instead of moving, or stay and
-                continue.
+                Player {(G.pendingSwap?.targetPlayerId ?? 0) + 1} fell. Swap to their hex and continue attacking without movement, or stay and continue.
             </span>
             <div className="r1-action-row">
                 <button type="button" className="r1-move-button" onClick={() => resolveSwap(true)}>
@@ -974,8 +974,8 @@ export default function R1Controls({
                                     }}
                                 />
                             )}
-                            {swapCard && (
-                                <span>Position conquered. Use one remaining non-movement card or end turn.</span>
+                            {conquered && !selection && (
+                                <span>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
                             )}
                             {G.currentMove === 'recover' && (
                                 <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
@@ -1224,6 +1224,8 @@ export default function R1Controls({
                                         <span className="r1-select-hex">
                                             {selection?.kind === 'drop'
                                                 ? 'Choose an opponent'
+                                                : conquered
+                                                ? 'Movement used'
                                                 : G.currentMove === 'current_second'
                                                 ? 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'

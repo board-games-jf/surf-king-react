@@ -16,7 +16,9 @@ export const DROP_IN_RANGE = 2
 export const DROP_IN_MIN_ENERGY = 2
 export const DROP_IN_MAX_DICE = 2
 export const r1MaxAttackDice = energy => Math.max(0, Math.min(DROP_IN_MAX_DICE, energy - 1))
-const dropInPhase = G => ['use_card', 'maneuver', 'current_first'].includes(G.currentMove) && !G.moved
+export const r1ConquestPhase = phase => ['swap_card', 'swap_attack'].includes(phase)
+const dropInPhase = G => G.moved ? r1ConquestPhase(G.currentMove) :
+    ['use_card', 'maneuver', 'current_first'].includes(G.currentMove)
 export const CardSurfCurrent = { Name: 'Surf Current', Category: 'Action' }
 export const R1_INVENTORY = [
     [CardEnergyX2, 8], [CardLifeGuardFloat, 6], [CardBigWave, 7],
@@ -280,6 +282,18 @@ function continueAfterTactic(G, ctx, nextMove = 'maneuver') {
     if (mustEnd) endR1Turn(G, ctx)
     else G.currentMove = nextMove
 }
+// Conquest keeps the original one-card allowance but never restores movement.
+// Preserve automatic turn completion if no legal action remains after a swap/card.
+function continueAfterConquest(G, ctx, cardUnused) {
+    const p = actor(G, ctx)
+    if (alive(p)) {
+        G.currentMove = cardUnused ? 'swap_card' : 'swap_attack'
+        if (r1DropPlayerTargets(G, ctx).length ||
+            (cardUnused && p.cards.some((_, i) => r1CardPlayable(G, ctx, i)))) return
+    }
+    G.currentMove = 'turn_end'
+    endR1Turn(G, ctx)
+}
 export function r1MoveTargets(G, ctx) {
     const p = actor(G, ctx)
     if (!p || G.winner != null || !alive(p) || !['maneuver', 'current_first', 'current_second'].includes(G.currentMove)) return []
@@ -452,10 +466,8 @@ export function useR1Card(G, ctx, index, to, playerId) {
             return
         }
     }
-    if (G.currentMove === 'swap_card') {
-        G.currentMove = 'turn_end'
-        endR1Turn(G, ctx)
-    } else continueAfterTactic(G, ctx)
+    if (G.currentMove === 'swap_card') continueAfterConquest(G, ctx, false)
+    else continueAfterTactic(G, ctx)
 }
 export function r1DropIn(G, ctx, to, diceCount, playerId) {
     const q = resolveTarget(G, r1DropPlayerTargets(G, ctx), to, playerId)
@@ -496,7 +508,8 @@ export function r1ResolveSwap(G, ctx, accept) {
     const pending = G.pendingSwap
     const q = pending && G.players[pending.targetPlayerId]
     if (G.currentMove !== 'swap_choice' || typeof accept !== 'boolean' ||
-        !p || !alive(p) || G.moved || !q || q.energy !== 0 || q.position === p.position || q.cellPosition === p.cellPosition) return INVALID_MOVE
+        !p || !alive(p) || (G.moved ? !r1ConquestPhase(pending?.resumeMove) :
+            !['use_card', 'maneuver', 'current_first'].includes(pending?.resumeMove)) || !q || q.energy !== 0 || q.position === p.position || q.cellPosition === p.cellPosition) return INVALID_MOVE
     G.pendingSwap = null
     if (!accept) {
         G.currentMove = pending.resumeMove
@@ -512,12 +525,7 @@ export function r1ResolveSwap(G, ctx, accept) {
     G.redirected = false
     G.message = 'Swapped positions with Player ' + (q.position + 1) + '.'
     arrive(G, ctx, p, from, to)
-    if (pending.resumeMove === 'use_card' && alive(p)) {
-        G.currentMove = 'swap_card'
-        if (p.cards.some((_, i) => r1CardPlayable(G, ctx, i))) return
-    }
-    G.currentMove = 'turn_end'
-    endR1Turn(G, ctx)
+    continueAfterConquest(G, ctx, ['use_card', 'swap_card'].includes(pending.resumeMove))
 }
 export function r1Maneuver(G, ctx, to) {
     if (!validCell(to) || !r1MoveTargets(G, ctx).includes(to)) return INVALID_MOVE
@@ -544,7 +552,7 @@ export function r1QuickManeuver(G, ctx, to) {
 }
 export function passR1(G, ctx) {
     if (G.winner != null) return INVALID_MOVE
-    if (G.currentMove === 'swap_card') { G.currentMove = 'turn_end'; endR1Turn(G, ctx); return }
+    if (r1ConquestPhase(G.currentMove)) { G.currentMove = 'turn_end'; endR1Turn(G, ctx); return }
     if (G.currentMove === 'use_card') { G.currentMove = 'maneuver'; return }
     // Surf Current cannot be voluntarily interrupted between its two steps.
     if (G.currentMove === 'maneuver' && r1MoveTargets(G, ctx).length === 0) endR1Turn(G, ctx)

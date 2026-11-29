@@ -341,3 +341,6 @@ The match and Studio queue owners store an absolute start for the current cue. `
 
 
 Local match result (#93): the finite victory cue still drains normally. Once prior cues finish, the local session renders a dedicated result viewport with the same MatchVictory component, then retains its clamped final playhead after the queue expires. Historical previews do not expose match-end actions; fast bots and existing 2D/Dominion/reduced-motion/renderer fallback use the static result. LocalPage owns rematch/leave; a keyed session remount creates a new client/history/queue and tears down old subscriptions and timers. Setup and current renderer persist on rematch, saved profiles are untouched. Studio transport and online room behavior are unchanged. Visual and full dependency-enabled validation remain pending.
+
+
+Chained conquest (#97 / SK-DEC-073): R1 uses existing `swap_card` (unused card) and new `swap_attack` (spent card) phases after normal movement is consumed. Both use the existing authoritative Drop In target query; optional repeated swaps preserve the prior card allowance and resolve actual terrain. The shared HUD, highlights, contextual actions and bots consume those queries; movement cards/normal maneuvers stay unavailable. Classic is unchanged. Existing terminal outcomes and automatic completion when no choices remain are preserved.
