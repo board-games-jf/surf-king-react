@@ -82,3 +82,37 @@ test('reconsiders a legal repeated Drop In after a damaging roll', () => {
     expect([1, 2]).toContain(action.args[2])
     expect(action.args[1]).toBeGreaterThan(0)
 })
+
+test.each(['swap_card', 'swap_attack'])('bot reuses legal combat and pass after conquest (%s)', phase => {
+    const { G, ctx } = fixture(SurfKingR1, 3, 81)
+    ctx.currentPlayer = '0'
+    G.turn = 3
+    G.currentMove = phase
+    G.moved = true
+    Object.assign(G.players[0], { cellPosition: 15, energy: 5, cards: [] })
+    Object.assign(G.players[1], { cellPosition: 22, energy: 1, activeCard: [] })
+    Object.assign(G.players[2], { cellPosition: 21, energy: 1, activeCard: [] })
+    const view = r1DecisionView(G, ctx)
+    const action = chooseR1BotAction(view.G, view.ctx, 'hard')
+    expect(action.move).toBe('dropIn')
+    expect([1, 2]).toContain(action.args[2])
+    G.players[0].energy = 1
+    const exhausted = r1DecisionView(G, ctx)
+    expect(chooseR1BotAction(exhausted.G, exhausted.ctx, 'hard')).toEqual({ move: 'pass', args: [] })
+})
+
+
+test.each(['current_first', 'current_second'])('bots only select movement during Surf Current (%s)', phase => {
+    const { G, ctx } = fixture(SurfKingR1, 3, 81)
+    ctx.currentPlayer = '0'
+    G.turn = 3
+    G.currentMove = phase
+    G.moved = phase === 'current_second'
+    Object.assign(G.players[0], { cellPosition: 15, energy: 5, cards: [] })
+    Object.assign(G.players[1], { cellPosition: 22, energy: 1, activeCard: [] })
+    Object.assign(G.players[2], { cellPosition: 21, energy: 1, activeCard: [] })
+    const view = r1DecisionView(G, ctx)
+    for (const level of ['easy', 'medium', 'hard']) {
+        expect(chooseR1BotAction(view.G, view.ctx, level).move).toBe('maneuver')
+    }
+})

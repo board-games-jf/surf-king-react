@@ -49,7 +49,7 @@ const cardEffects = {
     Island: ['energy', 'Entry +2', 'good'],
     Jumping: ['shield', 'Ignore hazard', 'good'],
     Amulet: ['shield', 'Until next turn', 'good'],
-    Change: ['move', 'Swap · replaces move', 'good'],
+    Change: ['move', 'Swap · ends turn', 'good'],
     'Hang loose': ['shield', 'Drop In only', 'good'],
     'Surf Current': ['move', '2 required steps', 'good'],
 }
@@ -105,7 +105,7 @@ export function compactHexAction(info) {
     if (action === 'This hex is not available for movement now.') return 'Not reachable'
     if (action === 'Not a valid target for this attack.') return 'Invalid target'
     if (action === 'Only Drop In can finish this opponent.') return 'Drop In only'
-    if (action === 'Movement already used; play a card or end turn.') return 'Movement used'
+    if (action === 'Movement already used; play a card or end turn.' || action === 'Movement already used; attack or end turn.') return 'Movement used'
     if (action === 'Choose whether to swap positions first.') return 'Resolve swap first'
     if (action === 'Confirm the selected card first.') return 'Confirm card first'
     return action

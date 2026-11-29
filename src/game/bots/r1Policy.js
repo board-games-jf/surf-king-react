@@ -95,7 +95,7 @@ export function chooseR1BotAction(G, ctx, level) {
     }
     const targets = r1MoveTargets(phase === 'use_card' ? { ...G, currentMove: 'maneuver' } : G, ctx)
     const options = targets.map(to => command(phase === 'use_card' ? 'quickManeuver' : 'maneuver', [to], landing(to)))
-    if (!targets.length && ['use_card', 'maneuver', 'swap_card'].includes(phase)) options.push(command('pass', [], -5))
+    if (!targets.length && ['use_card', 'maneuver', 'swap_card', 'swap_attack'].includes(phase)) options.push(command('pass', [], -5))
     const baseline = Math.max(-5, ...options.map(a => a.score))
     const finish = options.find(a => a.score === 1000)
     if (finish) return { move: finish.move, args: finish.args }

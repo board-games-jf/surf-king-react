@@ -41,9 +41,9 @@ const descriptions = {
     Island: 'Place within 2 hexes; every ordinary entry restores 2 energy; Island stays in place.',
     Jumping: 'Land on an adjacent hazard, stay there and ignore its effect.',
     Amulet: 'Protect against opponent attacks and Change until your next turn.',
-    Change: 'Swap positions with an unprotected standing opponent within 2 hexes instead of moving.',
+    Change: 'Swap positions with an unprotected standing opponent within 2 hexes. Unlike a Drop In conquest, this card ends your turn.',
     'Hang loose': 'Block Drop In until your next turn; attack cards and Change still apply.',
-    'Surf Current': 'Move two legal steps. Stop early only on reaching the beach or falling; draw only once if upright.',
+    'Surf Current': 'Move two legal steps. Once played, only movement is allowed until both steps are complete. Stop early only on reaching the beach or falling; draw only once if upright.',
 }
 
 const adaptiveDescriptions = {
@@ -53,7 +53,12 @@ const adaptiveDescriptions = {
     Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
     'Hang loose': 'Gain 1 energy (max 5) and block Drop In until your next turn; attack cards and Change still apply.',
 }
-const describeCard = (G, name) => (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
+const movementCardNote = 'Uses all normal movement. Unavailable after a conquest swap.'
+const movementCardNames = ['Jumping', 'Surf Current', 'Change']
+const describeCard = (G, name) => {
+    const description = (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
+    return movementCardNames.includes(name) ? description + ' ' + movementCardNote : description
+}
 
 export { r1SelectionTargets } from './r1TargetHighlight'
 
@@ -343,7 +348,8 @@ export default function R1Controls({
     const attacking = selection?.kind === 'drop' || r1PlayerCard(selectedCard?.Name)
     const swapChoice = G.currentMove === 'swap_choice' && G.pendingSwap
     const swapCard = G.currentMove === 'swap_card'
-    const showTurnSteps = ['use_card', 'maneuver', 'current_first', 'current_second'].includes(G.currentMove)
+    const conquered = swapCard || G.currentMove === 'swap_attack'
+    const showTurnSteps = conquered || ['use_card', 'maneuver', 'current_first', 'current_second'].includes(G.currentMove)
     const cardAvailable =
         ['use_card', 'swap_card', 'recover'].includes(G.currentMove) &&
         hand.cards.some((_, index) => r1CardPlayable(G, ctx, index))
@@ -360,7 +366,7 @@ export default function R1Controls({
             ? r1MoveTargets(G.currentMove === 'use_card' ? { ...G, currentMove: 'maneuver' } : G, ctx)
             : []
     const canPass =
-        swapCard ||
+        conquered ||
         G.currentMove === 'use_card' ||
         (G.currentMove === 'maneuver' && targets.length === 0)
     const winner = G.winner !== null ? G.players[G.winner] : null
@@ -545,7 +551,7 @@ export default function R1Controls({
             : 'Choose a hex'
     const showFinishControl =
         !swapChoice &&
-        (swapCard ||
+        (conquered ||
             (G.currentMove === 'maneuver' && !targets.length) ||
             noMoveAvailable)
     const handToggle = (
@@ -690,9 +696,9 @@ export default function R1Controls({
                 </div>
             )}
             <span className="r1-sr-only">
-                Player {(G.pendingSwap?.targetPlayerId ?? 0) + 1} fell. Take their hex instead of moving, or stay and
-                continue.
+                Player {(G.pendingSwap?.targetPlayerId ?? 0) + 1} fell. Swap to their hex and continue attacking without movement, or stay and continue.
             </span>
+            <span>Swap uses all movement. You can still attack and conquer again.</span>
             <div className="r1-action-row">
                 <button type="button" className="r1-move-button" onClick={() => resolveSwap(true)}>
                     Swap positions
@@ -976,8 +982,8 @@ export default function R1Controls({
                                     }}
                                 />
                             )}
-                            {swapCard && (
-                                <span>Position conquered. Use one remaining non-movement card or end turn.</span>
+                            {conquered && !selection && (
+                                <span>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
                             )}
                             {G.currentMove === 'recover' && (
                                 <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
@@ -1205,7 +1211,7 @@ export default function R1Controls({
                                         dropReason ||
                                         (selection && selection.kind !== 'drop'
                                             ? 'Close the selected card first.'
-                                            : 'Choose a Drop In opponent')
+                                            : 'Choose a Drop In opponent. Conquest swaps use all movement but allow further attacks.')
                                     }
                                     onClick={() => {
                                         inspectCard(null)
@@ -1226,10 +1232,12 @@ export default function R1Controls({
                                         <span className="r1-select-hex">
                                             {selection?.kind === 'drop'
                                                 ? 'Choose an opponent'
+                                                : conquered
+                                                ? 'Movement used'
                                                 : G.currentMove === 'current_second'
                                                 ? 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'
-                                                ? 'Step 1/2 · Select a hex'
+                                                ? 'Step 1/2 · Select a hex (required)'
                                                 : 'Select a hex'}{' '}
                                             <span aria-hidden="true">↗</span>
                                         </span>

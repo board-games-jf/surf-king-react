@@ -473,12 +473,12 @@ describe('R1 rules', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
-    test.each(['Energy x2', 'Surf Current'])('swap after %s consumes all remaining movement and ends turn', name => {
+    test('swap after a non-movement card consumes all remaining movement and ends turn when no targets remain', () => {
         const { G, ctx } = fixture()
         G.turn = 2
         relocate(G, 1, 4)
         G.players[1].energy = 1
-        useR1Card(G, ctx, grant(G, 0, name))
+        useR1Card(G, ctx, grant(G, 0, 'Energy x2'))
         const rolls = [6, 1, 1]
         ctx.random.D6 = () => rolls.shift()
         r1DropIn(G, ctx, 4, 1)
@@ -533,12 +533,13 @@ describe('R1 rules', () => {
         grant(G, 0, 'Energy x2')
         grant(G, 0, 'Jumping')
         grant(G, 0, 'Surf Current')
+        grant(G, 0, 'Change')
         const rolls = [6, 1]
         ctx.random.D6 = () => rolls.shift()
         r1DropIn(G, ctx, 4, 1)
         r1ResolveSwap(G, ctx, true)
         expect(G.currentMove).toBe('swap_card')
-        for (const name of ['Jumping', 'Surf Current']) {
+        for (const name of ['Jumping', 'Surf Current', 'Change']) {
             const i = G.players[0].cards.findIndex(c => c.Name === name)
             expect(r1CardPlayable(G, ctx, i)).toBe(false)
             expect(useR1Card(G, ctx, i)).toBe(INVALID_MOVE)
@@ -547,18 +548,30 @@ describe('R1 rules', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
-    test('Surf Current permits attacks before its first step but not between steps', () => {
+    test('Surf Current locks all gameplay actions except its two moves as soon as the card is played', () => {
         const { G, ctx } = fixture()
         G.turn = 2
         relocate(G, 1, 4)
-        useR1Card(G, ctx, grant(G, 0, 'Surf Current'))
-        expect(G.currentMove).toBe('current_first')
-        r1DropIn(G, ctx, 4)
-        expect(G.currentMove).toBe('current_first')
-        r1Maneuver(G, ctx, 7)
-        expect(G.currentMove).toBe('current_second')
-        expect(r1DropTargets(G, ctx)).toEqual([])
-        expect(r1DropIn(G, ctx, 4)).toBe(INVALID_MOVE)
+        grant(G, 0, 'Energy x2')
+        expect(r1DropPlayerTargets(G, ctx)).toContain(1)
+        expect(useR1Card(G, ctx, grant(G, 0, 'Surf Current'))).toBeUndefined()
+        for (const [phase, to] of [['current_first', 7], ['current_second', 14]]) {
+            expect(G.currentMove).toBe(phase)
+            const before = JSON.stringify(G)
+            expect(r1DropPlayerTargets(G, ctx)).toEqual([])
+            expect(r1DropTargets(G, ctx)).toEqual([])
+            expect(r1DropIn(G, ctx, 4, 1, 1)).toBe(INVALID_MOVE)
+            expect(useR1Card(G, ctx, G.players[0].cards.findIndex(c => c.Name === 'Energy x2'))).toBe(INVALID_MOVE)
+            expect(r1ResolveSwap(G, ctx, true)).toBe(INVALID_MOVE)
+            expect(r1ResolveSwap(G, ctx, false)).toBe(INVALID_MOVE)
+            expect(recoverR1(G, ctx)).toBe(INVALID_MOVE)
+            expect(passR1(G, ctx)).toBe(INVALID_MOVE)
+            expect(JSON.stringify(G)).toBe(before)
+            expect(ctx.events.endTurn).not.toHaveBeenCalled()
+            expect(r1Maneuver(G, ctx, to)).toBeUndefined()
+        }
+        expect(G.players[0].cellPosition).toBe(14)
+        expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
     test('Surf Current uses one card, two mandatory steps and one draw', () => {
@@ -939,4 +952,66 @@ test('public Drop In events remain distinct and survive a cleared turn HUD', () 
     expect(G.atkDices).toEqual([])
     expect(G.combatVisualEvent.attackerDice).toEqual([6])
     expect(G.combatVisualEvent.id).toBe(2)
+})
+
+describe('Chained conquest', () => {
+    function chain(cardUsed = false) {
+        const { G, ctx } = fixture(4)
+        G.turn = 2
+        relocate(G, 0, 7)
+        relocate(G, 1, 14)
+        relocate(G, 2, 21)
+        relocate(G, 3, 25)
+        for (const id of [1, 2, 3]) G.players[id].energy = 1
+        G.players[0].energy = 3
+        G.currentMove = cardUsed ? 'maneuver' : 'use_card'
+        ctx.random.D6 = (() => { let roll = 0; return () => roll++ % 2 === 0 ? 6 : 1 })()
+        return { G, ctx }
+    }
+    test.each([false, true])('multiple conquests keep movement spent and preserve card allowance (%s)', cardUsed => {
+        const { G, ctx } = chain(cardUsed)
+        const deckSize = G.deck.length
+        expect(r1DropPlayerTargets(G, ctx)).toContain(1)
+        expect(r1DropIn(G, ctx, 14, 1, 1)).toBeUndefined()
+        expect(r1ResolveSwap(G, ctx, true)).toBeUndefined()
+        expect(G.moved).toBe(true)
+        const phase = cardUsed ? 'swap_attack' : 'swap_card'
+        expect(G.currentMove).toBe(phase)
+        expect(r1DropPlayerTargets(G, ctx)).toContain(2)
+        expect(r1DropPlayerTargets(G, ctx)).not.toContain(1)
+        expect(r1MoveTargets(G, ctx)).toEqual([])
+        expect(r1QuickManeuver(G, ctx, 21)).toBe(INVALID_MOVE)
+        expect(r1Maneuver(G, ctx, 21)).toBe(INVALID_MOVE)
+        expect(r1DropIn(G, ctx, 21, 1, 2)).toBeUndefined()
+        expect(G.pendingSwap.resumeMove).toBe(phase)
+        expect(r1ResolveSwap(G, ctx, true)).toBeUndefined()
+        expect(G.players[0].cellPosition).toBe(21)
+        expect(G.players[2].cellPosition).toBe(14)
+        expect(r1DropPlayerTargets(G, ctx)).toContain(3)
+        expect(G.deck.length).toBe(deckSize)
+        expect(ctx.events.endTurn).not.toHaveBeenCalled()
+        expect(passR1(G, ctx)).toBeUndefined()
+        expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
+        expect(G.deck.length).toBe(deckSize - 1)
+        assertConserved(G)
+    })
+    test('one non-movement card after swap preserves combat but cannot restore card or movement allowance', () => {
+        const { G, ctx } = chain()
+        const energy = grant(G, 0, 'Energy x2')
+        expect(r1DropIn(G, ctx, 14, 1, 1)).toBeUndefined()
+        r1ResolveSwap(G, ctx, true)
+        expect(useR1Card(G, ctx, energy)).toBeUndefined()
+        expect(G.currentMove).toBe('swap_attack')
+        expect(G.players[0].energy).toBe(5)
+        expect(G.players[0].cards.every((_, i) => !r1CardPlayable(G, ctx, i))).toBe(true)
+        expect(r1DropIn(G, ctx, 21, 1, 2)).toBeUndefined()
+        expect(r1ResolveSwap(G, ctx, false)).toBeUndefined()
+        expect(G.currentMove).toBe('swap_attack')
+        expect(G.players[0].cellPosition).toBe(14)
+        expect(G.moved).toBe(true)
+        expect(r1MoveTargets(G, ctx)).toEqual([])
+        passR1(G, ctx)
+        expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
+        assertConserved(G)
+    })
 })

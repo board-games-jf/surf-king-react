@@ -80,7 +80,7 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
-    expect(screen.getByText('Attack before moving.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
 })
 
 test('Drop In shortcut starts target selection without rolling and explains unavailability', () => {
@@ -291,6 +291,7 @@ test('a fallen opponent exposes a mandatory swap or keep decision, not movement'
     const { rerender } = render(<R1Controls {...props} />)
     const choice = screen.getByRole('group', { name: 'Position conquest' })
     expect(within(choice).getByText(/Player 2 fell\./)).toBeInTheDocument()
+    expect(within(choice).getByText('Swap uses all movement. You can still attack and conquer again.')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Move', exact: true })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Attack · Drop In/ })).not.toBeInTheDocument()
     fireEvent.click(within(choice).getByRole('button', { name: 'Swap positions' }))
@@ -301,7 +302,7 @@ test('a fallen opponent exposes a mandatory swap or keep decision, not movement'
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('group', { name: 'Position conquest' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'End turn' })).toBeEnabled()
-    expect(screen.getByText('Position conquered. Use one remaining non-movement card or end turn.')).toBeInTheDocument()
+    expect(screen.getByText('Movement used · Attack, play a non-movement card or end turn.')).toBeInTheDocument()
 })
 
 test('hover and keyboard focus instantly explain cards without selecting or playing them', () => {
@@ -1253,20 +1254,62 @@ test('Jumping announces card consumption and turn end before selecting a legal l
 test('Surf Current shows mandatory step progress and no voluntary finish control', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
+    G.turn = 2
+    G.players[1].cellPosition = 4
     G.currentMove = 'current_first'
     const moves = { pass: jest.fn(), quickManeuver: jest.fn() }
     const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
     const { rerender } = render(<R1Controls {...props} />)
     expect(screen.getByText('Step 1/2 · Select a hex', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     G.players[0].cellPosition = 7
     G.currentMove = 'current_second'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.getByText('Step 2/2 · Required', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Move to hex 15' }))
     expect(moves.quickManeuver).toHaveBeenCalledWith(14)
     expect(moves.pass).not.toHaveBeenCalled()
+})
+
+test.each(['swap_card', 'swap_attack'])('post-conquest HUD keeps attacks and End turn but no movement (%s)', phase => {
+    const ctx = { numPlayers: 3, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.turn = 2
+    G.currentMove = phase
+    G.moved = true
+    G.players[0].cellPosition = 14
+    G.players[0].energy = 3
+    G.players[1].energy = 0
+    G.players[2].cellPosition = 21
+    const setSelection = jest.fn(), moves = { pass: jest.fn() }
+    render(<R1Controls G={G} ctx={ctx} moves={moves} selection={null} setSelection={setSelection} onTarget={jest.fn()}/>)
+    expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'End turn' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Move', exact: true })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Drop In', exact: true }))
+    expect(setSelection).toHaveBeenCalledWith({ kind: 'drop', diceCount: 2 })
+})
+
+test.each([undefined, 23])('movement card descriptions explain the spent movement rule (board %s)', boardSize => {
+    const ctx = { numPlayers: 3, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.boardSize = boardSize
+    G.turn = 2
+    G.players[0].cards = ['Change', 'Jumping', 'Surf Current'].map(name => createR1Deck().find(card => card.Name === name))
+    render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={jest.fn()} onTarget={jest.fn()}/>)
+    const hand = screen.getByLabelText('Player 1 hand')
+    for (const name of ['Change', 'Jumping', 'Surf Current']) {
+        expect(within(hand).getByRole('button', { name: new RegExp('^' + name) })).toHaveTextContent('Uses all normal movement. Unavailable after a conquest swap.')
+    }
+    const change = within(hand).getByRole('button', { name: /^Change/ })
+    expect(change).toHaveTextContent('Unlike a Drop In conquest, this card ends your turn.')
+    fireEvent.mouseEnter(change)
+    expect(screen.getByText(/Uses all normal movement/, { selector: '.r1-card-description' })).toBeVisible()
 })
