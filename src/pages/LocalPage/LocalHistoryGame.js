@@ -1,7 +1,8 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
+import { controllerFor, isBot } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
+import { BotHudContext } from '../../components/Board/BotHud'
 import { collectR1CycloneRoutes, isR1CycloneResolving } from '../../game/terrainPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
@@ -355,7 +356,13 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         if (client.store.getState() === expected && !isBot(controllerFor(controllers, expected.ctx.currentPlayer))) move(...args)
     }]))
     const boardMoves = selected || botTurn || isR1CycloneResolving(terrainPlayback) ? noMoves : humanMoves
-    const liveAction = nodes.find(item => item.id === cursor.current.node)
+    const botHud = hasBots ? {
+        paused: botsPaused, fast: fastBots,
+        togglePaused: () => setBotsPaused(value => !value),
+        toggleFast: () => setFastBots(value => !value),
+        activePlayerId: botTurn && !boardState.ctx.gameover && editionWinner(boardState.G) == null ? Number(boardState.ctx.currentPlayer) : null,
+        status: selected || botsPaused ? 'Paused' : botError ? 'Action failed' : botAction?.move === 'dropIn' ? 'Drop In' : !fastBots && terrainPlayback.queue.length ? 'Animating' : 'Thinking...',
+    } : null
     const victory = onPlayAgain && onLeave && localVictoryResult(boardState.G, terrainPlayback, editionWinner, !!selected)
     if (victory) return <main className="sk-local-match-result">
         <MatchVictory key={victory.cue.key} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
@@ -363,21 +370,14 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             onSkip={terrainPlayback.skipVictory} onPlayAgain={() => onPlayAgain(viewMode)} onLeave={onLeave}/>
     </main>
     return (
+        <BotHudContext.Provider value={botHud}>
         <div className="bgio-client r1-local-history-game">
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} /> :
+                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} preview={!!selected} controllers={controllers} /> :
                     <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
                         terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
-                {hasBots && !selected && liveAction?.action.move && <div className="r1-bot-last-action" role="status" aria-label={formatAction(liveAction.action, liveAction.state.G.activeCellIds)}>
-                    <HistoryAction action={liveAction.action} activeCellIds={liveAction.state.G.activeCellIds} round={liveAction.round} />
-                </div>}
-                {hasBots && <div className="r1-bot-toolbar">
-                    {botTurn && !boardState.ctx.gameover && boardState.G.winner == null && <span role="status">Player {Number(boardState.ctx.currentPlayer) + 1} · {botLabel(level)}{botError ? ' · Action failed' : botsPaused || selected ? ' · Paused' : botAction?.move === 'dropIn' ? ' · Drop In' : ' · Thinking'}</span>}
-                    <button type="button" aria-pressed={botsPaused} onClick={() => setBotsPaused(value => !value)}>{botsPaused ? 'Resume bots' : 'Pause bots'}</button>
-                    <button type="button" aria-pressed={fastBots} onClick={() => setFastBots(value => !value)}>{fastBots ? 'Normal speed' : 'Fast bots'}</button>
-                </div>}
                 {open && (
                     <section className="r1-history-panel">
                         <header>
@@ -454,5 +454,6 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                 </button>
             </aside>
         </div>
+        </BotHudContext.Provider>
     )
 }

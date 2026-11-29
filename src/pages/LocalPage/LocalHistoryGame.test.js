@@ -3,15 +3,17 @@ import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
 import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
-import { SurfKingR1, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
+import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
 
 jest.mock('../../components/Board/Board', () => {
     const React = require('react')
     const { r1MoveTargets } = require('../../game/r1/SurfKingR1')
     const { editionMoveTargets } = require('../../game/editionPresentation')
-    return ({ G, ctx, moves, viewMode, onViewModeChange }) => (
+    const PlayerSidebar = require('../../components/Board/PlayerSidebar').default
+    return ({ G, ctx, moves, viewMode, onViewModeChange, controllers }) => (
         <div>
             <span data-testid="view-mode">{viewMode}</span>
+            <PlayerSidebar G={G} ctx={ctx} controllers={controllers} onFocusPlayer={() => {}} />
             <button onClick={() => onViewModeChange(viewMode === '3d' ? '2d' : '3d')}>
                 {viewMode === '3d' ? 'Switch to 2D view' : 'Switch to 3D view'}
             </button>
@@ -33,6 +35,7 @@ jest.mock('../../components/Board/Board', () => {
 
 test('previews and forks an earlier state without losing the original timeline', () => {
     render(<LocalHistoryGame numPlayers={2} />)
+    expect(screen.queryByRole('group', { name: 'Bot controls' })).not.toBeInTheDocument()
     const initial = screen.getByTestId('state').textContent
     const firstMoves = screen.getAllByRole('button', { name: /^Move \d/ })
     expect(firstMoves.length).toBeGreaterThan(1)
@@ -304,7 +307,7 @@ test('Classic history normalizes movement and nested card arguments without chan
     expect(describe(move('useCard', [0, [1]]), previous)).toBe('P1 · Play card: Sunburn · P2 · Hex 2')
 })
 
-test.each([SurfKingR1, SurfKingGame])('$name bot turns reject human commands and pause in history', definition => {
+test.each([SurfKingR1, SurfKingR1Adaptive, SurfKingGame])('$name bot turns reject human commands and pause in history', definition => {
     jest.useFakeTimers()
     const gameDefinition = { ...definition, seed: 'bot-history-regression' }
     const { unmount } = render(<LocalHistoryGame numPlayers={2} gameDefinition={gameDefinition} controllers={['easy', 'hard']} />)
@@ -312,16 +315,27 @@ test.each([SurfKingR1, SurfKingGame])('$name bot turns reject human commands and
         fireEvent.click(screen.getByRole('button', { name: /History/ }))
         const history = screen.getByRole('complementary', { name: 'Match history' })
         const entries = () => within(history).getAllByRole('listitem').length
+        const botControls = screen.getByRole('group', { name: 'Bot controls' })
+        expect(within(history).queryByRole('group', { name: 'Bot controls' })).not.toBeInTheDocument()
+        expect(within(botControls).getByRole('button', { name: 'Fast bots' })).toHaveAttribute('aria-pressed', 'false')
+        expect(screen.getByRole('button', { name: /Focus camera on Player .*Thinking/ })).toBeInTheDocument()
         expect(entries()).toBe(1)
         fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
         expect(entries()).toBe(1)
         fireEvent.click(screen.getByRole('button', { name: /Match started/ }))
+        expect(screen.getByRole('button', { name: /Focus camera on Player .*Paused/ })).toBeInTheDocument()
         act(() => { jest.advanceTimersByTime(6000) })
         expect(entries()).toBe(1)
         fireEvent.click(screen.getByRole('button', { name: 'Back to game' }))
         act(() => { jest.advanceTimersByTime(3000) })
         expect(entries()).toBeGreaterThan(1)
         fireEvent.click(screen.getByRole('button', { name: 'Pause bots' }))
+        expect(screen.getByRole('button', { name: 'Resume bots' })).toHaveAttribute('aria-pressed', 'true')
+        fireEvent.click(screen.getByRole('button', { name: 'Fast bots' }))
+        expect(screen.getByRole('button', { name: 'Normal speed' })).toHaveAttribute('aria-pressed', 'true')
+        fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D view' }))
+        expect(screen.getByRole('button', { name: 'Resume bots' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Normal speed' })).toBeInTheDocument()
         const paused = entries()
         act(() => { jest.advanceTimersByTime(6000) })
         expect(entries()).toBe(paused)
