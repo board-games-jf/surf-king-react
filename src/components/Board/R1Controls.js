@@ -1156,106 +1156,106 @@ export default function R1Controls({
                 </>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}
                     showCardCount={humanActionsBlocked || (viewerPlayerId != null && String(viewerPlayerId) !== String(ctx.currentPlayer))}>
-                {!humanActionsBlocked && <>
-                    {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
-                    {G.currentMove === 'recover' && (
-                        <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
-                            <button
-                                type="button"
-                                className="r1-recover-button"
-                                onClick={() => {
-                                    inspectCard(null)
-                                    setSelection(null)
-                                    moves.recover()
-                                }}
-                            >
-                                Recover free (1 energy)
-                            </button>
-                            {recoveryCardIndex >= 0 && (
+                    {!humanActionsBlocked && <>
+                        {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
+                        {G.currentMove === 'recover' && (
+                            <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
                                 <button
                                     type="button"
-                                    className="r1-lifeguard-button"
+                                    className="r1-recover-button"
                                     onClick={() => {
-                                        if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
                                         inspectCard(null)
                                         setSelection(null)
-                                        moves.useCard(recoveryCardIndex)
+                                        moves.recover()
                                     }}
                                 >
-                                    Use Lifeguard float (3 energy)
+                                    Recover free (1 energy)
                                 </button>
-                            )}
-                        </div>
-                    )}
-                    {conquered && !selection && (
-                        <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
-                    )}
-                    {compactSwap && swapPanel}
-                    {!compactSwap && !showTurnSteps && (
-                        <div className="r1-action-bar">
-                            {handToggle}
-                            {reopenDiceButton}
-                        </div>
-                    )}
-                    {showTurnSteps && (
-                        <div className="r1-turn-progress">
-                            <div className="r1-turn-summary" aria-label="Turn progress">
-                                {handCard}
-                                <button
-                                    type="button"
-                                    className="r1-drop-shortcut"
-                                    disabled={!!dropReason || (!!selection && selection.kind !== 'drop')}
-                                    aria-pressed={selection?.kind === 'drop'}
-                                    aria-describedby="r1-drop-status"
-                                    title={
-                                        dropReason ||
-                                        (selection && selection.kind !== 'drop'
-                                            ? 'Close the selected card first.'
-                                            : 'Choose a Drop In opponent. Conquest swaps use all movement but allow further attacks.')
-                                    }
-                                    onClick={() => {
-                                        inspectCard(null)
-                                        setSelection(
-                                            selection?.kind === 'drop'
-                                                ? null
-                                                : { kind: 'drop', diceCount: maxAttackDice }
-                                        )
-                                    }}
-                                >
-                                    <FeedbackIcon kind="dropIn" />
-                                    Drop In
-                                </button>
+                                {recoveryCardIndex >= 0 && (
+                                    <button
+                                        type="button"
+                                        className="r1-lifeguard-button"
+                                        onClick={() => {
+                                            if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
+                                            inspectCard(null)
+                                            setSelection(null)
+                                            moves.useCard(recoveryCardIndex)
+                                        }}
+                                    >
+                                        Use Lifeguard float (3 energy)
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                        {conquered && !selection && (
+                            <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
+                        )}
+                        {compactSwap && swapPanel}
+                        {!compactSwap && !showTurnSteps && (
+                            <div className="r1-action-bar">
+                                {handToggle}
                                 {reopenDiceButton}
-                                {finishButton}
-                                <div className="r1-turn-guidance">
-                                    {(!selection && !conquered ||
-                                        (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
-                                        <span className="r1-select-hex">
-                                            {selection?.kind === 'drop'
-                                                ? 'Choose an opponent'
-                                                : G.currentMove === 'current_second'
-                                                ? 'Step 2/2 · Required'
-                                                : G.currentMove === 'current_first'
-                                                ? 'Step 1/2 · Select a hex (required)'
-                                                : 'Select a hex'}{' '}
-                                            <span aria-hidden="true">↗</span>
-                                        </span>
-                                    )}
-                                    {dropReason && !selection && (
-                                        <span className="r1-drop-unavailable">{dropReason}</span>
-                                    )}
+                            </div>
+                        )}
+                        {showTurnSteps && (
+                            <div className="r1-turn-progress">
+                                <div className="r1-turn-summary" aria-label="Turn progress">
+                                    {handCard}
+                                    <button
+                                        type="button"
+                                        className="r1-drop-shortcut"
+                                        disabled={!!dropReason || (!!selection && selection.kind !== 'drop')}
+                                        aria-pressed={selection?.kind === 'drop'}
+                                        aria-describedby="r1-drop-status"
+                                        title={
+                                            dropReason ||
+                                            (selection && selection.kind !== 'drop'
+                                                ? 'Close the selected card first.'
+                                                : 'Choose a Drop In opponent. Conquest swaps use all movement but allow further attacks.')
+                                        }
+                                        onClick={() => {
+                                            inspectCard(null)
+                                            setSelection(
+                                                selection?.kind === 'drop'
+                                                    ? null
+                                                    : { kind: 'drop', diceCount: maxAttackDice }
+                                            )
+                                        }}
+                                    >
+                                        <FeedbackIcon kind="dropIn" />
+                                        Drop In
+                                    </button>
+                                    {reopenDiceButton}
+                                    {finishButton}
+                                    <div className="r1-turn-guidance">
+                                        {((!selection && !conquered) ||
+                                            (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
+                                            <span className="r1-select-hex">
+                                                {selection?.kind === 'drop'
+                                                    ? 'Choose an opponent'
+                                                    : G.currentMove === 'current_second'
+                                                    ? 'Step 2/2 · Required'
+                                                    : G.currentMove === 'current_first'
+                                                    ? 'Step 1/2 · Select a hex (required)'
+                                                    : 'Select a hex'}{' '}
+                                                <span aria-hidden="true">↗</span>
+                                            </span>
+                                        )}
+                                        {dropReason && !selection && (
+                                            <span className="r1-drop-unavailable">{dropReason}</span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
-                    <span id="r1-drop-status" role="status" className="r1-sr-only">
-                        {dropReason ||
-                            dropTargets.length +
-                                ' opponent(s) in range · Free attack, maximum energy loss ' +
-                                maxAttackDice +
-                                ' energy'}
-                    </span>
-                </>}
+                        )}
+                        <span id="r1-drop-status" role="status" className="r1-sr-only">
+                            {dropReason ||
+                                dropTargets.length +
+                                    ' opponent(s) in range · Free attack, maximum energy loss ' +
+                                    maxAttackDice +
+                                    ' energy'}
+                        </span>
+                    </>}
                 </PlayerControlDock>
             </div>}
         </section>
