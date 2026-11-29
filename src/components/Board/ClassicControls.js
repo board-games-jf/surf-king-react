@@ -1,13 +1,14 @@
 import React from 'react'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
+import PersonalResources from './PersonalResources'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, victoryPending = false }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, victoryPending = false, viewerPlayerId }) {
     const player = G.players[ctx.currentPlayer]
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
@@ -36,6 +37,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     </R1Card>
                 })}
             </div>}
+            <PersonalResources G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}/>
         </section>
     </>
 }

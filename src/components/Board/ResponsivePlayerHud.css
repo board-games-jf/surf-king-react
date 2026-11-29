@@ -175,3 +175,66 @@
     .surf-match-classic .sk-classic-sidebar .sk-player-hud .sk-roster-toggle { top: 48px; }
     .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order { top: 96px; }
 }
+
+/* Shared roster card disclosure, with a separate camera-focus action. */
+.r1-floating-hud .sk-player-hud-roster {
+    display:flex; position:absolute; flex-direction:column;
+    top:max(var(--hud-inset), env(safe-area-inset-top));
+    left:max(var(--hud-inset), env(safe-area-inset-left));
+    width:min(176px, 28vw); gap:5px; pointer-events:none;
+}
+.r1-floating-hud .sk-player-hud-header, .sk-roster-panel {display:flex; flex-direction:column; min-width:0; gap:4px;}
+.r1-floating-hud .sk-player-hud-roster .r1-hud-brand {position:static;width:100%;box-sizing:border-box;margin:0;}
+.r1-floating-hud .sk-player-hud .sk-roster-toggle {
+    display:flex; align-items:center; justify-content:space-between; gap:4px;
+    width:100%; min-width:0; min-height:28px; padding:4px 7px; box-sizing:border-box;
+    pointer-events:auto; color:var(--hud-ink); background:var(--hud-glass);
+    border:1px solid var(--hud-edge); border-radius:8px; font-size:11px;
+}
+.r1-floating-hud .sk-player-hud .sk-player-hud-list {display:block;min-width:0;}
+.r1-floating-hud .sk-player-hud .r1-round-order,
+.surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {
+    position:static; display:flex; flex-direction:column; width:100%;
+    box-sizing:border-box; align-items:stretch; gap:4px; max-height:min(55dvh, 460px);
+    overflow-x:hidden; overflow-y:auto; padding:2px; pointer-events:auto;
+}
+.r1-floating-hud .sk-player-hud .r1-round-order > button.r1-player-badge {
+    width:100%; min-width:0; max-width:none; flex:0 0 auto; margin:0; box-sizing:border-box;
+}
+.surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {top:52px;}
+.sk-hud-feedback {
+    position:absolute; top:max(112px, calc(env(safe-area-inset-top) + 104px));
+    left:50%; transform:translateX(-50%); width:max-content; max-width:min(54%, 360px);
+    display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none;
+}
+.sk-hud-feedback:empty {display:none;}
+.surf-match .sk-hud-feedback .r1-top-feedback,
+.surf-match .sk-hud-feedback .sk-terrain-feedback-2d {position:static; inset:auto; transform:none; margin:0; max-width:100%;}
+.surf-match .sk-hud-feedback .sk-terrain-feedback-2d {animation-name:sk-hud-notice-fade;}
+@keyframes sk-hud-notice-fade {from{opacity:0}to{opacity:1}}
+@media (max-width:800px) and (orientation:portrait) {
+    .r1-floating-hud .sk-player-hud-roster {position:static;width:100%;}
+    .r1-floating-hud .sk-player-hud-header {flex-direction:row;align-items:flex-start;}
+    .r1-floating-hud .sk-player-hud-header .r1-hud-brand {width:min(176px,46%);flex:0 0 min(176px,46%);}
+    .sk-roster-panel {flex:1;min-width:0;}
+    .r1-floating-hud .sk-player-hud .r1-round-order,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {max-height:min(34dvh,244px);}
+    .sk-hud-feedback {position:static;transform:none;width:100%;max-width:100%;align-self:center;}
+}
+@media (max-height:520px) and (orientation:landscape) {
+    .r1-floating-hud .sk-player-hud .sk-roster-toggle {position:static;width:100%;}
+    .r1-floating-hud .sk-player-hud .r1-round-order,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {max-height:38dvh;}
+    .sk-hud-feedback {top:56px;left:55%;max-width:42%;}
+}
+.sk-personal-resources {
+    width:min(100%,480px);flex:0 0 auto;align-self:center;justify-self:center;
+    display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:6px 9px;
+    color:var(--hud-ink);background:var(--hud-glass);font-size:12px;pointer-events:auto;border-radius:12px;
+}
+.sk-personal-copy {display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.2;}
+.sk-personal-copy small {color:var(--hud-mute);font-size:10px;}
+.sk-personal-resources .r1-player-compact-energy {width:auto;min-width:68px;flex:0 1 125px;}
+.sk-personal-resources .r1-player-energy-segments {min-width:20px;}
+.sk-personal-cards {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.sk-personal-cards svg {width:15px;height:15px;}
