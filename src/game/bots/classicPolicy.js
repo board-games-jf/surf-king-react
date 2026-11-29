@@ -41,11 +41,18 @@ export function chooseClassicBotAction(G, ctx, level) {
         const movementBoard = { ...G, currentMove: 'maneuver' }
         const legalLandings = G.cells.filter(c => canManeuver(movementBoard, ctx, from, c.position))
         const baseline = Math.max(-2, ...legalLandings.map(c => land(c.position)))
-        const islandScore = to => {
+        const islandScore = (to, index) => {
             if (to <= from || !legalLandings.some(c => c.position === to)) return -Infinity
             const projected = projectBotTerrain(G, to, 'Island', 'drop_in')
-            // A Classic card is followed by Drop In and then movement. Do not
-            // promise an Island landing across an unpredictable combat action.
+            // Classic can allow a second card before Drop In. Forecast that
+            // choice without the spent card, and require a pass before moving.
+            if (ctx.numMoves === 0) {
+                const afterCard = { ...projected, currentMove: 'use_card', players: {
+                    ...G.players, [ctx.currentPlayer]: { ...p, cards: p.cards.filter((_, i) => i !== index) }
+                } }
+                if (chooseClassicBotAction(afterCard, { ...ctx, numMoves: 1 }, level)?.move !== 'pass') return -Infinity
+            }
+            // Do not promise an Island landing across unpredictable combat.
             if (chooseClassicBotAction(projected, ctx, level)?.move !== 'pass') return -Infinity
             const next = chooseClassicBotAction({ ...projected, currentMove: 'maneuver' }, ctx, level)
             if (next?.move !== 'maneuver' || next.args[1] !== to) return -Infinity
@@ -84,7 +91,7 @@ export function chooseClassicBotAction(G, ctx, level) {
                     const ownLanding = legalLandings.some(c => c.position === to)
                     const pressure = rivals.filter(q => to > q.cellPosition &&
                         canManeuver(movementBoard, { ...ctx, currentPlayer: String(q.position) }, q.cellPosition, to)).length
-                    score = name === 'Island' ? islandScore(to) : ownLanding ? -Infinity : pressure * (hard ? 2 : 1.2) - .6
+                    score = name === 'Island' ? islandScore(to, i) : ownLanding ? -Infinity : pressure * (hard ? 2 : 1.2) - .6
                 }
                 if (worthPlayingCard(score, 0)) add('useCard', [i, args], score)
             }
