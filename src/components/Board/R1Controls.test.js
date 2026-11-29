@@ -624,6 +624,8 @@ test('inspecting another card temporarily hides the selected card targets', () =
         />
     )
     expect(screen.getByRole('button', { name: 'Attack Player 2' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
     const amulet = within(screen.getByLabelText('Player 1 hand')).getByRole('button', { name: /Amulet/ })
     fireEvent.mouseEnter(amulet)
     expect(screen.getByText('Select this card to switch.')).toBeInTheDocument()
