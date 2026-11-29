@@ -11,8 +11,13 @@ async function startMatch(browser, viewport, players) {
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     await page.goto('http://127.0.0.1:4173/#/local')
-    await page.getByRole('button', { name: String(players), exact: true }).click()
+    if (players >= 6) await page.getByRole('button', { name: /Dominion/ }).click()
+    else if (players >= 3) await page.getByRole('button', { name: /Competition/ }).click()
+    await page.getByRole('button', { name: players + ' players', exact: true }).click()
+    await page.getByRole('button', { name: /Play$/ }).click()
     await page.locator('.r1-floating-hud').waitFor({ state: 'visible' })
+    const to2D = page.getByRole('button', { name: 'Switch to 2D view' })
+    if (await to2D.isVisible()) await to2D.click()
     assert.equal(await page.locator('.r1-player-badge').count(), players)
     return { page, errors }
 }
@@ -151,9 +156,44 @@ async function main() {
         const mobile = await startMatch(browser, { width: 390, height: 844 }, 7)
         await verifyStableViewport(mobile.page, 'mobile-2d-seven-players')
         const order = mobile.page.getByLabel('Round play order')
-        assert.ok(await order.evaluate(el => el.scrollWidth > el.clientWidth), 'Seven players must scroll horizontally')
-        await order.evaluate(el => { el.scrollLeft = el.scrollWidth })
-        assert.ok(await order.evaluate(el => el.scrollLeft > 0))
+        const restore = mobile.page.getByRole('button', { name: /^Restore players/ })
+        assert.equal(await restore.getAttribute('aria-expanded'), 'false')
+        assert.equal(await order.isVisible(), false, 'Roster must start minimized on mobile')
+        const compactHeight = await mobile.page.locator('.sk-player-hud-roster').evaluate(el => el.getBoundingClientRect().height)
+        await restore.click()
+        const minimize = mobile.page.getByRole('button', { name: /^Minimize players/ })
+        assert.equal(await minimize.getAttribute('aria-expanded'), 'true')
+        await order.waitFor({ state: 'visible' })
+        assert.ok(await mobile.page.locator('.sk-player-hud-roster').evaluate(el => el.getBoundingClientRect().height) > compactHeight, 'Restoring must occupy more space than minimizing')
+        assert.ok(await order.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Player roster must not overflow horizontally')
+        assert.equal(await order.evaluate(el => getComputedStyle(el).display), 'grid')
+        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().top)).size > 1), 'Seven players must wrap into multiple rows')
+        const mobileRoster = mobile.page.locator('.sk-player-hud-roster')
+        const board = mobile.page.locator('.surf-match-r1 .surf-map')
+        const boardBefore = await board.boundingBox()
+        // Inject a representative transient label to test layout without relying on random card draws.
+        const noOverlap = await mobileRoster.evaluate(el => {
+            const event = document.createElement('div')
+            event.className = 'sk-terrain-feedback-2d'
+            event.dataset.view = '3d'
+            event.textContent = 'Storm · Hex 5'
+            el.parentElement.append(event)
+            const ok = event.getBoundingClientRect().top >= el.getBoundingClientRect().bottom
+            event.remove()
+            return ok
+        })
+        assert.ok(noOverlap, 'Transient feedback must follow the roster, never cover it')
+        assert.deepEqual(await board.boundingBox(), boardBefore)
+        await minimize.click()
+        assert.equal(await order.isVisible(), false)
+        assert.ok(Math.abs(await mobileRoster.evaluate(el => el.getBoundingClientRect().height) - compactHeight) <= 1)
+        assert.deepEqual(await board.boundingBox(), boardBefore)
+        await restore.click()
+        await order.waitFor({ state: 'visible' })
+        await mobile.page.getByRole('button', { name: 'Switch to 3D view' }).click()
+        assert.equal(await minimize.getAttribute('aria-expanded'), 'true', 'Renderer change must retain roster state')
+        await minimize.click()
+        assert.equal(await order.isVisible(), false)
         assert.deepEqual(mobile.errors, [])
         await mobile.page.close()
         for (const viewport of [{ width: 780, height: 320 }, { width: 320, height: 460 }]) {

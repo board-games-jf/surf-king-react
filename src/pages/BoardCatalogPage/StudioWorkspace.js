@@ -1,4 +1,5 @@
 import React from 'react'
+import Chevron from '../../components/Icons/Chevron'
 import { Link } from 'react-router-dom'
 import { STUDIO_GROUPS, filterStudioLibrary, studioSelection } from './studioLibraryState'
 import cardBack from '../../assets/cards/r1/cardback.webp'
@@ -28,7 +29,7 @@ export default function StudioWorkspace({ library, title, viewport, inspector, t
     <header className="studio-header">
       <div className="studio-brand"><img src={cardBack} alt="" /><div><h1>Surf King Studio</h1><small>Animation Lab</small></div></div>
       <nav aria-label="Studio navigation">
-        {onClose && <button type="button" onClick={onClose}>← Animation Studio</button>}
+        {onClose && <button type="button" onClick={onClose}><Chevron direction="left"/> Animation Studio</button>}
         <Link to="/catalog">Board catalog</Link><Link to="/customize">Customize</Link><Link to="/local">Local game</Link><Link to="/">Home</Link>
       </nav>
     </header>

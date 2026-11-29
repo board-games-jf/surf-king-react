@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
+import PlayerHud from './PlayerHud'
+import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
     r1CardPlayable,
@@ -287,10 +289,11 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 )}
                 {targetButtons && (playerTargets ? targetButtons : (
                     <details className="r1-card-hex-picker">
-                        <summary aria-label="Choose target hex by number">
+                        <summary className="sk-chevron-summary" aria-label="Choose target hex by number">
                             <FeedbackIcon kind="range" />
                             <span>Hex list</span>
                             <span className="r1-card-hex-count">{feedback.targets.length}</span>
+                            <Chevron />
                         </summary>
                         {targetButtons}
                     </details>
@@ -329,6 +332,7 @@ export default function R1Controls({
     botTurn = false,
     actionsLocked = false,
     controllers,
+    mobileEventFeedback,
 }) {
     const humanActionsBlocked = botTurn || actionsLocked
     const player = G.players[ctx.currentPlayer]
@@ -593,9 +597,7 @@ export default function R1Controls({
                 {hand.cards.length} of 5 cards in hand
                 {showTurnSteps || cardRailState === 'used' ? '; card ' + CARD_RAIL_LABELS[cardRailState].toLowerCase() : ''}
             </span>
-            <svg className="r1-hand-toggle-chevron" aria-hidden="true" viewBox="0 0 24 24">
-                <path d={handVisible ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'} />
-            </svg>
+            <Chevron className="r1-hand-toggle-chevron" direction={handVisible ? 'down' : 'up'} />
         </button>
     )
     const handCard = (
@@ -806,7 +808,6 @@ export default function R1Controls({
 
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
-            <RoundStatus G={G} ctx={ctx} />
             <div
                 className="r1-card-piles"
                 aria-label="Card piles"
@@ -868,8 +869,9 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            <PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />
-            <div className="r1-top-feedback" data-pinned={pinnedHex}>
+            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
+                players={<PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
+                feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
                         className="r1-match-feedback r1-glass r1-terrain-loss"
@@ -901,7 +903,8 @@ export default function R1Controls({
                         )}
                     </div>
                 )}
-            </div>
+            </div>}
+                event={mobileEventFeedback} />
             {(!showDice || humanActionsBlocked) && resultPanel}
             {rollingDrop && (
                 <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import Chevron from '../../components/Icons/Chevron'
 import { Link } from 'react-router-dom'
 import './ObstacleGalleryPage.css'
 
@@ -123,7 +124,7 @@ export default function ObstacleGalleryPage() {
   return (
     <main className="obstacle-gallery">
       <header className="obstacle-gallery-header">
-        <Link to="/">← Home</Link>
+        <Link to="/"><Chevron direction="left"/> Home</Link>
         <span style={{ marginLeft: 16 }}><Link to="/catalog">View on full board</Link></span>
         <span style={{ marginLeft: 16 }}><Link to="/surfers">3D surfer gallery</Link></span>
         <h1>Surf King · 3D obstacles</h1>

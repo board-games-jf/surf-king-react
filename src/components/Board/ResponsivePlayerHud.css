@@ -1,0 +1,177 @@
+/* Desktop uses the existing positioning and visual order. */
+.sk-player-hud, .sk-player-hud-roster, .sk-player-hud-header, .sk-player-hud-list { display: contents; }
+.r1-floating-hud .sk-roster-toggle { display: none; }
+
+@media (max-width: 800px) and (orientation: portrait) {
+    .sk-player-hud {
+        position: absolute;
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        right: max(8px, env(safe-area-inset-right));
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        pointer-events: none;
+    }
+    .sk-classic-sidebar .sk-player-hud { top: max(48px, calc(env(safe-area-inset-top) + 40px)); }
+    .sk-player-hud-roster { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
+    .sk-player-hud-header { display: flex; gap: 5px; align-items: stretch; min-width: 0; }
+    .sk-player-hud-list { display: block; min-width: 0; }
+    .sk-player-hud[data-expanded='false'] .sk-player-hud-list { display: none; }
+    .r1-floating-hud .sk-player-hud .sk-roster-toggle { flex: 1; min-width: 0; }
+    .sk-player-hud-header[data-has-round='false'] .sk-roster-toggle { flex: 0 1 auto; min-width: 128px; }
+    .r1-floating-hud .sk-player-hud .r1-hud-brand {
+        position: static;
+        width: min(176px, 50%);
+        flex: 0 0 min(176px, 50%);
+        margin: 0;
+        padding: 4px 7px;
+        gap: 2px;
+        min-height: 43px;
+    }
+    .r1-floating-hud .sk-player-hud .r1-round-order,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 4px;
+        box-sizing: border-box;
+        width: 100%;
+        max-height: min(34dvh, 244px);
+        min-width: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 2px;
+        scrollbar-width: thin;
+    }
+    .r1-floating-hud .sk-player-hud .r1-round-order > button.r1-player-badge,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order > button.r1-player-badge {
+        display: grid;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        min-height: 54px;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 4px 5px;
+        gap: 3px;
+        border-radius: 8px;
+        align-self: stretch;
+        align-content: center;
+        flex: initial;
+    }
+    .sk-player-hud .r1-sidebar-player-heading { gap: 3px; }
+    .sk-player-hud .r1-sidebar-player-heading .r1-player-avatar { width: 20px; height: 20px; flex-basis: 20px; }
+    .sk-player-hud .r1-sidebar-player-copy { gap: 1px; line-height: 1.1; }
+    .sk-player-hud .r1-sidebar-player-copy > strong { font-size: 11px; }
+    .sk-player-hud .r1-sidebar-turn-label,
+    .sk-player-hud .sk-bot-identity { font-size: 9px; white-space: normal; overflow-wrap: anywhere; }
+    .sk-player-hud .r1-sidebar-player-meta { gap: 2px; }
+    .sk-player-hud .r1-sidebar-player-rank, .sk-player-hud .r1-sidebar-hand-count { font-size: 10px; gap: 2px; }
+    .sk-player-hud .r1-sidebar-player-rank .r1-feedback-icon,
+    .sk-player-hud .r1-sidebar-player-rank .r1-player-played,
+    .sk-player-hud .r1-sidebar-hand-count .r1-feedback-icon { width: 10px; height: 10px; flex-basis: 10px; }
+    .sk-player-hud .r1-player-compact-energy { gap: 3px; font-size: 10px; min-width: 0; }
+    .sk-player-hud .r1-player-energy-segments { gap: 2px; min-width: 0; }
+    .sk-player-hud .r1-player-energy-segments > span { height: 5px; min-width: 0; }
+    .sk-player-hud .r1-player-compact-state { font-size: 9px; gap: 2px; }
+    .sk-player-hud .sk-bot-controls { grid-column: 1 / -1; justify-self: start; align-self: center; pointer-events: auto; }
+    .sk-player-hud .sk-bot-controls button { min-width: 36px; min-height: 36px; padding: 3px; }
+    .sk-player-hud .sk-bot-controls-label { padding: 0 1px; }
+    .sk-player-hud .r1-top-feedback,
+    .sk-player-hud .sk-terrain-feedback-2d {
+        position: static;
+        inset: auto;
+        transform: none;
+        align-self: center;
+        max-width: 100%;
+        box-sizing: border-box;
+        max-height: min(18dvh, 116px);
+        overflow: auto;
+        margin: 0;
+    }
+    .sk-player-hud .sk-terrain-feedback-2d { padding: 4px 8px; font-size: 11px; }
+    .sk-player-hud .sk-terrain-feedback-2d .sk-card-event .r1-card-thumbnail { width: 22px; height: 30px; }
+    .surf-match-r1 { --hud-dock-top: max(110px, var(--sk-mobile-roster-end, 142px)); }
+    .surf-match-r1 .surf-map-2d > .surf-hex-grid {
+        margin-top: var(--sk-mobile-roster-end, 142px);
+        max-height: max(72px, calc(100% - var(--sk-mobile-roster-end, 142px) - min(165px, 26dvh)));
+    }
+    .surf-match-classic .surf-map-2d > .surf-hex-grid {
+        align-self: start;
+        margin-top: var(--sk-mobile-roster-end, 120px);
+        height: max(72px, calc(100% - var(--sk-mobile-roster-end, 120px) - 8px));
+    }
+    .surf-match-r1 .r1-floating-hud .r1-card-piles { top: calc(var(--sk-mobile-roster-end, 142px) + 8px); }
+}
+@media (min-width: 375px) and (max-width: 800px) and (orientation: portrait) {
+    .r1-floating-hud .sk-player-hud .r1-round-order,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 600px) and (max-width: 800px) and (orientation: portrait) {
+    .r1-floating-hud .sk-player-hud .r1-round-order,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Short landscape screens retain the middle of the board and scroll the roster vertically. */
+@media (max-height: 520px) and (orientation: landscape) {
+    .r1-floating-hud .sk-player-hud .r1-round-order,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {
+        top: max(124px, calc(env(safe-area-inset-top) + 116px));
+        left: max(8px, env(safe-area-inset-left));
+        right: auto;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: min(158px, 24vw);
+        max-height: none;
+        flex-direction: column;
+        align-items: stretch;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .r1-floating-hud .sk-player-hud .r1-round-order > button.r1-player-badge,
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order > button.r1-player-badge {
+        width: 100%; min-width: 0; max-width: none; flex: 0 0 auto; margin: 0; box-sizing: border-box;
+        padding: 4px 5px; min-height: 52px; gap: 3px;
+    }
+    .sk-player-hud .r1-sidebar-player-copy { gap: 1px; }
+    .sk-player-hud .r1-sidebar-player-heading .r1-player-avatar { width: 21px; height: 21px; flex-basis: 21px; }
+    .sk-player-hud .r1-top-feedback { left: 56%; max-width: 44%; }
+    .surf-match-r1 .r1-floating-hud .r1-card-piles { left: auto; right: max(8px, env(safe-area-inset-right)); }
+}
+
+/* Mobile starts minimized; desktop keeps its full player list. The control
+   remains outside the hidden list so restoration is always reachable. */
+@media (max-width: 800px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+    .r1-floating-hud .sk-player-hud .sk-roster-toggle {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 6px;
+        min-height: 44px;
+        color: var(--hud-ink);
+        background: var(--hud-glass);
+        border: 1px solid var(--hud-edge);
+        border-radius: 8px;
+        pointer-events: auto;
+        text-align: left;
+        box-sizing: border-box;
+    }
+    .sk-roster-toggle > .r1-player-avatar { width: 22px; height: 22px; flex: 0 0 22px; }
+    .sk-roster-toggle-copy { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.15; }
+    .sk-roster-toggle-copy > strong { font-size: 11px; }
+    .sk-roster-toggle-copy > small { font-size: 10px; color: var(--hud-mute); overflow-wrap: anywhere; }
+    .sk-player-hud[data-expanded='false'] .sk-player-hud-list { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+    .r1-floating-hud .sk-player-hud .sk-roster-toggle {
+        position: absolute;
+        top: max(76px, calc(env(safe-area-inset-top) + 68px));
+        left: max(8px, env(safe-area-inset-left));
+        width: min(158px, 24vw);
+    }
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .sk-roster-toggle { top: 48px; }
+    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order { top: 96px; }
+}

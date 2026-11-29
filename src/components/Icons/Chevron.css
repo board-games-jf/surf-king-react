@@ -1,0 +1,7 @@
+.sk-chevron { width: 16px; height: 16px; flex: 0 0 16px; vertical-align: middle; }
+/* Native details stays keyboard-accessible; opening reverses the same glyph. */
+.sk-chevron-summary { list-style: none; }
+.sk-chevron-summary::-webkit-details-marker { display: none; }
+.sk-chevron-summary::marker { content: ''; }
+.sk-chevron-summary .sk-chevron { margin-inline-start: auto; }
+details[open] > .sk-chevron-summary .sk-chevron { transform: rotate(180deg); }

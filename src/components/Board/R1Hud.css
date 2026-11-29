@@ -1957,16 +1957,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.r1-hand-toggle-chevron {
-    width: 14px;
-    height: 14px;
-    flex: 0 0 14px;
-    fill: none;
-    stroke: #a9d7d2;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
+.r1-hand-toggle-chevron { color: #a9d7d2; }
 
 .r1-card-detail[data-closable='true'] {
     padding-right: 38px;
@@ -4123,11 +4114,6 @@
 .r1-compact-swap-tools .r1-hand-count {
     font-size: 13px;
 }
-.r1-compact-swap-tools .r1-hand-toggle-chevron {
-    width: 12px;
-    height: 12px;
-    flex-basis: 12px;
-}
 .r1-floating-hud .r1-hand-toggle {
     white-space: nowrap;
 }
@@ -4201,17 +4187,6 @@
     font-weight: 650;
 }
 .r1-card-hex-picker > summary::-webkit-details-marker { display: none; }
-.r1-card-hex-picker > summary::after {
-    content: '';
-    width: 7px;
-    height: 7px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(45deg);
-    margin-left: auto;
-    margin-right: 3px;
-}
-.r1-card-hex-picker[open] > summary::after { transform: rotate(225deg); }
 .r1-card-hex-picker > summary:focus-visible {
     outline: 2px solid var(--hud-gold);
     outline-offset: 2px;
