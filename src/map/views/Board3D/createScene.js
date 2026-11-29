@@ -1095,8 +1095,8 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       timedEffectStart = rendererCueStart(sharedEffect.startedAt, Date.now(), performance.now())
     }
     if (snapshot.terrainCue !== undefined) {
-      // Only the shared controller schedules live terrain effects. A remounted
-      // view samples the current positions without replaying a started cue.
+      // A remounted view resumes the active effect at its session timestamp.
+      // Obsolete notices do not restart or move any visual effect.
       if (energyPreview?.terrainCueKey && energyPreview.terrainCueKey !== cue?.key) {
         energyPreview = null; energyEffect.visible = false
       }

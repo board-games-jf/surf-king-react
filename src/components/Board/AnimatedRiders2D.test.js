@@ -27,3 +27,24 @@ test('a mounted 2D layer samples the current absolute travel, then settles witho
         unmount()
     } finally { jest.useRealTimers() }
 })
+
+test('fall and recovery markers sample the existing session phase without restarting', () => {
+    jest.useFakeTimers()
+    try {
+        const renderPose = (id, offsets) => <g data-testid="pose" data-fall={offsets[0]?.fall}/>
+        const props = { players, motions: [], renderRiders: renderPose }
+        const startedAt = Date.now() - 540
+        const { getByTestId, rerender, unmount } = render(<svg><AnimatedRiders2D {...props}
+            lifecycleMotions={[{ playerId: 0, kind: 'fall', startedAt, durationMs: 1080 }]}/></svg>)
+        const value = () => Number(getByTestId('pose').getAttribute('data-fall'))
+        expect(value()).toBeCloseTo(.5)
+        act(() => jest.advanceTimersByTime(600))
+        expect(value()).toBe(1)
+        rerender(<svg><AnimatedRiders2D {...props}
+            lifecycleMotions={[{ playerId: 0, kind: 'recover', startedAt: Date.now() - 1100, durationMs: 2200 }]}/></svg>)
+        expect(value()).toBeCloseTo(.5)
+        act(() => jest.advanceTimersByTime(1200))
+        expect(value()).toBe(0)
+        unmount()
+    } finally { jest.useRealTimers() }
+})
