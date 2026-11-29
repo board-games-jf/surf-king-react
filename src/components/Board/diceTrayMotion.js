@@ -1,0 +1,83 @@
+// Screen-space projection and choreography, independent of game RNG.
+const PI = Math.PI
+const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
+const lerp = (a, b, t) => a + (b - a) * t
+export const TABLE_WIDTH = 600
+export const TABLE_HEIGHT = 244
+export const SETTLE_MS = 240
+export const DICE_FACES = [
+    { normal: [0,1,0], u: [1,0,0], v: [0,0,1], pips: 1 },
+    { normal: [0,-1,0], u: [1,0,0], v: [0,0,-1], pips: 6 },
+    { normal: [0,0,1], u: [1,0,0], v: [0,-1,0], pips: 2 },
+    { normal: [0,0,-1], u: [-1,0,0], v: [0,-1,0], pips: 5 },
+    { normal: [1,0,0], u: [0,0,-1], v: [0,-1,0], pips: 3 },
+    { normal: [-1,0,0], u: [0,0,1], v: [0,-1,0], pips: 4 },
+]
+const PIPS = [[], [[0,0]], [[-.46,-.46],[.46,.46]], [[-.46,-.46],[0,0],[.46,.46]],
+    [[-.46,-.46],[.46,-.46],[-.46,.46],[.46,.46]],
+    [[-.46,-.46],[.46,-.46],[0,0],[-.46,.46],[.46,.46]],
+    [[-.46,-.55],[.46,-.55],[-.46,0],[.46,0],[-.46,.55],[.46,.55]]]
+export function rotatePoint([x,y,z], [a,b,c]) {
+    ;[x,y] = [x*Math.cos(c)-y*Math.sin(c), x*Math.sin(c)+y*Math.cos(c)]
+    ;[y,z] = [y*Math.cos(a)-z*Math.sin(a), y*Math.sin(a)+z*Math.cos(a)]
+    ;[x,z] = [x*Math.cos(b)+z*Math.sin(b), -x*Math.sin(b)+z*Math.cos(b)]
+    return [x,y,z]
+}
+export function topOrientation(value, classic, yaw = 0) {
+    const pips = classic ? value + 1 : value
+    const turns = { 1: [0,0], 2: [-PI/2,0], 3: [0,PI/2], 4: [0,-PI/2], 5: [PI/2,0], 6: [PI,0] }
+    const [a,c] = turns[pips] || turns[1]
+    return [a,yaw,c]
+}
+function bounce(t) {
+    const arc = [[0,.32,66], [.32,.57,30], [.57,.76,12], [.76,.9,4]].find(([a,b]) => t >= a && t < b)
+    if (!arc) return 0
+    const [a,b,h] = arc
+    const u = (t-a)/(b-a)
+    return 4*h*u*(1-u)
+}
+export function sampleTableDie({ side, index, count, many, value, classic, rolling, progress }) {
+    const half = many ? 19 : 29
+    const spacing = many ? 43 : 78
+    const center = many ? 148 : 104
+    const targetX = side*center + (index-(count-1)/2)*spacing
+    const targetZ = index%2 ? 13 : -5
+    const yaw = side*(.24 + index*.11)
+    const rest = [.24, yaw, side*.18]
+    const delay = index*.025+(side>0?.035:0)
+    const t = rolling ? clamp((progress-delay)/(1-delay)) : 1
+    const q = 1-(1-t)**2.25
+    const launchX = clamp(targetX + side*(115-index*11), -248, 248)
+    const x = lerp(launchX,targetX,q) + side*12*Math.sin(q*2*PI)*(1-q)
+    const z = targetZ + 47*(1-q) - 19*Math.sin(q*PI)
+    const h = bounce(t)
+    const spin = (1-t)**1.55
+    const angles = rolling ? [rest[0]+spin*PI*(4+index%2),rest[1]+side*spin*PI*(3+index%2),rest[2]+spin*PI*3] :
+        topOrientation(value,classic,yaw).map((angle,i)=>lerp(rest[i],angle,1-(1-clamp(progress))**3))
+    return { x,z,h,half,angles,visible: !rolling || progress >= delay }
+}
+const corners = [[-1,-1],[1,-1],[1,1],[-1,1]]
+function project([x,y,z]) { return [TABLE_WIDTH/2+x, 176+z*.66-y*.76] }
+const poly = points => points.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')
+export function projectTableDie(pose, classic) {
+    const { x,z,h,half,angles } = pose
+    const rotate = p => rotatePoint(p,angles)
+    const verts = []
+    for(const a of [-half,half]) for(const b of [-half,half]) for(const c of [-half,half]) verts.push(rotate([a,b,c]))
+    const y = h-Math.min(...verts.map(p=>p[1]))
+    const screen = p => { const r=rotate(p); return project([r[0]+x,r[1]+y,r[2]+z]) }
+    const faces = DICE_FACES.map((face,index)=>{
+        const n=rotate(face.normal)
+        const visibility=n[1]*.76+n[2]*.66
+        const point=(u,v,offset=0)=>face.normal.map((f,i)=>f*(half+offset)+half*(face.u[i]*u+face.v[i]*v))
+        const pips=classic?face.pips-1:face.pips
+        const dots=PIPS[pips].map(([u,v])=>{
+            const circle=Array.from({length:12},(_,i)=>screen(point(u+.138*Math.cos(i*PI/6),v+.138*Math.sin(i*PI/6),.35)))
+            return poly(circle)
+        })
+        return { index,visibility,shade:clamp(.52+.31*n[1]+.14*n[2]-.09*n[0],.32,.98),
+            outline:poly(corners.map(p=>screen(point(...p)))),
+            inset:poly(corners.map(([u,v])=>screen(point(u*.91,v*.91,.15)))), dots }
+    }).filter(f=>f.visibility>1e-6).sort((a,b)=>a.visibility-b.visibility)
+    return { faces, shadow:project([x,0,z]), half, height:h, valuePoint:project([x,0,z+half*.7]) }
+}

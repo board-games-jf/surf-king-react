@@ -60,7 +60,7 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback, viewerPlayerId, mapTools }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback, viewerPlayerId, mapTools, fastBots = false }) => {
     const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
     const reducedTerrainMotion = terrainPlayback.reducedMotion
@@ -137,10 +137,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion, terrainPlayback.cueStartedAt)
     const terrainCue = mapSnapshot.terrainCue
     const pendingRollArgs = rollingDrop || (botAction?.move === 'dropIn' ? botAction.args : null)
-    const diceTrayModel = terrainPlayback.fast ? null : pendingRollArgs
-        ? pendingDiceTray(G, ctx, pendingRollArgs)
-        : resolvedDiceTray(terrainCue, !isR1)
-    const diceTray = diceTrayModel ? <DiceTray model={diceTrayModel}/> : null
+    // Fast playback of the previous bot action must never hide a human's next throw.
+    const diceTrayModel = pendingRollArgs
+        ? (botTurn && fastBots ? null : pendingDiceTray(G, ctx, pendingRollArgs))
+        : terrainPlayback.fast ? null : resolvedDiceTray(terrainCue, !isR1)
     const activeVictory = terrainCue?.kind === 'victory' ? terrainCue : null
     const visualWinner = mapSnapshot.winnerPlayerId
     const victoryPending = isVictoryPending(terrainPlayback, winner)
@@ -651,7 +651,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
-                    rollingDrop={Boolean(pendingRollArgs)} diceTray={diceTray}
+                    rollingDrop={Boolean(pendingRollArgs)}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
                     onBackAttack={backToHexInspection}
@@ -673,10 +673,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
-                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={Boolean(pendingRollArgs)} diceTray={diceTray}
+                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={Boolean(pendingRollArgs)}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
+            <DiceTray model={diceTrayModel} reduced={reducedTerrainMotion} cueKey={terrainCue?.key}/>
         </div>
     )
 }
