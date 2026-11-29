@@ -1102,7 +1102,11 @@ test('closing a pending knockdown keeps one compact decision with cards and resu
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     const compact = screen.getByRole('group', { name: 'Position conquest' })
     expect(compact).toHaveAttribute('data-compact', 'true')
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock).toContainElement(compact)
     expect(compact.parentElement.querySelector('.r1-action-bar')).toBeNull()
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
     expect(within(compact).getByText('Knockdown!')).toBeInTheDocument()
     expect(screen.getAllByRole('group', { name: 'Position conquest' })).toHaveLength(1)
     expect(within(compact).getByRole('button', { name: 'Show cards' })).toHaveTextContent('Cards')
@@ -1115,6 +1119,10 @@ test('closing a pending knockdown keeps one compact decision with cards and resu
     const expanded = screen.getByRole('group', { name: 'Position conquest' })
     expect(expanded).toHaveAttribute('data-compact', 'false')
     expect(expanded.closest('.r1-dice-event')).toContainElement(screen.getByLabelText('Drop In dice results'))
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
+    expect(dock).toContainElement(expanded)
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
     expect(moves.resolveSwap).not.toHaveBeenCalled()
     expect(onRepeatDrop).not.toHaveBeenCalled()
     expect(setSelection).not.toHaveBeenCalled()
@@ -1322,7 +1330,43 @@ test('personal resources remain visible during bot turns without showing its han
     render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}}
         onTarget={() => {}} botTurn controllers={['hard','human']} viewerPlayerId={1}/>)
     const own = screen.getByRole('group', { name: 'Your resources: Player 2, 2 of 5 energy, 0 cards' })
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock).toContainElement(own)
+    expect(dock.querySelector('.sk-personal-cards')).toHaveTextContent('0')
+    expect(within(dock).queryByRole('button', { name: /^(Show|Hide) cards$/ })).not.toBeInTheDocument()
     expect(own).toHaveTextContent('Waiting for your turn')
     expect(own.querySelectorAll('[data-filled="true"]')).toHaveLength(2)
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+})
+
+
+test('one control dock survives normal, conquest, recovery and blocked action modes', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const { rerender } = render(<R1Controls {...props}/>)
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const identity = within(dock).getByRole('group', { name: /Your resources: Player 1/ })
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Drop In' }))
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+    G.currentMove = 'swap_card'
+    G.turn = 2
+    G.moved = true
+    rerender(<R1Controls {...props}/>)
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'End turn' }))
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Drop In' }))
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    G.currentMove = 'recover'
+    G.players[0].energy = 0
+    rerender(<R1Controls {...props}/>)
+    expect(dock).toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
+    expect(within(dock).getByRole('group', { name: /Your resources: Player 1/ })).toBe(identity)
+    rerender(<R1Controls {...props} actionsLocked/>)
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
+    expect(dock.querySelector('.sk-personal-cards')).not.toBeNull()
+    expect(within(dock).queryByRole('group', { name: 'Recovery options' })).not.toBeInTheDocument()
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
 })

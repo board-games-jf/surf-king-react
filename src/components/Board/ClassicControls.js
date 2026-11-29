@@ -28,15 +28,15 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 })}
             </div>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}>
-            <div className="surf-turn">
-                <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
-                    'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
-                <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
-                {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
-                    winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
-            </div>
-            {rollingDrop && <div className="r1-roll-overlay" role="status" aria-label="Rolling dice"><div className="r1-roll-animation" aria-hidden="true"><span/><span/></div></div>}
-            {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
+                <div className="surf-turn">
+                    <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
+                        'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
+                    <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
+                    {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
+                        winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
+                </div>
+                {rollingDrop && <div className="r1-roll-overlay" role="status" aria-label="Rolling dice"><div className="r1-roll-animation" aria-hidden="true"><span/><span/></div></div>}
+                {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
             </PlayerControlDock>
         </section>
     </>

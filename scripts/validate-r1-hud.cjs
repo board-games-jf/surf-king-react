@@ -88,7 +88,12 @@ async function verifyStableViewport(page, name) {
         await page.getByRole('button', { name: 'Close hex information' }).click()
         await info.waitFor({ state: 'detached' })
     }
-    const bounds = await page.locator('.r1-turn-progress').boundingBox()
+    const personal = page.getByRole('group', { name: 'Player control dock' })
+    assert.equal(await personal.count(), 1)
+    assert.equal(await personal.locator('.r1-glass').count(), 0, 'No nested control glass')
+    assert.equal(await personal.locator('.sk-personal-cards').count(), 0, 'Active hand count appears only in Cards')
+    assert.equal(await personal.locator('.r1-hand-toggle').count(), 1)
+    const bounds = await personal.boundingBox()
     assert.ok(bounds.x >= -1 && bounds.y >= -1)
     assert.ok(bounds.x + bounds.width <= page.viewportSize().width + 1)
     assert.ok(bounds.y + bounds.height <= page.viewportSize().height + 1)
@@ -104,7 +109,7 @@ async function verifyShortViewport(page, name) {
     const map = page.locator('.surf-match-r1 .surf-map')
     const dock = page.locator('.r1-hud-dock')
     const scroll = page.locator('.r1-dock-scroll')
-    const action = page.locator('.r1-turn-progress')
+    const action = page.getByRole('group', { name: 'Player control dock' })
     const before = await map.boundingBox()
     const viewport = page.viewportSize()
     const assertVisibleBounds = async locator => {

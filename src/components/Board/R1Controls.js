@@ -1155,48 +1155,46 @@ export default function R1Controls({
                     </div>
                 </>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}
-                    showCardCount={humanActionsBlocked}>
+                    showCardCount={humanActionsBlocked || (viewerPlayerId != null && String(viewerPlayerId) !== String(ctx.currentPlayer))}>
                 {!humanActionsBlocked && <>
                     {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
                     {G.currentMove === 'recover' && (
-                                <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
-                                    <button
-                                        type="button"
-                                        className="r1-recover-button"
-                                        onClick={() => {
-                                            inspectCard(null)
-                                            setSelection(null)
-                                            moves.recover()
-                                        }}
-                                    >
-                                        Recover free (1 energy)
-                                    </button>
-                                    {recoveryCardIndex >= 0 && (
-                                        <button
-                                            type="button"
-                                            className="r1-lifeguard-button"
-                                            onClick={() => {
-                                                if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
-                                                inspectCard(null)
-                                                setSelection(null)
-                                                moves.useCard(recoveryCardIndex)
-                                            }}
-                                        >
-                                            Use Lifeguard float (3 energy)
-                                        </button>
-                                    )}
-                                </div>
+                        <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
+                            <button
+                                type="button"
+                                className="r1-recover-button"
+                                onClick={() => {
+                                    inspectCard(null)
+                                    setSelection(null)
+                                    moves.recover()
+                                }}
+                            >
+                                Recover free (1 energy)
+                            </button>
+                            {recoveryCardIndex >= 0 && (
+                                <button
+                                    type="button"
+                                    className="r1-lifeguard-button"
+                                    onClick={() => {
+                                        if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
+                                        inspectCard(null)
+                                        setSelection(null)
+                                        moves.useCard(recoveryCardIndex)
+                                    }}
+                                >
+                                    Use Lifeguard float (3 energy)
+                                </button>
                             )}
+                        </div>
+                    )}
                     {conquered && !selection && (
-                                <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
-                            )}
+                        <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
+                    )}
                     {compactSwap && swapPanel}
                     {!compactSwap && !showTurnSteps && (
                         <div className="r1-action-bar">
-                            {!showTurnSteps && handToggle}
-                            {!showTurnSteps && reopenDiceButton}
-
-                            {finishButton}
+                            {handToggle}
+                            {reopenDiceButton}
                         </div>
                     )}
                     {showTurnSteps && (
@@ -1230,13 +1228,11 @@ export default function R1Controls({
                                 {reopenDiceButton}
                                 {finishButton}
                                 <div className="r1-turn-guidance">
-                                    {(!selection ||
-                                        (selection.kind === 'drop' && selection.targetPlayerId === undefined)) && (
+                                    {(!selection && !conquered ||
+                                        (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
                                         <span className="r1-select-hex">
                                             {selection?.kind === 'drop'
                                                 ? 'Choose an opponent'
-                                                : conquered
-                                                ? 'Movement used'
                                                 : G.currentMove === 'current_second'
                                                 ? 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'
