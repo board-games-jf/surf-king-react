@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import MatchSetup from './MatchSetup'
 import { createDeck } from '../../game/SurfKingGame'
 
@@ -78,34 +78,41 @@ test('switching editions replaces incompatible options and restores the adaptive
 })
 
 const seat = id => screen.getByRole('group', { name: 'Player ' + id })
-const choose = (id, name) => fireEvent.click(within(seat(id)).getByRole('button', { name }))
+const trigger = id => within(seat(id)).getByRole('button')
+const expectController = (id, name) => expect(trigger(id)).toHaveAccessibleName('Change controller: ' + name)
+const choose = async (id, name) => {
+    fireEvent.click(trigger(id))
+    const options = screen.getByRole('group', { name: 'Choose controller for Player ' + id })
+    fireEvent.click(within(options).getByRole('button', { name }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Player controller options' })).not.toBeInTheDocument())
+    await waitFor(() => expectController(id, name))
+}
 
-test('visual controls preserve the editable one-human and three-bot example without a preset button', () => {
+test('compact controller popovers preserve independently editable mixed players', async () => {
     const play = jest.fn()
     render(<MatchSetup onPlay={play}/>)
     expect(screen.queryByRole('button', { name: /Solo example/ })).not.toBeInTheDocument()
-    expect(within(seat(1)).getByRole('button', { name: 'Human' })).toHaveAttribute('aria-pressed', 'true')
+    expectController(1, 'Human')
     fireEvent.click(screen.getByRole('button', { name: /Competition/ }))
     fireEvent.click(screen.getByRole('button', { name: '4 players' }))
-    choose(2, 'Medium bot')
-    choose(3, 'Easy bot')
-    choose(4, 'Hard bot')
-    expect(within(seat(2)).getByRole('button', { name: 'Medium bot' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(seat(2)).getByRole('button', { name: 'Human' })).toHaveAttribute('aria-pressed', 'false')
-    expect(within(seat(1)).getByRole('button', { name: 'Human' })).toHaveAttribute('aria-pressed', 'true')
+    await choose(2, 'Medium bot')
+    await choose(3, 'Easy bot')
+    await choose(4, 'Hard bot')
+    expectController(1, 'Human')
+    expectController(2, 'Medium bot')
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
     expect(play).toHaveBeenCalledWith({ numPlayers: 4, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'medium', 'easy', 'hard'] })
-    choose(3, 'Human')
+    await choose(3, 'Human')
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
     expect(play).toHaveBeenLastCalledWith({ numPlayers: 4, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'medium', 'human', 'hard'] })
 })
 
-test.each([['Classic Original rules', 'legacy'], ['Fixed Board R1 reference', 'R1']])('%s accepts seven individually configurable players', (edition, ruleset) => {
+test.each([['Classic Original rules', 'legacy'], ['Fixed Board R1 reference', 'R1']])('%s accepts seven individually configurable players', async (edition, ruleset) => {
     const play = jest.fn()
     render(<MatchSetup onPlay={play}/>)
     fireEvent.click(screen.getByRole('button', { name: edition }))
     fireEvent.click(screen.getByRole('button', { name: '7 players' }))
-    choose(7, 'Hard bot')
+    await choose(7, 'Hard bot')
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
     expect(play).toHaveBeenCalledWith({ numPlayers: 7, ruleset, positions: 'random', controllers: ['human', 'human', 'human', 'human', 'human', 'human', 'hard'] })
     fireEvent.click(screen.getByRole('button', { name: '2 players' }))
@@ -114,21 +121,56 @@ test.each([['Classic Original rules', 'legacy'], ['Fixed Board R1 reference', 'R
     expect(play).toHaveBeenLastCalledWith({ numPlayers: 2, ruleset, positions: 'random' })
 })
 
-test('strategic draft preserves the selected bot configuration', () => {
+test('strategic draft preserves the selected bot configuration', async () => {
     const play = jest.fn()
     render(<MatchSetup onPlay={play}/>)
-    choose(2, 'Easy bot')
+    await choose(2, 'Easy bot')
     fireEvent.click(screen.getByRole('button', { name: /Strategic Draft Experimental/ }))
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
     expect(play).toHaveBeenCalledWith({ numPlayers: 2, ruleset: 'adaptive', positions: 'draft', controllers: ['human', 'easy'] })
 })
 
-test('compact numbered seats retain accessible names and all four direct controls', () => {
+test('numbered seats show only the selected controller until opened', async () => {
     render(<MatchSetup onPlay={jest.fn()}/>)
     for (const id of [1, 2]) {
-        const group = seat(id)
-        expect(within(group).getAllByRole('button')).toHaveLength(4)
-        expect(within(group).getByText(String(id))).toHaveAttribute('aria-hidden', 'true')
-        expect(within(group).getByRole('button', { name: 'Human' })).toHaveAttribute('aria-pressed', 'true')
+        expect(within(seat(id)).getAllByRole('button')).toHaveLength(1)
+        expect(within(seat(id)).getByText(String(id))).toHaveAttribute('aria-hidden', 'true')
+        expect(trigger(id)).toHaveAttribute('aria-expanded', 'false')
+        expectController(id, 'Human')
     }
+    expect(screen.queryByRole('button', { name: 'Hard bot' })).not.toBeInTheDocument()
+    fireEvent.click(trigger(2))
+    const dialog = screen.getByRole('dialog', { name: 'Player controller options' })
+    expect(within(dialog).getAllByRole('button')).toHaveLength(4)
+    expect(within(dialog).getByRole('button', { name: 'Human' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(trigger(2)).toHaveAttribute('aria-expanded', 'false'))
+})
+
+test.each([
+    [null, 'adaptive', 'random'],
+    [null, 'adaptive', 'draft'],
+    ['Classic Original rules', 'legacy', 'random'],
+    ['Fixed Board R1 reference', 'R1', 'random'],
+])('presets respect the player count and edition (%s, %s, %s)', async (edition, ruleset, positions) => {
+    const play = jest.fn()
+    render(<MatchSetup onPlay={play}/>)
+    if (edition) fireEvent.click(screen.getByRole('button', { name: edition }))
+    if (positions === 'draft') fireEvent.click(screen.getByRole('button', { name: /Strategic Draft Experimental/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'vs AI' }))
+    expectController(1, 'Human')
+    expectController(2, 'Hard bot')
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenLastCalledWith({ numPlayers: 2, ruleset, positions, controllers: ['human', 'hard'] })
+    if (!edition) fireEvent.click(screen.getByRole('button', { name: /Dominion/ }))
+    fireEvent.click(screen.getByRole('button', { name: '7 players' }))
+    expectController(7, 'Hard bot')
+    await choose(3, 'Easy bot')
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenLastCalledWith({ numPlayers: 7, ruleset, positions, controllers: ['human', 'hard', 'easy', 'hard', 'hard', 'hard', 'hard'] })
+    fireEvent.click(screen.getByRole('button', { name: 'All Human' }))
+    for (let id = 1; id <= 7; id++) expectController(id, 'Human')
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenLastCalledWith({ numPlayers: 7, ruleset, positions })
 })
