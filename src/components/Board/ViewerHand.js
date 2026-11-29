@@ -1,0 +1,46 @@
+import React, { useEffect, useState } from 'react'
+import R1Card from './R1Card'
+import Chevron from '../Icons/Chevron'
+import { FeedbackIcon } from './r1FeedbackVisuals'
+import { resolveLocalViewerSeat } from '../../game/viewerSeat'
+import { controllerFor, isBot } from '../../game/bots/controllers'
+
+// Private presentation follows the viewer, never the acting opponent. A
+// read-only hand contains no move, target-selection or preview callbacks.
+export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked = false) {
+    const candidate = viewerPlayerId === undefined ? resolveLocalViewerSeat(G, ctx, controllers) : viewerPlayerId
+    const active = candidate != null && String(candidate) === String(ctx.currentPlayer)
+    const id = candidate != null && G.players[candidate] && !isBot(controllerFor(controllers, candidate)) &&
+        !(botTurn && active) ? Number(candidate) : null
+    const [openSeat, setOpenSeat] = useState(null)
+    useEffect(() => { setOpenSeat(null) }, [id])
+    const player = id == null ? null : G.players[id]
+    const readOnly = !!player && (!active || botTurn || actionsLocked)
+    const open = readOnly && openSeat === id
+    return { id, player, readOnly, open, canAct: !!player && active && !botTurn && !actionsLocked,
+        toggle: () => setOpenSeat(value => value === id ? null : id) }
+}
+
+export function ViewerHandToggle({ hand, cap }) {
+    if (!hand.readOnly) return null
+    const count = hand.player.cards.length
+    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" aria-expanded={hand.open}
+        aria-label={hand.open ? 'Hide cards' : 'Show cards'} onClick={hand.toggle}>
+        <FeedbackIcon kind="cards"/>
+        <strong>Cards</strong>
+        <span className="r1-hand-count">{count}{cap ? '/' + cap : ''}</span>
+        <Chevron direction={hand.open ? 'down' : 'up'}/>
+    </button>
+}
+
+export function ViewerHand({ hand, describe }) {
+    if (!hand.open) return null
+    return <div className="sk-viewer-hand" role="group" aria-label={'Player ' + (hand.id + 1) + ' hand'}>
+        <div className="sk-viewer-hand-cards">
+            {hand.player.cards.map((card, index) => <R1Card key={card.id ?? index} name={card.Name}
+                className="sk-readonly-card" description={describe?.(card.Name)} title={describe?.(card.Name)}/>)}
+            {!hand.player.cards.length && <span>No cards in hand</span>}
+        </div>
+        <small>Read only · You can play cards on your turn.</small>
+    </div>
+}

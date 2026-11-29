@@ -1328,15 +1328,30 @@ test('personal resources remain visible during bot turns without showing its han
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
     G.players[1].energy = 2
-    G.players[1].cards = []
-    render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}}
-        onTarget={() => {}} botTurn controllers={['hard','human']} viewerPlayerId={1}/>)
-    const own = screen.getByRole('group', { name: 'Your resources: Player 2, 2 of 5 energy, 0 cards' })
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Stone')]
+    G.players[1].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    const setSelection = jest.fn(), moves = { useCard: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection, onTarget: jest.fn(), controllers: ['hard','human'], viewerPlayerId: 1 }
+    const { rerender } = render(<R1Controls {...props} botTurn/>)
+    const own = screen.getByRole('group', { name: 'Your resources: Player 2, 2 of 5 energy, 1 cards' })
     const dock = screen.getByRole('group', { name: 'Player control dock' })
     expect(dock).toContainElement(own)
-    expect(dock.querySelector('.sk-personal-cards')).toHaveTextContent('0')
-    expect(within(dock).queryByRole('button', { name: /^(Show|Hide) cards$/ })).not.toBeInTheDocument()
-    expect(own).toHaveTextContent('Waiting for your turn')
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
+    const toggle = within(dock).getByRole('button', { name: 'Show cards' })
+    expect(toggle).toHaveTextContent('1/5')
+    fireEvent.click(toggle)
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(within(hand).getByText('Amulet')).toBeInTheDocument()
+    expect(within(hand).queryByText('Stone')).not.toBeInTheDocument()
+    expect(within(hand).queryByRole('button')).not.toBeInTheDocument()
+    fireEvent.click(within(hand).getByText('Amulet'))
+    expect(setSelection).not.toHaveBeenCalled()
+    expect(moves.useCard).not.toHaveBeenCalled()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Hide cards' }))
+    expect(screen.queryByLabelText('Player 2 hand')).not.toBeInTheDocument()
+    rerender(<R1Controls {...props} ctx={{...ctx, currentPlayer: '1'}}/>)
+    expect(within(screen.getByLabelText('Player 2 hand')).getByRole('button', { name: /Amulet/ })).toBeInTheDocument()
+    expect(own).toHaveTextContent('Your turn')
     expect(own.querySelectorAll('[data-filled="true"]')).toHaveLength(2)
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
 })
@@ -1368,7 +1383,8 @@ test('one control dock survives normal, conquest, recovery and blocked action mo
     expect(within(dock).getByRole('group', { name: /Your resources: Player 1/ })).toBe(identity)
     rerender(<R1Controls {...props} actionsLocked/>)
     expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
-    expect(dock.querySelector('.sk-personal-cards')).not.toBeNull()
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeInTheDocument()
     expect(within(dock).queryByRole('group', { name: 'Recovery options' })).not.toBeInTheDocument()
     expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
 })

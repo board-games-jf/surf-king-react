@@ -44,3 +44,26 @@ test('autonomous Classic turns preserve public counters and hide the private han
     expect(screen.getByRole('status', { name: 'Rolling dice' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /Your resources: Player 2, 4 of 4 energy/ })).toHaveTextContent('Waiting for your turn')
 })
+
+
+test('waiting Classic viewer can inspect only their own cards without invoking moves', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.currentMove = 'use_card'
+    G.players[0].cards = [{ Name: 'Energy' }]
+    G.players[1].cards = [{ Name: 'Jumping' }]
+    const onCard = jest.fn(), pass = jest.fn()
+    const props = { G, ctx, moves: { pass }, onCard, controllers: ['hard','human'], viewerPlayerId: 1 }
+    const { rerender } = render(<ClassicControls {...props} botTurn/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(hand).toHaveTextContent('Jumping')
+    expect(hand).not.toHaveTextContent('Energy')
+    expect(hand.querySelector('button')).toBeNull()
+    fireEvent.click(hand.querySelector('strong'))
+    expect(onCard).not.toHaveBeenCalled()
+    expect(pass).not.toHaveBeenCalled()
+    rerender(<ClassicControls {...props} ctx={{...ctx, currentPlayer: '1'}}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Jumping' }))
+    expect(onCard).toHaveBeenCalledWith(G.players[1].cards[0], 0)
+})

@@ -5,6 +5,7 @@ import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
 import PlayerControlDock from './PlayerControlDock'
+import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
 import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
@@ -337,7 +338,8 @@ export default function R1Controls({
     mobileEventFeedback,
     viewerPlayerId,
 }) {
-    const humanActionsBlocked = botTurn || actionsLocked
+    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked)
+    const humanActionsBlocked = !viewerHand.canAct
     const player = G.players[ctx.currentPlayer]
     const hand = player
     const targets = r1SelectionTargets(G, ctx, selection)
@@ -920,6 +922,7 @@ export default function R1Controls({
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
+                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} describe={name => describeCard(G, name)}/></div>}
                 {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
@@ -1150,8 +1153,10 @@ export default function R1Controls({
                         )}
                     </div>
                 </>}
-                <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerPlayerId}
-                    showCardCount={humanActionsBlocked || (viewerPlayerId != null && String(viewerPlayerId) !== String(ctx.currentPlayer))}>
+                <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
+                    showCardCount={false}>
+                    {viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
+
                     {!humanActionsBlocked && <>
                         {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
                         {G.currentMove === 'recover' && (
