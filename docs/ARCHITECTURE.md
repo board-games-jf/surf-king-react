@@ -45,6 +45,10 @@ The `src/game/bots` modules are UI-independent and receive sanitized views (publ
 
 `describeAction` compares adjacent state snapshots for newly emitted `cycloneTravelEvent` and `terrainEnergyEvent`, matching the acting player and entry action. It stores ordered terrain details with stable cell IDs and actual energy deltas, including a zero Island gain at cap and an energy-to-zero fall. `HistoryAction` renders these inside the same timeline node using existing terrain art, hex badges and effect chips; no synthetic moves, no new engine metadata, no replay or RNG changes. Historical labels use the node's active-cell IDs. Jumping and obstacle placement do not trigger terrain history effects.
 
+## Responsive match roster (#64)
+
+The shared `PlayerHud` wraps the existing player sidebar and round status. Portrait layouts use a wrapping grid and place transient public event labels after the roster; the persistent roster edge is measured by ResizeObserver and informs 2D SVG and dock spacing without resizing the map canvas. Short landscape uses a vertical rail; desktop positioning remains CSS-based. Classic and both R1 editions share this presentation and keep their existing engine/renderer contracts. Strategic Draft keeps its separate responsive draft layout. Real application/device validation remains pending.
+
 ## Cyclone travel presentation (#79, #101)
 
 R1 arrival now resolves a bounded chain of legal redirects per entry, independent of the next selected movement step. It publishes the action's ordered `cycloneTravelEvents` and retains the monotonically sequenced `cycloneTravelEvent` for legacy consumers. The shared cue collector validates contiguous fresh routes against the pre/post authoritative positions, then queues each route before final terrain energy and lifecycle events. History reuses that collector. Both renderers consume the existing route sampler through the session queue; local human controls are held until staged R1 routes finish, with existing bot gating/fast playback unchanged. No extra moves or card draws; no changes to Classic traversal or Jumping immunity. Full client and visual acceptance remain pending.

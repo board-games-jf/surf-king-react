@@ -15,9 +15,9 @@ async function startMatch(browser, viewport, players) {
     else if (players >= 3) await page.getByRole('button', { name: /Competition/ }).click()
     await page.getByRole('button', { name: players + ' players', exact: true }).click()
     await page.getByRole('button', { name: /Play$/ }).click()
+    await page.locator('.r1-floating-hud').waitFor({ state: 'visible' })
     const to2D = page.getByRole('button', { name: 'Switch to 2D view' })
     if (await to2D.isVisible()) await to2D.click()
-    await page.locator('.r1-floating-hud').waitFor({ state: 'visible' })
     assert.equal(await page.locator('.r1-player-badge').count(), players)
     return { page, errors }
 }
@@ -158,7 +158,23 @@ async function main() {
         const order = mobile.page.getByLabel('Round play order')
         assert.ok(await order.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Player roster must not overflow horizontally')
         assert.equal(await order.evaluate(el => getComputedStyle(el).display), 'grid')
-        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.offsetTop)).size > 1), 'Seven players must wrap into multiple rows')
+        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().top)).size > 1), 'Seven players must wrap into multiple rows')
+        const mobileRoster = mobile.page.locator('.sk-player-hud-roster')
+        const board = mobile.page.locator('.surf-match-r1 .surf-map')
+        const boardBefore = await board.boundingBox()
+        // Inject a representative transient label to test layout without relying on random card draws.
+        const noOverlap = await mobileRoster.evaluate(el => {
+            const event = document.createElement('div')
+            event.className = 'sk-terrain-feedback-2d'
+            event.dataset.view = '3d'
+            event.textContent = 'Storm · Hex 5'
+            el.parentElement.append(event)
+            const ok = event.getBoundingClientRect().top >= el.getBoundingClientRect().bottom
+            event.remove()
+            return ok
+        })
+        assert.ok(noOverlap, 'Transient feedback must follow the roster, never cover it')
+        assert.deepEqual(await board.boundingBox(), boardBefore)
         assert.deepEqual(mobile.errors, [])
         await mobile.page.close()
         for (const viewport of [{ width: 780, height: 320 }, { width: 320, height: 460 }]) {
