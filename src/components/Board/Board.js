@@ -22,7 +22,7 @@ import { createPublicMapSnapshot } from '../../map/contract/createPublicMapSnaps
 import { seaColor } from '../../constants/Colors'
 import { CardStone } from '../../game/Cards'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
-import { projectTerrainSnapshot } from '../../game/terrainPresentation'
+import { isR1CycloneResolving, projectTerrainSnapshot } from '../../game/terrainPresentation'
 import { isVictoryPending } from '../../game/victoryPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 
@@ -61,6 +61,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
     const reducedTerrainMotion = terrainPlayback.reducedMotion
     const isR1 = G.ruleset === 'R1'
+    const cycloneResolving = isR1CycloneResolving(terrainPlayback)
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
     const [r1Selection, setR1Selection] = useState(null)
@@ -147,7 +148,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const inspectorOptions = inspection?.options || []
     const inspectorBlocks = inspection?.blocks || []
     const confirmHexAction = (key) => {
-        if (contextualHexId == null || botTurn || rollingDrop) return
+        if (contextualHexId == null || botTurn || rollingDrop || cycloneResolving) return
         if (!isR1) {
             const command = getClassicHexCommand(G, ctx, contextualHexId, classicSelection, key)
             if (!command || typeof moves[command.move] !== 'function') return
@@ -175,6 +176,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         if (previous?.boardAction) setBoardAction(previous.boardAction)
     }
     const onR1Target = (id, playerId) => {
+        if (cycloneResolving) return
         const candidates = r1PlayerTargets.filter((pid) => G.players[pid].cellPosition === id)
         // Multiple legal occupants require an explicit named player choice.
         if (candidates.length > 1 && playerId === undefined) {
@@ -419,7 +421,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     }
 
     const onHexClickedHandle = (cell, corners) => {
-        if (botTurn || rollingDrop) { setHoveredHex(cell.position); return }
+        if (botTurn || rollingDrop || cycloneResolving) { setHoveredHex(cell.position); return }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (!isR1 || !r1Selection) {
@@ -610,7 +612,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     reduced={reducedTerrainMotion} viewMode={viewMode} onViewModeChange={setViewMode} onSkip={terrainPlayback.skipVictory}/>}
                 {(['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
                     <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
-                {!activeVictory && inspectorInfo && (
+                {!activeVictory && !cycloneResolving && inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
                         info={inspectorInfo}
@@ -628,6 +630,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     ctx={ctx}
                     moves={moves}
                     botTurn={botTurn}
+                    actionsLocked={cycloneResolving}
                     controllers={controllers}
                     selection={r1Selection}
                     setSelection={setR1Selection}

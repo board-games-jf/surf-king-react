@@ -37,7 +37,7 @@ const descriptions = {
     Stone: 'Place within 3 hexes; the surfer who first enters normally loses 1 energy and Stone is removed.',
     Tsunami: 'Adjacent opponent loses up to 3 energy (minimum 1 remaining).',
     Storm: 'Place within 2 hexes; entry costs 1 energy.',
-    Cyclone: 'Place within 2 hexes; entry redirects to a random free neighboring hex.',
+    Cyclone: 'Place within 2 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
     Island: 'Place within 2 hexes; every ordinary entry restores 2 energy; Island stays in place.',
     Jumping: 'Land on an adjacent hazard, stay there and ignore its effect.',
     Amulet: 'Protect against opponent attacks and Change until your next turn.',
@@ -50,7 +50,7 @@ const adaptiveDescriptions = {
     'Big wave': 'Opponent within 3 hexes loses up to 2 energy (minimum 1 remaining).',
     Sunburn: 'Opponent within 4 hexes loses 1 energy (minimum 1 remaining).',
     Tsunami: 'Opponent within 2 hexes loses up to 3 energy (minimum 1 remaining).',
-    Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex.',
+    Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
     'Hang loose': 'Gain 1 energy (max 5) and block Drop In until your next turn; attack cards and Change still apply.',
 }
 const describeCard = (G, name) => (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
@@ -230,7 +230,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
     const placementNotes = {
         Stone: 'Normally damages on first entry, then disappears.',
         Storm: 'Damage on each ordinary entry.',
-        Cyclone: 'Redirects on entry.',
+        Cyclone: 'Redirects on entry; chains other Cyclones.',
         Island: 'Stays in place; restores energy on ordinary entry.',
     }
     return (
@@ -322,8 +322,10 @@ export default function R1Controls({
     onDiscardOpenChange,
     onFocusPlayer = () => {},
     botTurn = false,
+    actionsLocked = false,
     controllers,
 }) {
+    const humanActionsBlocked = botTurn || actionsLocked
     const player = G.players[ctx.currentPlayer]
     const hand = player
     const targets = r1SelectionTargets(G, ctx, selection)
@@ -732,7 +734,7 @@ export default function R1Controls({
                         title={dropPresentation.title}
                         backLabel="Back from dice result"
                         closeLabel="Close dice result"
-                        onBack={botTurn || swapChoice ? undefined : () => {
+                        onBack={humanActionsBlocked || swapChoice ? undefined : () => {
                             setDismissedDice(diceKey)
                             if (lastDropOrigin?.kind === 'hex') onBackAttack(lastDropOrigin)
                             else if (lastDropOrigin?.kind !== 'board')
@@ -755,7 +757,7 @@ export default function R1Controls({
                         revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
                     />
                 )}
-                {!botTurn && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
+                {!humanActionsBlocked && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
                     <div className="r1-received-card" aria-label={'Received card: ' + receivedCard.name}>
                         <R1Card name={receivedCard.name} variant="thumbnail" />
                         <span>
@@ -763,8 +765,8 @@ export default function R1Controls({
                         </span>
                     </div>
                 )}
-                {!botTurn && showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
-                {!botTurn && showDice && repeatTarget != null && (
+                {!humanActionsBlocked && showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
+                {!humanActionsBlocked && showDice && repeatTarget != null && (
                     <div className="r1-repeat-controls" aria-label="Repeat Drop In">
                         <div className="r1-repeat-dice" role="group" aria-label="Attack dice">
                             <DiceChoices
@@ -894,7 +896,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            {(!showDice || botTurn) && resultPanel}
+            {(!showDice || humanActionsBlocked) && resultPanel}
             {rollingDrop && (
                 <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">
                     <div className="r1-roll-animation" aria-hidden="true">
@@ -903,7 +905,7 @@ export default function R1Controls({
                     </div>
                 </div>
             )}
-            {!winner && !botTurn && (
+            {!winner && !humanActionsBlocked && (
                 <div className="r1-hud-dock">
                     <div className="r1-dock-scroll">
                         {showDice && resultPanel}

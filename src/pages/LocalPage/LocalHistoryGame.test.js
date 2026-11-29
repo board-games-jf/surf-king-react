@@ -339,3 +339,17 @@ test('history reads the persistent public combat result even when the turn HUD i
         deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type: 'dropIn', playerID: '0', args: [7, 1, 1] } } }] }
     expect(describeAction(state, previous).details).toContainEqual({ kind: 'energy', delta: -1, subject: 'own' })
 })
+
+test('history records consecutive Cyclone routes before final terrain and fall', () => {
+    const { state, previous } = terrainHistoryFixture()
+    const second = { id: 4, playerId: 0, from: 22, via: 22, to: 29 }
+    state.G.cycloneTravelEvents = [state.G.cycloneTravelEvent, second]
+    state.G.cycloneTravelEvent = second
+    state.G.players[0].cellPosition = 29
+    expect(describeAction(state, previous).details.filter(d => ['terrain', 'fall'].includes(d.kind))).toEqual([
+        { kind: 'terrain', name: 'Cyclone', from: 15, to: 22 },
+        { kind: 'terrain', name: 'Cyclone', from: 22, to: 29 },
+        { kind: 'terrain', name: 'Shark', id: 29, delta: -2 },
+        { kind: 'fall', text: 'Fell off the board' },
+    ])
+})

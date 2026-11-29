@@ -1,10 +1,10 @@
-import { setupAdaptiveR1, r1Neighbors, r1MoveTargets, r1Maneuver, useR1Card } from './SurfKingR1'
+import { setupR1, setupAdaptiveR1, r1Neighbors, r1MoveTargets, r1Maneuver, useR1Card } from './SurfKingR1'
 
-function fixture(n = 2) {
+function fixture(n = 2, adaptive = true) {
     const ctx = { numPlayers: n, currentPlayer: '0', random: {
         Number: () => 0, Shuffle: values => values.slice(), D6: () => 6,
     }, events: { endTurn: jest.fn() } }
-    const G = setupAdaptiveR1(ctx)
+    const G = adaptive ? setupAdaptiveR1(ctx) : setupR1(ctx)
     G.currentMove = 'maneuver'
     G.players[0].cellPosition = 8
     const via = r1MoveTargets(G, ctx).find(id => id >= 7 && id < 49 && !G.cells[id].obstacle)
@@ -34,12 +34,31 @@ test('Jumping bypasses Cyclone without emitting a travel cue', () => {
     expect(G.cycloneTravelEvent).toBeUndefined()
 })
 
-test('a second Cyclone at the destination does not chain in the same step', () => {
-    const { G, ctx, via, to } = fixture()
+test.each([true, false])('consecutive Cyclones resolve in one maneuver (adaptive=%s)', adaptive => {
+    const { G, ctx, via, to } = fixture(2, adaptive)
     G.cells[to].obstacle = { Name: 'Cyclone' }
+    const destination = r1Neighbors(to, G).find(id => id !== via)
+    G.cells[destination].obstacle = { Name: 'Storm' }
     r1Maneuver(G, ctx, via)
-    expect(G.players[0].cellPosition).toBe(to)
-    expect(G.cycloneTravelEvent).toEqual({ id: 1, playerId: 0, from: 8, via, to })
+    expect(G.players[0].cellPosition).toBe(destination)
+    expect(G.cycloneTravelEvents).toEqual([
+        { id: 1, playerId: 0, from: 8, via, to },
+        { id: 2, playerId: 0, from: to, via: to, to: destination },
+    ])
+    expect(G.cycloneTravelEvent).toEqual(G.cycloneTravelEvents[1])
+    expect(G.terrainEnergyEvent.source).toBe('Storm')
+    expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
+})
+
+test('an all-Cyclone fixture terminates without revisiting a triggered cell', () => {
+    const { G, ctx, via } = fixture()
+    for (const id of G.activeCellIds) G.cells[id].obstacle = { Name: 'Cyclone' }
+    r1Maneuver(G, ctx, via)
+    const routes = G.cycloneTravelEvents
+    expect(routes.length).toBeGreaterThan(1)
+    expect(routes.length).toBeLessThan(G.activeCellIds.length)
+    expect(new Set(routes.map(route => route.via)).size).toBe(routes.length)
+    expect(routes.map(route => route.via)).not.toContain(G.players[0].cellPosition)
 })
 
 test('a later actual redirect increments the presentation sequence', () => {

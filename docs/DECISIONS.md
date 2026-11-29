@@ -77,6 +77,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-073 | Accepted | Local setup shows one compact numbered controller button per seat with the selected human or bot difficulty; the four options open in an anchored popover. All Human resets every seat and vs AI selects Human for seat 1 and Hard for opponents; individual overrides remain available. | Owner approved quick presets and on-demand options; defaults for newly revealed seats follow the last preset unless manually overridden. Supersedes SK-DEC-072; no rules or bot-policy changes. | [#95](https://github.com/board-games-jf/surf-king-react/issues/95) |
 
+| SK-DEC-075 | Accepted | R1 terrain entry into a Cyclone redirects the surfer; another Cyclone at the landing hex triggers a further redirect during the same entry. Preserve Jumping immunity, movement allowance, capacity, active-board topology, and final terrain resolution. | Owner requested chained redirects during playtesting (#101); the implementation excludes previously visited Cyclones and retains the existing no-immediate-return rule to bound traversal. | [#101](https://github.com/board-games-jf/surf-king-react/issues/101) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.

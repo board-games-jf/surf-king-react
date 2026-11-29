@@ -17,8 +17,29 @@ function fresh(event, previousId) {
     return event && Number.isInteger(event.id) && event.id > (previousId ?? 0)
 }
 
-// Classic provides an ordered action batch; R1 provides at most one route and
-// one terrain energy outcome per move. Their sequence counters are independent.
+// Validate a complete action-scoped route before displaying any segment.
+// Legacy snapshots retain the singular cue as a compatibility fallback.
+export function collectR1CycloneRoutes(previous, current) {
+    const last = current.cycloneTravelEvent
+    if (!fresh(last, previous.cycloneTravelEvent?.id)) return []
+    const routes = (current.cycloneTravelEvents ?? [last]).filter(event =>
+        fresh(event, previous.cycloneTravelEvent?.id))
+    if (!routes.length || routes[routes.length - 1].id !== last.id) return []
+    const playerId = last.playerId
+    let position = previous.players?.[playerId]?.cellPosition
+    let id = previous.cycloneTravelEvent?.id ?? 0
+    for (const route of routes) {
+        if (route.playerId !== playerId || route.id <= id || route.from !== position ||
+            (id !== (previous.cycloneTravelEvent?.id ?? 0) && route.via !== position) ||
+            ![route.from, route.via, route.to].every(hex => validHex(hex, current)) ||
+            route.via === route.to) return []
+        id = route.id
+        position = route.to
+    }
+    return current.players?.[playerId]?.cellPosition === position ? routes : []
+}
+
+// Classic and R1 provide ordered action routes. R1 has a separate energy counter.
 export function collectTerrainCues(previous, current) {
     if (!previous || !current || previous.ruleset !== current.ruleset) return []
     const cues = []
@@ -43,10 +64,7 @@ export function collectTerrainCues(previous, current) {
         }
     }
     if (current.ruleset === 'R1') {
-        const route = current.cycloneTravelEvent
-        if (fresh(route, previous.cycloneTravelEvent?.id) &&
-            previous.players?.[route.playerId]?.cellPosition === route.from &&
-            current.players?.[route.playerId]?.cellPosition === route.to) add(route, 'r1-route', route.from)
+        for (const route of collectR1CycloneRoutes(previous, current)) add(route, 'r1-route', route.from)
         const energy = current.terrainEnergyEvent
         if (fresh(energy, previous.terrainEnergyEvent?.id)) add(energy, 'r1-energy')
     } else {
@@ -112,6 +130,13 @@ export function attachMovementCues(previous, current, plan, sequence) {
     if (!plan.length) return [{ key: 'move:' + sequence, kind: 'wait', durationMs: TERRAIN_MOVE_MS, motions: moves }]
     const first = plan[0]
     return [{ ...first, motions: moves }, ...plan.slice(1)]
+}
+
+// A route may span several cues. Do not allow human actions to supersede a
+// currently staged R1 Cyclone sequence before its last redirect has played.
+export function isR1CycloneResolving(playback) {
+    return playback.source?.ruleset === 'R1' && playback.queue.some(cue =>
+        cue.kind === 'route' && playback.stageKeys.includes(cue.key))
 }
 
 export function createTerrainPlayback(source, fast = false, resetKey = null) {

@@ -208,7 +208,8 @@ function terrainDamage(G, ctx, p, amount, source) {
     const loss = before - p.energy
     if (loss > 0) G.terrainEnergyEvent = { id: (G.terrainEnergyEvent?.id || 0) + 1, playerId: p.position, amount: loss, source }
 }
-function arrive(G, ctx, p, from, to) {
+function arrive(G, ctx, p, from, to, visited = new Set()) {
+    if (visited.size === 0) G.cycloneTravelEvents = []
     const tile = G.cells[to].obstacle
     switch (tile?.Name) {
         case CardShark.Name: terrainDamage(G, ctx, p, 2, 'Shark'); break
@@ -227,17 +228,18 @@ function arrive(G, ctx, p, from, to) {
             break
         }
         case CardCyclone.Name: {
-            if (G.redirected) break
-            const exits = freeNeighbors(G, to).filter(id => id !== from)
+            visited.add(to)
+            const exits = freeNeighbors(G, to).filter(id => id !== from && !visited.has(id))
             if (!exits.length) break
             const destination = choose(ctx, exits)
             G.redirected = true
             // Public visual cue only: the engine has already selected the authoritative exit.
             G.cycloneTravelEvent = { id: (G.cycloneTravelEvent?.id || 0) + 1,
-                playerId: p.position, from, via: to, to: destination }
+                playerId: p.position, from: visited.size === 1 ? from : to, via: to, to: destination }
+            G.cycloneTravelEvents.push({ ...G.cycloneTravelEvent })
             relocate(G, p, destination)
             G.message = 'Cyclone redirected Player ' + (p.position + 1) + '.'
-            arrive(G, ctx, p, to, destination)
+            arrive(G, ctx, p, to, destination, visited)
             break
         }
         default: break
@@ -527,7 +529,7 @@ export function r1Maneuver(G, ctx, to) {
     if (first || G.currentMove === 'current_second') setCardVisualEvent(G, p, 'Surf Current', { discarded: false })
     relocate(G, p, to)
     G.moved = true
-    // Each chosen edge-step is a maneuver; never chain Cyclones during a step.
+    // Each chosen edge-step resolves its own bounded terrain chain.
     G.redirected = false
     arrive(G, ctx, p, from, to)
     if (first && alive(p) && freeNeighbors(G, p.cellPosition).length) {
