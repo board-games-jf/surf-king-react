@@ -108,3 +108,35 @@ test('ordinary move keeps one timestamp when switching renderer, then drains its
         expect(screen.getByText('idle')).toBeInTheDocument()
     } finally { jest.useRealTimers() }
 })
+
+test('returning to a suspended page catches up multiple stages without waiting again', () => {
+    jest.useFakeTimers()
+    try {
+        const { rerender } = render(<Harness state={before}/>)
+        rerender(<Harness state={after}/>)
+        const initial = Number(screen.getByText('route').getAttribute('data-start'))
+        // Moving the wall clock does not execute the pending timer.
+        act(() => { jest.setSystemTime(initial + 2000); document.dispatchEvent(new Event('visibilitychange')) })
+        expect(screen.getByText('energy')).toHaveAttribute('data-start', String(initial + 1750))
+        act(() => { jest.setSystemTime(initial + 10000); window.dispatchEvent(new Event('pageshow')) })
+        expect(screen.getByText('idle')).toBeInTheDocument()
+        rerender(<Harness state={before} timeline="history"/>)
+        act(() => { jest.setSystemTime(initial + 20000); window.dispatchEvent(new Event('focus')) })
+        expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})
+
+test('a newly accepted move after a suspended queue is not retroactively consumed', () => {
+    jest.useFakeTimers()
+    try {
+        const { rerender } = render(<Harness state={before}/>)
+        rerender(<Harness state={after}/>)
+        const initial = Number(screen.getByText('route').getAttribute('data-start'))
+        const next = { ...after, players: { 0: { cellPosition: 29 } } }
+        jest.setSystemTime(initial + 10000)
+        rerender(<Harness state={next}/>)
+        expect(screen.getByText('wait')).toHaveAttribute('data-start', String(initial + 10000))
+        act(() => jest.advanceTimersByTime(950))
+        expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})
