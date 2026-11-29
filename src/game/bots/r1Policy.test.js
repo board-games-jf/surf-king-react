@@ -176,7 +176,8 @@ describe.each([SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft])('$name
     })
 
     test.each(levels)('%s keeps defensive and harmful cards without a relevant target', level => {
-        const { G, ctx } = islandFixture(2, 23)
+        const { G, ctx } = islandFixture(2, 30)
+        G.players[0].cellPosition = 23
         G.players[0].cards = [{ Name: 'Amulet' }, { Name: 'Storm' }, { Name: 'Stone' }]
         const view = r1DecisionView(G, ctx)
         expect(chooseR1BotAction(view.G, view.ctx, level).move).not.toBe('useCard')
