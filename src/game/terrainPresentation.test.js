@@ -1,4 +1,4 @@
-import { collectTerrainCues, createTerrainPlayback, updateTerrainPlayback, actionPresentationPlan,
+import { isR1CycloneResolving, collectTerrainCues, createTerrainPlayback, updateTerrainPlayback, actionPresentationPlan,
     advanceTerrainPlayback, projectTerrainSnapshot, terrainPresentationDuration,
     TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS, TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from './terrainPresentation'
 
@@ -299,7 +299,11 @@ test('R1 queues all segments before the final terrain effect and never repeats s
     expect(collectTerrainCues(after, { ...after })).toEqual([])
     expect(collectTerrainCues(before, { ...after, players: players(36, 9) }).map(c => c.kind)).toEqual(['energy'])
     let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(isR1CycloneResolving(playback)).toBe(true)
     expect(projectTerrainSnapshot(snapshot, playback).players[0].cellId).toBe(22)
     playback = advanceTerrainPlayback(playback, 'r1-route:1')
+    expect(isR1CycloneResolving(playback)).toBe(true)
     expect(projectTerrainSnapshot(snapshot, playback).motions[0]).toMatchObject({ from: 22, via: 22, to: 29 })
+    playback = advanceTerrainPlayback(playback, 'r1-route:2')
+    expect(isR1CycloneResolving(playback)).toBe(false)
 })
