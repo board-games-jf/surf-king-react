@@ -67,7 +67,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 <span className="r1-sidebar-player-copy">
                                     <strong>Player {p.position + 1}</strong>
                                     {isBot(level) && <BotIdentity level={level} />}
-                                    <small className="r1-sidebar-turn-label" role={botStatus ? "status" : undefined}>{botStatus || TURN_STATUS_LABELS[turnStatus]}</small>
+                                    <small className="r1-sidebar-turn-label">{botStatus || TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
                                 <span className="r1-sidebar-player-meta" aria-hidden="true">
                                     <span className="r1-sidebar-player-rank">
@@ -109,6 +109,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                     )
                 })}
                 <BotControls />
+                {botHud && <span className="sk-bot-live-status" role="status">{botHud.activePlayerId != null ? 'Player ' + (botHud.activePlayerId + 1) + ' · ' + botHud.status : ''}</span>}
             </div>
     )
 }
