@@ -12,6 +12,7 @@ const editions = [
     { id: 'R1', title: 'Fixed Board', subtitle: 'R1 reference', description: 'Full 53-hex board regardless of player count. Previous R1 balance and random starts.' },
     { id: 'legacy', title: 'Classic', subtitle: 'Original rules', description: 'Original cards, starting order and movement rules.' },
 ]
+const supportedCounts = [2, 3, 4, 5, 6, 7]
 const icons = ['⚔', '🏆', '♛']
 const ordinal = slot => (slot + 1) + (slot === 0 ? 'st' : slot === 1 ? 'nd' : slot === 2 ? 'rd' : 'th')
 
@@ -31,7 +32,7 @@ export default function MatchSetup({ onPlay }) {
     const info = adaptiveMatchInfo(numPlayers)
     const mode = MATCH_FORMATS.find(m => m.id === info.format)
     const adaptive = ruleset === 'adaptive'
-    const counts = adaptive ? mode.players : [2, 3, 4, 5, 6, 7]
+    const counts = adaptive ? mode.players : supportedCounts
     const edition = editions.find(item => item.id === ruleset)
     const resourcesFor = slot => adaptive ? adaptiveStartingResources(numPlayers, slot, positions) :
         { energy: ruleset === 'legacy' ? MAX_ENERGY : 2, cards: 2 }
@@ -63,10 +64,12 @@ export default function MatchSetup({ onPlay }) {
                 </div></>}
                 <h2><span>{adaptive ? 2 : 1}</span> Choose number of players</h2>
                 <div className="sk-setup-counts" role="group" aria-label="Number of players">
-                    {[2,3,4,5,6,7].map(n => <button type="button" key={n} aria-label={n + ' players'} aria-pressed={n === numPlayers}
+                    {supportedCounts.map(n => <button type="button" key={n} aria-label={n + ' players'} aria-pressed={n === numPlayers}
                         disabled={!counts.includes(n)} onClick={() => setNumPlayers(n)}>{n}</button>)}
                 </div>
-                <PlayerControllerPicker participants={participants} onChange={(id, value) => setControllers(previous => {
+                <PlayerControllerPicker participants={participants}
+                    onPreset={preset => setControllers(Array.from({ length: supportedCounts[supportedCounts.length - 1] }, (_, id) => id === 0 ? 'human' : preset))}
+                    onChange={(id, value) => setControllers(previous => {
                     const next = previous.slice()
                     next[id] = value
                     return next
