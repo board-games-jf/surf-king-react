@@ -316,6 +316,8 @@ export default function R1Controls({
     pinnedHex = false,
     onClearHex = () => {},
     worldPiles = false,
+    terrainNotice = null,
+    victoryPending = false,
     discardOpen: externalDiscardOpen,
     onDiscardOpenChange,
     onFocusPlayer = () => {},
@@ -473,27 +475,6 @@ export default function R1Controls({
         const timer = setTimeout(() => setReshuffling(false), 1100)
         return () => clearTimeout(timer)
     }, [reshuffling])
-    const [terrainNotice, setTerrainNotice] = useState(null)
-    const {
-        id: terrainEventId,
-        playerId: terrainPlayer,
-        amount: terrainAmount,
-        source: terrainSource,
-        direction: terrainDirection,
-    } = G.terrainEnergyEvent || {}
-    const seenTerrainEvent = useRef(terrainEventId ?? null)
-    useEffect(() => {
-        if (terrainEventId == null || terrainEventId === seenTerrainEvent.current) return
-        seenTerrainEvent.current = terrainEventId
-        setTerrainNotice({
-            playerId: terrainPlayer,
-            amount: terrainAmount,
-            source: terrainSource,
-            direction: terrainDirection,
-        })
-        const timer = setTimeout(() => setTerrainNotice(null), 2800)
-        return () => clearTimeout(timer)
-    }, [terrainEventId, terrainPlayer, terrainAmount, terrainSource, terrainDirection])
     const [inspection, setInspection] = useState(null)
     const inspected =
         handVisible && inspection?.playerId === ctx.currentPlayer && inspection?.turn === G.turn
@@ -721,10 +702,11 @@ export default function R1Controls({
         </div>
     )
     const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers, ctx.currentPlayer)
+    const showVictory = winner && !victoryPending
     const resultPanel = !rollingDrop &&
-        (winner ||
+        (showVictory ||
             showDice ||
-            (G.message &&
+            (!winner && G.message &&
                 G.message !== dismissedMessage &&
                 !G.message.startsWith('Drop In:') &&
                 !['Round 1: no attacks.', 'Choose a card, attack or move.'].includes(G.message) &&
@@ -735,14 +717,14 @@ export default function R1Controls({
                 data-reopened={showDice && reopenedDice === diceKey}
                 aria-live="polite"
             >
-                {winner ? (
+                {showVictory ? (
                     <>
                         <FeedbackIcon kind="flag" />
                         <strong>Player {winner.position + 1} wins!</strong>
                         <span>{G.winnerReason === 'dominion' ? 'Last surfer standing.' : 'First to the beach.'}</span>
                     </>
                 ) : (
-                    G.message !== dismissedMessage &&
+                    !winner && G.message !== dismissedMessage &&
                     !(G.dropResult && G.message?.startsWith('Drop In:')) && <span>{G.message}</span>
                 )}
                 {showDice && (

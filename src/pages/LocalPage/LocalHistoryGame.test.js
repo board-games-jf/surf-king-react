@@ -330,3 +330,12 @@ test.each([SurfKingR1, SurfKingGame])('$name bot turns reject human commands and
         jest.useRealTimers()
     }
 })
+
+test('history reads the persistent public combat result even when the turn HUD is cleared', () => {
+    const previous = { G: { ruleset: 'R1', players: { 0: { energy: 2 }, 1: { energy: 2 } } },
+        ctx: { currentPlayer: '0' } }
+    const state = { G: { ...previous.G, dropResult: null, combatVisualEvent: {
+        id: 1, attackerId: 0, defenderId: 1, attackerLoss: 1, defenderLoss: 0 } },
+        deltalog: [{ action: { type: 'MAKE_MOVE', payload: { type: 'dropIn', playerID: '0', args: [7, 1, 1] } } }] }
+    expect(describeAction(state, previous).details).toContainEqual({ kind: 'energy', delta: -1, subject: 'own' })
+})

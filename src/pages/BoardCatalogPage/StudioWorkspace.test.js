@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import BoardCatalogPage from './index'
 
@@ -7,7 +7,7 @@ jest.mock('../../map/views/Board3D/Board3D', () => {
   const React = require('react')
   return function MockBoard({ studioProfile, onStudioReady, onCellSelect, snapshot }) {
     React.useEffect(() => { onStudioReady?.(true) }, [onStudioReady])
-    return <div data-testid="mock-board">{studioProfile ? studioProfile.character : 'catalog'}<span data-testid="mock-players">{JSON.stringify(snapshot.players)}</span>{[1, 2, 3, 51].map(id => <button key={id} type="button" onClick={() => onCellSelect(id)}>Test hex {id}</button>)}</div>
+    return <div data-testid="mock-board">{studioProfile ? studioProfile.character : 'catalog'}<span data-testid="mock-players">{JSON.stringify(snapshot.players)}</span><span data-testid="mock-cue">{JSON.stringify(snapshot.cardVisualEvent || null)}</span>{[1, 2, 3, 51].map(id => <button key={id} type="button" onClick={() => onCellSelect(id)}>Test hex {id}</button>)}</div>
   }
 })
 
@@ -79,4 +79,26 @@ test('keeps board management in one place and animation controls contextual', ()
   fireEvent.click(library.getByRole('button', { name: /^Environment/ }))
   expect(inspector.getAllByRole('button', { name: /Place Stone/ })).toHaveLength(1)
   expect(inspector.getAllByRole('button', { name: /Play Stone/ })).toHaveLength(1)
+})
+
+test('card playback emits a shared cue, blocks repeated Play and resets without leaving a queued effect', () => {
+  jest.useFakeTimers()
+  try {
+    render(<MemoryRouter><BoardCatalogPage animationStudio /></MemoryRouter>)
+    const library = within(screen.getByRole('complementary', { name: 'Animation library' }))
+    fireEvent.change(library.getByRole('searchbox'), { target: { value: 'Sunburn' } })
+    fireEvent.click(library.getByRole('button', { name: 'Sunburn' }))
+    fireEvent.click(screen.getByRole('button', { name: /Play Sunburn/ }))
+    expect(JSON.parse(screen.getByTestId('mock-cue').textContent)).toMatchObject({
+      kind: 'card', name: 'Sunburn', amount: 1, studioPreview: true
+    })
+    expect(screen.getByRole('button', { name: /Play Sunburn/ })).toBeDisabled()
+    act(() => jest.advanceTimersByTime(3000))
+    expect(screen.getByRole('button', { name: /Play Sunburn/ })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /Play Sunburn/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset board' }))
+    expect(screen.getByTestId('mock-cue')).toHaveTextContent('null')
+    act(() => jest.advanceTimersByTime(4000))
+    expect(screen.getByTestId('mock-cue')).toHaveTextContent('null')
+  } finally { jest.useRealTimers() }
 })

@@ -1,3 +1,4 @@
+import { cueElapsedMs, rendererCueStart, timedCueReady } from '../../../game/cueTime'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BOARD_LAYOUT } from '../../layout/boardLayout'
@@ -178,15 +179,21 @@ export function createCardPiles() {
       if (!piles) { previous = null; cardEventReady = false; return }
       const event = piles.event
       if (previous && previous.deck === 0 && previous.discard > 0 && piles.discard === 0) shuffleAt = performance.now()
-      if (cardEventReady && event && event.id !== cardEventSeen && event.discarded && piles.topDiscard === event.name && BOARD_LAYOUT[event.origin]) {
+      const timed = event && Object.prototype.hasOwnProperty.call(event, 'startedAt')
+      const eligible = timed ? timedCueReady(event, Date.now()) && cueElapsedMs(event.startedAt, Date.now()) < 900 : cardEventReady
+      if (discardFlight?.key && discardFlight.key !== event?.key) {
+        discardFlight = null; heldDiscard = null; discardedCard.visible = false
+      }
+      if (eligible && event && event.id !== cardEventSeen && event.discarded && piles.topDiscard === event.name && BOARD_LAYOUT[event.origin]) {
         group.updateWorldMatrix(true, false)
         const origin = BOARD_LAYOUT[event.origin]
         const from = group.worldToLocal(new THREE.Vector3(origin.x, 1.6, origin.z))
-        discardFlight = { started: performance.now(), from }
-        heldDiscard = { count: previous?.discard || 0, name: previous?.topDiscard || null }
+        discardFlight = { started: timed ? rendererCueStart(event.startedAt, Date.now(), performance.now()) : performance.now(), from, key: timed ? event.key : null }
+        heldDiscard = { count: timed ? Math.max(0, piles.discard - 1) : previous?.discard || 0,
+          name: timed ? (previous?.discard === piles.discard - 1 ? previous.topDiscard : null) : previous?.topDiscard || null }
         renderFace(flightFace, event.name, false)
       }
-      cardEventSeen = event?.id ?? null
+      if (!timed || Number.isFinite(event.startedAt)) cardEventSeen = event?.id ?? null
       cardEventReady = true
       setPile(deck, piles.deck, null, true)
       pendingDiscard = { count: piles.discard, name: piles.topDiscard }

@@ -6,7 +6,7 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, rollingDrop = false }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, rollingDrop = false, victoryPending = false }) {
     const player = G.players[ctx.currentPlayer]
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
@@ -18,7 +18,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">
                 <RoundStatus G={G} ctx={ctx}/>
-                <strong aria-live="polite">{winner != null ? 'Player ' + (winner + 1) + ' wins!' :
+                <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
                     'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
                 <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>
                 {!botTurn && !rollingDrop && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :

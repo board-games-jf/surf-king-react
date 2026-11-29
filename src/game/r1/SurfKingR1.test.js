@@ -918,3 +918,24 @@ test('the boardgame.io client retains the Island gain event after the turn advan
         client.stop()
     }
 })
+
+test('public Drop In events remain distinct and survive a cleared turn HUD', () => {
+    const { G, ctx } = fixture()
+    G.turn = 2
+    relocate(G, 0, 21)
+    relocate(G, 1, 25)
+    G.players[0].energy = 3
+    G.players[1].energy = 2
+    expect(r1DropIn(G, ctx, 25, 1, 1)).toBeUndefined()
+    expect(G.combatVisualEvent).toEqual({ id: 1, attackerId: 0, defenderId: 1,
+        attackerLoss: 0, defenderLoss: 0, attackerDice: [6], defenderDice: [6, 6] })
+    expect(r1DropIn(G, ctx, 25, 1, 1)).toBeUndefined()
+    expect(G.combatVisualEvent.id).toBe(2)
+    expect(r1DropIn(G, ctx, 25, 3, 1)).toBe(INVALID_MOVE)
+    expect(G.combatVisualEvent.id).toBe(2)
+    beginR1Turn(G, ctx)
+    expect(G.dropResult).toBeNull()
+    expect(G.atkDices).toEqual([])
+    expect(G.combatVisualEvent.attackerDice).toEqual([6])
+    expect(G.combatVisualEvent.id).toBe(2)
+})

@@ -1,5 +1,5 @@
 import { INVALID_MOVE } from 'boardgame.io/core'
-import { CardStone } from '../../Cards'
+import { CardStone, CardBigWave } from '../../Cards'
 import { createCell, createPlayer, GRID_SIZE, MOVE_DROP_IN, MOVE_USE_CARD, useCard } from '../../SurfKingGame'
 
 describe('SurfKingGame useCard', () => {
@@ -92,4 +92,27 @@ describe('SurfKingGame useCard', () => {
 
         expect(result).toEqual(INVALID_MOVE)
     })
+})
+
+test('accepted Classic cards publish only the resolved public effect; invalid cards do not advance it', () => {
+    const actor = createPlayer(0, [{ ...CardBigWave }, { ...CardStone }])
+    const target = createPlayer(1, [])
+    actor.cellPosition = 8
+    target.cellPosition = 15
+    target.energy = 1
+    const G = { players: [actor, target], turn: 2, discardedCards: [], currentMove: MOVE_USE_CARD,
+        cells: Array.from({ length: GRID_SIZE }, (_, id) => createCell(id, undefined,
+            id === 8 ? actor : id === 15 ? target : undefined)) }
+    const ctx = { currentPlayer: '0', numMoves: 0, random: { Number: () => 0 } }
+    expect(useCard(G, ctx, 0, [14])).toBe(INVALID_MOVE)
+    expect(G.cardVisualEvent).toBeUndefined()
+    expect(useCard(G, ctx, 0, [15])).toBeUndefined()
+    expect(target.energy).toBe(0)
+    expect(G.cardVisualEvent).toEqual({ id: 1, name: 'Big wave', playerId: 0, origin: 8,
+        to: 15, targetId: 1, targetOrigin: 15, amount: 1, affected: [] })
+    expect(useCard(G, ctx, 0, [8])).toBe(INVALID_MOVE)
+    expect(G.cardVisualEvent.id).toBe(1)
+    expect(useCard(G, ctx, 0, [10])).toBeUndefined()
+    expect(G.cardVisualEvent.id).toBe(2)
+    expect(G.cardVisualEvent.name).toBe('Stone')
 })

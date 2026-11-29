@@ -1,17 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import Board3D from '../../map/views/Board3D/Board3D'
+import VictoryScene from '../../map/views/Board3D/VictoryScene'
 import { BOARD_TYPES, CHARACTER_TYPES, resolveBoardSurferStyle } from '../../map/views/Board3D/surferStyle'
 import { readLocalSurferProfiles, normalizeLocalPlayerId } from '../../map/views/Board3D/localSurferProfiles'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
-import cardBack from '../../assets/cards/r1/cardback.webp'
-import { createVictorySnapshot, victoryWinnerName, victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION, VICTORY_REVEAL } from './victoryStudioState'
+import { victoryStageAt, victoryClipRange, advanceVictoryTime, VICTORY_DURATION, VICTORY_REVEAL } from './victoryStudioState'
 import StudioWorkspace from './StudioWorkspace'
 import { studioSelection } from './studioLibraryState'
-import { victoryTransitionOpacity, sampleVictoryReveal } from '../../map/views/Board3D/victoryMotion'
 import './VictoryStudio.css'
 
 const LABELS = { ready: 'Ready for the final wave', wave: 'The final wave', arrival: 'Ride into glory', celebrate: 'Champion of the beach', result: 'Victory' }
-const ignoreCell = () => {}
 
 export default function VictoryStudio({ initialPlayer, initialBoardType, initialCharacter, onClose, library, clip = 'victory-full', previewProfiles = null, onAppearanceChange }) {
   const [saved] = useState(() => previewProfiles ?? readLocalSurferProfiles())
@@ -29,9 +26,6 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
   const [error, setError] = useState(null)
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const profile = useMemo(() => ({ playerId, character, boardType }), [playerId, character, boardType])
-  const snapshot = useMemo(() => createVictorySnapshot(playerId, stage), [playerId, stage])
-  const winner = victoryWinnerName(name, playerId)
-  const reveal = sampleVictoryReveal(time, reduced)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
     const change = event => setReduced(event.matches)
@@ -74,18 +68,8 @@ export default function VictoryStudio({ initialPlayer, initialBoardType, initial
   const jumpTo = value => { setPlaying(false); setTime(value) }
   const displayTime = Math.min(range[1], Math.max(range[0], time))
   return <StudioWorkspace library={library} title={studioSelection(clip).label} onClose={onClose}
-    viewport={<div className="victory-scene"><Board3D key={playerId + ':' + character + ':' + boardType} snapshot={snapshot} studioProfile={profile} studioTime={time}
-            onCellSelect={ignoreCell} onStudioReady={setReady} onUnavailable={setError} />
-          <div className="victory-vignette" aria-hidden="true" />
-          <div className="victory-foam-transition" aria-hidden="true" style={{ opacity: victoryTransitionOpacity(time, reduced) }} />
-          {stage === 'result' ? <><div className="victory-result-shade" aria-hidden="true" style={{ opacity: reveal.backdrop }} /><div className="victory-result" role="status" style={{ '--victory-player-color': PLAYER_BOARD_COLORS[Number(playerId)], '--victory-emblem': reveal.emblem, '--victory-title': reveal.title, '--victory-name': reveal.name, '--victory-emblem-y': (1-reveal.emblem)*14+'px', '--victory-title-y': (1-reveal.title)*10+'px', '--victory-name-y': (1-reveal.name)*12+'px' }}>
-            <img src={cardBack} alt="Surf King official crown and wave emblem" />
-            <span className="victory-eyebrow">BEACH CHAMPION</span>
-            <strong>{winner} wins!</strong>
-            <span className="victory-rule" />
-          </div></> : null}
-          {ready === null && !error && <div className="victory-loading" role="status">Loading surfer model…</div>}
-          {error && <div className="board-catalog-error" role="alert">{error}</div>}</div>}
+    viewport={<VictoryScene profile={profile} time={time} reduced={reduced} name={name}
+      ready={ready} error={error} onReady={setReady} onUnavailable={setError}/>}
     inspector={<div className="victory-controls studio-victory-inspector">
       <div className="studio-section-label">Character &amp; identity</div>
       <h2>Personalize the winner</h2>

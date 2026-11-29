@@ -17,7 +17,7 @@ const mixedBorderPaths = getMixedTargetBorderPaths(radius).map(path => path.map(
 const halfWidth = Math.max(...BOARD_LAYOUT.map(({ x }) => Math.abs(x))) + radius + .06
 const halfDepth = Math.max(...BOARD_LAYOUT.map(({ z }) => Math.abs(z))) + halfHeight + .06
 
-const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellId, hoveredCellId, selectedCellId, getRef, activeCellIds }) => {
+const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellId, hoveredCellId, selectedCellId, getRef, activeCellIds, overlay }) => {
     const gridId = useId()
 
     return (
@@ -131,6 +131,7 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                     </g>
                 )
             })}
+            {overlay}
         </svg>
     )
 }

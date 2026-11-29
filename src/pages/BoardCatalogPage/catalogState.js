@@ -50,23 +50,7 @@ export function placeCatalogAsset(catalog, cellId, tool, surferId = '0') {
   return Object.keys(fallen).length ? { obstacles, surfers, fallen } : { obstacles, surfers }
 }
 
-export function createCatalogSnapshot(catalog, selectedCellId = null) {
-  return {
-    cells: BOARD_LAYOUT.map(({ id }) => ({
-      id,
-      obstacleType: catalog.obstacles[id] || null,
-      remainingTurns: null,
-    })),
-    players: Object.entries(catalog.surfers)
-      .sort(([a], [b]) => Number(a) - Number(b))
-      .map(([id, cellId]) => ({ id, cellId, fallen: catalog.fallen?.[id] === true })),
-    turn: 0,
-    activePlayerId: null,
-    selectedCellId: Number.isInteger(selectedCellId) && selectedCellId >= 0 && selectedCellId < BOARD_LAYOUT.length
-      ? selectedCellId : null,
-    maneuverDestinations: [],
-  }
-}
+export { createCatalogSnapshot } from '../../map/contract/createCatalogSnapshot'
 
 export function setCatalogSurferFallen(catalog, id, fallen) {
   if (!Object.prototype.hasOwnProperty.call(catalog.surfers, id)) return catalog

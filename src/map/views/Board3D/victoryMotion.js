@@ -1,7 +1,7 @@
 import { sampleShoreHeight } from './coastalSurface'
 import { sampleVictoryWaveFace, WAVE_RIDER_OFFSET } from './victoryWaveProfile'
 
-// Deterministic studio-only choreography. Units: milliseconds and world units.
+// Deterministic shared victory choreography. Units: milliseconds and world units.
 export const VICTORY_TIMING = Object.freeze({ wave: 2400, arrival: 2000, celebrate: 2600 })
 export const VICTORY_REVEAL = 7000
 export const VICTORY_DURATION = 8400

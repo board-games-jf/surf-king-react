@@ -116,3 +116,12 @@ test('R1 projects a copy of the authoritative Cyclone travel cue only', () => {
     expect(snapshot.cycloneTravelEvent).not.toBe(G.cycloneTravelEvent)
     expect(createPublicMapSnapshot({ ...G, ruleset: undefined }, { currentPlayer: '0' }).cycloneTravelEvent).toBeUndefined()
 })
+
+test('public winner reason distinguishes Dominion without moving the winner to the beach', () => {
+    const G = { ...game(), ruleset: 'R1', currentMove: 'finished', winner: 0, winnerReason: 'dominion' }
+    const snapshot = createPublicMapSnapshot(G, { currentPlayer: '0' })
+    expect(snapshot.winnerPlayerId).toBe('0')
+    expect(snapshot.winnerReason).toBe('dominion')
+    expect(snapshot.players.find(p => p.id === '0').cellId).toBe(G.players[0].cellPosition)
+    expect(createPublicMapSnapshot({ ...G, winnerReason: 'beach' }, {}).winnerReason).toBe('beach')
+})

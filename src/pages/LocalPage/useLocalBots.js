@@ -6,7 +6,7 @@ import { chooseClassicBotAction } from '../../game/bots/classicPolicy'
 
 import { DICE_ROLL_MS, botPresentationDelay } from '../../game/actionPresentationTiming'
 
-export default function useLocalBots(client, game, controllers, paused, fast) {
+export default function useLocalBots(client, game, controllers, paused, fast, terrainBusy = false) {
     const [error, setError] = useState(null)
     const [pending, setPending] = useState(null)
     const previous = useRef(null)
@@ -15,7 +15,7 @@ export default function useLocalBots(client, game, controllers, paused, fast) {
         const expected = client.store.getState()
         const prior = previous.current
         previous.current = expected
-        if (paused || !game || expected.ctx.gameover || expected.G.winner != null) return
+        if (paused || (!fast && terrainBusy) || !game || expected.ctx.gameover || expected.G.winner != null) return
         const level = controllerFor(controllers, expected.ctx.currentPlayer)
         if (!isBot(level)) return
         const classic = expected.G.ruleset !== 'R1'
@@ -38,6 +38,6 @@ export default function useLocalBots(client, game, controllers, paused, fast) {
             }, fast ? 80 : command.move === 'dropIn' ? DICE_ROLL_MS : 350)
         }, wait)
         return () => { clearTimeout(timer); clearTimeout(actionTimer); setPending(null) }
-    }, [client, game, controllers, paused, fast])
+    }, [client, game, controllers, paused, fast, terrainBusy])
     return { error: error === current, pending: !paused && pending?.expected === current ? pending.command : null }
 }
