@@ -15,11 +15,10 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerHud G={G} ctx={ctx} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
+            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">
-                <RoundStatus G={G} ctx={ctx}/>
                 <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
                     'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
                 <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length} · Discard {G.discardedCards.length}</span>

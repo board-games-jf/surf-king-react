@@ -10,9 +10,11 @@ jest.mock('../../components/Board/Board', () => {
     const { r1MoveTargets } = require('../../game/r1/SurfKingR1')
     const { editionMoveTargets } = require('../../game/editionPresentation')
     const PlayerSidebar = require('../../components/Board/PlayerSidebar').default
-    return ({ G, ctx, moves, viewMode, onViewModeChange, controllers }) => (
+    const MapCameraControls = require('../../map/views/Board3D/MapCameraControls').default
+    return ({ G, ctx, moves, viewMode, onViewModeChange, controllers, mapTools }) => (
         <div>
             <span data-testid="view-mode">{viewMode}</span>
+            <MapCameraControls mapTools={mapTools} viewToggle={<button>Map view</button>}/>
             <PlayerSidebar G={G} ctx={ctx} controllers={controllers} onFocusPlayer={() => {}} />
             <button onClick={() => onViewModeChange(viewMode === '3d' ? '2d' : '3d')}>
                 {viewMode === '3d' ? 'Switch to 2D view' : 'Switch to 3D view'}
@@ -366,4 +368,19 @@ test('history records consecutive Cyclone routes before final terrain and fall',
         { kind: 'terrain', name: 'Shark', id: 29, delta: -2 },
         { kind: 'fall', text: 'Fell off the board' },
     ])
+})
+
+test('map tools and history open exclusively in the same utility area', () => {
+    render(<LocalHistoryGame numPlayers={2}/>)
+    const history = screen.getByRole('button', { name: /History/ })
+    const map = screen.getByRole('button', { name: 'Show map controls' })
+    expect(history.closest('.r1-history')).toContainElement(map)
+    fireEvent.click(history)
+    expect(screen.getByText('Match history')).toBeInTheDocument()
+    fireEvent.click(map)
+    expect(screen.queryByText('Match history')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Map view' })).toBeInTheDocument()
+    fireEvent.click(history)
+    expect(screen.getByText('Match history')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Map view' })).not.toBeInTheDocument()
 })

@@ -238,3 +238,10 @@
 .sk-personal-resources .r1-player-energy-segments {min-width:20px;}
 .sk-personal-cards {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 .sk-personal-cards svg {width:15px;height:15px;}
+
+/* Local play uses the shared utility host, so Classic no longer reserves a
+   separate top toolbar. Standalone board callers retain their toolbar gap. */
+.r1-local-history-game .surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {top:max(8px,env(safe-area-inset-top));}
+@media (max-width:800px) and (orientation:portrait) {
+    .r1-local-history-game .sk-classic-sidebar .sk-player-hud {top:max(8px,env(safe-area-inset-top));}
+}

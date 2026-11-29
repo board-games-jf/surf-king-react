@@ -1,6 +1,12 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import PlayerHud from './PlayerHud'
+import PlayerSidebar from './PlayerSidebar'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { setupR1 } from '../../game/r1/SurfKingR1'
+
+jest.mock('@mui/material/useMediaQuery', () => ({ __esModule: true, default: jest.fn() }))
+beforeEach(() => useMediaQuery.mockReturnValue(true))
 
 test('measures only the persistent roster and cleans up the mobile spacing', () => {
     let height = 120, resize
@@ -67,4 +73,37 @@ test('mobile roster toggle preserves player controls and restores them with the 
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(list).toContainElement(playerControl)
     expect(screen.getByRole('status')).toHaveTextContent('Storm')
+})
+
+test('collapsed mobile roster renders the identical current player card and its resources', () => {
+    const ctx = { numPlayers: 3, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].energy = 2
+    G.players[0].cards = []
+    const focus = jest.fn()
+    const frame = currentPlayer => <PlayerHud G={G} ctx={{...ctx, currentPlayer}}
+        players={<PlayerSidebar G={G} ctx={{...ctx, currentPlayer}} onFocusPlayer={focus}/>}/>
+    const { rerender } = render(frame('0'))
+    const card = screen.getByRole('button', { name: /Focus camera on Player 1, 2 of 5 energy, 0 cards/ })
+    expect(card.querySelectorAll('[data-filled="true"]')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /Focus camera on Player 2/ })).not.toBeInTheDocument()
+    fireEvent.click(card)
+    expect(focus).toHaveBeenCalledWith(0)
+    fireEvent.click(screen.getByRole('button', { name: /Restore players/ }))
+    expect(screen.getByRole('button', { name: /Focus camera on Player 1, 2 of 5 energy, 0 cards/ })).toBe(card)
+    expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /Minimize players/ }))
+    rerender(frame('2'))
+    expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /Focus camera on Player 3/ })).toBeInTheDocument()
+})
+
+test('desktop starts expanded and permits the same collapse interaction', () => {
+    useMediaQuery.mockReturnValue(false)
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    render(<PlayerHud G={G} ctx={ctx} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={() => {}}/>}/>)
+    expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: /Minimize players/ }))
+    expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(1)
 })

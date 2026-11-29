@@ -38,4 +38,5 @@ test('autonomous Classic turns preserve public counters and hide the private han
     expect(screen.queryByRole('button', { name: 'Energy' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Rolling dice' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: /Your resources: Player 2, 4 of 4 energy/ })).toHaveTextContent('Waiting for your turn')
 })
