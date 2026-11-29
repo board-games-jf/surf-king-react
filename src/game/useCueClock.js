@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
-// Shared queue timing. The owner supplies the cue and the guarded advance;
-// renderer updates never reset the start timestamp.
-export function useCueClock(cue, duration, onAdvance) {
-    const [clock, setClock] = useState(null)
+// The queue owner stores the absolute start; this hook only wakes it. Browser
+// timers may be throttled or frozen, so also reconcile on return to the page.
+export function useCueClock(cue, startedAt, duration, onAdvance) {
     useEffect(() => {
-        setClock(cue ? { cue, startedAt: Date.now() } : null)
-    }, [cue])
-    const startedAt = cue && clock?.cue === cue ? clock.startedAt : null
-    useEffect(() => {
-        if (!cue || startedAt == null) return
-        const timer = setTimeout(() => onAdvance(cue), Math.max(0, duration - (Date.now() - startedAt)))
-        return () => clearTimeout(timer)
+        if (!cue || !Number.isFinite(startedAt)) return
+        const deadline = startedAt + (Number.isFinite(duration) && duration > 0 ? duration : 0)
+        let timer, cancelled = false
+        const wake = () => {
+            if (cancelled) return
+            clearTimeout(timer)
+            const now = Date.now()
+            if (now >= deadline) onAdvance(cue, startedAt, now)
+            else timer = setTimeout(wake, deadline - now)
+        }
+        wake()
+        document.addEventListener('visibilitychange', wake)
+        window.addEventListener('focus', wake)
+        window.addEventListener('pageshow', wake)
+        return () => {
+            cancelled = true
+            clearTimeout(timer)
+            document.removeEventListener('visibilitychange', wake)
+            window.removeEventListener('focus', wake)
+            window.removeEventListener('pageshow', wake)
+        }
     }, [cue, startedAt, duration, onAdvance])
-    return startedAt
 }

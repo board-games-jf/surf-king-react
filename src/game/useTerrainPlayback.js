@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
 import { victoryCueDuration } from './victoryPresentation'
 import { useCueClock } from './useCueClock'
-import { advanceTerrainPlayback, createTerrainPlayback, updateTerrainPlayback } from './terrainPresentation'
+import { createTerrainPlayback, updateTerrainPlayback } from './terrainPresentation'
+import { stampCueQueue, catchUpCueQueue, skipCueQueue } from './cueQueueClock'
 
 // Owned by the local session, not by a mounted renderer. The render-phase
 // adjustment prevents a new authoritative snapshot reaching the scene before
 // its first visual stage. A timer advances only the currently active cue.
 export function useTerrainPlayback(source, fast = false, resetKey = null) {
-    const [stored, setStored] = useState(() => createTerrainPlayback(source, fast, resetKey))
-    const playback = updateTerrainPlayback(stored, source, fast, resetKey)
+    const reducedMotion = useReducedTerrainMotion()
+    const durationFor = useCallback(cue => victoryCueDuration(cue, reducedMotion), [reducedMotion])
+    const [stored, setStored] = useState(() => stampCueQueue(null, createTerrainPlayback(source, fast, resetKey), Date.now()))
+    // Settle elapsed stages before accepting a new snapshot, so newly
+    // appended outcomes never inherit time from before their arrival.
+    const now = Date.now()
+    const settled = catchUpCueQueue(stored, stored.queue[0], stored.cueStartedAt, now, durationFor)
+    const playback = stampCueQueue(settled, updateTerrainPlayback(settled, source, fast, resetKey), now)
     if (playback !== stored) setStored(playback)
     const cue = playback.queue[0]
-    const reducedMotion = useReducedTerrainMotion()
-    const advance = useCallback(cue => setStored(current => current.queue[0] === cue
-        ? advanceTerrainPlayback(current, cue.key) : current), [])
-    const cueStartedAt = useCueClock(cue, victoryCueDuration(cue, reducedMotion), advance)
+    const cueStartedAt = playback.cueStartedAt
+    const advance = useCallback((expected, startedAt, wakeAt) =>
+        setStored(current => catchUpCueQueue(current, expected, startedAt, wakeAt, durationFor)), [durationFor])
+    useCueClock(cue, cueStartedAt, durationFor(cue), advance)
     const skipVictory = () => {
-        if (cue?.kind === 'victory') setStored(current => current.queue[0] === cue
-            ? advanceTerrainPlayback(current, cue.key) : current)
+        if (cue?.kind === 'victory') setStored(current => skipCueQueue(current, cue, Date.now()))
     }
-    return { ...playback, cueStartedAt, skipVictory, reducedMotion }
+    return { ...playback, skipVictory, reducedMotion }
 }
 
 export function useReducedTerrainMotion() {

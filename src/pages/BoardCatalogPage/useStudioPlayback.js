@@ -1,18 +1,23 @@
 import { useCallback, useState } from 'react'
 import { useCueClock } from '../../game/useCueClock'
-import { advanceTerrainPlayback } from '../../game/terrainPresentation'
+import { stampCueQueue, catchUpCueQueue } from '../../game/cueQueueClock'
 
-const empty = () => ({ queue: [], stageKeys: [], stage: false })
+const empty = () => ({ queue: [], stageKeys: [], stage: false, cueStartedAt: null })
+const durationFor = cue => cue?.durationMs
 
-// A separate preview queue, using the same guarded advancement and clock as
-// matches. The catalog is never a game state and no history is written.
+// Independent preview state, same absolute queue deadlines as matches.
 export function useStudioPlayback() {
-    const [playback, setPlayback] = useState(empty)
+    const [stored, setPlayback] = useState(empty)
+    const playback = catchUpCueQueue(stored, stored.queue[0], stored.cueStartedAt, Date.now(), durationFor)
+    if (playback !== stored) setPlayback(playback)
     const cue = playback.queue[0]
-    const advance = useCallback(expected => setPlayback(current => current.queue[0] === expected
-        ? advanceTerrainPlayback(current, expected.key) : current), [])
-    const startedAt = useCueClock(cue, cue?.durationMs, advance)
-    const start = plan => setPlayback({ queue: plan.queue, stageKeys: plan.queue.map(item => item.key), stage: true })
+    const startedAt = playback.cueStartedAt
+    const advance = useCallback((expected, start, now) => setPlayback(current =>
+        catchUpCueQueue(current, expected, start, now, durationFor)), [])
+    useCueClock(cue, startedAt, durationFor(cue), advance)
+    const start = plan => setPlayback(stampCueQueue(null, {
+        queue: plan.queue.map(item => ({ ...item })), stageKeys: plan.queue.map(item => item.key), stage: true
+    }, Date.now()))
     const cancel = () => setPlayback(empty())
     return { cue, busy: !!cue, startedAt, start, cancel }
 }
