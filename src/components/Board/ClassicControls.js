@@ -1,19 +1,20 @@
 import React from 'react'
 import PlayerSidebar from './PlayerSidebar'
+import PlayerHud from './PlayerHud'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, rollingDrop = false, victoryPending = false }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, victoryPending = false }) {
     const player = G.players[ctx.currentPlayer]
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>
+            <PlayerHud players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             <div className="surf-turn">

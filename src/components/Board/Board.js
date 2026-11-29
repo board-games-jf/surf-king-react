@@ -3,6 +3,7 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { HexGrid } from '../HexGrid'
 import './Board.css'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import Board3D from '../../map/views/Board3D/Board3D'
 import R1Controls from './R1Controls'
 import ClassicControls from './ClassicControls'
@@ -25,6 +26,7 @@ import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { isR1CycloneResolving, projectTerrainSnapshot } from '../../game/terrainPresentation'
 import { isVictoryPending } from '../../game/victoryPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
+import './ResponsivePlayerHud.css'
 
 
 // TODO: Move to another file
@@ -61,6 +63,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
     const reducedTerrainMotion = terrainPlayback.reducedMotion
     const isR1 = G.ruleset === 'R1'
+    const portraitHud = useMediaQuery('(max-width: 800px) and (orientation: portrait)')
     const cycloneResolving = isR1CycloneResolving(terrainPlayback)
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -486,6 +489,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         return () => window.removeEventListener('resize', resize)
     }, [])
 
+    const eventFeedback = (['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
+        <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>
     return (
         <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match surf-match-classic'}>
             {!isR1 && (
@@ -610,8 +615,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 )}
                 {activeVictory && <MatchVictory key={activeVictory.key} cue={activeVictory} startedAt={terrainPlayback.cueStartedAt}
                     reduced={reducedTerrainMotion} viewMode={viewMode} onViewModeChange={setViewMode} onSkip={terrainPlayback.skipVictory}/>}
-                {(['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
-                    <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
+                {!portraitHud && eventFeedback}
                 {!activeVictory && !cycloneResolving && inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
@@ -632,6 +636,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     botTurn={botTurn}
                     actionsLocked={cycloneResolving}
                     controllers={controllers}
+                    mobileEventFeedback={portraitHud ? eventFeedback : null}
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
@@ -657,7 +662,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
-                    botTurn={botTurn} controllers={controllers} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
+                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={portraitHud ? eventFeedback : null} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}

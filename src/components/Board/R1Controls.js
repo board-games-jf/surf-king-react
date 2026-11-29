@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
+import PlayerHud from './PlayerHud'
 import {
     r1PlayerCard,
     r1CardPlayable,
@@ -329,6 +330,7 @@ export default function R1Controls({
     botTurn = false,
     actionsLocked = false,
     controllers,
+    mobileEventFeedback,
 }) {
     const humanActionsBlocked = botTurn || actionsLocked
     const player = G.players[ctx.currentPlayer]
@@ -806,7 +808,6 @@ export default function R1Controls({
 
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
-            <RoundStatus G={G} ctx={ctx} />
             <div
                 className="r1-card-piles"
                 aria-label="Card piles"
@@ -868,8 +869,9 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            <PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />
-            <div className="r1-top-feedback" data-pinned={pinnedHex}>
+            <PlayerHud round={<RoundStatus G={G} ctx={ctx} />}
+                players={<PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
+                feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
                         className="r1-match-feedback r1-glass r1-terrain-loss"
@@ -901,7 +903,8 @@ export default function R1Controls({
                         )}
                     </div>
                 )}
-            </div>
+            </div>}
+                event={mobileEventFeedback} />
             {(!showDice || humanActionsBlocked) && resultPanel}
             {rollingDrop && (
                 <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">

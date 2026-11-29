@@ -82,6 +82,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-076 | Accepted | Integrate live bot identity, difficulty and status into the existing player HUD and Strategic Draft. Keep compact pause/speed controls and the normal match history; remove the independent bot and recent-action overlays. Preserve bot scheduling, rules and private hands. | Owner approved a smaller, human-like in-match presentation; responsive and renderer validation pending. | [#84](https://github.com/board-games-jf/surf-king-react/issues/84) |
 
+| SK-DEC-077 | Accepted | Replace the horizontally scrolling player rail in mobile portrait with a responsive wrapping roster. Keep player order, resources, bot controls and camera access; separate transient action feedback from the player roster. Preserve desktop presentation; short landscape may use a vertically scrolling side rail. | Owner reported clipped player cards and requested responsive mobile layout; supersedes the earlier horizontal mobile layout criterion in #64. Exact column count, density and real-device acceptance remain reviewable. | [#64](https://github.com/board-games-jf/surf-king-react/issues/64) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.

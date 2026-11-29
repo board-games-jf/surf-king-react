@@ -11,7 +11,12 @@ async function startMatch(browser, viewport, players) {
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     await page.goto('http://127.0.0.1:4173/#/local')
-    await page.getByRole('button', { name: String(players), exact: true }).click()
+    if (players >= 6) await page.getByRole('button', { name: /Dominion/ }).click()
+    else if (players >= 3) await page.getByRole('button', { name: /Competition/ }).click()
+    await page.getByRole('button', { name: players + ' players', exact: true }).click()
+    await page.getByRole('button', { name: /Play$/ }).click()
+    const to2D = page.getByRole('button', { name: 'Switch to 2D view' })
+    if (await to2D.isVisible()) await to2D.click()
     await page.locator('.r1-floating-hud').waitFor({ state: 'visible' })
     assert.equal(await page.locator('.r1-player-badge').count(), players)
     return { page, errors }
@@ -151,9 +156,9 @@ async function main() {
         const mobile = await startMatch(browser, { width: 390, height: 844 }, 7)
         await verifyStableViewport(mobile.page, 'mobile-2d-seven-players')
         const order = mobile.page.getByLabel('Round play order')
-        assert.ok(await order.evaluate(el => el.scrollWidth > el.clientWidth), 'Seven players must scroll horizontally')
-        await order.evaluate(el => { el.scrollLeft = el.scrollWidth })
-        assert.ok(await order.evaluate(el => el.scrollLeft > 0))
+        assert.ok(await order.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Player roster must not overflow horizontally')
+        assert.equal(await order.evaluate(el => getComputedStyle(el).display), 'grid')
+        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.offsetTop)).size > 1), 'Seven players must wrap into multiple rows')
         assert.deepEqual(mobile.errors, [])
         await mobile.page.close()
         for (const viewport of [{ width: 780, height: 320 }, { width: 320, height: 460 }]) {
