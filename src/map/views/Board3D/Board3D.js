@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import MapCameraControls from './MapCameraControls'
 
 // The heavy Three.js scene is imported only after the 3D view is selected.
-export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null, studioProfile = null, onStudioReady = null, studioTime = 0, previewProfiles = null }) {
+export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavailable, focusCellId = null, previewFemaleAthlete = true, athleteBoardType = null, sunburnPreview = null, bigWavePreview = null, amuletPreview = null, stonePreview = null, stormPreview = null, cyclonePreview = null, islandPreview = null, energyPreview = null, lifeguardPreview = null, jumpPreview = null, currentPreview = null, changePreview = null, hangLoosePreview = null, onDiscardSelect = null, focusPlayerRequest = null, viewToggle = null, studioProfile = null, onStudioReady = null, studioTime = 0, previewProfiles = null, mapTools }) {
     const container = useRef(null)
     const scene = useRef(null)
     const latestClick = useRef(onCellSelect)
@@ -136,7 +136,7 @@ export default function Board3D({ snapshot, onCellSelect, onCellHover, onUnavail
     return (
         <div className="surf-scene">
             <div ref={container} style={{ position: 'absolute', inset: 0 }} />
-            {!studioProfile && <MapCameraControls scene={scene} showIds={showIds}
+            {!studioProfile && <MapCameraControls mapTools={mapTools} scene={scene} showIds={showIds}
                 onToggleIds={() => setShowIds(value => !value)} viewToggle={viewToggle}/>}
             {error && <div role="alert" style={{ position: 'absolute', bottom: 12, background: 'white' }}>{error}</div>}
         </div>
