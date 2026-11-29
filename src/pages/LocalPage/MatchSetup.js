@@ -4,6 +4,7 @@ import cardBack from '../../assets/cards/r1/cardback.webp'
 import { MAX_ENERGY } from '../../game/SurfKingGame'
 import { R1_INVENTORY, R1_ADAPTIVE_INVENTORY } from '../../game/r1/SurfKingR1'
 import './MatchSetup.css'
+import { BOT_LEVELS, SOLO_EXAMPLE, botLabel, controllerFor, isBot } from '../../game/bots/controllers'
 
 const editions = [
     { id: 'adaptive', title: 'Dynamic Board', subtitle: 'Current playtest', description: 'Board size adjusts to the number of players (23, 37 or 53 hexes). Choose Random or Strategic Draft.' },
@@ -23,6 +24,7 @@ function ResourceCount({ value, type, base = 2 }) {
 
 export default function MatchSetup({ onPlay }) {
     const [numPlayers, setNumPlayers] = useState(2)
+    const [controllers, setControllers] = useState([])
     const [positions, setPositions] = useState('random')
     const [ruleset, setRuleset] = useState('adaptive')
     const info = adaptiveMatchInfo(numPlayers)
@@ -35,6 +37,7 @@ export default function MatchSetup({ onPlay }) {
     // Classic createDeck has 64 cards; its inventory differs from R1. Guarded by a regression test.
     const deckSize = ruleset === 'legacy' ? 64 : (adaptive ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY).reduce((total, [, count]) => total + count, 0)
     const dealtCards = Array.from({ length: numPlayers }, (_, slot) => resourcesFor(slot).cards).reduce((total, count) => total + count, 0)
+    const participants = Array.from({ length: numPlayers }, (_, id) => controllerFor(controllers, id))
     const startLabel = adaptive ? positions === 'draft' ? 'Strategic Draft' : 'Random' : ruleset === 'R1' ? 'Random starts' : 'Fixed starts'
     return <main className="sk-match-setup">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
@@ -62,6 +65,22 @@ export default function MatchSetup({ onPlay }) {
                     {[2,3,4,5,6,7].map(n => <button type="button" key={n} aria-label={n + ' players'} aria-pressed={n === numPlayers}
                         disabled={!counts.includes(n)} onClick={() => setNumPlayers(n)}>{n}</button>)}
                 </div>
+                <section className="sk-setup-bots" aria-label="Player controllers">
+                    <h2>Players</h2>
+                    <button type="button" onClick={() => { setNumPlayers(4); setControllers(SOLO_EXAMPLE.slice()) }}>Solo example · 3 bots</button>
+                    <div className="sk-setup-controller-grid">
+                        {participants.map((value, id) => <label key={id}>Player {id + 1}
+                            <select aria-label={'Player ' + (id + 1) + ' controller'} value={value}
+                                onChange={event => setControllers(previous => {
+                                    const next = previous.slice()
+                                    next[id] = event.target.value
+                                    return next
+                                })}>
+                                {['human', ...BOT_LEVELS].map(level => <option key={level} value={level}>{botLabel(level)}</option>)}
+                            </select>
+                        </label>)}
+                    </div>
+                </section>
                 {adaptive && <>
                     <h2><span>3</span> Starting positions</h2>
                     <div className="sk-setup-positions" role="group" aria-label="Starting positions">
@@ -108,7 +127,7 @@ export default function MatchSetup({ onPlay }) {
         </div>
         <footer className="sk-setup-footer">
             <div><strong>{adaptive ? info.format : edition.title} · {numPlayers} players</strong><small>{startLabel} · {edition.title}</small></div>
-            <button type="button" className="sk-setup-play" onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random' })}>▶ Play</button>
+            <button type="button" className="sk-setup-play" onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(participants.some(isBot) ? { controllers: participants } : {}) })}>▶ Play</button>
         </footer>
     </main>
 }

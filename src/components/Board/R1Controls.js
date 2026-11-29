@@ -2,30 +2,32 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useRef, useState } from 'react'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
-import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
+import PlayerSidebar from './PlayerSidebar'
 import {
     r1PlayerCard,
     r1CardPlayable,
     r1DropPlayerTargets,
     r1MoveTargets,
-    isBeach,
-    HEX_CAPACITY,
     DROP_IN_RANGE,
     r1AttackUnavailableReason,
     r1MaxAttackDice,
 } from '../../game/r1/SurfKingR1'
-import { HexBadge, HexEffects, CardEffects, FeedbackIcon, terrainArt, compactHexAction } from './r1FeedbackVisuals'
+import { HexBadge, CardEffects, FeedbackIcon } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
 import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
 import CloseButton from './CloseButton'
 import { getDropInAdvantage } from './r1DropInOdds'
-import { getR1RoundOrder } from './r1RoundOrder'
-import { getCardRailState, getRoundHudProgress, getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS, CARD_RAIL_LABELS } from './r1HudState'
+import RoundStatus from './RoundStatus'
+import HexInspectionBody from './HexInspectionBody'
+import EnergyMeter from './EnergyMeter'
+import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
 import cardBack from '../../assets/cards/r1/cardback.webp'
+
+export { default as HexInspectionBody } from './HexInspectionBody'
 
 const descriptions = {
     'Energy x2': 'Gain 2 energy (max 5).',
@@ -75,29 +77,6 @@ function DiceFace({ value, lost }) {
                       <i key={index} className="r1-die-pip" data-visible={DIE_PIPS[value]?.includes(index) || false} />
                   ))}
         </span>
-    )
-}
-
-function EnergyMeter({ energy, lost = 0 }) {
-    return (
-        <div
-            className="r1-energy-meter"
-            role="meter"
-            aria-label="Energy"
-            aria-valuemin={0}
-            aria-valuemax={5}
-            aria-valuenow={energy}
-        >
-            {Array.from({ length: 5 }, (_, i) => (
-                <span
-                    key={i}
-                    aria-hidden="true"
-                    data-filled={i < energy}
-                    data-lost={i >= energy && i < energy + lost}
-                />
-            ))}
-            <span className="r1-sr-only">{energy}/5 energy</span>
-        </div>
     )
 }
 
@@ -320,113 +299,6 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
     )
 }
 
-export function HexInspectionBody({ hexFeedback, expanded = false }) {
-    const singleAmuletBlock =
-        hexFeedback?.occupants?.length === 1 &&
-        hexFeedback.occupants[0].blocked === 'Amulet' &&
-        hexFeedback.action === 'This opponent is protected.'
-    return (
-        <div className="r1-inspection-body r1-hex-elements">
-            <div className="r1-inspection-heading">
-                <strong>Hex {hexFeedback.number ?? hexNumber(hexFeedback.id)}</strong>
-                <span
-                    className="r1-hex-number"
-                    aria-label={(hexFeedback.occupants?.length || 0) + ' of ' + HEX_CAPACITY + ' spaces occupied'}
-                >
-                    <span className="r1-hex-capacity" aria-hidden="true">
-                        {Array.from({ length: HEX_CAPACITY }, (_, i) => (
-                            <i key={i} data-occupied={i < (hexFeedback.occupants?.length || 0)} />
-                        ))}
-                    </span>
-                    {hexFeedback.full ? ' Full' : ''}
-                </span>
-            </div>
-            <div className="r1-hex-terrain">
-                {terrainArt[hexFeedback.title] ? (
-                    <img className="r1-inspection-art" src={terrainArt[hexFeedback.title]} alt="" />
-                ) : (
-                    <span className="r1-inspection-symbol">
-                        <FeedbackIcon kind={hexFeedback.title === 'Beach' ? 'flag' : 'wave'} />
-                    </span>
-                )}
-                <div className="r1-hex-element-body">
-                    <strong>{hexFeedback.title}</strong>
-                    <HexEffects info={hexFeedback} />
-                    {hexFeedback.entry && <span className="r1-hex-entry">{hexFeedback.entry}</span>}
-                </div>
-            </div>
-            {hexFeedback.occupants?.map((p) => (
-                <div
-                    key={p.position}
-                    className="r1-hex-occupant"
-                    role="group"
-                    aria-label={'Player ' + (p.position + 1) + ' details'}
-                >
-                    <PlayerIcon playerId={p.position} variant="r1-hex-player-avatar" />
-                    <div className="r1-hex-element-body">
-                        <div className="r1-hex-player-line">
-                            <EnergyMeter energy={p.energy} />
-                        </div>
-                        {p.states
-                            ?.filter((state) => !(singleAmuletBlock && state === 'Amulet · Protected'))
-                            .map((state) => (
-                                <span key={state} className="r1-hex-player-status">
-                                    <FeedbackIcon
-                                        kind={
-                                            state.includes('Protected') || state.includes('shield')
-                                                ? 'shield'
-                                                : state === 'Winner' || state === 'Finished'
-                                                ? 'flag'
-                                                : 'wave'
-                                        }
-                                    />
-                                    {state}
-                                </span>
-                            ))}
-                        {p.eligible &&
-                            !(
-                                hexFeedback.occupants.length === 1 &&
-                                ['Attack here', 'Drop In'].includes(compactHexAction(hexFeedback))
-                            ) && (
-                                <span className="r1-hex-player-status" data-eligible="true">
-                                    <FeedbackIcon kind="target" />
-                                    Eligible target
-                                </span>
-                            )}
-                        {p.blocked &&
-                            !singleAmuletBlock &&
-                            !(
-                                hexFeedback.occupants.length === 1 && p.blocked.includes(compactHexAction(hexFeedback))
-                            ) && (
-                                <span className="r1-hex-player-status" title={p.blocked}>
-                                    <FeedbackIcon kind="blocked" />
-                                    {p.blocked}
-                                </span>
-                            )}
-                    </div>
-                </div>
-            ))}
-            {!expanded && (
-                <span className="r1-hex-action">
-                    <FeedbackIcon
-                        kind={
-                            hexFeedback.status === 'ready'
-                                ? 'active'
-                                : hexFeedback.status === 'preview'
-                                ? 'move'
-                                : 'lock'
-                        }
-                    />
-                    {singleAmuletBlock ? 'Amulet · Protected' : compactHexAction(hexFeedback)}
-                </span>
-            )}
-            <span className="r1-sr-only">
-                {hexFeedback.entry} {hexFeedback.occupantText} {hexFeedback.action} {hexFeedback.risk}
-            </span>
-        </div>
-    )
-}
-
 export default function R1Controls({
     G,
     ctx,
@@ -444,13 +316,15 @@ export default function R1Controls({
     pinnedHex = false,
     onClearHex = () => {},
     worldPiles = false,
+    terrainNotice = null,
+    victoryPending = false,
     discardOpen: externalDiscardOpen,
     onDiscardOpenChange,
     onFocusPlayer = () => {},
+    botTurn = false,
+    controllers,
 }) {
     const player = G.players[ctx.currentPlayer]
-    const roundOrder = getR1RoundOrder(G, ctx)
-    const roundProgress = getRoundHudProgress(roundOrder)
     const hand = player
     const targets = r1SelectionTargets(G, ctx, selection)
     const highlight = targetHighlight || getR1TargetHighlight(G, ctx, selection)
@@ -601,27 +475,6 @@ export default function R1Controls({
         const timer = setTimeout(() => setReshuffling(false), 1100)
         return () => clearTimeout(timer)
     }, [reshuffling])
-    const [terrainNotice, setTerrainNotice] = useState(null)
-    const {
-        id: terrainEventId,
-        playerId: terrainPlayer,
-        amount: terrainAmount,
-        source: terrainSource,
-        direction: terrainDirection,
-    } = G.terrainEnergyEvent || {}
-    const seenTerrainEvent = useRef(terrainEventId ?? null)
-    useEffect(() => {
-        if (terrainEventId == null || terrainEventId === seenTerrainEvent.current) return
-        seenTerrainEvent.current = terrainEventId
-        setTerrainNotice({
-            playerId: terrainPlayer,
-            amount: terrainAmount,
-            source: terrainSource,
-            direction: terrainDirection,
-        })
-        const timer = setTimeout(() => setTerrainNotice(null), 2800)
-        return () => clearTimeout(timer)
-    }, [terrainEventId, terrainPlayer, terrainAmount, terrainSource, terrainDirection])
     const [inspection, setInspection] = useState(null)
     const inspected =
         handVisible && inspection?.playerId === ctx.currentPlayer && inspection?.turn === G.turn
@@ -849,10 +702,11 @@ export default function R1Controls({
         </div>
     )
     const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers, ctx.currentPlayer)
+    const showVictory = winner && !victoryPending
     const resultPanel = !rollingDrop &&
-        (winner ||
+        (showVictory ||
             showDice ||
-            (G.message &&
+            (!winner && G.message &&
                 G.message !== dismissedMessage &&
                 !G.message.startsWith('Drop In:') &&
                 !['Round 1: no attacks.', 'Choose a card, attack or move.'].includes(G.message) &&
@@ -863,14 +717,14 @@ export default function R1Controls({
                 data-reopened={showDice && reopenedDice === diceKey}
                 aria-live="polite"
             >
-                {winner ? (
+                {showVictory ? (
                     <>
                         <FeedbackIcon kind="flag" />
                         <strong>Player {winner.position + 1} wins!</strong>
                         <span>{G.winnerReason === 'dominion' ? 'Last surfer standing.' : 'First to the beach.'}</span>
                     </>
                 ) : (
-                    G.message !== dismissedMessage &&
+                    !winner && G.message !== dismissedMessage &&
                     !(G.dropResult && G.message?.startsWith('Drop In:')) && <span>{G.message}</span>
                 )}
                 {showDice && (
@@ -878,7 +732,7 @@ export default function R1Controls({
                         title={dropPresentation.title}
                         backLabel="Back from dice result"
                         closeLabel="Close dice result"
-                        onBack={swapChoice ? undefined : () => {
+                        onBack={botTurn || swapChoice ? undefined : () => {
                             setDismissedDice(diceKey)
                             if (lastDropOrigin?.kind === 'hex') onBackAttack(lastDropOrigin)
                             else if (lastDropOrigin?.kind !== 'board')
@@ -898,10 +752,10 @@ export default function R1Controls({
                         currentPlayer={ctx.currentPlayer}
                         attackDice={G.atkDices}
                         defenseDice={G.defDices}
-                        revealFall={!swapChoice || swapReadyKey === diceKey}
+                        revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
                     />
                 )}
-                {showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
+                {!botTurn && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
                     <div className="r1-received-card" aria-label={'Received card: ' + receivedCard.name}>
                         <R1Card name={receivedCard.name} variant="thumbnail" />
                         <span>
@@ -909,8 +763,8 @@ export default function R1Controls({
                         </span>
                     </div>
                 )}
-                {showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
-                {showDice && repeatTarget != null && (
+                {!botTurn && showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
+                {!botTurn && showDice && repeatTarget != null && (
                     <div className="r1-repeat-controls" aria-label="Repeat Drop In">
                         <div className="r1-repeat-dice" role="group" aria-label="Attack dice">
                             <DiceChoices
@@ -944,33 +798,7 @@ export default function R1Controls({
 
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
-            <header className="r1-hud-brand r1-glass" aria-label="Round status">
-                <div className="r1-round-heading">
-                    <span className="r1-brand-wave" aria-hidden="true">
-                        <FeedbackIcon kind="wave" />
-                    </span>
-                    <span>{G.format ? G.format + ' · ROUND' : 'ROUND'}</span>
-                    <strong>{String(G.turn).padStart(2, '0')}</strong>
-                </div>
-                <div className="r1-round-progress-label">
-                    <span>Turn order</span>
-                    <strong>
-                        {roundProgress.current}/{roundProgress.total}
-                    </strong>
-                </div>
-                <div
-                    className="r1-round-segments"
-                    role="progressbar"
-                    aria-label="Completed turns this round"
-                    aria-valuemin={0}
-                    aria-valuemax={roundProgress.total}
-                    aria-valuenow={roundProgress.completed}
-                >
-                    {roundOrder.map(({ id, status }) => (
-                        <span key={id} data-status={status} aria-hidden="true" />
-                    ))}
-                </div>
-            </header>
+            <RoundStatus G={G} ctx={ctx} />
             <div
                 className="r1-card-piles"
                 aria-label="Card piles"
@@ -1032,97 +860,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            <div className="r1-round-order" aria-label="Round play order">
-                {roundOrder.map(({ id, status }, slot) => {
-                    const p = G.players[id]
-                    const turnStatus = getPlayerHudStatus(roundOrder, slot)
-                    const turnPosition = getTurnPositionLabel(slot)
-                    const state =
-                        G.winner === p.position
-                            ? 'Winner'
-                            : isBeach(p.cellPosition)
-                            ? 'Finished'
-                            : p.energy === 0
-                            ? 'Fallen'
-                            : p.activeCard.some((c) => c.Name === 'Amulet')
-                            ? 'Protected'
-                            : p.activeCard.some((c) => c.Name === 'Hang loose')
-                            ? 'Drop In shield'
-                            : ''
-                    return (
-                        <button
-                            type="button"
-                            key={p.position}
-                            className="surf-hand r1-player-badge r1-glass"
-                            style={{
-                                '--r1-player-color': PLAYER_BOARD_COLORS[p.position % PLAYER_BOARD_COLORS.length],
-                            }}
-                            data-current={status === 'now'}
-                            data-order-status={status}
-                            data-turn-status={turnStatus}
-                            data-attack-target={highlight.playerIds?.includes(p.position) || false}
-                            aria-current={status === 'now' ? 'step' : undefined}
-                            aria-label={
-                                'Focus camera on Player ' +
-                                (p.position + 1) +
-                                ', ' +
-                                p.energy +
-                                ' of 5 energy, ' +
-                                p.cards.length +
-                                ' cards, ' +
-                                (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
-                                ', ' + turnPosition + ' in turn order' +
-                                (state ? ', ' + state : '')
-                            }
-                            title={'Focus camera on Player ' + (p.position + 1)}
-                            onClick={() => onFocusPlayer(p.position)}
-                        >
-                            <span className="r1-sidebar-player-heading">
-                                <PlayerIcon playerId={p.position} />
-                                <span className="r1-sidebar-player-copy">
-                                    <strong>Player {p.position + 1}</strong>
-                                    <small className="r1-sidebar-turn-label">{TURN_STATUS_LABELS[turnStatus]}</small>
-                                </span>
-                                <span className="r1-sidebar-player-meta" aria-hidden="true">
-                                    <span className="r1-sidebar-player-rank">
-                                        <span className={status === 'played' ? 'r1-player-played' : 'r1-sidebar-status-icon'}>
-                                            <FeedbackIcon kind={status === 'played' ? 'check' : status === 'now' ? 'active' : turnStatus === 'upNext' ? 'move' : 'clock'} />
-                                        </span>
-                                        <span className="r1-sidebar-turn-position">{turnPosition}</span>
-                                    </span>
-                                    <span className="r1-sidebar-hand-count" title={p.cards.length + ' cards in hand'}>
-                                        <FeedbackIcon kind="cards" />
-                                        {p.cards.length}
-                                    </span>
-                                </span>
-                            </span>
-                            <span className="r1-player-compact-energy" aria-hidden="true">
-                                <FeedbackIcon kind="energy" />
-                                <span className="r1-player-energy-segments">
-                                    {Array.from({ length: 5 }, (_, i) => (
-                                        <span key={i} data-filled={i < p.energy} />
-                                    ))}
-                                </span>
-                                {p.energy}/5
-                            </span>
-                            {state && (
-                                <span className="r1-player-compact-state" aria-hidden="true" title={state}>
-                                    <FeedbackIcon
-                                        kind={
-                                            state === 'Protected' || state === 'Drop In shield'
-                                                ? 'shield'
-                                                : state === 'Winner' || state === 'Finished'
-                                                ? 'flag'
-                                                : 'warning'
-                                        }
-                                    />
-                                    {state}
-                                </span>
-                            )}
-                        </button>
-                    )
-                })}
-            </div>
+            <PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />
             <div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
@@ -1156,7 +894,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>
-            {!showDice && resultPanel}
+            {(!showDice || botTurn) && resultPanel}
             {rollingDrop && (
                 <div className="r1-roll-overlay" role="status" aria-live="polite" aria-label="Rolling dice">
                     <div className="r1-roll-animation" aria-hidden="true">
@@ -1165,7 +903,7 @@ export default function R1Controls({
                     </div>
                 </div>
             )}
-            {!winner && (
+            {!winner && !botTurn && (
                 <div className="r1-hud-dock">
                     <div className="r1-dock-scroll">
                         {showDice && resultPanel}

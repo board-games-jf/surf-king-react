@@ -1,11 +1,17 @@
+import { editionWinner, editionEnergyCap, classicTargetHighlight, classicCardOptions } from '../../game/editionPresentation'
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { HexGrid } from '../HexGrid'
 import './Board.css'
 import Board3D from '../../map/views/Board3D/Board3D'
 import R1Controls from './R1Controls'
+import ClassicControls from './ClassicControls'
+import TerrainFeedback2D from './TerrainFeedback2D'
+import MatchVictory from './MatchVictory'
+import AnimatedRiders2D from './AnimatedRiders2D'
 import HexInspector from './HexInspector'
-import { getR1HexActions, getR1HexDropBlocks, placeHexInspector } from './r1HexActions'
+import { placeHexInspector } from './r1HexActions'
+import { getEditionHexInspection, getClassicHexCommand } from './editionHexInspection'
 import { getR1HexFeedback } from './r1HexFeedback'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { r1Occupants, r1MaxAttackDice, HEX_CAPACITY } from '../../game/r1/SurfKingR1'
@@ -14,30 +20,12 @@ import { getTargetHighlightStyle, getTargetBlockStyle } from '../../map/contract
 import { getHexStatus } from '../../map/contract/hexStatus'
 import { createPublicMapSnapshot } from '../../map/contract/createPublicMapSnapshot'
 import { seaColor } from '../../constants/Colors'
-import {
-    CardAmulet,
-    CardBigWave,
-    CardBottledWater,
-    CardChange,
-    CardCoconut,
-    CardCyclone,
-    CardEnergy,
-    CardEnergyX2,
-    CardEnergyX3,
-    CardHangLoose,
-    CardIsland,
-    CardJumping,
-    CardLifeGuardFloat,
-    CardShark,
-    CardStone,
-    CardStorm,
-    CardSunburn,
-    CardSwimmingFin,
-    CardTsunami,
-} from '../../game/Cards'
+import { CardStone } from '../../game/Cards'
+import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
+import { projectTerrainSnapshot } from '../../game/terrainPresentation'
+import { isVictoryPending } from '../../game/victoryPresentation'
+import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 
-import EnergyImage from '../../assets/energy.png'
-import { MOVE_DROP_IN, MOVE_MANEUVER } from '../../game/SurfKingGame'
 
 // TODO: Move to another file
 const useKeyPress = function (targetKey) {
@@ -68,10 +56,15 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }) => {
-    const gameMode = 1
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback }) => {
+    const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
+    const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
+    const reducedTerrainMotion = terrainPlayback.reducedMotion
     const isR1 = G.ruleset === 'R1'
+    const winner = editionWinner(G)
+    const energyCap = editionEnergyCap(G)
     const [r1Selection, setR1Selection] = useState(null)
+    const [classicSelection, setClassicSelection] = useState(null)
     const [rollingDrop, setRollingDrop] = useState(false)
     const [lastDropOrigin, setLastDropOrigin] = useState(null)
     const dropTimer = useRef(null)
@@ -92,9 +85,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         setR1Selection(null)
         dropTimer.current = setTimeout(() => {
             dropTimer.current = null
-            moves.dropIn(cell, dice, target)
+            if (isR1) moves.dropIn(cell, dice, target)
+            else moves.dropIn(cell)
             setRollingDrop(false)
-        }, 1100)
+        }, DICE_ROLL_MS)
     }
     const [r1CardPreview, setR1CardPreview] = useState(null)
     const previewId =
@@ -103,7 +97,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         setR1CardPreview(cardId == null ? null : { cardId, playerId: ctx.currentPlayer, turn: G.turn })
     const r1Targets = isR1 ? r1SelectionTargets(G, ctx, r1Selection) : []
     const r1PlayerTargets = isR1 ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
-    const targetHighlight = isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) : null
+    const targetHighlight = isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
+        classicTargetHighlight(G, ctx, classicSelection)
     const hexStatuses = isR1
         ? G.cells.map((cell, id) =>
               getHexStatus({
@@ -130,10 +125,16 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         ':' +
         (r1Selection?.kind || '') +
         ':' +
-        (r1Selection?.index ?? '')
+        (r1Selection?.index ?? '') + ':' + (classicSelection?.cardPos ?? '') + ':' + (classicSelection?.card?.Name ?? '') + ':' + (ctx.phase ?? '')
     const contextualHexId = boardAction?.scope === inspectionScope && !r1Selection ? boardAction.id : null
     const pinnedHexId = contextualHexId ?? (clickedHex?.scope === inspectionScope ? clickedHex.id : null)
     const inspectedHexId = hoveredHex ?? pinnedHexId
+    const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion, terrainPlayback.cueStartedAt)
+    const terrainCue = mapSnapshot.terrainCue
+    const activeVictory = terrainCue?.kind === 'victory' ? terrainCue : null
+    const visualWinner = mapSnapshot.winnerPlayerId
+    const victoryPending = isVictoryPending(terrainPlayback, winner)
+    const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId, visualFallen: p.fallen }))
     const clearHexInspection = () => {
         setBoardAction(null)
         setClickedHex(null)
@@ -141,13 +142,22 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     }
     const hexFeedback =
         isR1 && contextualHexId == null ? getR1HexFeedback(G, ctx, inspectedHexId, r1Selection, targetHighlight) : null
-    const inspectorInfo =
-        contextualHexId != null ? getR1HexFeedback(G, ctx, contextualHexId, null, targetHighlight) : null
-    const inspectorOptions = contextualHexId != null ? getR1HexActions(G, ctx, contextualHexId) : []
-    const inspectorBlocks = contextualHexId != null ? getR1HexDropBlocks(G, ctx, contextualHexId) : []
+    const inspection = getEditionHexInspection(G, ctx, contextualHexId, classicSelection, targetHighlight)
+    const inspectorInfo = inspection?.info
+    const inspectorOptions = inspection?.options || []
+    const inspectorBlocks = inspection?.blocks || []
     const confirmHexAction = (key) => {
-        if (contextualHexId == null) return
-        const option = getR1HexActions(G, ctx, contextualHexId).find((item) => item.key === key)
+        if (contextualHexId == null || botTurn || rollingDrop) return
+        if (!isR1) {
+            const command = getClassicHexCommand(G, ctx, contextualHexId, classicSelection, key)
+            if (!command || typeof moves[command.move] !== 'function') return
+            if (command.move === 'dropIn') startDrop(command.args[0])
+            else moves[command.move](...command.args)
+            setClassicSelection(null)
+            clearHexInspection()
+            return
+        }
+        const option = inspectorOptions.find((item) => item.key === key)
         if (!option) return
         if (option.kind === 'move') moves.quickManeuver(contextualHexId)
         else
@@ -200,20 +210,14 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     const setViewMode = onViewModeChange ?? setInternalViewMode
     const [focusPlayerRequest, setFocusPlayerRequest] = useState(null)
     const [discardOpen, setDiscardOpen] = useState(false)
-    const [selectedCellId, setSelectedCellId] = useState(null)
     const [viewError, setViewError] = useState(null)
 
-    const [placingObstacle, setPlacingObstacle] = useState(null)
-    const [removingObstacle, setRemovingObstacle] = useState(null)
-    const [selectPlayerTarget, setSelectPlayerTarget] = useState(null)
-    const [selectTsunami, setSelectTsunami] = useState(null)
 
     const skipPress = useKeyPress('s')
 
     const cellProps = (position) => {
         const cell = G.cells[position]
         const targetStyle =
-            isR1 &&
             (r1Targets.includes(position) ||
                 targetHighlight?.cellIds.includes(position) ||
                 targetHighlight?.attackCellIds?.includes(position))
@@ -257,27 +261,30 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         }
     }
 
-    const renderCell = (cellPosition) => {
-        const cell = G.cells[cellPosition]
-        if (isR1) {
-            const occupants = r1Occupants(G, cellPosition)
+    const renderRiders = (cellPosition, offsets = {}) => {
+        {
+            const occupants = displayPlayers.filter(p => p.cellPosition === cellPosition)
             if (occupants.length)
                 return (
                     <>
                         {occupants.map((p, slot) => {
                             const x = occupants.length === 1 ? 200 : slot === 0 ? 115 : 285
-                            const current = G.winner == null && String(p.position) === String(ctx.currentPlayer)
+                            const offset = offsets[p.position]
+                            const current = winner == null && String(p.position) === String(ctx.currentPlayer)
                             const block = targetHighlight?.blocked?.find((item) => item.playerId === p.position)
                             const valid = targetHighlight?.playerIds?.includes(p.position)
                             return (
-                                <g key={p.position} data-surfer-id={p.position} transform={`translate(${x},170)`}>
+                                <g key={p.position} data-surfer-id={p.position} transform={`translate(${x + (offset?.x || 0)},${170 + (offset?.y || 0)})`}>
                                     <circle
                                         r={occupants.length === 1 ? 65 : 52}
                                         fill={PLAYER_BOARD_COLORS[p.position]}
                                         stroke={current ? '#ffcf53' : valid ? '#ff9882' : '#173d36'}
                                         strokeWidth={current || valid ? 12 : 5}
-                                        opacity={p.energy === 0 ? 0.55 : 1}
+                                        opacity={offset?.fall != null ? 1 - .45 * offset.fall : p.visualFallen ? 0.55 : 1}
                                     />
+                                    {offset?.rotation != null && <path
+                                        d="M-48 -56 A74 74 0 0 1 65 -36" transform={`rotate(${offset.rotation})`}
+                                        fill="none" stroke="#d8fff2" strokeWidth="8" strokeLinecap="round"/>}
                                     <text y="18" fontSize={54} fontWeight="bold" fill="#173d36" textAnchor="middle">
                                         P{p.position + 1}
                                     </text>
@@ -301,7 +308,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                         strokeWidth="2"
                                         textAnchor="middle"
                                     >
-                                        {p.energy}/5
+                                        {p.energy}/{energyCap}
                                     </text>
                                     {block && (
                                         <g aria-label={block.reason || getTargetBlockStyle(block.code).label}>
@@ -321,8 +328,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                             />
                                         </g>
                                     )}
-                                    {(G.winner === p.position || p.energy === 0) && (
-                                        <g aria-label={G.winner === p.position ? 'Winner' : 'Fallen'}>
+                                    {(visualWinner === String(p.position) || p.visualFallen) && (
+                                        <g aria-label={visualWinner === String(p.position) ? 'Winner' : 'Fallen'}>
                                             <rect
                                                 x="-82"
                                                 y="105"
@@ -331,7 +338,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                                 rx="12"
                                                 fill="#153640"
                                                 stroke={
-                                                    G.winner === p.position
+                                                    visualWinner === String(p.position)
                                                         ? '#ffcf53'
                                                         : block
                                                         ? getTargetBlockStyle(block.code).color
@@ -344,7 +351,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                                 fontSize="23"
                                                 fontWeight="bold"
                                                 fill={
-                                                    G.winner === p.position
+                                                    visualWinner === String(p.position)
                                                         ? '#ffcf53'
                                                         : block
                                                         ? getTargetBlockStyle(block.code).color
@@ -352,7 +359,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                                 }
                                                 textAnchor="middle"
                                             >
-                                                {G.winner === p.position
+                                                {visualWinner === String(p.position)
                                                     ? 'WINNER'
                                                     : block
                                                     ? getTargetBlockStyle(block.code).shortLabel
@@ -366,14 +373,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     </>
                 )
         }
-        if (!isR1 && cell.player) {
-            return (
-                <text x="50%" y="50%" fontSize={80} style={{ fill: 'black' }} textAnchor="middle">
-                    {`#${cell.player.position + 1}`}
-                </text>
-            )
-        }
+    }
 
+    const renderCell = (cellPosition) => {
+        const cell = G.cells[cellPosition]
+        if (displayPlayers.some(p => p.cellPosition === cellPosition)) return null
         if (cell.obstacle) {
             if (cell.obstacle.Name === CardStone.Name) {
                 let elem = null
@@ -415,152 +419,46 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
     }
 
     const onHexClickedHandle = (cell, corners) => {
+        if (botTurn || rollingDrop) { setHoveredHex(cell.position); return }
+        if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
-        if (isR1) {
-            if (!r1Selection) {
-                const rect = mapRef.current?.getBoundingClientRect()
-                if (rect) {
-                    const point = boardPointer.current || { x: rect.width / 2, y: rect.height / 2 }
-                    const polygon = corners?.map((p) => ({ x: p.x - rect.left, y: p.y - rect.top }))
-                    setBoardAction({
-                        id: cell.position,
-                        placement: placeHexInspector(rect.width, rect.height, point.x, point.y, polygon),
-                        scope: inspectionScope,
-                    })
-                    setClickedHex(null)
-                    setHoveredHex(null)
-                    boardPointer.current = null
-                    return
-                }
+        if (!isR1 || !r1Selection) {
+            const rect = mapRef.current?.getBoundingClientRect()
+            if (rect) {
+                const point = boardPointer.current || { x: rect.width / 2, y: rect.height / 2 }
+                const polygon = corners?.map((p) => ({ x: p.x - rect.left, y: p.y - rect.top }))
+                setBoardAction({
+                    id: cell.position,
+                    placement: placeHexInspector(rect.width, rect.height, point.x, point.y, polygon),
+                    scope: inspectionScope,
+                })
+                setClickedHex(null)
+                setHoveredHex(null)
+                boardPointer.current = null
+                return
             }
+        }
+        if (isR1) {
             setBoardAction(null)
             onR1Target(cell.position)
             return
         }
-        if (placingObstacle != null) {
-            moves.useCard(placingObstacle.cardPos, [cell.position])
-            setPlacingObstacle(null)
-        } else if (removingObstacle != null) {
-            moves.useCard(removingObstacle.cardPos, [cell.position])
-            setRemovingObstacle(null)
-        } else if (selectPlayerTarget != null) {
-            moves.useCard(selectPlayerTarget.cardPos, [cell.position])
-            setSelectPlayerTarget(null)
-        } else if (selectTsunami != null) {
-            if ([7, 14, 21, 28, 35, 42].includes(cell.position)) {
-                moves.useCard(selectTsunami.cardPos, [cell.position])
-                setSelectTsunami(null)
-            }
-        } else {
-            if (G.currentMove === MOVE_MANEUVER) {
-                const currentPlayer = ctx.currentPlayer
-                const currentPlayerPosition = G.players[currentPlayer].cellPosition
-                const nextPosition = cell.position
 
-                return moves.maneuver(currentPlayerPosition, nextPosition)
-            } else if (G.currentMove === MOVE_DROP_IN) {
-                return moves.dropIn(cell.position)
-            }
-        }
     }
 
-    const onSkipHandle = useCallback(() => moves.pass(G, ctx), [moves, G, ctx])
+    const onSkipHandle = useCallback(() => {
+        if (ctx.phase !== 'phaseA' && winner == null && !rollingDrop && !botTurn) { setClassicSelection(null); setBoardAction(null); moves.pass?.() }
+    }, [moves, ctx.phase, winner, rollingDrop, botTurn])
 
-    const onCardClickHandle = (G, ctx, moves, mode, card, cardPos, args) => {
-        switch (card.Name) {
-            case CardCyclone.Name:
-            case CardIsland.Name:
-            case CardStone.Name:
-            case CardStorm.Name:
-            case CardShark.Name:
-                setPlacingObstacle({ card, cardPos })
-                break
-            case CardBigWave.Name:
-            case CardSunburn.Name:
-            case CardChange.Name:
-                setSelectPlayerTarget({ card, cardPos })
-                break
-            case CardBottledWater.Name:
-            case CardCoconut.Name:
-            case CardEnergy.Name:
-            case CardEnergyX2.Name:
-            case CardEnergyX3.Name:
-            case CardHangLoose.Name:
-            case CardLifeGuardFloat.Name:
-            case CardSwimmingFin.Name:
-            case CardAmulet.Name:
-                moves.useCard(cardPos, args)
-                break
-            case CardJumping.Name:
-                setRemovingObstacle({ card, cardPos })
-                break
-            case CardTsunami.Name:
-                setSelectTsunami({ card, cardPos })
-                break
-            default:
-                break
-        }
+    const onCardClickHandle = (card, cardPos) => {
+        const option = classicCardOptions(G, ctx, cardPos)
+        if (!option.available || winner != null || botTurn || rollingDrop) return
+        clearHexInspection()
+        if (option.targeted) setClassicSelection({ card, cardPos })
+        else moves.useCard(cardPos, [])
     }
 
-    const renderPlayerEnergy = (quantity, playerPosition) => {
-        var energies = []
-        for (let i = 0; i < quantity; ++i) {
-            energies.push(<img key={`energy_${playerPosition}_${i}`} alt="" src={EnergyImage} width={24} />)
-        }
-        return (
-            <div className="surf-energy" aria-label={quantity + ' energy'}>
-                {energies}
-            </div>
-        )
-    }
-
-    const renderCardByName = (card, index, activeCards) => {
-        const name = card.Name.replace(/\s+/g, '').toLowerCase()
-        const src = require(`../../assets/cards/${name}.png`)
-        const activeCard = activeCards.find((c) => c.Name === card.Name && c.CellPosition === card.CellPosition)
-        const opacity = activeCard ? 0.5 : 1
-        const remaningTurn = activeCard ? activeCard.RemaningTurn : 0
-        return (
-            <div className="surf-card" key={index}>
-                <button
-                    type="button"
-                    aria-label={card.Name}
-                    title={card.Name}
-                    onClick={() => onCardClickHandle(G, ctx, moves, gameMode, card, index)}
-                >
-                    <img style={{ opacity }} alt="" src={src} />
-                </button>
-                {remaningTurn > 0 && (
-                    <div
-                        style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            background: 'white',
-                            width: 18,
-                            height: 18,
-                            borderRadius: 18,
-                            textAlign: 'center',
-                        }}
-                    >
-                        {remaningTurn}
-                    </div>
-                )}
-            </div>
-        )
-    }
-
-    const renderDices = (G) => {
-        return (
-            G.atkDices?.length > 0 && (
-                <div style={{ textAlign: 'left' }}>
-                    <div>atk: {G.atkDices.join(' ')}</div>
-                    <div>def: {G.defDices.join(' ')}</div>
-                </div>
-            )
-        )
-    }
+    const cancelClassicSelection = () => { setClassicSelection(null); clearHexInspection() }
 
     const skipWasPressed = useRef(false)
     useEffect(() => {
@@ -571,7 +469,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
 
     useEffect(() => {
         setR1Selection(null)
-    }, [ctx.currentPlayer, G.turn, G.currentMove])
+        setClassicSelection(null)
+    }, [ctx.currentPlayer, G.turn, G.currentMove, ctx.phase])
     useEffect(() => {
         setBoardAction(null)
         boardPointer.current = null
@@ -585,9 +484,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
         return () => window.removeEventListener('resize', resize)
     }, [])
 
-    const choosingTarget = placingObstacle || removingObstacle || selectPlayerTarget || selectTsunami
     return (
-        <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match'}>
+        <div className={isR1 ? 'surf-match surf-match-r1' : 'surf-match surf-match-classic'}>
             {!isR1 && (
                 <div className="surf-map-toolbar" aria-label="Board view">
                     <button
@@ -646,7 +544,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     if (!event.target.closest('.r1-board-action')) setBoardAction(null)
                 }}
             >
-                {viewMode === '3d' ? (
+                {activeVictory && viewMode === '3d' && activeVictory.reason === 'beach' && !reducedTerrainMotion ? null : viewMode === '3d' ? (
                     <Board3D
                         viewToggle={
                             isR1 ? (
@@ -667,7 +565,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         snapshot={
                             isR1
                                 ? {
-                                      ...createPublicMapSnapshot(G, ctx, pinnedHexId),
+                                      ...mapSnapshot,
                                       inspectedPlayerCellId: contextualHexId,
                                       maneuverDestinations: r1Targets,
                                       targetHighlight,
@@ -676,15 +574,14 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                                           deck: G.deck.length,
                                           discard: G.discardedCards.length,
                                           topDiscard: G.discardedCards[G.discardedCards.length - 1]?.Name || null,
-                                          event: G.cardVisualEvent || null,
+                                          event: mapSnapshot.cardVisualEvent || null,
                                       },
                                   }
-                                : createPublicMapSnapshot(G, ctx, selectedCellId)
+                                : { ...mapSnapshot, inspectedPlayerCellId: contextualHexId, targetHighlight }
                         }
                         onDiscardSelect={isR1 ? () => setDiscardOpen((value) => !value) : undefined}
                         onCellHover={isR1 ? setHoveredHex : undefined}
                         onCellSelect={(cellId, corners) => {
-                            setSelectedCellId(cellId)
                             onHexClickedHandle({ position: cellId }, corners)
                         }}
                         onUnavailable={(message) => {
@@ -698,17 +595,22 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         activeCellIds={G.activeCellIds}
                         cellProps={cellProps}
                         renderCell={renderCell}
+                        overlay={<AnimatedRiders2D players={displayPlayers} motions={mapSnapshot.motions} lifecycleMotions={mapSnapshot.lifecycleMotions} activeCellIds={G.activeCellIds}
+                            renderRiders={renderRiders}/>}
                         onHexHover={isR1 ? setHoveredHex : undefined}
                         inspectedCellId={isR1 ? inspectedHexId : null}
                         hoveredCellId={isR1 ? hoveredHex : null}
-                        selectedCellId={isR1 ? pinnedHexId : null}
+                        selectedCellId={pinnedHexId}
                         onHexClick={(cell, corners) => {
-                            setSelectedCellId(cell.position)
                             onHexClickedHandle(cell, corners)
                         }}
                     />
                 )}
-                {inspectorInfo && (
+                {activeVictory && <MatchVictory key={activeVictory.key} cue={activeVictory} startedAt={terrainPlayback.cueStartedAt}
+                    reduced={reducedTerrainMotion} viewMode={viewMode} onViewModeChange={setViewMode} onSkip={terrainPlayback.skipVictory}/>}
+                {(['card', 'route', 'combat', 'fall', 'recover'].includes(terrainCue?.kind) || (!isR1 && terrainCue?.kind === 'energy')) &&
+                    <TerrainFeedback2D cue={terrainCue} activeCellIds={G.activeCellIds} viewMode={viewMode}/>}
+                {!activeVictory && inspectorInfo && (
                     <HexInspector
                         key={inspectionScope + ':' + contextualHexId}
                         info={inspectorInfo}
@@ -725,10 +627,12 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     G={G}
                     ctx={ctx}
                     moves={moves}
+                    botTurn={botTurn}
+                    controllers={controllers}
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
-                    rollingDrop={rollingDrop}
+                    rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
                     onBackAttack={backToHexInspection}
@@ -737,6 +641,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                         setFocusPlayerRequest({ playerId: id })
                         setViewMode('3d')
                     }}
+                    victoryPending={victoryPending}
+                    terrainNotice={terrainCue?.kind === 'energy' ? terrainCue : null}
                     worldPiles={viewMode === '3d'}
                     discardOpen={discardOpen}
                     onDiscardOpenChange={setDiscardOpen}
@@ -747,49 +653,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange }
                     onClearHex={clearHexInspection}
                 />
             ) : (
-                <section className="surf-hud" aria-label="Match controls">
-                    <div className="surf-turn">
-                        <strong aria-live="polite">
-                            {'Turn ' +
-                                G.turn +
-                                ' · Player ' +
-                                (Number(ctx.currentPlayer) + 1) +
-                                ' · ' +
-                                G.currentMove.replace(/_/g, ' ')}
-                        </strong>
-                        {choosingTarget ? (
-                            <span>Choose a hex</span>
-                        ) : (
-                            <>
-                                {renderDices(G)}
-                                <button type="button" onClick={onSkipHandle}>
-                                    Skip
-                                </button>
-                            </>
-                        )}
-                    </div>
-                    {!choosingTarget && (
-                        <div className="surf-hands">
-                            {Object.values(G.players).map((player) => (
-                                <div
-                                    key={player.position}
-                                    className="surf-hand"
-                                    data-current={String(player.position) === ctx.currentPlayer}
-                                >
-                                    <div className="surf-hand-heading">
-                                        <strong>{'Player ' + (player.position + 1)}</strong>
-                                        {renderPlayerEnergy(player.energy, player.position)}
-                                    </div>
-                                    <div className="surf-cards">
-                                        {player.cards.map((card, index) =>
-                                            renderCardByName(card, index, player.activeCard)
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
+                <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
+                    botTurn={botTurn} controllers={controllers} victoryPending={victoryPending} rollingDrop={rollingDrop || botAction?.move === 'dropIn'}
+                    onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
+                    onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
         </div>
     )

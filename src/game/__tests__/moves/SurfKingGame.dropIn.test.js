@@ -40,6 +40,8 @@ describe('SurfKingGame dropIn', () => {
             expect(player1.energy).toEqual(2)
             expect(player2.energy).toEqual(1)
             expect(player1.shouldReceiveCard).toBeTruthy()
+            expect(G.combatVisualEvent).toEqual({ id: 1, attackerId: 0, defenderId: 1,
+                attackerLoss: 1, defenderLoss: 2, attackerDice: [6, 6, 5], defenderDice: [5, 5, 5] })
         })
     })
 

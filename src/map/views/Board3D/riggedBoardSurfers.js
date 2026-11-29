@@ -1,10 +1,12 @@
 import { PLAYER_BOARD_COLORS } from '../../../constants/playerBoardColors'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BOARD_TYPES, CHARACTER_TYPES, PRESET_SURFERS } from './surferStyle'
+import { resolveBoardSurferStyle } from './surferStyle'
 import { decorateRiggedSurfer } from './riggedSurferArt'
 import { RIGGED_SURFER_ASSETS } from './riggedSurferAssets'
 import { ATHLETE_ASSET_PATHS, createAthleteSurferArt, inspectRiggedAsset } from './athleteSurferArt'
+
+export { resolveBoardSurferStyle } from './surferStyle'
 
 // The legacy previewFemaleAthlete flag now selects both approved athlete assets.
 // Keep the legacy registry for existing callers that opt out.
@@ -13,20 +15,8 @@ export { RIGGED_SURFER_ASSETS } from './riggedSurferAssets'
 // Keep seven established player identities separate from appearance presets.
 export { PLAYER_BOARD_COLORS } from '../../../constants/playerBoardColors'
 
-export function resolveBoardSurferStyle(playerId, profile = null) {
-  const id = Number(playerId)
-  const index = Number.isInteger(id) && id >= 0 ? id % PLAYER_BOARD_COLORS.length : 0
-  const preset = PRESET_SURFERS[index % PRESET_SURFERS.length]
-  if (!profile || typeof profile !== 'object') return preset
-  return {
-    ...preset,
-    character: CHARACTER_TYPES.includes(profile.character) ? profile.character : preset.character,
-    boardType: BOARD_TYPES.includes(profile.boardType) ? profile.boardType : preset.boardType
-  }
-}
-
 export function createRiggedBoardSurfer(templates, playerId, {
-  previewFemaleAthlete = false, athleteBoardType = null, localProfile = null
+  previewFemaleAthlete = false, athleteBoardType = null, localProfile = null, victoryPreview = false
 } = {}) {
   const id = Number(playerId)
   const index = Number.isInteger(id) && id >= 0 ? id % PLAYER_BOARD_COLORS.length : 0
@@ -37,7 +27,7 @@ export function createRiggedBoardSurfer(templates, playerId, {
   const independentRig = cloneSkinned(template)
   if (previewFemaleAthlete) {
     const art = createAthleteSurferArt(independentRig, {
-      color: PLAYER_BOARD_COLORS[index], boardType: athleteBoardType || style.boardType, scale: .60, ownsSkeleton: true
+      color: PLAYER_BOARD_COLORS[index], boardType: athleteBoardType || style.boardType, scale: .60, ownsSkeleton: true, victoryPreview
     })
     art.display.userData.character = character
     art.display.userData.athletePreview = true

@@ -1,13 +1,17 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
+import useLocalBots from './useLocalBots'
+import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
+import { normalizeHistoryArgs, isClassicState } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import Board from '../../components/Board/Board'
 import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
 import { FeedbackIcon, HexBadge, EffectChip } from '../../components/Board/r1FeedbackVisuals'
-import { cardArt, cardTone, terrainArt } from '../../components/Board/r1CardArt'
+import { resolveCardArt, cardTone, terrainArt } from '../../components/Board/r1CardArt'
 import './LocalHistoryGame.css'
 
 // RESET restores the complete local boardgame.io state, including its random plugin.
@@ -17,6 +21,22 @@ export const restoreState = (client, state) => client.store.dispatch({ type: 'RE
 // across turns and is restored with each history branch.
 function terrainDetails(state, previous, player, move, args, cardName) {
     if (!previous?.G || !state.G || player == null) return []
+    if (isClassicState(previous.G, previous.ctx)) {
+        if (!['maneuver', 'dropIn', 'useCard'].includes(move)) return []
+        const effects = []
+        for (const event of state.G.classicTerrainEvents || []) {
+            if (event.id <= (previous.G.classicTerrainSequence || 0)) continue
+            const subject = event.playerId !== Number(player) ? { playerId: event.playerId } : {}
+            if (event.source === 'Cyclone') effects.push({ kind: 'terrain', name: event.source, from: event.via, to: event.to, ...subject })
+            else {
+                effects.push({ kind: 'terrain', name: event.source, id: event.to,
+                    delta: event.direction === 'gain' ? event.amount : -event.amount,
+                    ...(event.amount === 0 && event.direction === 'loss' ? { zeroLoss: true } : {}), ...subject })
+                if (event.fallen) effects.push({ kind: 'fall', text: 'Fell off the board', ...subject })
+            }
+        }
+        return effects
+    }
     const entered = ['quickManeuver', 'maneuver'].includes(move) ||
         (move === 'resolveSwap' && args[0] === true) || (move === 'useCard' && cardName === 'Change')
     if (!entered) return []
@@ -49,7 +69,7 @@ export function describeAction(state, previous) {
     const payload = entry?.action?.payload
     const move = payload?.type
     const player = payload?.playerID ?? (move ? previous?.ctx?.currentPlayer : null)
-    const args = payload?.args || []
+    const args = normalizeHistoryArgs(move, payload?.args || [], previous)
     const names = {
         quickManeuver: 'Move',
         maneuver: 'Move',
@@ -93,11 +113,21 @@ export function describeAction(state, previous) {
         const landing = state.G?.players?.[player]?.cellPosition
         if (hexLabel(landing) && landing !== args[0]) details.push(hexDetail(landing, true))
     } else if (move === 'dropIn') {
-        const result = state.G?.dropResult
+        const classic = isClassicState(previous?.G, previous?.ctx)
+        const combat = state.G?.combatVisualEvent
+        const freshCombat = combat && combat.id > (previous?.G?.combatVisualEvent?.id ?? 0) &&
+            String(combat.attackerId) === String(player) ? combat : null
+        const result = freshCombat || state.G?.dropResult
         const target = result?.defenderId ?? args[2]
         if (playerId(target) !== null) details.push(targetDetail(target))
         if (hexLabel(args[0])) details.push(hexDetail(args[0]))
-        if (result && String(result.attackerId) === String(player)) {
+        if (classic && !freshCombat) {
+            const before = previous.G.players[player], after = state.G.players[player]
+            const opponentBefore = previous.G.players[target], opponentAfter = state.G.players[target]
+            const ownLoss = before?.energy - after?.energy, targetLoss = opponentBefore?.energy - opponentAfter?.energy
+            if (ownLoss > 0) details.push({ kind: 'energy', delta: -ownLoss, subject: 'own' })
+            if (targetLoss > 0) details.push({ kind: 'energy', delta: -targetLoss, subject: 'target' })
+        } else if (result && String(result.attackerId) === String(player)) {
             if (result.attackerLoss === 0 && result.defenderLoss === 0) details.push({ kind: 'result', text: 'Tie' })
             else {
                 if (result.attackerLoss > 0) details.push({ kind: 'energy', delta: -result.attackerLoss, subject: 'own' })
@@ -142,10 +172,11 @@ function formatAction(action, activeCellIds) {
         if (detail.kind === 'energy') return energyText(detail)
         if (detail.kind === 'terrain') {
             const hex = id => 'Hex ' + hexNumber(id, activeCellIds)
-            if (detail.name === 'Cyclone') return 'Cyclone: redirected ' + hex(detail.from) + ' → ' + hex(detail.to)
-            return detail.name + ' · ' + hex(detail.id) + ' · ' + (detail.delta === 0 ? 'Energy full' : energyText(detail))
+            const subject = detail.playerId == null ? '' : 'P' + (detail.playerId + 1) + ' · '
+            if (detail.name === 'Cyclone') return subject + 'Cyclone: redirected ' + hex(detail.from) + ' → ' + hex(detail.to)
+            return subject + detail.name + ' · ' + hex(detail.id) + ' · ' + (detail.zeroLoss ? 'No additional energy loss' : detail.delta === 0 ? 'Energy full' : energyText(detail))
         }
-        return detail.text
+        return (detail.playerId == null ? '' : 'P' + (detail.playerId + 1) + ' · ') + detail.text
     })
     return [playerLabel(action.playerId), action.label, ...details].filter(Boolean).join(' · ')
 }
@@ -183,15 +214,15 @@ function HistoryDetail({ detail, activeCellIds }) {
             {(detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}{detail.subject ? ' ' + detail.subject : ''}
         </EffectChip>
     )
-    if (detail.kind === 'fall') return <span className="r1-history-fall"><FeedbackIcon kind="wave" />{detail.text}</span>
+    if (detail.kind === 'fall') return <span className="r1-history-fall"><FeedbackIcon kind="wave" />{detail.playerId != null && <PlayerIcon playerId={detail.playerId}/>} {detail.text}</span>
     if (detail.kind === 'terrain') return (
         <span className="r1-history-terrain" data-terrain={detail.name}>
             <img src={terrainArt[detail.name]} alt="" draggable={false} />
             <span className="r1-history-terrain-copy">
-                <strong>{detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
+                <strong>{detail.playerId != null && <PlayerIcon playerId={detail.playerId}/>} {detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
                 <span className="r1-history-terrain-route">
                     {detail.name === 'Cyclone' ? <><HexBadge id={detail.from} activeCellIds={activeCellIds}/><FeedbackIcon kind="swirl"/><FeedbackIcon kind="move"/><HexBadge id={detail.to} activeCellIds={activeCellIds}/></> :
-                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>{detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
+                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 || detail.zeroLoss ? 'bad' : 'good'}>{detail.zeroLoss ? 'No extra loss' : detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
                 </span>
             </span>
         </span>
@@ -203,7 +234,7 @@ function HistoryDetail({ detail, activeCellIds }) {
 export function HistoryAction({ action, round, activeCellIds }) {
     const visual = moveVisual[action.move] || { icon: 'flag', tone: 'neutral' }
     const tone = cardTone[action.cardName] || visual.tone
-    const hasArtwork = Boolean(cardArt[action.cardName])
+    const hasArtwork = Boolean(resolveCardArt(action.cardName))
     const effects = action.details.filter(detail => ['terrain', 'fall'].includes(detail.kind))
     const details = action.details.filter(detail => !['terrain', 'fall'].includes(detail.kind))
     return (
@@ -231,7 +262,7 @@ export function HistoryAction({ action, round, activeCellIds }) {
     )
 }
 
-export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1 }) {
+export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers }) {
     const client = useMemo(() => Client({ game: gameDefinition, numPlayers, debug: false }), [gameDefinition, numPlayers])
     const initial = useMemo(() => client.store.getState(), [client])
     const [game, setGame] = useState(() => client.getState())
@@ -243,6 +274,8 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     // Preserve the chosen renderer when switching between live and historical snapshots.
     const [viewMode, setViewMode] = useState('3d')
     const [open, setOpen] = useState(false)
+    const [fastBots, setFastBots] = useState(false)
+    const [botsPaused, setBotsPaused] = useState(false)
     const cursor = useRef({
         node: 0,
         branch: 0,
@@ -252,6 +285,13 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         stateID: initial._stateID,
         state: initial,
     })
+    const selected = nodes.find(item => item.id === preview)
+    const lastAction = nodes.find(item => item.id === cursor.current.node)?.action
+    const fastTerrain = fastBots && lastAction?.playerId != null && isBot(controllerFor(controllers, lastAction.playerId))
+    const terrainPlayback = useTerrainPlayback(selected?.state.G ?? game?.G, fastTerrain,
+        activeBranch + ':' + (selected?.id ?? 'live'))
+    const { error: botError, pending: botAction } = useLocalBots(client, game, controllers,
+        preview !== null || botsPaused, fastBots, terrainPlayback.queue.length > 0)
     const noMoves = useMemo(() => Object.fromEntries(Object.keys(client.moves).map((key) => [key, () => {}])), [client])
 
     useEffect(() => {
@@ -304,17 +344,33 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         const parentId = node.parent
         node = nodes.find((item) => item.id === parentId)
     }
-    const selected = nodes.find((item) => item.id === preview)
     const boardState = selected ? { ...game, ...selected.state } : game
     if (!boardState) return null
+    const level = controllerFor(controllers, boardState.ctx.currentPlayer)
+    const botTurn = isBot(level)
+    const hasBots = controllers?.some(isBot)
+    const expected = client.store.getState()
+    const humanMoves = !hasBots ? client.moves : Object.fromEntries(Object.entries(client.moves).map(([key, move]) => [key, (...args) => {
+        if (client.store.getState() === expected && !isBot(controllerFor(controllers, expected.ctx.currentPlayer))) move(...args)
+    }]))
+    const boardMoves = selected || botTurn ? noMoves : humanMoves
+    const liveAction = nodes.find(item => item.id === cursor.current.node)
     return (
         <div className="bgio-client r1-local-history-game">
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={selected ? noMoves : client.moves} readOnly={!!selected} /> :
-                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={selected ? noMoves : client.moves}
-                        viewMode={viewMode} onViewModeChange={setViewMode} />}
+                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} /> :
+                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
+                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
+                {hasBots && !selected && liveAction?.action.move && <div className="r1-bot-last-action" role="status" aria-label={formatAction(liveAction.action, liveAction.state.G.activeCellIds)}>
+                    <HistoryAction action={liveAction.action} activeCellIds={liveAction.state.G.activeCellIds} round={liveAction.round} />
+                </div>}
+                {hasBots && <div className="r1-bot-toolbar">
+                    {botTurn && !boardState.ctx.gameover && boardState.G.winner == null && <span role="status">Player {Number(boardState.ctx.currentPlayer) + 1} · {botLabel(level)}{botError ? ' · Action failed' : botsPaused || selected ? ' · Paused' : botAction?.move === 'dropIn' ? ' · Drop In' : ' · Thinking'}</span>}
+                    <button type="button" aria-pressed={botsPaused} onClick={() => setBotsPaused(value => !value)}>{botsPaused ? 'Resume bots' : 'Pause bots'}</button>
+                    <button type="button" aria-pressed={fastBots} onClick={() => setFastBots(value => !value)}>{fastBots ? 'Normal speed' : 'Fast bots'}</button>
+                </div>}
                 {open && (
                     <section className="r1-history-panel">
                         <header>

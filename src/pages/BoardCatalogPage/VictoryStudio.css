@@ -1,0 +1,22 @@
+.victory-studio { background: #0e3942; color: #fff0ce; }
+.victory-studio .board-catalog-header button { border: 1px solid #c9b789; border-radius: 7px; padding: 7px 12px; background: transparent; color: #fff0ce; }
+.victory-controls { background: #fff3d8; color: #174750; }
+.victory-controls label { display: grid; gap: 5px; margin-bottom: 12px; font-weight: 650; }
+.victory-controls input, .victory-controls select { width: 100%; min-height: 36px; padding: 7px; border: 1px solid #adbfad; border-radius: 7px; background: #fffaf0; color: #174750; font: inherit; }
+.victory-color { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.victory-buttons { display: grid; gap: 8px; margin: 14px 0; }
+.victory-buttons button { padding: 9px; border: 1px solid #46736b; border-radius: 8px; background: #f8f1dc; color: #174750; }
+.victory-buttons button:first-child { background: #155660; color: #fff4d0; font-weight: bold; }
+.victory-buttons button:disabled { opacity: .5; cursor: default; }
+
+.studio-victory-inspector.victory-controls { background: transparent; color: inherit; }
+.studio-victory-inspector input, .studio-victory-inspector select { color: #e9f4ed; background: #102e35; border-color: #527078; }
+.studio-timeline { display: block; width: 100%; margin: 8px 0 2px; accent-color: #f1cf91; }
+.studio-markers { display: flex; justify-content: space-between; gap: 3px; }
+.studio-markers button { border: 0; padding: 3px; background: transparent; font-size: 10px; }
+.studio-speed, .studio-loop { display: flex; gap: 4px; align-items: center; font-size: 11px; }
+.studio-speed select { padding: 4px; }
+
+/* The cut is driven by the same playhead as the two camera shots. */
+
+/* Playhead-controlled reveal; leave the hero and board visible on the left. */

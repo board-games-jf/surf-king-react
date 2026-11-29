@@ -483,7 +483,7 @@ test('shows the actual terrain energy loss when a new event arrives', () => {
     const props = { G, ctx, moves: {}, selection: null, setSelection: () => {}, onTarget: () => {} }
     const { rerender } = render(<R1Controls {...props} />)
     G.terrainEnergyEvent = { id: 1, playerId: 0, source: 'Shark', amount: 1 }
-    rerender(<R1Controls {...props} />)
+    rerender(<R1Controls {...props} terrainNotice={G.terrainEnergyEvent} />)
     expect(screen.getByRole('status', { name: 'Terrain energy loss' })).toHaveTextContent(
         'Player 1 · Shark · −1 energy'
     )
@@ -577,10 +577,10 @@ test('Island feedback shows the real gain and explains a full energy meter', () 
     const props = { G, ctx, moves: {}, selection: null, setSelection: () => {}, onTarget: () => {} }
     const { rerender } = render(<R1Controls {...props} />)
     G.terrainEnergyEvent = { id: 1, playerId: 0, source: 'Island', amount: 1, direction: 'gain' }
-    rerender(<R1Controls {...props} />)
+    rerender(<R1Controls {...props} terrainNotice={G.terrainEnergyEvent} />)
     expect(screen.getByRole('status', { name: 'Terrain energy gain' })).toHaveTextContent('Island · +1 energy')
     G.terrainEnergyEvent = { id: 2, playerId: 0, source: 'Island', amount: 0, direction: 'gain' }
-    rerender(<R1Controls {...props} />)
+    rerender(<R1Controls {...props} terrainNotice={G.terrainEnergyEvent} />)
     expect(screen.getByRole('status', { name: 'Terrain energy gain' })).toHaveTextContent('Energy full (5/5)')
 })
 

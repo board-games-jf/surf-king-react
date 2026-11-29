@@ -1,0 +1,53 @@
+import React from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import MatchVictory from './MatchVictory'
+import { saveLocalSurferProfile } from '../../map/views/Board3D/localSurferProfiles'
+
+jest.mock('../../map/views/Board3D/Board3D', () => function MockBoard({ studioTime, studioProfile, onUnavailable }) {
+    return <><output data-testid="cinematic">{JSON.stringify({ studioTime, studioProfile })}</output>
+        <button onClick={() => onUnavailable('WebGL unavailable')}>Simulate renderer error</button></>
+})
+const cue = { key: 'victory:2', kind: 'victory', playerId: 2, reason: 'beach', durationMs: 8400 }
+const scene = () => JSON.parse(screen.getByTestId('cinematic').textContent)
+beforeEach(() => { localStorage.clear(); jest.useFakeTimers() })
+afterEach(() => jest.useRealTimers())
+
+test('2D shows the same winner without WebGL; 3D resumes from the session timestamp and saved appearance', () => {
+    saveLocalSurferProfile('2', { character: 'female', boardType: 'longboard' })
+    const startedAt = Date.now() - 2500
+    const onSkip = jest.fn(), onViewModeChange = jest.fn()
+    const props = { cue, startedAt, onSkip, onViewModeChange }
+    const { rerender } = render(<MatchVictory {...props} viewMode="2d"/>)
+    expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
+    expect(screen.getByText('Player 3 wins!')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to 3D view' }))
+    expect(onViewModeChange).toHaveBeenCalledWith('3d')
+    rerender(<MatchVictory {...props} viewMode="3d"/>)
+    expect(scene().studioTime).toBe(2500)
+    expect(scene().studioProfile).toEqual({ playerId: '2', character: 'female', boardType: 'longboard' })
+    act(() => jest.advanceTimersByTime(1000))
+    rerender(<MatchVictory {...props} viewMode="2d"/>)
+    rerender(<MatchVictory {...props} viewMode="3d"/>)
+    expect(scene().studioTime).toBe(3500)
+    fireEvent.click(screen.getByRole('button', { name: 'Skip celebration' }))
+    expect(onSkip).toHaveBeenCalledTimes(1)
+})
+
+test('Dominion and reduced motion never mount the beach cinematic', () => {
+    const props = { cue: { ...cue, reason: 'dominion' }, startedAt: Date.now(), viewMode: '3d', onSkip: jest.fn() }
+    const { rerender } = render(<MatchVictory {...props}/>)
+    expect(screen.getByText('LAST SURFER STANDING')).toBeInTheDocument()
+    expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
+    rerender(<MatchVictory {...props} cue={cue} reduced/>)
+    expect(screen.getByText('BEACH CHAMPION')).toBeInTheDocument()
+    expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
+})
+
+test('WebGL failure falls back to a static winner without changing the selected view', () => {
+    const onViewModeChange = jest.fn()
+    render(<MatchVictory cue={cue} startedAt={Date.now()} viewMode="3d" onViewModeChange={onViewModeChange} onSkip={jest.fn()}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate renderer error' }))
+    expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
+    expect(screen.getByText('Player 3 wins!')).toBeInTheDocument()
+    expect(onViewModeChange).not.toHaveBeenCalled()
+})
