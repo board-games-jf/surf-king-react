@@ -1,4 +1,4 @@
-import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft } from '../r1/SurfKingR1'
+import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, r1CardTargets, r1MoveTargets, MAX_ENERGY } from '../r1/SurfKingR1'
 import { INVALID_MOVE } from 'boardgame.io/core'
 import { r1DecisionView, controllerFor, SOLO_EXAMPLE } from './controllers'
 import { chooseR1BotAction } from './r1Policy'
@@ -115,4 +115,71 @@ test.each(['current_first', 'current_second'])('bots only select movement during
     for (const level of ['easy', 'medium', 'hard']) {
         expect(chooseR1BotAction(view.G, view.ctx, level).move).toBe('maneuver')
     }
+})
+
+
+describe.each([SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft])('$name card conservation', definition => {
+    const levels = ['easy', 'medium', 'hard']
+    function islandFixture(energy, target) {
+        const { G, ctx } = fixture(definition, 3, 81)
+        ctx.currentPlayer = '0'
+        G.turn = 3
+        G.currentMove = 'use_card'
+        G.moved = false
+        G.winner = null
+        G.draft = null
+        for (const cell of G.cells) cell.obstacle = { Name: 'Stone' }
+        for (const [id, cellPosition] of [[0, 16], [1, 1], [2, 2]]) {
+            Object.assign(G.players[id], { cellPosition, energy: id === 0 ? energy : 2, activeCard: [],
+                cards: id === 0 ? [{ Name: 'Island' }] : [] })
+        }
+        G.cells[target].obstacle = undefined
+        return { G, ctx }
+    }
+
+    test.each(levels)('%s keeps an island when only a backward placement is available', level => {
+        const { G, ctx } = islandFixture(2, 9)
+        expect(r1CardTargets(G, ctx, 0)).toEqual([9])
+        expect(r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx)).toContain(9)
+        const view = r1DecisionView(G, ctx)
+        expect(chooseR1BotAction(view.G, view.ctx, level).move).not.toBe('useCard')
+    })
+
+    test.each(levels)('%s does not spend an island at full energy', level => {
+        const { G, ctx } = islandFixture(MAX_ENERGY, 23)
+        expect(r1CardTargets(G, ctx, 0)).toEqual([23])
+        const view = r1DecisionView(G, ctx)
+        expect(chooseR1BotAction(view.G, view.ctx, level).move).not.toBe('useCard')
+    })
+
+    test.each(levels)('%s can place a forward island and actually enter it', level => {
+        let placements = 0
+        for (let round = 2; round <= 30; round++) {
+            const { G, ctx } = islandFixture(1, 23)
+            G.turn = round
+            const view = r1DecisionView(G, ctx)
+            const before = JSON.stringify(view)
+            const action = chooseR1BotAction(view.G, view.ctx, level)
+            expect(JSON.stringify(view)).toBe(before)
+            if (action.move !== 'useCard') continue
+            expect(action.args).toEqual([0, 23])
+            expect(definition.moves.useCard(G, ctx, ...action.args)).not.toBe(INVALID_MOVE)
+            const after = r1DecisionView(G, ctx)
+            const next = chooseR1BotAction(after.G, after.ctx, level)
+            expect(next).toEqual({ move: 'maneuver', args: [23] })
+            expect(definition.moves.maneuver(G, ctx, ...next.args)).not.toBe(INVALID_MOVE)
+            expect(G.players[0].cellPosition).toBe(23)
+            expect(G.players[0].energy).toBe(3)
+            placements++
+        }
+        expect(placements).toBeGreaterThan(0)
+    })
+
+    test.each(levels)('%s keeps defensive and harmful cards without a relevant target', level => {
+        const { G, ctx } = islandFixture(2, 30)
+        G.players[0].cellPosition = 23
+        G.players[0].cards = [{ Name: 'Amulet' }, { Name: 'Storm' }, { Name: 'Stone' }]
+        const view = r1DecisionView(G, ctx)
+        expect(chooseR1BotAction(view.G, view.ctx, level).move).not.toBe('useCard')
+    })
 })

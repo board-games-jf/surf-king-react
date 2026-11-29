@@ -52,3 +52,12 @@ export function selectBotCommand(options, G, p, level) {
     }
     return best && { move: best.move, args: best.args }
 }
+
+// Candidate forecasts are read-only and use the edition's own legal-action queries.
+export function projectBotTerrain(G, to, name, phase) {
+    return { ...G, currentMove: phase, cells: G.cells.map((cell, id) => id === to ?
+        { ...cell, obstacle: name ? { Name: name } : undefined } : cell) }
+}
+
+// Difficulty variation must never resurrect a card with no tactical benefit.
+export const worthPlayingCard = (score, alternative) => score > alternative

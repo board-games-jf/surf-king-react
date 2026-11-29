@@ -1,6 +1,6 @@
 import { INVALID_MOVE } from 'boardgame.io/core'
 import { SurfKingGame, executeCardAction, classicCardOptions, checkAndProcessAnyObstacle, moveToNextHexUnoccupiedByTsunami } from '../SurfKingGame'
-import { CardStone, CardJumping, CardCyclone, CardTsunami } from '../Cards'
+import { CardStone, CardJumping, CardCyclone, CardTsunami, CardIsland, CardEnergyX2 } from '../Cards'
 import { classicDecisionView } from './controllers'
 import { chooseClassicBotAction } from './classicPolicy'
 
@@ -74,4 +74,78 @@ test('Classic boundary effects do not index outside the board or recurse forever
     ctx.phase = 'phaseB'
     expect(classicCardOptions(G, ctx, 0).cellIds).not.toContain(49)
     expect(executeCardAction(G, ctx, 0, [49])).toBe(true)
+})
+
+
+describe.each(['easy', 'medium', 'hard'])('Classic %s card conservation', level => {
+    function islandFixture(target) {
+        const { G, ctx } = fixture(2, 81)
+        ctx.phase = 'phaseB'
+        ctx.currentPlayer = '0'
+        ctx.numMoves = 0
+        G.turn = 3
+        G.currentMove = 'use_card'
+        for (const cell of G.cells) {
+            cell.player = undefined
+            cell.obstacle = { ...CardStone }
+        }
+        Object.assign(G.players[0], { cellPosition: 16, energy: 2, activeCard: [], cards: [{ ...CardIsland }],
+            blocked: false, moved: false, played: false, fellOffTheBoard: -1 })
+        Object.assign(G.players[1], { cellPosition: 1, energy: 2, activeCard: [], cards: [],
+            blocked: false, moved: false, played: false, fellOffTheBoard: -1 })
+        for (const player of Object.values(G.players)) {
+            G.cells[player.cellPosition].player = player
+            G.cells[player.cellPosition].obstacle = undefined
+        }
+        G.cells[target].obstacle = undefined
+        return { G, ctx }
+    }
+
+    test('keeps an island when the only available placement is behind', () => {
+        const { G, ctx } = islandFixture(9)
+        expect(classicCardOptions(G, ctx, 0).cellIds).toEqual([9])
+        const view = classicDecisionView(G, ctx)
+        expect(chooseClassicBotAction(view.G, view.ctx, level)).toEqual({ move: 'pass', args: [] })
+    })
+
+    test('can place a forward island and enters it after the remaining phases', () => {
+        let placements = 0
+        for (let round = 2; round <= 30; round++) {
+            const { G, ctx } = islandFixture(23)
+            G.turn = round
+            const choose = () => {
+                const view = classicDecisionView(G, ctx)
+                const before = JSON.stringify(view)
+                const action = chooseClassicBotAction(view.G, view.ctx, level)
+                expect(JSON.stringify(view)).toBe(before)
+                return action
+            }
+            const moves = SurfKingGame.phases.phaseB.moves
+            const action = choose()
+            if (action.move !== 'useCard') continue
+            expect(action.args).toEqual([0, [23]])
+            expect(moves.useCard(G, ctx, ...action.args)).not.toBe(INVALID_MOVE)
+            ctx.numMoves++
+            while (G.currentMove !== 'maneuver') {
+                expect(choose()).toEqual({ move: 'pass', args: [] })
+                expect(moves.pass(G, ctx)).not.toBe(INVALID_MOVE)
+                ctx.numMoves++
+            }
+            const next = choose()
+            expect(next).toEqual({ move: 'maneuver', args: [16, 23] })
+            expect(moves.maneuver(G, ctx, ...next.args)).not.toBe(INVALID_MOVE)
+            expect(G.players[0].cellPosition).toBe(23)
+            expect(G.players[0].energy).toBe(3)
+            placements++
+        }
+        expect(placements).toBeGreaterThan(0)
+    })
+
+    test('keeps an energy card at the cap', () => {
+        const { G, ctx } = islandFixture(23)
+        G.players[0].energy = 4
+        G.players[0].cards = [{ ...CardEnergyX2 }]
+        const view = classicDecisionView(G, ctx)
+        expect(chooseClassicBotAction(view.G, view.ctx, level)).toEqual({ move: 'pass', args: [] })
+    })
 })
