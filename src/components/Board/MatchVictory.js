@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react'
 import VictoryScene from '../../map/views/Board3D/VictoryScene'
 import { resolveBoardSurferStyle } from '../../map/views/Board3D/surferStyle'
 import { readLocalSurferProfiles } from '../../map/views/Board3D/localSurferProfiles'
+import { VICTORY_DURATION } from '../../map/views/Board3D/victoryMotion'
 import { victoryCueTime } from '../../game/victoryPresentation'
 
 // Presentation only. The match is already finished; the queue owns completion.
-export default function MatchVictory({ cue, startedAt, reduced, viewMode, onViewModeChange, onSkip }) {
+export default function MatchVictory({ cue, startedAt, reduced, viewMode, onViewModeChange, onSkip, settled = false, forceStatic = false, onPlayAgain, onLeave }) {
     const [ready, setReady] = useState(null)
     const [error, setError] = useState(null)
     const playerId = String(cue.playerId)
@@ -13,27 +14,32 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
         const style = resolveBoardSurferStyle(playerId, readLocalSurferProfiles()[playerId])
         return { playerId, character: style.character, boardType: style.boardType }
     }, [playerId])
-    const staticResult = reduced || viewMode !== '3d' || cue.reason !== 'beach' || !!error || ready === false
+    const localResult = !!onPlayAgain && !!onLeave
+    const staticResult = forceStatic || reduced || viewMode !== '3d' || cue.reason !== 'beach' || !!error || ready === false
     const [, setSample] = useState(0)
     useEffect(() => {
-        if (staticResult || startedAt == null) return
+        if (staticResult || settled || startedAt == null) return
         let frame
         const tick = () => {
-            setSample(victoryCueTime(startedAt, Date.now()))
-            frame = requestAnimationFrame(tick)
+            const elapsed = victoryCueTime(startedAt, Date.now())
+            setSample(elapsed)
+            if (elapsed < VICTORY_DURATION) frame = requestAnimationFrame(tick)
         }
         tick()
         return () => cancelAnimationFrame(frame)
-    }, [startedAt, staticResult])
-    const time = staticResult ? victoryCueTime(startedAt, Date.now(), true) :
+    }, [startedAt, staticResult, settled])
+    const time = staticResult || settled ? VICTORY_DURATION :
         victoryCueTime(startedAt, Date.now())
     return <div className="sk-match-victory" aria-label="Match victory presentation">
         <VictoryScene profile={profile} time={time} reason={cue.reason} reduced={reduced}
-            staticResult={staticResult} ready={ready} error={error} onReady={setReady} onUnavailable={setError}/>
-        <div className="sk-match-victory-actions">
+            compact={localResult} staticResult={staticResult} ready={ready} error={error} onReady={setReady} onUnavailable={setError}/>
+        {localResult ? (staticResult || settled || time === VICTORY_DURATION) && <div className="sk-match-victory-actions sk-match-result-actions">
+            <button type="button" onClick={onPlayAgain}>Play again</button>
+            <button type="button" onClick={onLeave}>Leave room</button>
+        </div> : <div className="sk-match-victory-actions">
             <button type="button" onClick={() => onViewModeChange(viewMode === '3d' ? '2d' : '3d')}>Switch to {viewMode === '3d' ? '2D' : '3D'} view</button>
             <button type="button" onClick={onSkip}>{staticResult ? 'Continue to result' : 'Skip celebration'}</button>
-        </div>
+        </div>}
         {(error || ready === false) && <p className="sk-match-victory-fallback" role="status">3D celebration unavailable. Showing the match result.</p>}
     </div>
 }

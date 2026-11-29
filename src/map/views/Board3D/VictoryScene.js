@@ -11,13 +11,13 @@ const ignoreCell = () => {}
 // The Studio controls time; a match supplies its session-owned playhead.
 // A static result never creates a WebGL scene or changes the selected map.
 export default function VictoryScene({ profile, time, reduced = false, name = '', reason = 'beach',
-    staticResult = false, ready, error, onReady, onUnavailable }) {
+    staticResult = false, compact = false, ready, error, onReady, onUnavailable }) {
     const playerId = profile.playerId
     const stage = victoryStageAt(staticResult ? VICTORY_DURATION : time)
     const snapshot = useMemo(() => staticResult ? null : createVictorySnapshot(playerId, stage), [playerId, stage, staticResult])
     const reveal = sampleVictoryReveal(staticResult ? VICTORY_DURATION : time, reduced || staticResult)
     const winner = victoryWinnerName(name, playerId)
-    return <div className={'victory-scene' + (staticResult ? ' victory-scene-static' : '')}>
+    return <div className={'victory-scene' + (staticResult ? ' victory-scene-static' : '') + (compact ? ' victory-scene-compact' : '')}>
         {!staticResult && <>
             <Board3D key={playerId + ':' + profile.character + ':' + profile.boardType}
                 snapshot={snapshot} studioProfile={profile} studioTime={time}
@@ -34,7 +34,7 @@ export default function VictoryScene({ profile, time, reduced = false, name = ''
                 '--victory-name-y': (1-reveal.name)*12+'px'
             }}>
                 <img src={cardBack} alt="Surf King official crown and wave emblem"/>
-                <span className="victory-eyebrow">{reason === 'dominion' ? 'LAST SURFER STANDING' : 'BEACH CHAMPION'}</span>
+                {(!compact || reason === 'dominion') && <span className="victory-eyebrow">{reason === 'dominion' ? 'LAST SURFER STANDING' : 'BEACH CHAMPION'}</span>}
                 <strong>{winner} wins!</strong><span className="victory-rule"/>
             </div>
         </>}

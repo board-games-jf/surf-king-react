@@ -1,5 +1,5 @@
 import { VICTORY_DURATION } from '../map/views/Board3D/victoryMotion'
-import { collectVictoryCue, isVictoryPending, projectVictory, VICTORY_NOTICE_MS, victoryCueDuration, victoryCueTime } from './victoryPresentation'
+import { collectVictoryCue, isVictoryPending, projectVictory, VICTORY_NOTICE_MS, victoryCueDuration, victoryCueTime, localVictoryResult } from './victoryPresentation'
 
 const resolve = G => G.winner ?? null
 const before = { ruleset: 'R1', players: { 0: {}, 1: {} }, winner: null }
@@ -35,4 +35,16 @@ test('beach uses the existing cinematic length; Dominion and reduced motion stay
     expect(victoryCueTime(1000, 20000)).toBe(VICTORY_DURATION)
     expect(victoryCueTime(null, 3500)).toBe(0)
     expect(victoryCueTime(1000, 1001, true)).toBe(VICTORY_DURATION)
+})
+
+test('local result waits for prior effects, holds after queue expiry and excludes history', () => {
+    const after = { ...before, winner: 0 }
+    const cue = collectVictoryCue(before, after, resolve)
+    expect(localVictoryResult(before, { queue: [] }, resolve)).toBeNull()
+    expect(localVictoryResult(after, { queue: [{ kind: 'fall' }, cue] }, resolve)).toBeNull()
+    expect(localVictoryResult(after, { queue: [cue], cueStartedAt: 1000 }, resolve)).toEqual({ cue, settled: false, startedAt: 1000 })
+    const result = localVictoryResult(after, { queue: [] }, resolve)
+    expect(result).toMatchObject({ cue: { key: cue.key, playerId: 0, reason: 'beach' }, settled: true, startedAt: null })
+    expect(localVictoryResult(after, { queue: [] }, resolve, true)).toBeNull()
+    expect(localVictoryResult({ ...after, winnerReason: 'dominion' }, { queue: [] }, resolve).cue.reason).toBe('dominion')
 })

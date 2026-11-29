@@ -25,3 +25,14 @@
 .victory-scene-static { background: #082e39c9; }
 .victory-scene-static .victory-result-shade { display:none; }
 .victory-scene-static .victory-result { left: 50%; right:auto; width:min(85%,420px); transform:translate(-50%,-50%); }
+
+/* Match-only result: keep the cinematic/official artwork dominant. */
+.victory-scene-compact .victory-result { gap: clamp(8px, 2vh, 18px); }
+.victory-scene-compact .victory-result img { width: clamp(88px, 17vw, 220px); max-height: 34vh; }
+.victory-scene-compact .victory-result strong { font-size: clamp(20px, 3vw, 44px); }
+.victory-scene-compact.victory-scene-static .victory-result { top: 45%; }
+.victory-scene-compact.victory-scene-static .victory-result img { width: clamp(130px, 34vw, 320px); max-height: 46vh; }
+@media (max-width: 600px) {
+    .victory-scene-compact .victory-result img { width: clamp(58px, 24vw, 135px); }
+    .victory-scene-compact .victory-result strong { font-size: clamp(17px, 4.2vw, 27px); }
+}
