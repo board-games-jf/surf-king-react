@@ -2,7 +2,7 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
-import { collectR1CycloneRoutes } from '../../game/terrainPresentation'
+import { collectR1CycloneRoutes, isR1CycloneResolving } from '../../game/terrainPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
 import { normalizeHistoryArgs, isClassicState, editionWinner } from '../../game/editionPresentation'
@@ -354,7 +354,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const humanMoves = !hasBots ? client.moves : Object.fromEntries(Object.entries(client.moves).map(([key, move]) => [key, (...args) => {
         if (client.store.getState() === expected && !isBot(controllerFor(controllers, expected.ctx.currentPlayer))) move(...args)
     }]))
-    const boardMoves = selected || botTurn ? noMoves : humanMoves
+    const boardMoves = selected || botTurn || isR1CycloneResolving(terrainPlayback) ? noMoves : humanMoves
     const liveAction = nodes.find(item => item.id === cursor.current.node)
     const victory = onPlayAgain && onLeave && localVictoryResult(boardState.G, terrainPlayback, editionWinner, !!selected)
     if (victory) return <main className="sk-local-match-result">
