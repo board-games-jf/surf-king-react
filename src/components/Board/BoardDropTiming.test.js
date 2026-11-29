@@ -5,10 +5,11 @@ import { setupR1 } from '../../game/r1/SurfKingR1'
 
 jest.mock('../../map/views/Board3D/Board3D', () => ({ viewToggle }) => <div data-testid="board-3d">{viewToggle}</div>)
 jest.mock('../HexGrid', () => ({ HexGrid: () => <div data-testid="board-2d" /> }))
-jest.mock('./R1Controls', () => ({ rollingDrop, onRepeatDrop }) => (
+jest.mock('./R1Controls', () => ({ rollingDrop, onRepeatDrop, diceTray }) => (
     <div>
         <button onClick={() => onRepeatDrop(4, 1, 1)}>Repeat test attack</button>
         {rollingDrop && <span>Rolling test dice</span>}
+        {diceTray}
     </div>
 ))
 
@@ -20,11 +21,13 @@ test('Drop In effects wait until the dice animation finishes', () => {
     const { unmount } = render(<Board G={G} ctx={ctx} moves={moves} />)
     fireEvent.click(screen.getByRole('button', { name: 'Repeat test attack' }))
     expect(screen.getByText('Rolling test dice')).toBeInTheDocument()
+    expect(document.querySelectorAll('.sk-table-die')).toHaveLength(3)
     act(() => jest.advanceTimersByTime(1099))
     expect(moves.dropIn).not.toHaveBeenCalled()
     act(() => jest.advanceTimersByTime(1))
     expect(moves.dropIn).toHaveBeenCalledWith(4, 1, 1)
     expect(screen.queryByText('Rolling test dice')).not.toBeInTheDocument()
+    expect(document.querySelector('.sk-table-dice')).toBeNull()
     unmount()
     jest.useRealTimers()
 })
