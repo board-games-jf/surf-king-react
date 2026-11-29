@@ -51,3 +51,31 @@ test('WebGL failure falls back to a static winner without changing the selected 
     expect(screen.getByText('Player 3 wins!')).toBeInTheDocument()
     expect(onViewModeChange).not.toHaveBeenCalled()
 })
+
+test('local celebration retains the final frame and only exposes rematch and leave', () => {
+    const onPlayAgain = jest.fn(), onLeave = jest.fn()
+    const props = { cue, startedAt: Date.now(), viewMode: '3d', onPlayAgain, onLeave }
+    const { rerender } = render(<MatchVictory {...props}/>)
+    expect(screen.queryByRole('button', { name: 'Skip celebration' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play again' })).not.toBeInTheDocument()
+    act(() => jest.advanceTimersByTime(8500))
+    rerender(<MatchVictory {...props} settled startedAt={null}/>)
+    act(() => jest.advanceTimersByTime(60000))
+    expect(scene().studioTime).toBe(8400)
+    expect(screen.getByText('Player 3 wins!')).toBeInTheDocument()
+    expect(screen.queryByText('BEACH CHAMPION')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave room' }))
+    expect(onPlayAgain).toHaveBeenCalledTimes(1)
+    expect(onLeave).toHaveBeenCalledTimes(1)
+})
+
+test('local static result offers both actions without replay or WebGL', () => {
+    const props = { cue, settled: true, viewMode: '2d', onPlayAgain: jest.fn(), onLeave: jest.fn() }
+    const { rerender } = render(<MatchVictory {...props}/>)
+    expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
+    rerender(<MatchVictory {...props} viewMode="3d" forceStatic/>)
+    expect(screen.queryByTestId('cinematic')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Leave room' })).toBeInTheDocument()
+})

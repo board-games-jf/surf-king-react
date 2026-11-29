@@ -4,9 +4,11 @@ import { controllerFor, isBot, botLabel } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
-import { normalizeHistoryArgs, isClassicState } from '../../game/editionPresentation'
+import { normalizeHistoryArgs, isClassicState, editionWinner } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import Board from '../../components/Board/Board'
+import MatchVictory from '../../components/Board/MatchVictory'
+import { localVictoryResult } from '../../game/victoryPresentation'
 import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
@@ -262,7 +264,7 @@ export function HistoryAction({ action, round, activeCellIds }) {
     )
 }
 
-export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers }) {
+export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers, initialViewMode = '3d', onPlayAgain, onLeave }) {
     const client = useMemo(() => Client({ game: gameDefinition, numPlayers, debug: false }), [gameDefinition, numPlayers])
     const initial = useMemo(() => client.store.getState(), [client])
     const [game, setGame] = useState(() => client.getState())
@@ -272,7 +274,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const [viewBranch, setViewBranch] = useState(0)
     const [preview, setPreview] = useState(null)
     // Preserve the chosen renderer when switching between live and historical snapshots.
-    const [viewMode, setViewMode] = useState('3d')
+    const [viewMode, setViewMode] = useState(initialViewMode)
     const [open, setOpen] = useState(false)
     const [fastBots, setFastBots] = useState(false)
     const [botsPaused, setBotsPaused] = useState(false)
@@ -355,6 +357,12 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     }]))
     const boardMoves = selected || botTurn ? noMoves : humanMoves
     const liveAction = nodes.find(item => item.id === cursor.current.node)
+    const victory = onPlayAgain && onLeave && localVictoryResult(boardState.G, terrainPlayback, editionWinner, !!selected)
+    if (victory) return <main className="sk-local-match-result">
+        <MatchVictory key={victory.cue.key} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
+            forceStatic={terrainPlayback.fast} reduced={terrainPlayback.reducedMotion} viewMode={viewMode}
+            onPlayAgain={() => onPlayAgain(viewMode)} onLeave={onLeave}/>
+    </main>
     return (
         <div className="bgio-client r1-local-history-game">
             <div className={selected ? 'r1-history-preview-board' : undefined}>
