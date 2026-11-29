@@ -361,7 +361,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     if (victory) return <main className="sk-local-match-result">
         <MatchVictory key={victory.cue.key} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
             forceStatic={terrainPlayback.fast} reduced={terrainPlayback.reducedMotion} viewMode={viewMode}
-            onPlayAgain={() => onPlayAgain(viewMode)} onLeave={onLeave}/>
+            onSkip={terrainPlayback.skipVictory} onPlayAgain={() => onPlayAgain(viewMode)} onLeave={onLeave}/>
     </main>
     return (
         <div className="bgio-client r1-local-history-game">

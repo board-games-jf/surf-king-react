@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import VictoryFireworks from './VictoryFireworks'
 import VictoryScene from '../../map/views/Board3D/VictoryScene'
 import { resolveBoardSurferStyle } from '../../map/views/Board3D/surferStyle'
 import { readLocalSurferProfiles } from '../../map/views/Board3D/localSurferProfiles'
@@ -30,12 +31,18 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
     }, [startedAt, staticResult, settled])
     const time = staticResult || settled ? VICTORY_DURATION :
         victoryCueTime(startedAt, Date.now())
+    const resultVisible = staticResult || settled || time === VICTORY_DURATION
     return <div className="sk-match-victory" aria-label="Match victory presentation">
         <VictoryScene profile={profile} time={time} reason={cue.reason} reduced={reduced}
             compact={localResult} staticResult={staticResult} ready={ready} error={error} onReady={setReady} onUnavailable={setError}/>
-        {localResult ? (staticResult || settled || time === VICTORY_DURATION) && <div className="sk-match-victory-actions sk-match-result-actions">
-            <button type="button" onClick={onPlayAgain}>Play again</button>
-            <button type="button" onClick={onLeave}>Leave room</button>
+        {localResult ? resultVisible ? <>
+            <VictoryFireworks playerId={playerId} reduced={reduced}/>
+            <div className="sk-match-victory-actions sk-match-result-actions">
+                <button type="button" onClick={onPlayAgain}>Play again</button>
+                <button type="button" onClick={onLeave}>Leave room</button>
+            </div>
+        </> : <div className="sk-match-victory-actions sk-match-skip-action">
+            <button type="button" onClick={onSkip}>Skip celebration</button>
         </div> : <div className="sk-match-victory-actions">
             <button type="button" onClick={() => onViewModeChange(viewMode === '3d' ? '2d' : '3d')}>Switch to {viewMode === '3d' ? '2D' : '3D'} view</button>
             <button type="button" onClick={onSkip}>{staticResult ? 'Continue to result' : 'Skip celebration'}</button>
