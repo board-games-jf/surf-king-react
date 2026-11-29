@@ -122,19 +122,13 @@
 }
 
 
-.sk-setup-bots { margin: 1rem 0; }
-.sk-setup-controller-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 8px; }
-.sk-controller-seat { min-width: 0; background: #fffdfa; border: 1px solid #d4d7cd; border-top: 3px solid var(--sk-seat-color); border-radius: 12px; padding: 8px; }
-.sk-controller-identity { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
-.sk-controller-number { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: var(--sk-seat-color); color: #12323f; border: 1px solid #14334038; font-weight: 800; }
-.sk-controller-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.sk-controller-choices button { position: relative; min-width: 0; min-height: 54px; display: grid; place-items: center; align-content: center; gap: 2px; padding: 4px 1px; border: 1px solid #d4dedb; border-radius: 8px; background: #f5f8f6; color: #47646a; font-size: 10px; line-height: 1.1; }
-.sk-controller-choices svg { width: 25px; height: 25px; }
-.sk-controller-choices button[aria-pressed=true] { background: #dcefe8; border-color: #087b77; box-shadow: inset 0 0 0 1px #087b77; color: #075956; font-weight: 800; }
-.sk-controller-choices button[aria-pressed=true]::after { content: '✓'; position: absolute; right: 3px; top: 2px; font-size: 10px; font-weight: 900; }
-.sk-controller-choices button:hover { border-color: #087b77; }
-@media (max-width: 470px) {
-    .sk-setup-controller-grid { grid-template-columns: 1fr; }
-    .sk-controller-seat { display: grid; grid-template-columns: 68px minmax(0,1fr); align-items: center; gap: 6px; }
-    .sk-controller-identity { flex-direction: column; gap: 3px; margin: 0; text-align: center; }
-}
+.sk-setup-bots { margin: 10px 0; }
+.sk-setup-controller-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); gap: 6px; }
+.sk-controller-seat { min-width: 0; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 5px; background: #fffdfa; border: 1px solid #d4d7cd; border-left: 3px solid var(--sk-seat-color); border-radius: 9px; padding: 4px; }
+.sk-controller-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sk-seat-color); color: #12323f; border: 1px solid #14334038; font-weight: 800; font-size: 12px; }
+.sk-controller-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.sk-match-setup .sk-controller-choices button { position: relative; min-width: 0; min-height: 44px; display: grid; place-items: center; align-content: center; gap: 1px; padding: 2px 1px; border: 1px solid #d4dedb; border-radius: 6px; background: #f5f8f6; color: #47646a; font-size: 10px; line-height: 1.1; }
+.sk-controller-choices svg { width: 21px; height: 21px; }
+.sk-match-setup .sk-controller-choices button[aria-pressed=true] { background: #dcefe8; border-color: #087b77; box-shadow: inset 0 0 0 1px #087b77; color: #075956; font-weight: 800; }
+.sk-controller-choices button[aria-pressed=true]::after { content: '✓'; position: absolute; right: 2px; top: 1px; font-size: 9px; font-weight: 900; }
+.sk-match-setup .sk-controller-choices button:hover { border-color: #087b77; }

@@ -122,3 +122,13 @@ test('strategic draft preserves the selected bot configuration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
     expect(play).toHaveBeenCalledWith({ numPlayers: 2, ruleset: 'adaptive', positions: 'draft', controllers: ['human', 'easy'] })
 })
+
+test('compact numbered seats retain accessible names and all four direct controls', () => {
+    render(<MatchSetup onPlay={jest.fn()}/>)
+    for (const id of [1, 2]) {
+        const group = seat(id)
+        expect(within(group).getAllByRole('button')).toHaveLength(4)
+        expect(within(group).getByText(String(id))).toHaveAttribute('aria-hidden', 'true')
+        expect(within(group).getByRole('button', { name: 'Human' })).toHaveAttribute('aria-pressed', 'true')
+    }
+})

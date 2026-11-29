@@ -29,8 +29,7 @@ export default function PlayerControllerPicker({ participants, onChange }) {
             {participants.map((value, id) => <div key={id} className="sk-controller-seat"
                 role="group" aria-label={'Player ' + (id + 1)}
                 style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}>
-                <div className="sk-controller-identity"><span className="sk-controller-number" aria-hidden="true">{id + 1}</span>
-                    <strong>Player {id + 1}</strong></div>
+                <span className="sk-controller-number" aria-hidden="true">{id + 1}</span>
                 <div className="sk-controller-choices">
                     {choices.map(level => <button key={level} type="button" aria-label={botLabel(level)}
                         aria-pressed={value === level} data-level={level} onClick={() => onChange(id, level)}>
