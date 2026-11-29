@@ -1142,7 +1142,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       else if (name === 'Island') playIsland(to)
       else if (name === 'Jumping' && !classic) playJump(playerId)
       else if (name === 'Surf Current') playSurfCurrent(playerId)
-      else if (name === 'Change' && !hasTerrainRoute) playChange(playerId, targetId, targetOrigin)
+      else if (name === 'Change' && !hasTerrainRoute && !snapshot.motions?.some(m => m.style === 'swap')) playChange(playerId, targetId, targetOrigin)
     }
     timedEffectStart = null
     cardEventSeen = cardEvent?.id ?? null
@@ -1262,7 +1262,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       if(a.from&&a.to){
         a.anchor.lerpVectors(a.from,a.to,carve.progress)
         if (a.sharedTravel) {
-          const sample = sampleGlideTravel(a.t, a.from, a.to, reduce)
+          const sample = sampleGlideTravel(a.t, a.from, a.to, reduce, a.sharedTravel.style, R)
           a.anchor.x = sample.x; a.anchor.z = sample.z
         } else if(a.distance>1e-6){
           const lateral = a.previewChange && !reduce ? R * .6 * Math.sin(Math.PI * carve.progress) ** 2 : carve.travel
@@ -1278,14 +1278,14 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       a.g.position.z+=Math.cos(heading)*carve.idle*(1-a.islandWeight)
       a.g.position.x+=Math.cos(heading)*carve.idleForward*(1-a.islandWeight)
       a.g.position.z-=Math.sin(heading)*carve.idleForward*(1-a.islandWeight)
-      const jumpHeight = a.previewJump && !reduce ? 1.25 * Math.sin(Math.PI * a.t) ** 1.2 : 0
+      const jumpHeight = (a.previewJump || a.sharedTravel?.style === 'jump') && !reduce ? 1.25 * Math.sin(Math.PI * a.t) ** 1.2 : 0
       if (a.t >= 1) { a.previewJump = false; a.previewChange = false; a.g.visible = true }
       a.g.position.y=.13+carve.lift*(a.studioCelebrating ? 1-a.islandWeight : 1)+jumpHeight+a.islandWeight*(a.studioCelebrating ? .45 : .12)+(reduce?0:Math.sin(phase*1.6)*.012*(1-a.islandWeight))
       a.g.rotation.set(0,a.heading+carve.yaw*(1-a.islandWeight),0)
       const bank=carve.bank*(1-a.islandWeight)
       // Roll around the board's own longitudinal axis, not a fixed world axis.
       a.g.rotateOnAxis(a.rollAxis,bank)
-      if (a.previewJump && !reduce) {
+      if ((a.previewJump || a.sharedTravel?.style === 'jump') && !reduce) {
         const pitchAxis = new THREE.Vector3(-a.rollAxis.z, 0, a.rollAxis.x)
         a.g.rotateOnAxis(pitchAxis, .13 * Math.sin(2 * Math.PI * a.t))
       }

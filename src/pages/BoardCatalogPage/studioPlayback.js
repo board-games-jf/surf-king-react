@@ -49,8 +49,9 @@ export function studioCardPlan(catalog, surferId, name, selectedCell, id, reduce
     }
     const firstDuration = follow ? card.durationMs - follow.durationMs : card.durationMs
     return { focus, finalCatalog, protection: ['Amulet', 'Hang loose'].includes(name) ? name : null,
-        queue: [{ ...card, catalog: first, durationMs: reduced && follow ? 150 : firstDuration },
-            ...(follow ? [{ ...follow, key: card.key + ':follow', durationMs: reduced ? 150 : follow.durationMs }] : [])] }
+        queue: [{ ...card, catalog: first, effectDurationMs: card.durationMs, durationMs: reduced && follow ? 150 : firstDuration },
+            ...(follow ? [{ ...follow, key: card.key + ':follow', durationMs: reduced ? 150 : follow.durationMs,
+                effect: card, effectOffsetMs: reduced ? 150 : firstDuration }] : [])] }
 }
 
 export function studioMotionPlan(catalog, surferId, kind, id) {
@@ -72,5 +73,9 @@ export function studioMotionPlan(catalog, surferId, kind, id) {
 }
 
 export function projectStudioCue(snapshot, cue, startedAt = null) {
-    return cue?.kind === 'card' ? { ...snapshot, cardVisualEvent: { ...cue, startedAt }, activeEffect: { ...cue, startedAt } } : snapshot
+    const effect = cue?.kind === 'card' ? cue : cue?.effect
+    if (!effect) return snapshot
+    const activeEffect = { ...effect, durationMs: cue?.kind === 'card' ? (cue.effectDurationMs ?? cue.durationMs) : effect.durationMs,
+        startedAt: Number.isFinite(startedAt) ? startedAt - (cue.effectOffsetMs || 0) : null }
+    return { ...snapshot, cardVisualEvent: activeEffect, activeEffect }
 }

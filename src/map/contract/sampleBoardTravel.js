@@ -1,3 +1,4 @@
+import manifest from '../layout/board-layout.json'
 import { BOARD_LAYOUT } from '../layout/boardLayout'
 import { sampleCycloneTravel, sampleGlideTravel, sharedTravelProgress } from '../views/Board3D/surferMotion'
 
@@ -10,5 +11,5 @@ export function sampleBoardTravel(motion, now, reduced = false, fromOffset = 0, 
     const progress = sharedTravelProgress(motion, now, reduced)
     return motion.kind === 'route'
         ? sampleCycloneTravel(progress, a, via, b, Math.atan2(a.z - via.z, via.x - a.x), 0, reduced)
-        : sampleGlideTravel(progress, a, b, reduced)
+        : sampleGlideTravel(progress, a, b, reduced, motion.style, manifest.hexRadius)
 }

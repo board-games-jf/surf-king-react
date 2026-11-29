@@ -98,12 +98,15 @@ export function actionPresentationPlan(previous, current, sequence = 0) {
 export function attachMovementCues(previous, current, plan, sequence) {
     if (!previous || !current || previous.ruleset !== current.ruleset) return plan
     const routed = new Set(plan.filter(cue => cue.kind === 'route').map(cue => String(cue.playerId)))
-    const special = plan[0]?.kind === 'card' && ['Jumping', 'Change', 'Surf Current'].includes(plan[0].name)
+    const card = plan[0]?.kind === 'card' ? plan[0] : null
     const moves = Object.entries(current.players || {}).flatMap(([playerId, p]) => {
         const from = previous.players?.[playerId]?.cellPosition, to = p.cellPosition
         if (routed.has(playerId) || from === to || !validHex(from, current) || !validHex(to, current)) return []
+        const jump = card?.name === 'Jumping' && !card.classic && Number(playerId) === card.playerId
+        const swap = card?.name === 'Change' && !card.hasTerrainRoute
         return [{ playerId: Number(playerId), from, to, kind: 'glide',
-            durationMs: TERRAIN_MOVE_MS, rendererSpecific: !!special }]
+            durationMs: jump ? 1450 : TERRAIN_MOVE_MS, rendererSpecific: false,
+            ...(jump ? { style: 'jump', delayMs: 350 } : swap ? { style: 'swap' } : {}) }]
     })
     if (!moves.length) return plan
     if (!plan.length) return [{ key: 'move:' + sequence, kind: 'wait', durationMs: TERRAIN_MOVE_MS, motions: moves }]

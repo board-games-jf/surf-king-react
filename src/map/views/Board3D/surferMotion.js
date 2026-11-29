@@ -157,20 +157,22 @@ export function sampleCycloneTravel(progress, from, via, to, heading, boardYaw =
 export function sharedTravelProgress(motion, now, reduced = false) {
   if (reduced) return 1
   if (!motion || motion.startedAt == null) return 0
-  return clamp01((now - motion.startedAt) / motion.durationMs)
+  return clamp01((cueElapsedMs(motion.startedAt, now) - (motion.delayMs || 0)) / motion.durationMs)
 }
 
 // 2D and 3D use these exact planar coordinates for an ordinary glide.
 // The renderer may add its own idle sway, slot offset, height or rig pose.
-export function sampleGlideTravel(progress, from, to, reduced = false) {
+export function sampleGlideTravel(progress, from, to, reduced = false, style = null, radius = 1.32501886779) {
   const dx = to.x - from.x, dz = to.z - from.z
   const heading = Math.atan2(-dz, dx)
   if (reduced || progress >= 1) return { x: to.x, z: to.z, lift: 0, heading, bank: 0 }
   const distance = Math.hypot(dx, dz)
   const carve = sampleCarve(progress, 0, distance, 0, reduced)
-  return { x: from.x + dx * carve.progress - (distance ? dz / distance * carve.travel : 0),
-    z: from.z + dz * carve.progress + (distance ? dx / distance * carve.travel : 0),
-    lift: carve.lift, heading, bank: carve.bank }
+  const lateral = style === 'swap' ? radius * .6 * Math.sin(Math.PI * carve.progress) ** 2 : carve.travel
+  return { x: from.x + dx * carve.progress - (distance ? dz / distance * lateral : 0),
+    z: from.z + dz * carve.progress + (distance ? dx / distance * lateral : 0),
+    lift: style === 'jump' ? 1.25 * Math.sin(Math.PI * clamp01(progress)) ** 1.2 + carve.lift : carve.lift,
+    heading, bank: carve.bank }
 }
 
 // Absolute sampling of the existing fall/remount easing. The source and

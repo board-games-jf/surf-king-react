@@ -253,12 +253,12 @@ test('chained routes keep only the active authoritative route on the shared play
     expect(projectTerrainSnapshot(visual, playback, true).motions).toEqual([])
 })
 
-test('special card movement keeps its dedicated 3D choreography and projects 2D travel', () => {
+test('Jumping projects the same delayed jump motion for both views', () => {
     const before = { ruleset: 'R1', players: players(), turn: 2 }
     const after = { ...before, players: players(29, 9),
         cardVisualEvent: { id: 1, name: 'Jumping', playerId: 0, origin: 8, to: 29 } }
     const playback = updateTerrainPlayback(createTerrainPlayback(before), after)
     const visual = { players: [{ id: '0', cellId: 29, fallen: false }] }
     expect(playback.queue.map(cue => cue.kind)).toEqual(['card'])
-    expect(projectTerrainSnapshot(visual, playback).motions[0].rendererSpecific).toBe(true)
+    expect(projectTerrainSnapshot(visual, playback).motions[0]).toMatchObject({ rendererSpecific: false, style: 'jump', delayMs: 350, durationMs: 1450 })
 })

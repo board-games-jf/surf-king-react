@@ -20,7 +20,7 @@ test.each(STUDIO_CARD_NAMES)('uses the match card contract and total duration fo
     expect(cue.key).toBe(match.key)
     expect(cue.studioPreview).toBe(true)
     expect(plan.queue.reduce((sum, stage) => sum + stage.durationMs, 0)).toBe(match.durationMs)
-    expect(projectStudioCue({ players: [] }, cue, 1000).cardVisualEvent).toEqual({ ...cue, startedAt: 1000 })
+    expect(projectStudioCue({ players: [] }, cue, 1000).cardVisualEvent).toEqual({ ...cue, durationMs: match.durationMs, startedAt: 1000 })
     expect(JSON.stringify(catalog)).toBe(before)
 })
 
@@ -34,7 +34,7 @@ test('Surf Current stages each prepared destination and shares guarded advanceme
     const playback = { queue: plan.queue, stageKeys: plan.queue.map(c => c.key), stage: true }
     const next = advanceTerrainPlayback(playback, plan.queue[0].key)
     expect(next.queue[0].catalog.surfers['0']).toBe(route[1])
-    expect(projectStudioCue({ players: [] }, next.queue[0])).toEqual({ players: [] })
+    expect(projectStudioCue({ players: [] }, next.queue[0], 2100).activeEffect).toMatchObject({ key: plan.queue[0].key, startedAt: 1000, durationMs: 2500 })
     expect(advanceTerrainPlayback(next, plan.queue[0].key)).toBe(next)
     expect(studioCardPlan(catalog, '0', 'Surf Current', null, 2, true).queue.map(c => c.durationMs)).toEqual([150, 150])
 })
