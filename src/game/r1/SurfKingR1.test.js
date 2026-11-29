@@ -179,14 +179,15 @@ describe('R1 rules', () => {
         expect(G.currentMove).toBe('use_card')
         assertConserved(G)
     })
-    test('Cyclone excludes origin and redirects only once; destination effect resolves', () => {
+    test('Cyclone excludes origin and chains; destination effect resolves', () => {
         const { G, ctx } = fixture()
         relocate(G, 0, 21)
         place(G, 'Cyclone', 25)
         place(G, 'Cyclone', 18)
         passR1(G, ctx)
         r1Maneuver(G, ctx, 25)
-        expect(G.players[0].cellPosition).toBe(18)
+        expect(G.players[0].cellPosition).not.toBe(18)
+        expect(G.cycloneTravelEvents).toHaveLength(2)
         expect(G.cells[25].obstacle.Name).toBe('Cyclone')
         expect(G.cells[18].obstacle.Name).toBe('Cyclone')
         assertConserved(G)
