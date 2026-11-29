@@ -273,117 +273,115 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     }
 
     const renderRiders = (cellPosition, offsets = {}) => {
-        {
-            const occupants = displayPlayers.filter(p => p.cellPosition === cellPosition)
-            if (occupants.length)
-                return (
-                    <>
-                        {occupants.map((p, slot) => {
-                            const x = occupants.length === 1 ? 200 : slot === 0 ? 115 : 285
-                            const offset = offsets[p.position]
-                            const current = winner == null && String(p.position) === String(ctx.currentPlayer)
-                            const block = targetHighlight?.blocked?.find((item) => item.playerId === p.position)
-                            const valid = targetHighlight?.playerIds?.includes(p.position)
-                            return (
-                                <g key={p.position} data-surfer-id={p.position} transform={`translate(${x + (offset?.x || 0)},${170 + (offset?.y || 0)})`}>
-                                    <circle
-                                        r={occupants.length === 1 ? 65 : 52}
-                                        fill={PLAYER_BOARD_COLORS[p.position]}
-                                        stroke={current ? '#ffcf53' : valid ? '#ff9882' : '#173d36'}
-                                        strokeWidth={current || valid ? 12 : 5}
-                                        opacity={offset?.fall != null ? 1 - .45 * offset.fall : p.visualFallen ? 0.55 : 1}
-                                    />
-                                    {offset?.rotation != null && <path
-                                        d="M-48 -56 A74 74 0 0 1 65 -36" transform={`rotate(${offset.rotation})`}
-                                        fill="none" stroke="#d8fff2" strokeWidth="8" strokeLinecap="round"/>}
-                                    <text y="18" fontSize={54} fontWeight="bold" fill="#173d36" textAnchor="middle">
-                                        P{p.position + 1}
-                                    </text>
-                                    {current && (
-                                        <text
-                                            y="-82"
-                                            fontSize={34}
-                                            fontWeight="bold"
-                                            fill="#fff4c5"
-                                            textAnchor="middle"
-                                        >
-                                            NOW
-                                        </text>
-                                    )}
+        const occupants = displayPlayers.filter(p => p.cellPosition === cellPosition)
+        if (occupants.length)
+            return (
+                <>
+                    {occupants.map((p, slot) => {
+                        const x = occupants.length === 1 ? 200 : slot === 0 ? 115 : 285
+                        const offset = offsets[p.position]
+                        const current = winner == null && String(p.position) === String(ctx.currentPlayer)
+                        const block = targetHighlight?.blocked?.find((item) => item.playerId === p.position)
+                        const valid = targetHighlight?.playerIds?.includes(p.position)
+                        return (
+                            <g key={p.position} data-surfer-id={p.position} transform={`translate(${x + (offset?.x || 0)},${170 + (offset?.y || 0)})`}>
+                                <circle
+                                    r={occupants.length === 1 ? 65 : 52}
+                                    fill={PLAYER_BOARD_COLORS[p.position]}
+                                    stroke={current ? '#ffcf53' : valid ? '#ff9882' : '#173d36'}
+                                    strokeWidth={current || valid ? 12 : 5}
+                                    opacity={offset?.fall != null ? 1 - .45 * offset.fall : p.visualFallen ? 0.55 : 1}
+                                />
+                                {offset?.rotation != null && <path
+                                    d="M-48 -56 A74 74 0 0 1 65 -36" transform={`rotate(${offset.rotation})`}
+                                    fill="none" stroke="#d8fff2" strokeWidth="8" strokeLinecap="round"/>}
+                                <text y="18" fontSize={54} fontWeight="bold" fill="#173d36" textAnchor="middle">
+                                    P{p.position + 1}
+                                </text>
+                                {current && (
                                     <text
-                                        y="94"
+                                        y="-82"
                                         fontSize={34}
                                         fontWeight="bold"
                                         fill="#fff4c5"
-                                        stroke="#173d36"
-                                        strokeWidth="2"
                                         textAnchor="middle"
                                     >
-                                        {p.energy}/{energyCap}
+                                        NOW
                                     </text>
-                                    {block && (
-                                        <g aria-label={block.reason || getTargetBlockStyle(block.code).label}>
-                                            <circle
-                                                cx="42"
-                                                cy="-43"
-                                                r="20"
-                                                fill="#153640"
-                                                stroke="#fff4c5"
-                                                strokeWidth="4"
-                                            />
-                                            <path
-                                                d="M30 -31 54 -55"
-                                                stroke="#ffc1ae"
-                                                strokeWidth="5"
-                                                strokeLinecap="round"
-                                            />
-                                        </g>
-                                    )}
-                                    {(visualWinner === String(p.position) || p.visualFallen) && (
-                                        <g aria-label={visualWinner === String(p.position) ? 'Winner' : 'Fallen'}>
-                                            <rect
-                                                x="-82"
-                                                y="105"
-                                                width="164"
-                                                height="34"
-                                                rx="12"
-                                                fill="#153640"
-                                                stroke={
-                                                    visualWinner === String(p.position)
-                                                        ? '#ffcf53'
-                                                        : block
-                                                        ? getTargetBlockStyle(block.code).color
-                                                        : '#b0c5ce'
-                                                }
-                                                strokeWidth="3"
-                                            />
-                                            <text
-                                                y="129"
-                                                fontSize="23"
-                                                fontWeight="bold"
-                                                fill={
-                                                    visualWinner === String(p.position)
-                                                        ? '#ffcf53'
-                                                        : block
-                                                        ? getTargetBlockStyle(block.code).color
-                                                        : '#fff4c5'
-                                                }
-                                                textAnchor="middle"
-                                            >
-                                                {visualWinner === String(p.position)
-                                                    ? 'WINNER'
+                                )}
+                                <text
+                                    y="94"
+                                    fontSize={34}
+                                    fontWeight="bold"
+                                    fill="#fff4c5"
+                                    stroke="#173d36"
+                                    strokeWidth="2"
+                                    textAnchor="middle"
+                                >
+                                    {p.energy}/{energyCap}
+                                </text>
+                                {block && (
+                                    <g aria-label={block.reason || getTargetBlockStyle(block.code).label}>
+                                        <circle
+                                            cx="42"
+                                            cy="-43"
+                                            r="20"
+                                            fill="#153640"
+                                            stroke="#fff4c5"
+                                            strokeWidth="4"
+                                        />
+                                        <path
+                                            d="M30 -31 54 -55"
+                                            stroke="#ffc1ae"
+                                            strokeWidth="5"
+                                            strokeLinecap="round"
+                                        />
+                                    </g>
+                                )}
+                                {(visualWinner === String(p.position) || p.visualFallen) && (
+                                    <g aria-label={visualWinner === String(p.position) ? 'Winner' : 'Fallen'}>
+                                        <rect
+                                            x="-82"
+                                            y="105"
+                                            width="164"
+                                            height="34"
+                                            rx="12"
+                                            fill="#153640"
+                                            stroke={
+                                                visualWinner === String(p.position)
+                                                    ? '#ffcf53'
                                                     : block
-                                                    ? getTargetBlockStyle(block.code).shortLabel
-                                                    : 'Fallen'}
-                                            </text>
-                                        </g>
-                                    )}
-                                </g>
-                            )
-                        })}
-                    </>
-                )
-        }
+                                                    ? getTargetBlockStyle(block.code).color
+                                                    : '#b0c5ce'
+                                            }
+                                            strokeWidth="3"
+                                        />
+                                        <text
+                                            y="129"
+                                            fontSize="23"
+                                            fontWeight="bold"
+                                            fill={
+                                                visualWinner === String(p.position)
+                                                    ? '#ffcf53'
+                                                    : block
+                                                    ? getTargetBlockStyle(block.code).color
+                                                    : '#fff4c5'
+                                            }
+                                            textAnchor="middle"
+                                        >
+                                            {visualWinner === String(p.position)
+                                                ? 'WINNER'
+                                                : block
+                                                ? getTargetBlockStyle(block.code).shortLabel
+                                                : 'Fallen'}
+                                        </text>
+                                    </g>
+                                )}
+                            </g>
+                        )
+                    })}
+                </>
+            )
     }
 
     const renderCell = (cellPosition) => {

@@ -91,6 +91,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-081 | Accepted | Refine SK-DEC-080 into one centered personal control surface: identity/color, energy, hand access/count and edition-specific turn actions share a single panel. Show the hand count once when it represents the viewer; while waiting keep their personal count. Swap/Stay, result review, finish and recovery are internal states of the same dock, not independent glass bars. The card hand and contextual map/card inspection remain separate transient content. | Owner rejected the stacked personal/action/swap bars after live review on 2026-11-29. No changes to rules, dispatch, dice reveal timing or other utilities. Visual acceptance pending. | [#108](https://github.com/board-games-jf/surf-king-react/issues/108), [#60](https://github.com/board-games-jf/surf-king-react/issues/60) |
 
+| SK-DEC-082 | Accepted | A viewer may open and close their own private hand while another seat acts or their actions are locked. Display the same card faces in read-only mode, with no move or target callbacks, through the existing personal dock. Never display the active opponent's private hand; use the established local seat policy and keep bot/engine guards. | Owner requested off-turn hand access. Applies to Classic and R1, both renderers. Authenticated online seats remain future work. | [#108](https://github.com/board-games-jf/surf-king-react/issues/108) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.

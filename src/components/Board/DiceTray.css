@@ -65,3 +65,6 @@
     .sk-table-die[data-rolling='true'] .sk-die-cube { visibility:hidden; }
     .sk-table-die[data-rolling='true'] .sk-die-shadow { opacity:.4; }
 }
+
+/* Bot moves are already guarded by the board; let the viewer open their hand. */
+.surf-match .sk-dice-input-shield[data-bot-turn='true'] { pointer-events:none; }

@@ -918,7 +918,7 @@ export default function R1Controls({
             </div>}
                 event={mobileEventFeedback} />
             {(!showDice || humanActionsBlocked) && resultPanel}
-            {rollingDrop && <div className="sk-dice-input-shield" role="status" aria-live="polite" aria-label="Rolling dice"/>}
+            {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-live="polite" aria-label="Rolling dice"/>}
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}

@@ -20,7 +20,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
-            {rollingDrop && <div className="sk-dice-input-shield" role="status" aria-label="Rolling dice"/>}
+            {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
             {winner == null && <ViewerHand hand={viewerHand}/>}
             {viewerHand.canAct && winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">

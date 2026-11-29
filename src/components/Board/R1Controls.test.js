@@ -1337,6 +1337,7 @@ test('personal resources remain visible during bot turns without showing its han
     const dock = screen.getByRole('group', { name: 'Player control dock' })
     expect(dock).toContainElement(own)
     expect(dock.querySelector('.sk-personal-cards')).toBeNull()
+    expect(own).toHaveTextContent('Waiting for your turn')
     const toggle = within(dock).getByRole('button', { name: 'Show cards' })
     expect(toggle).toHaveTextContent('1/5')
     fireEvent.click(toggle)
