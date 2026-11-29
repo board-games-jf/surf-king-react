@@ -400,7 +400,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             <div className={selected ? 'r1-history-preview-board' : undefined}>
                 {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} preview={!!selected} controllers={controllers} /> :
                     <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
-                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} />}
+                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (

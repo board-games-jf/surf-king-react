@@ -3,7 +3,7 @@ import { DICE_ROLL_MS, botPresentationDelay } from './actionPresentationTiming'
 const state = (energy = 3, cellPosition = 8, extra = {}) => ({ G: { players: { 0: { energy, cellPosition } }, ...extra } })
 test('dice, travel, falls and recovery have presentation time without touching rules', () => {
     const previous = state()
-    expect(DICE_ROLL_MS).toBe(1100)
+    expect(DICE_ROLL_MS).toBe(1500)
     expect(botPresentationDelay(previous, state(3, 15), false)).toBe(1100)
     expect(botPresentationDelay(previous, state(0), false)).toBe(2200)
     expect(botPresentationDelay(previous, state(3, 15, { cycloneTravelEvent: { id: 1 } }), false)).toBe(1850)

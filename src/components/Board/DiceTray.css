@@ -1,69 +1,23 @@
-/* A transparent, bounded screen-space throw above the existing match dock. */
-.sk-table-dice {
-    --die-size: clamp(32px, 5vw, 46px);
-    position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
-    width:max-content; max-width:100%; display:flex; justify-content:center; align-items:flex-start;
-    gap:clamp(18px, 7vw, 64px); padding:8px 14px 5px; box-sizing:border-box;
-    z-index:4; pointer-events:none; color:#f7ffff; text-shadow:0 1px 3px #082b37;
+/* Stable match-level stage, outside transforming and scrolling HUD docks. */
+.surf-match > .sk-table-dice {
+    position:absolute; left:50%; bottom:clamp(66px,25%,230px); transform:translateX(-50%);
+    width:min(760px,calc(100% - 12px)); max-height:40dvh; z-index:4;
+    pointer-events:none; user-select:none; color:#fff; line-height:1;
 }
-.sk-table-dice[data-many='true'] { --die-size:clamp(23px, 3.2vw, 36px); gap:clamp(12px, 4vw, 38px); }
-.sk-dice-team { display:grid; justify-items:center; gap:9px; min-width:0; }
-.sk-dice-team small { font-size:clamp(9px, 1.5vw, 12px); white-space:nowrap; padding:3px 7px; background:#0b3543d9; border-radius:8px; border-bottom:2px solid var(--team-color); }
-.sk-dice-row { display:flex; align-items:center; gap:clamp(5px, 1vw, 12px); }
-.sk-dice-vs { position:absolute; left:50%; top:55%; transform:translate(-50%,-50%); font-size:10px; font-weight:800; }
-.sk-table-die { position:relative; width:var(--die-size); height:calc(var(--die-size) + 14px); perspective:280px; }
-.sk-die-shadow { position:absolute; width:115%; height:24%; bottom:12px; left:-7%; border-radius:50%; background:#001b2c88; filter:blur(2px); }
-.sk-die-flight { position:absolute; inset:0 0 14px; transform-style:preserve-3d; }
-.sk-die-cube { position:absolute; inset:0; transform-style:preserve-3d; transform:rotateX(-22deg) rotateY(-18deg) var(--die-final); }
-.sk-die-face { position:absolute; inset:0; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:15%; box-sizing:border-box; gap:7%; border:1px solid #fff8; border-radius:11%; background:linear-gradient(145deg,#ffffff42,#00000024),var(--die-color); backface-visibility:hidden; box-shadow:inset 0 0 0 2px #ffffff20; }
-.sk-die-face i { visibility:hidden; border-radius:50%; background:#17313b; box-shadow:inset 0 1px 2px #0008; }
-.sk-die-face i[data-pip='true'] { visibility:visible; }
-.sk-die-front { transform:translateZ(calc(var(--die-size) / 2)); }
-.sk-die-back { transform:rotateY(180deg) translateZ(calc(var(--die-size) / 2)); }
-.sk-die-right { transform:rotateY(90deg) translateZ(calc(var(--die-size) / 2)); }
-.sk-die-left { transform:rotateY(-90deg) translateZ(calc(var(--die-size) / 2)); }
-.sk-die-top { transform:rotateX(90deg) translateZ(calc(var(--die-size) / 2)); }
-.sk-die-bottom { transform:rotateX(-90deg) translateZ(calc(var(--die-size) / 2)); }
-.sk-die-value { position:absolute; bottom:-2px; left:0; right:0; text-align:center; font-weight:800; font-size:11px; line-height:12px; }
-.sk-table-die[data-rolling='true'] .sk-die-flight { animation:sk-die-throw var(--die-roll-ms) var(--die-delay) both linear; }
-.sk-table-die[data-rolling='true'] .sk-die-cube { animation:sk-die-tumble var(--die-roll-ms) var(--die-delay) both cubic-bezier(.12,.45,.35,1); }
-.sk-table-die[data-rolling='true'] .sk-die-shadow { animation:sk-die-shadow var(--die-roll-ms) var(--die-delay) both linear; }
-.sk-table-die[data-rolling='false'] .sk-die-cube { animation:sk-die-settle 180ms ease-out both; }
-@keyframes sk-die-throw {
-    0% { opacity:0; transform:translate(var(--die-launch),-44px); }
-    10% { opacity:1; transform:translate(calc(var(--die-launch) * .75),-68px); }
-    32% { transform:translate(calc(var(--die-launch) * .38),var(--die-depth)); }
-    48% { transform:translate(calc(var(--die-launch) * .18),-29px); }
-    65% { transform:translate(calc(var(--die-launch) * -.08),3px); }
-    77% { transform:translate(0,-10px); }
-    89%,100% { transform:translate(0,0); }
-}
-@keyframes sk-die-tumble {
-    from { transform:rotateX(720deg) rotateY(var(--die-spin)) rotateZ(270deg); }
-    to { transform:rotateX(52deg) rotateY(95deg) rotateZ(0deg); }
-}
-@keyframes sk-die-settle {
-    from { transform:rotateX(52deg) rotateY(95deg) rotateZ(0deg); }
-    to { transform:rotateX(-22deg) rotateY(-18deg) var(--die-final); }
-}
-@keyframes sk-die-shadow {
-    0% { opacity:0; transform:translateX(var(--die-launch)) scale(.7); }
-    32% { opacity:.9; transform:translateX(calc(var(--die-launch) * .38)); }
-    48% { opacity:.35; transform:translateX(calc(var(--die-launch) * .18)) scale(1.2); }
-    65%,100% { opacity:1; transform:translateX(0); }
-}
+.sk-table-dice svg { display:block; width:100%; height:auto; max-height:40dvh; overflow:visible; }
+.sk-table-dice text { text-anchor:middle; fill:#fff; paint-order:stroke; stroke:#0b3543; stroke-width:2px; stroke-linejoin:round; font-family:system-ui,sans-serif; font-weight:750; }
+.sk-table-label { font-size:12px; }
+.sk-table-versus { font-size:14px; }
+.sk-table-value { font-size:15px; }
 .surf-match .sk-dice-input-shield { position:fixed; inset:0; z-index:90; pointer-events:auto; background:transparent; }
-.sk-classic-controls { position:relative; }
-.surf-match .sk-table-dice-terminal { position:absolute; bottom:22%; left:50%; width:min(100%,480px); transform:translateX(-50%); z-index:4; pointer-events:none; }
-@media(max-height:520px) {
-    .sk-table-dice { --die-size:30px; bottom:calc(100% + 3px); padding:2px 8px; }
-    .sk-table-dice[data-many='true'] { --die-size:24px; }
-    .sk-dice-team { gap:3px; }
+@media(max-width:600px) and (orientation:portrait) {
+    .surf-match > .sk-table-dice { bottom:clamp(90px,30%,240px); width:calc(100% - 4px); }
+    .sk-table-label { font-size:15px; }
+    .sk-table-value { font-size:18px; }
 }
-@media(prefers-reduced-motion:reduce) {
-    .sk-table-die .sk-die-flight, .sk-table-die .sk-die-cube, .sk-table-die .sk-die-shadow { animation:none !important; }
-    .sk-table-die[data-rolling='true'] .sk-die-cube { visibility:hidden; }
-    .sk-table-die[data-rolling='true'] .sk-die-shadow { opacity:.4; }
+@media(max-height:520px) and (orientation:landscape) {
+    .surf-match > .sk-table-dice { bottom:clamp(54px,22%,120px); width:min(600px,74%); max-height:47dvh; }
+    .sk-table-dice svg { max-height:47dvh; }
 }
 
 /* Bot moves are already guarded by the board; let the viewer open their hand. */
