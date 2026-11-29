@@ -18,7 +18,7 @@ export const DROP_IN_MAX_DICE = 2
 export const r1MaxAttackDice = energy => Math.max(0, Math.min(DROP_IN_MAX_DICE, energy - 1))
 export const r1ConquestPhase = phase => ['swap_card', 'swap_attack'].includes(phase)
 const dropInPhase = G => G.moved ? r1ConquestPhase(G.currentMove) :
-    ['use_card', 'maneuver', 'current_first'].includes(G.currentMove)
+    ['use_card', 'maneuver'].includes(G.currentMove)
 export const CardSurfCurrent = { Name: 'Surf Current', Category: 'Action' }
 export const R1_INVENTORY = [
     [CardEnergyX2, 8], [CardLifeGuardFloat, 6], [CardBigWave, 7],
@@ -360,6 +360,7 @@ export function r1AttackTargetBlocks(G, ctx, range, targets, kind = 'card', play
 export function r1AttackUnavailableReason(G, ctx, range, targets, kind = 'drop') {
     const p = actor(G, ctx)
     if (G.winner != null) return 'Match finished.'
+    if (['current_first', 'current_second'].includes(G.currentMove)) return 'Complete Surf Current movement first.'
     if (G.turn === 1) return 'Attacks unlock in round 2.'
     if (!p || p.energy === 0 || G.currentMove === 'recover') return 'Recover before attacking.'
     if (isBeach(p.cellPosition)) return 'You have reached the beach.'
@@ -462,7 +463,7 @@ export function useR1Card(G, ctx, index, to, playerId) {
             return
         } else if (name === CardSurfCurrent.Name) {
             G.currentMove = 'current_first'
-            G.message = 'Surf Current: choose your first step.'
+            G.message = 'Surf Current: choose your first mandatory step.'
             return
         }
     }
@@ -509,7 +510,7 @@ export function r1ResolveSwap(G, ctx, accept) {
     const q = pending && G.players[pending.targetPlayerId]
     if (G.currentMove !== 'swap_choice' || typeof accept !== 'boolean' ||
         !p || !alive(p) || (G.moved ? !r1ConquestPhase(pending?.resumeMove) :
-            !['use_card', 'maneuver', 'current_first'].includes(pending?.resumeMove)) || !q || q.energy !== 0 || q.position === p.position || q.cellPosition === p.cellPosition) return INVALID_MOVE
+            !['use_card', 'maneuver'].includes(pending?.resumeMove)) || !q || q.energy !== 0 || q.position === p.position || q.cellPosition === p.cellPosition) return INVALID_MOVE
     G.pendingSwap = null
     if (!accept) {
         G.currentMove = pending.resumeMove
@@ -554,7 +555,7 @@ export function passR1(G, ctx) {
     if (G.winner != null) return INVALID_MOVE
     if (r1ConquestPhase(G.currentMove)) { G.currentMove = 'turn_end'; endR1Turn(G, ctx); return }
     if (G.currentMove === 'use_card') { G.currentMove = 'maneuver'; return }
-    // Surf Current cannot be voluntarily interrupted between its two steps.
+    // Surf Current locks the turn to movement as soon as the card is played.
     if (G.currentMove === 'maneuver' && r1MoveTargets(G, ctx).length === 0) endR1Turn(G, ctx)
     else return INVALID_MOVE
 }

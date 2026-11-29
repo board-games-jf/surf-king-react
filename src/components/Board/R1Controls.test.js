@@ -80,7 +80,7 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
-    expect(screen.getByText('Attack before moving.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
 })
 
 test('Drop In shortcut starts target selection without rolling and explains unavailability', () => {
@@ -1254,17 +1254,23 @@ test('Jumping announces card consumption and turn end before selecting a legal l
 test('Surf Current shows mandatory step progress and no voluntary finish control', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
+    G.turn = 2
+    G.players[1].cellPosition = 4
     G.currentMove = 'current_first'
     const moves = { pass: jest.fn(), quickManeuver: jest.fn() }
     const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
     const { rerender } = render(<R1Controls {...props} />)
     expect(screen.getByText('Step 1/2 · Select a hex', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     G.players[0].cellPosition = 7
     G.currentMove = 'current_second'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.getByText('Step 2/2 · Required', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Move to hex 15' }))

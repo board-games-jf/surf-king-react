@@ -472,12 +472,12 @@ describe('R1 rules', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
-    test.each(['Energy x2', 'Surf Current'])('swap after %s consumes all remaining movement and ends turn', name => {
+    test('swap after a non-movement card consumes all remaining movement and ends turn when no targets remain', () => {
         const { G, ctx } = fixture()
         G.turn = 2
         relocate(G, 1, 4)
         G.players[1].energy = 1
-        useR1Card(G, ctx, grant(G, 0, name))
+        useR1Card(G, ctx, grant(G, 0, 'Energy x2'))
         const rolls = [6, 1, 1]
         ctx.random.D6 = () => rolls.shift()
         r1DropIn(G, ctx, 4, 1)
@@ -547,18 +547,30 @@ describe('R1 rules', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
-    test('Surf Current permits attacks before its first step but not between steps', () => {
+    test('Surf Current locks all gameplay actions except its two moves as soon as the card is played', () => {
         const { G, ctx } = fixture()
         G.turn = 2
         relocate(G, 1, 4)
-        useR1Card(G, ctx, grant(G, 0, 'Surf Current'))
-        expect(G.currentMove).toBe('current_first')
-        r1DropIn(G, ctx, 4)
-        expect(G.currentMove).toBe('current_first')
-        r1Maneuver(G, ctx, 7)
-        expect(G.currentMove).toBe('current_second')
-        expect(r1DropTargets(G, ctx)).toEqual([])
-        expect(r1DropIn(G, ctx, 4)).toBe(INVALID_MOVE)
+        grant(G, 0, 'Energy x2')
+        expect(r1DropPlayerTargets(G, ctx)).toContain(1)
+        expect(useR1Card(G, ctx, grant(G, 0, 'Surf Current'))).toBeUndefined()
+        for (const [phase, to] of [['current_first', 7], ['current_second', 14]]) {
+            expect(G.currentMove).toBe(phase)
+            const before = JSON.stringify(G)
+            expect(r1DropPlayerTargets(G, ctx)).toEqual([])
+            expect(r1DropTargets(G, ctx)).toEqual([])
+            expect(r1DropIn(G, ctx, 4, 1, 1)).toBe(INVALID_MOVE)
+            expect(useR1Card(G, ctx, G.players[0].cards.findIndex(c => c.Name === 'Energy x2'))).toBe(INVALID_MOVE)
+            expect(r1ResolveSwap(G, ctx, true)).toBe(INVALID_MOVE)
+            expect(r1ResolveSwap(G, ctx, false)).toBe(INVALID_MOVE)
+            expect(recoverR1(G, ctx)).toBe(INVALID_MOVE)
+            expect(passR1(G, ctx)).toBe(INVALID_MOVE)
+            expect(JSON.stringify(G)).toBe(before)
+            expect(ctx.events.endTurn).not.toHaveBeenCalled()
+            expect(r1Maneuver(G, ctx, to)).toBeUndefined()
+        }
+        expect(G.players[0].cellPosition).toBe(14)
+        expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
     test('Surf Current uses one card, two mandatory steps and one draw', () => {

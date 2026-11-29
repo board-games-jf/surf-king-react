@@ -23,6 +23,7 @@ export function getR1CardFeedback(G, ctx, index) {
     let reason = null
     if (!playable) {
         if (G.winner != null) reason = 'Match finished.'
+        else if (['current_first', 'current_second'].includes(G.currentMove)) reason = 'Complete Surf Current movement first.'
         else if (G.currentMove === 'swap_choice') reason = 'Choose whether to swap positions first.'
         else if (isBeach(player.cellPosition)) reason = 'You have reached the beach.'
         else if (name === 'Lifeguard float' && player.energy > 0) reason = 'Only usable after falling.'

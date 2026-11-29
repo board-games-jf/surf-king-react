@@ -100,3 +100,19 @@ test.each(['swap_card', 'swap_attack'])('bot reuses legal combat and pass after 
     const exhausted = r1DecisionView(G, ctx)
     expect(chooseR1BotAction(exhausted.G, exhausted.ctx, 'hard')).toEqual({ move: 'pass', args: [] })
 })
+
+
+test.each(['current_first', 'current_second'])('bots only select movement during Surf Current (%s)', phase => {
+    const { G, ctx } = fixture(SurfKingR1, 3, 81)
+    ctx.currentPlayer = '0'
+    G.turn = 3
+    G.currentMove = phase
+    G.moved = phase === 'current_second'
+    Object.assign(G.players[0], { cellPosition: 15, energy: 5, cards: [] })
+    Object.assign(G.players[1], { cellPosition: 22, energy: 1, activeCard: [] })
+    Object.assign(G.players[2], { cellPosition: 21, energy: 1, activeCard: [] })
+    const view = r1DecisionView(G, ctx)
+    for (const level of ['easy', 'medium', 'hard']) {
+        expect(chooseR1BotAction(view.G, view.ctx, level).move).toBe('maneuver')
+    }
+})

@@ -61,3 +61,16 @@ test('Surf Current target feedback distinguishes mandatory first and final steps
     G.players[0].cellPosition = 42
     expect(getR1HexActions(G, ctx, 49).find(o => o.kind === 'move').detail).toBe('Finish the race')
 })
+
+
+test.each(['current_first', 'current_second'])('occupied legal hex only offers movement while Surf Current is active (%s)', phase => {
+    const G = setupR1(ctx)
+    G.turn = 2
+    G.currentMove = phase
+    G.moved = phase === 'current_second'
+    G.players[0].cellPosition = 7
+    G.players[0].energy = 3
+    G.players[1].cellPosition = 14
+    G.players[2].cellPosition = 40
+    expect(getR1HexActions(G, ctx, 14).map(o => o.kind)).toEqual(['move'])
+})

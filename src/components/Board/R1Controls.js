@@ -43,7 +43,7 @@ const descriptions = {
     Amulet: 'Protect against opponent attacks and Change until your next turn.',
     Change: 'Swap positions with an unprotected standing opponent within 2 hexes. Unlike a Drop In conquest, this card ends your turn.',
     'Hang loose': 'Block Drop In until your next turn; attack cards and Change still apply.',
-    'Surf Current': 'Move two legal steps. Stop early only on reaching the beach or falling; draw only once if upright.',
+    'Surf Current': 'Move two legal steps. Once played, only movement is allowed until both steps are complete. Stop early only on reaching the beach or falling; draw only once if upright.',
 }
 
 const adaptiveDescriptions = {
@@ -1235,7 +1235,7 @@ export default function R1Controls({
                                                 : G.currentMove === 'current_second'
                                                 ? 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'
-                                                ? 'Step 1/2 · Select a hex'
+                                                ? 'Step 1/2 · Select a hex (required)'
                                                 : 'Select a hex'}{' '}
                                             <span aria-hidden="true">↗</span>
                                         </span>
