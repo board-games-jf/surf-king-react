@@ -1,0 +1,18 @@
+.sk-firework-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.sk-firework-burst { position: absolute; width: 0; height: 0; animation: sk-firework-life var(--firework-life) linear both; }
+.sk-firework-particle { position: absolute; width: 3px; height: 9px; border-radius: 50%; background: var(--spark-color); box-shadow: 0 0 5px var(--spark-color); animation: sk-firework-expand var(--firework-life) cubic-bezier(.12,.65,.25,1) both; }
+@keyframes sk-firework-life { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sk-firework-expand {
+    from { transform: translate(0,0) rotate(var(--spark-angle)) scale(.45); }
+    70% { transform: translate(var(--spark-x),var(--spark-y)) rotate(var(--spark-angle)); }
+    to { transform: translate(var(--spark-x),calc(var(--spark-y) + 4vmin)) rotate(var(--spark-angle)) scale(.3); }
+}
+.sk-firework-launch { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 62px); z-index: 4; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #fff4d0; background: #0e3942; border: 1px solid #f0d49d; box-shadow: 0 3px 14px #092e3b80; cursor: pointer; }
+.sk-firework-launch:hover { background: #205863; }
+.sk-firework-launch:focus-visible, .sk-match-skip-action button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.sk-match-victory-actions.sk-match-skip-action { right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); }
+.sk-match-skip-action button { min-height: 44px; cursor: pointer; }
+.sk-firework-reduced .sk-firework-particle { animation: none; transform: translate(var(--spark-x),var(--spark-y)) rotate(var(--spark-angle)); }
+@media (prefers-reduced-motion: reduce) {
+    .sk-firework-particle { animation: none; transform: translate(var(--spark-x),var(--spark-y)) rotate(var(--spark-angle)); }
+}
