@@ -262,3 +262,29 @@ test('Jumping projects the same delayed jump motion for both views', () => {
     expect(playback.queue.map(cue => cue.kind)).toEqual(['card'])
     expect(projectTerrainSnapshot(visual, playback).motions[0]).toMatchObject({ rendererSpecific: false, style: 'jump', delayMs: 350, durationMs: 1450 })
 })
+
+test('lifecycle is projected only during its active stage and never in reduced motion', () => {
+    const before = classic({ players: { 0: { cellPosition: 8, energy: 1, fellOffTheBoard: -1 } } })
+    const after = { ...before, players: { 0: { cellPosition: 15, energy: 0, fellOffTheBoard: 2 } } }
+    const visual = { players: [{ id: '0', cellId: 15, fallen: true }] }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), after)
+    expect(projectTerrainSnapshot(visual, playback).lifecycleMotions).toEqual([])
+    playback = advanceTerrainPlayback(playback, playback.queue[0].key)
+    const projected = projectTerrainSnapshot(visual, playback, false, 1950)
+    expect(projected.lifecycleMotions[0]).toMatchObject({ playerId: 0, kind: 'fall', durationMs: 1080, startedAt: 1950 })
+    expect(projectTerrainSnapshot(visual, playback, true, 1950).lifecycleMotions).toEqual([])
+    expect(projectTerrainSnapshot(visual, advanceTerrainPlayback(playback, playback.queue[0].key)).lifecycleMotions).toEqual([])
+})
+
+test('a superseded card notice stays visible but cannot restart a timed visual effect', () => {
+    const before = { ruleset: 'R1', turn: 2, players: players() }
+    const first = { ...before, cardVisualEvent: { id: 1, name: 'Amulet', playerId: 0 } }
+    const second = { ...first, cardVisualEvent: { id: 2, name: 'Sunburn', playerId: 1, targetId: 0, amount: 1 } }
+    let playback = updateTerrainPlayback(createTerrainPlayback(before), first)
+    expect(projectTerrainSnapshot(snapshot, playback, false, 1000).activeEffect.startedAt).toBe(1000)
+    playback = updateTerrainPlayback(playback, second)
+    expect(projectTerrainSnapshot(snapshot, playback, false, 1000).terrainCue.name).toBe('Amulet')
+    expect(projectTerrainSnapshot(snapshot, playback, false, 1000).activeEffect).toBe(null)
+    playback = advanceTerrainPlayback(playback, 'card:1')
+    expect(projectTerrainSnapshot(snapshot, playback, false, 5000).activeEffect).toMatchObject({ name: 'Sunburn', startedAt: 5000, amount: 1 })
+})

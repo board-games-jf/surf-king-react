@@ -1,6 +1,6 @@
 import { sampleBoardTravel } from './sampleBoardTravel'
 import { BOARD_LAYOUT } from '../layout/boardLayout'
-import { sampleGlideTravel, sampleCycloneTravel, sharedTravelProgress } from '../views/Board3D/surferMotion'
+import { sampleGlideTravel, sampleCycloneTravel, sharedTravelProgress, sampleLifecycleMotion } from '../views/Board3D/surferMotion'
 
 const glide = { kind: 'glide', from: 8, to: 22, startedAt: 1000, durationMs: 950 }
 const route = { kind: 'route', from: 8, via: 15, to: 22, startedAt: 1000, durationMs: 1750 }
@@ -42,4 +42,30 @@ test('a cyclone reaches its real obstacle and rises before the ejection, not a d
 test('landing offset ends in the selected shared cell slot', () => {
     const end = sampleBoardTravel(glide, 2000, false, 0, .56)
     expect(end.x).toBeCloseTo(BOARD_LAYOUT[glide.to].x + .56, 8)
+})
+
+test('jump and swap use the same absolute phase and exact endpoints in each renderer', () => {
+    const jump = { ...glide, style: 'jump', delayMs: 350, durationMs: 1450 }
+    const swap = { ...glide, style: 'swap' }
+    const from = BOARD_LAYOUT[glide.from], to = BOARD_LAYOUT[glide.to]
+    expect(sharedTravelProgress(jump, 1349)).toBe(0)
+    expect(sharedTravelProgress(jump, 2075)).toBeCloseTo(.5, 8)
+    expect(sampleBoardTravel(jump, 2075).lift).toBeGreaterThan(1.2)
+    expect(sampleBoardTravel(jump, 2800).lift).toBe(0)
+    expect(sampleBoardTravel(jump, 2800).x).toBe(to.x)
+    const other = { ...swap, from: swap.to, to: swap.from }
+    const a = sampleBoardTravel(swap, 1475), b = sampleBoardTravel(other, 1475)
+    expect(Math.hypot(a.x-b.x, a.z-b.z)).toBeGreaterThan(1)
+    expect(sampleBoardTravel(swap, 1950).x).toBe(to.x)
+    expect(sampleBoardTravel(swap, 1000).x).toBe(from.x)
+})
+
+test.each(['fall', 'recover'])('absolute lifecycle resumes correctly and respects reduced motion: %s', kind => {
+    const durationMs = kind === 'fall' ? 1080 : 2200
+    const cue = { kind, startedAt: 1000, durationMs }
+    expect(sampleLifecycleMotion(cue, 1000).value).toBe(kind === 'fall' ? 0 : 1)
+    expect(sampleLifecycleMotion(cue, 1000 + durationMs / 2).value).toBeCloseTo(.5, 8)
+    expect(sampleLifecycleMotion(cue, 1000 + durationMs / 2).remount).toBe(kind === 'recover')
+    expect(sampleLifecycleMotion(cue, 1000 + durationMs + 100).value).toBe(kind === 'fall' ? 1 : 0)
+    expect(sampleLifecycleMotion(cue, 1000, true).value).toBe(kind === 'fall' ? 1 : 0)
 })
