@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useState } from 'react'
+import Popover from '@mui/material/Popover'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 
@@ -22,22 +23,50 @@ function ControllerIcon({ level }) {
     </svg>
 }
 
-export default function PlayerControllerPicker({ participants, onChange }) {
+const shortLabel = level => botLabel(level).replace(' bot', '')
+
+export default function PlayerControllerPicker({ participants, onChange, onPreset }) {
+    const [active, setActive] = useState(null)
+    const close = () => setActive(null)
+    const selected = active && participants[active.id]
+    const applyPreset = preset => { close(); onPreset(preset) }
     return <section className="sk-setup-bots" aria-label="Player controllers">
-        <h2>Players</h2>
+        <div className="sk-controller-header">
+            <h2>Players</h2>
+            <div className="sk-controller-presets" role="group" aria-label="Player presets">
+                <button type="button" onClick={() => applyPreset('human')}><ControllerIcon level="human"/> All Human</button>
+                <button type="button" onClick={() => applyPreset('hard')}><ControllerIcon level="hard"/> vs AI</button>
+            </div>
+        </div>
         <div className="sk-setup-controller-grid">
-            {participants.map((value, id) => <div key={id} className="sk-controller-seat"
-                role="group" aria-label={'Player ' + (id + 1)}
-                style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}>
-                <span className="sk-controller-number" aria-hidden="true">{id + 1}</span>
-                <div className="sk-controller-choices">
-                    {choices.map(level => <button key={level} type="button" aria-label={botLabel(level)}
-                        aria-pressed={value === level} data-level={level} onClick={() => onChange(id, level)}>
-                        <ControllerIcon level={level}/>
-                        <span>{level === 'human' ? 'Human' : botLabel(level).replace(' bot', '')}</span>
-                    </button>)}
-                </div>
+            {participants.map((value, id) => <div key={id} role="group" aria-label={'Player ' + (id + 1)}>
+                <button type="button" className="sk-controller-seat" style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}
+                    aria-label={'Change controller: ' + botLabel(value)} aria-haspopup="dialog"
+                    aria-expanded={Boolean(selected && active.id === id)}
+                    onClick={event => setActive({ id, anchor: event.currentTarget })}>
+                    <span className="sk-controller-number" aria-hidden="true">{id + 1}</span>
+                    <ControllerIcon level={value}/>
+                    <span className="sk-controller-label">{shortLabel(value)}</span>
+                    <span className="sk-controller-chevron" aria-hidden="true">⌄</span>
+                </button>
             </div>)}
         </div>
+        <Popover open={Boolean(selected)} anchorEl={active?.anchor} onClose={close}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+            transitionDuration={0}
+            PaperProps={{ className: 'sk-controller-popover', role: 'dialog', 'aria-label': 'Player controller options' }}>
+            {selected && <div className="sk-controller-popup-content">
+                <strong>Player {active.id + 1}</strong>
+                <div className="sk-controller-choices" role="group" aria-label={'Choose controller for Player ' + (active.id + 1)}>
+                    {choices.map(level => <button key={level} type="button" aria-label={botLabel(level)}
+                        aria-pressed={selected === level} autoFocus={selected === level}
+                        onClick={() => { onChange(active.id, level); close() }}>
+                        <ControllerIcon level={level}/>
+                        <span>{shortLabel(level)}</span>
+                    </button>)}
+                </div>
+            </div>}
+        </Popover>
     </section>
 }
