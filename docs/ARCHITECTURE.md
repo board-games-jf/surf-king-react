@@ -47,7 +47,7 @@ The `src/game/bots` modules are UI-independent and receive sanitized views (publ
 
 ## Responsive match roster (#64)
 
-The shared `PlayerHud` wraps the existing player sidebar and round status. Portrait layouts use a wrapping grid and place transient public event labels after the roster; the persistent roster edge is measured by ResizeObserver and informs 2D SVG and dock spacing without resizing the map canvas. Short landscape uses a vertical rail; desktop positioning remains CSS-based. Classic and both R1 editions share this presentation and keep their existing engine/renderer contracts. Strategic Draft keeps its separate responsive draft layout. Real application/device validation remains pending.
+The shared `PlayerHud` wraps the existing player sidebar and round status. Mobile portrait and short landscape start with the roster minimized; the compact toggle shows current player identity/status, and restores the existing wrapping grid or vertical rail on demand. Portrait event labels follow the measured roster; ResizeObserver informs 2D SVG and dock spacing without resizing the map canvas. Desktop remains expanded and unchanged. Shared `components/Icons/Chevron` supplies one 16px rounded-stroke SVG for custom disclosure, navigation and tilt controls; native OS select indicators and semantic action icons retain their roles. Classic and both R1 editions share this presentation and keep their existing engine/renderer contracts. Strategic Draft keeps its separate responsive draft layout. Real application/device validation remains pending.
 
 ## Cyclone travel presentation (#79, #101)
 

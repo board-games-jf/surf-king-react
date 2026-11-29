@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react'
+import Chevron from '../../components/Icons/Chevron'
 import { Link, useLocation } from 'react-router-dom'
 import { BOARD_TYPES, CHARACTER_TYPES, resolveBoardSurferStyle } from '../../map/views/Board3D/surferStyle'
 import { normalizeLocalPlayerId, readLocalSurferProfiles } from '../../map/views/Board3D/localSurferProfiles'
@@ -224,7 +225,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
       {selection.id === 'environment-shark' && <button type="button" disabled={!Object.values(catalog.obstacles).includes('Shark')} onClick={() => focusCell(Number(Object.keys(catalog.obstacles).find(id => catalog.obstacles[id] === 'Shark')))}>View shark motion</button>}
       {isCard && selectedCard === 'Jumping' && <label className="board-catalog-surfer">Prepare neighboring obstacle<select value="" onChange={e => { if (e.target.value) startMode('obstacle:' + e.target.value, 'Click an empty hex next to the surfer.') }}><option value="">Choose obstacle…</option>{OBSTACLE_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>}
       {isCard && ['Amulet', 'Hang loose'].includes(selectedCard) && activeProtections[surferId] && <button className="studio-secondary" type="button" disabled={playback.busy} onClick={() => setActiveProtections(current => { const next = { ...current }; delete next[surferId]; return next })}>Clear protection preview</button>}
-      {selection.group === 'surfer' && isPlaced && <details className="studio-details"><summary>Appearance · Surfer {Number(surferId) + 1}</summary>
+      {selection.group === 'surfer' && isPlaced && <details className="studio-details"><summary className="sk-chevron-summary">Appearance · Surfer {Number(surferId) + 1}<Chevron/></summary>
       <label className="board-catalog-surfer">Character<select value={studioStyle.character} onChange={event => changeStudioProfile(surferId, event.target.value, studioStyle.boardType)}>{CHARACTER_TYPES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="board-catalog-surfer">Surfboard<select value={studioStyle.boardType} onChange={event => changeStudioProfile(surferId, studioStyle.character, event.target.value)}>{BOARD_TYPES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       </details>}
@@ -254,7 +255,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
     <main className="board-catalog">
       <header className="board-catalog-header">
         <div>
-          <Link to="/">← Home</Link>
+          <Link to="/"><Chevron direction="left"/> Home</Link>
           <h1>{animationStudio ? 'Surf King · Animation studio' : 'Surf King · 3D board catalog'}</h1>
           <p>Preview the actual game board and models. This is a design sandbox, not a match.</p>
         </div>

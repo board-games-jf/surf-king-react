@@ -41,7 +41,7 @@
 .studio-inline-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
 .studio-secondary { margin: 5px 0; }
 .studio-details { border-top: 1px solid #527078; padding-top: 8px; margin-top: 10px; }
-.studio-details summary { cursor: pointer; font-weight: 650; color: #f1d6a1; margin-bottom: 7px; }
+.studio-details summary { display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 650; color: #f1d6a1; margin-bottom: 7px; }
 .studio-transport { padding: 8px 10px; }
 .studio-transport-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .studio-transport-row > div:first-child { flex: 1; min-width: 90px; display: grid; gap: 2px; font-size: 12px; }

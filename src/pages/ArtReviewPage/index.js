@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import Chevron from '../../components/Icons/Chevron'
 import { Link } from 'react-router-dom'
 import { ATHLETE_ASSET_PATHS, ATHLETE_POSES, createAthleteSurferArt } from '../../map/views/Board3D/athleteSurferArt'
 import { BOARD_TYPES, BOARD_COLORS, PRESET_SURFERS, normalizeSurferStyle } from '../../map/views/Board3D/surferStyle'
@@ -259,7 +260,7 @@ export default function ArtReviewPage() {
   return (
     <main className="art-review">
       <header className="art-review-header">
-        <Link to="/">← Início</Link>
+        <Link to="/"><Chevron direction="left"/> Início</Link>
         <div>
           <h1>Cria o teu surfista</h1>
           <p>Modelos selecionados · Personalização visual · Câmara livre</p>
