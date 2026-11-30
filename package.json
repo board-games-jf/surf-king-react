@@ -28,6 +28,9 @@
     },
     "scripts": {
         "start": "react-scripts start",
+        "storybook:install": "npm --prefix tools/storybook install --no-audit --no-fund",
+        "storybook": "npm run prepare:surfer-assets && npm --prefix tools/storybook run dev",
+        "build:storybook": "npm run prepare:surfer-assets && npm --prefix tools/storybook run build",
         "build": "react-scripts build",
         "test": "react-scripts test",
         "eject": "react-scripts eject",

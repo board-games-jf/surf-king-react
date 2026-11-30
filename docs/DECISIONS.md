@@ -98,6 +98,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-086 | Accepted | Improve bot-only Strategic Draft selection using active-graph distance and shark-free routes at every difficulty, route diversity and public resource/rival context for Medium, and bounded two-step corridor conflict forecasts for Hard. Use deterministic tie variation without gameplay RNG or hidden opponent cards. Preserve human draft choice, setup compensation, all game rules and non-draft policies. | Owner approved following #66 route and initiative investigation. Heuristic weights remain experimental; balance is not ratified. | [#84](https://github.com/board-games-jf/surf-king-react/issues/84), [#66](https://github.com/board-games-jf/surf-king-react/issues/66) |
 
+| SK-DEC-087 | Accepted | Add official local Storybook for shared gameplay component review and seeded full-match scenarios. Reuse production components, styles, assets and authoritative rule commands; keep dev tooling isolated from the production application. Provide responsive viewport presets and local visual regression evidence without hosted services or deployment. | Owner approved Storybook on 2026-11-30. Initial tooling version and builder are implementation choices subject to validation. Advanced scenarios and visual baselines are incremental follow-ups. | [#129](https://github.com/board-games-jf/surf-king-react/issues/129) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.

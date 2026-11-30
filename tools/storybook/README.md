@@ -1,0 +1,34 @@
+# Surf King — local Storybook
+
+Development-only visual review of existing game components. The official Storybook React/Webpack workspace is separate from the CRA application dependencies and root yarn.lock. It does not create an account, use a hosted visual-testing service, or deploy anything.
+
+## Run from the repository root
+
+```sh
+yarn install --frozen-lockfile
+npm run storybook:install
+npm run storybook
+```
+
+Open http://localhost:6006. The local server binds to loopback, with telemetry disabled. The existing game can continue running on its normal port.
+
+To build for local validation: `npm run build:storybook`. Output is ignored under tools/storybook/storybook-static. The existing surfer asset preparation runs before starting or building Storybook.
+
+The separate tooling lock is pending the first successful network-enabled install. Review and commit tools/storybook/package-lock.json before merge; subsequent installations should use `npm --prefix tools/storybook ci`. The root lock is unchanged.
+
+## Catalog
+
+- Gameplay / Match: real seeded LocalHistoryGame sessions for Classic, Fixed, Dynamic Random and Strategic Draft, with 2D/3D starting view, player-count Controls, seven-player and solo-bot examples.
+- Components / Cards: existing card artwork and selected/blocked state.
+- Components / Player HUD: actual resource dock and roster, including active/waiting viewers and Classic.
+- Components / Discard: empty and populated Classic display with public sample cards and interactive inspection.
+
+Use the viewport toolbar for 320px, 390px, short portrait, landscape, tablet and desktop layouts. Use the Storybook remount toolbar action or change match Controls to restart the seeded scenario. Draft uses the existing 2D setup screen; the chosen renderer takes effect after the draft. Bot scheduling is live, so screenshots of bot actions are not yet deterministic.
+
+Isolated stories demonstrate visual state; they do not simulate rule outcomes. Match stories use the real rule engine, commands, board, history and camera controls. Advanced deterministic recovery/combat/terrain/victory scenarios, isolated camera controls, screenshot comparison baselines and broader component coverage are follow-ups in #129.
+
+## Validation
+
+The pull-request workflow builds the local Storybook, exercises the component stories and all eight edition/view initial-match combinations in Chromium, and retains review screenshots. No deployment step. The first successful install also retains the resolved tooling lock for review.
+
+References: https://storybook.js.org/docs/8/get-started/frameworks/react-webpack5 and https://storybook.js.org/docs/8/essentials/viewport.

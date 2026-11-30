@@ -1,0 +1,19 @@
+{
+  "name": "surf-king-storybook",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "storybook dev -p 6006 --host 127.0.0.1 --no-open --disable-telemetry",
+    "build": "storybook build --disable-telemetry"
+  },
+  "devDependencies": {
+    "storybook": "8.6.19",
+    "@storybook/react": "8.6.19",
+    "@storybook/react-webpack5": "8.6.19",
+    "@storybook/addon-essentials": "8.6.19",
+    "@storybook/addon-webpack5-compiler-babel": "^3.0.0",
+    "@babel/preset-react": "7.27.1",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  }
+}

@@ -1,5 +1,9 @@
 # Architecture
 
+## Local gameplay Storybook (#129)
+
+Owner-approved development-only tooling, initial candidate built and exercised in Chromium on the previous base; synchronized validation pending. The isolated tools/storybook workspace imports the production React components and shared CSS/art directly; the match stories mount LocalHistoryGame with seeded existing game definitions and normal local commands. No duplicate rendering or rule engine, persistence integration, hosted service or production route. Storybook's viewport iframe provides actual CSS viewport dimensions. The existing Strategic Draft setup remains 2D; both match renderers are available after setup. Isolated presentation stories do not claim legal game state. Advanced seeded command sequences and visual regression baselines are pending. Root yarn.lock is unchanged; a separate verified tooling lock is required before merge.
+
 ## Cross-edition and cross-view parity (#82)
 
 **Approved architecture, partially implemented.** Keep authoritative game engines separate from shared session, interaction and presentation. Classic uses its own original rules, Fixed Board uses reference R1, Dynamic Board uses adaptive R1 with optional Strategic Draft. An edition adapter should expose legal actions/targets, public resources and resolved outcomes to shared components; it must not reproduce or reinterpret rule logic in renderers. Both views consume the same normalized presentation contract. Equivalent feedback may use different choreography (e.g. 2D route highlight versus 3D spiral); unsupported mechanics are not introduced just for parity.
