@@ -166,7 +166,7 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
             expect(spectator.info.state.G.deck).toEqual(before.state.G.deck)
 
             const queue = server.transport.getMatchQueue(matchID)
-            async function send(client, claimedSeat, credentials, expectedStateID, action) {
+            async function send(client, claimedSeat, credentials, expectedStateID, action, payloadSeat = claimedSeat) {
                 // Wait for the real server queue, not an arbitrary sleep, before
                 // inspecting storage. No production transport is modified.
                 const drained = nextEvent(queue, 'next')
@@ -174,7 +174,7 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
                     'update',
                     {
                         type: 'MAKE_MOVE',
-                        payload: { type: action.type, args: action.args, playerID: claimedSeat, credentials },
+                        payload: { type: action.type, args: action.args, playerID: payloadSeat, credentials },
                     },
                     expectedStateID,
                     matchID,
@@ -184,13 +184,24 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
             }
             await send(clients[Number(opponent)], actor, seats[Number(opponent)], revision, intent)
             expect(clone(fetchState())).toEqual(before)
-            await send(clients[Number(actor)], actor, seats[Number(actor)], revision + 1, intent)
+            await send(clients[Number(actor)], actor, seats[Number(actor)], revision, intent, opponent)
             expect(clone(fetchState())).toEqual(before)
+            await send(clients[Number(actor)], actor, seats[Number(actor)], revision, { ...intent, args: [-999] })
+            const afterInvalid = clone(fetchState())
+            expect(afterInvalid.state.G).toEqual(before.state.G)
+            expect(afterInvalid.state.ctx).toEqual(before.state.ctx)
+            expect(afterInvalid.state._stateID).toBe(revision)
+            expect(afterInvalid.state.plugins.random.data).toEqual(before.state.plugins.random.data)
+            expect(afterInvalid.log).toEqual(before.log)
+            // Stock in-memory storage retains transient plugin APIs after an invalid move.
+            expect(afterInvalid.state.plugins.random.api).toBeDefined()
+            await send(clients[Number(actor)], actor, seats[Number(actor)], revision + 1, intent)
+            expect(clone(fetchState())).toEqual(afterInvalid)
             await send(clients[Number(actor)], actor, seats[Number(actor)], revision, {
                 type: 'notAnEditionMove',
                 args: [],
             })
-            expect(clone(fetchState())).toEqual(before)
+            expect(clone(fetchState())).toEqual(afterInvalid)
 
             const updates = clients.map(({ socket }) =>
                 nextEvent(socket, 'update', (id, state) => id === matchID && state._stateID > revision)
