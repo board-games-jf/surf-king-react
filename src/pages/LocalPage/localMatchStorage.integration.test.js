@@ -70,3 +70,41 @@ test.each(cases)('%s / %s / %i players: JSON restore through the actual boardgam
         resumed.stop()
     }
 })
+
+test.each(setups)('%s / %s: characterize full seven-player history size and terminal restore', (ruleset, positions) => {
+    const match = { ruleset, positions, numPlayers: 7 }
+    const game = { ...resolveGameDefinition(match), seed: 'history-size-' + ruleset + positions }
+    const client = Client({ game, numPlayers: 7, debug: false })
+    const resumed = Client({ game, numPlayers: 7, debug: false })
+    const nodes = []
+    let raw = null
+    const storage = { getItem: () => raw, setItem: (_, value) => { raw = value } }
+    client.start()
+    resumed.start()
+    try {
+        for (let count = 0; count <= 900; count++) {
+            const state = client.store.getState()
+            nodes.push({ id: count, parent: count ? count - 1 : null, state, action: { label: 'Test action', details: [] } })
+            if (state.ctx.gameover || state.G.winner != null) break
+            const move = command(state)
+            expect(move).not.toBeNull()
+            client.moves[move.move](...move.args)
+            expect(client.store.getState()._stateID).toBeGreaterThan(state._stateID)
+        }
+        const terminal = nodes[nodes.length - 1].state
+        expect(Boolean(terminal.ctx.gameover || terminal.G.winner != null)).toBe(true)
+        const record = { schemaVersion: LOCAL_MATCH_SCHEMA, rulesVersion: LOCAL_MATCH_RULES,
+            sessionId: 'full-history-' + ruleset + positions, generation: 0, match, viewMode: '3d',
+            nodes, branches: [{ id: 0, head: nodes.length - 1, name: 'Original' }], activeBranch: 0 }
+        expect(saveLocalMatch(storage, record)).toEqual({ status: 'ok' })
+        // A measured payload, not a promise that a browser has this capacity.
+        console.info('Local full history size:', ruleset, positions, nodes.length, raw.length, 'UTF-16 code units')
+        const loaded = loadLocalMatch(storage).record
+        expect(loaded.nodes).toHaveLength(nodes.length)
+        resumed.store.dispatch({ type: 'RESET', state: localMatchHead(loaded).state, clientOnly: true })
+        expect(json(resumed.store.getState())).toEqual(json(terminal))
+    } finally {
+        client.stop()
+        resumed.stop()
+    }
+}, 30000)

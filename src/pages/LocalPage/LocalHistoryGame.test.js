@@ -3,7 +3,9 @@ import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
 import LocalPage from './index'
-import { LOCAL_MATCH_KEY, loadLocalMatch, localMatchHead } from './localMatchStorage'
+import { LOCAL_MATCH_KEY, LOCAL_MATCH_SCHEMA, LOCAL_MATCH_RULES, loadLocalMatch, localMatchHead, saveLocalMatch } from './localMatchStorage'
+import { r1DecisionView } from '../../game/bots/controllers'
+import { chooseR1BotAction } from '../../game/bots/r1Policy'
 
 import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
 import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
@@ -453,4 +455,106 @@ test('a failed initial save is visible and the next accepted move can save the f
         write.mockRestore()
         localStorage.removeItem(LOCAL_MATCH_KEY)
     }
+})
+
+function seededResumeFixture(finished) {
+    const client = Client({ game: { ...SurfKingR1, seed: 'resume-boundaries' }, numPlayers: 2, debug: false })
+    client.start()
+    try {
+        const first = client.store.getState()
+        const advance = () => {
+            const state = client.store.getState()
+            const view = r1DecisionView(state.G, state.ctx)
+            const move = chooseR1BotAction(view.G, view.ctx, 'medium')
+            expect(move).not.toBeNull()
+            client.moves[move.move](...move.args)
+            expect(client.store.getState()._stateID).toBeGreaterThan(state._stateID)
+        }
+        advance()
+        if (finished) {
+            for (let count = 0; count < 900 && !client.store.getState().ctx.gameover; count++) advance()
+            expect(client.store.getState().ctx.gameover).toBeTruthy()
+        }
+        const live = client.store.getState()
+        const record = {
+            schemaVersion: LOCAL_MATCH_SCHEMA, rulesVersion: LOCAL_MATCH_RULES,
+            sessionId: 'boundary-' + finished, generation: 0,
+            match: { numPlayers: 2, ruleset: 'R1', positions: 'random', ...(finished ? {} : { controllers: ['medium', 'medium'] }) },
+            viewMode: '2d', nodes: [
+                { id: 0, parent: null, state: first, action: { label: 'Match started', details: [] } },
+                // A fixture of the restoration boundary, not a reconstruction of every command.
+                { id: 1, parent: 0, state: live, action: { label: 'Saved action', details: [] } },
+            ], branches: [{ id: 0, name: 'Original', head: 1 }], activeBranch: 0,
+        }
+        expect(saveLocalMatch(localStorage, record)).toEqual({ status: 'ok' })
+        return loadLocalMatch(localStorage).record
+    } finally { client.stop() }
+}
+
+test('restored bot uses the saved revision before its first timer and unmount cancels stale work', () => {
+    localStorage.removeItem(LOCAL_MATCH_KEY)
+    jest.useFakeTimers()
+    let mounted
+    try {
+        const saved = seededResumeFixture(false)
+        const state = localMatchHead(saved).state
+        const reference = Client({ game: SurfKingR1, numPlayers: 2, debug: false })
+        reference.start()
+        let expected
+        try {
+            restoreState(reference, state)
+            const view = r1DecisionView(state.G, state.ctx)
+            const command = chooseR1BotAction(view.G, view.ctx, 'medium')
+            reference.moves[command.move](...command.args)
+            expected = JSON.parse(JSON.stringify(reference.store.getState()))
+        } finally { reference.stop() }
+        mounted = render(<LocalPage/>)
+        expect(loadLocalMatch(localStorage).record).toEqual(saved)
+        act(() => { jest.advanceTimersByTime(6000) })
+        const after = loadLocalMatch(localStorage).record
+        expect(after.nodes).toHaveLength(3)
+        expect(localMatchHead(after).state).toEqual(expected)
+        mounted.unmount()
+        mounted = null
+        act(() => { jest.advanceTimersByTime(6000) })
+        expect(loadLocalMatch(localStorage).record).toEqual(after)
+    } finally {
+        mounted?.unmount()
+        jest.useRealTimers()
+        localStorage.removeItem(LOCAL_MATCH_KEY)
+    }
+})
+
+test('restored finished match immediately shows result and rematch replaces the saved session', () => {
+    localStorage.removeItem(LOCAL_MATCH_KEY)
+    try {
+        const saved = seededResumeFixture(true)
+        render(<LocalPage/>)
+        expect(screen.getByText(/wins!/)).toBeInTheDocument()
+        expect(screen.queryByTestId('state')).not.toBeInTheDocument()
+        expect(loadLocalMatch(localStorage).record).toEqual(saved)
+        fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+        const next = loadLocalMatch(localStorage).record
+        expect(next.sessionId).not.toBe(saved.sessionId)
+        expect(next.match).toEqual(saved.match)
+        expect(next.viewMode).toBe(saved.viewMode)
+        expect(next.generation).toBe(0)
+        expect(next.nodes).toHaveLength(1)
+        expect(localMatchHead(next).state.ctx.gameover).toBeUndefined()
+        expect(screen.getByTestId('state')).toBeInTheDocument()
+    } finally { localStorage.removeItem(LOCAL_MATCH_KEY) }
+})
+
+test('a stale mounted session cannot overwrite a newer saved generation', () => {
+    localStorage.removeItem(LOCAL_MATCH_KEY)
+    try {
+        render(<LocalPage/>)
+        fireEvent.click(screen.getByText('Choose saved match'))
+        const saved = loadLocalMatch(localStorage).record
+        const newer = { ...saved, generation: saved.generation + 1, viewMode: '2d' }
+        expect(saveLocalMatch(localStorage, newer, saved)).toEqual({ status: 'ok' })
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+        expect(screen.getByRole('alert')).toHaveTextContent('saved match changed in another session')
+        expect(loadLocalMatch(localStorage).record).toEqual(newer)
+    } finally { localStorage.removeItem(LOCAL_MATCH_KEY) }
 })

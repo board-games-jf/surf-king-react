@@ -47,7 +47,7 @@ async function checkReload(browser, ruleset, positions) {
             const branch = record.branches.find(b => b.id === record.activeBranch)
             return record.nodes.find(n => n.id === branch.head).state._stateID > revision
         }, { key, revision: head(initial).state._stateID })
-        const before = await read(page)
+        let before = await read(page)
         assert.equal(before.match.ruleset, ruleset)
         assert.equal(before.match.positions, positions)
         if (positions === 'draft') assert.ok(head(before).state.G.draft, 'Must retain an unfinished draft')
@@ -57,6 +57,20 @@ async function checkReload(browser, ruleset, positions) {
         else await page.locator('.surf-map-2d').waitFor({ state: 'visible' })
         assert.deepEqual(await read(page), before, 'Reload must not generate a new match or mutate the live record')
         assert.equal(await page.getByRole('heading', { name: 'Start Match' }).count(), 0)
+        if (positions !== 'draft') {
+            await page.getByRole('button', { name: 'Show map controls' }).click()
+            await page.getByRole('button', { name: 'Switch to 3D view' }).click()
+            const canvas = page.locator('canvas[aria-label="Interactive Surf King 3D board"]')
+            await canvas.waitFor({ state: 'visible' })
+            await page.getByRole('button', { name: 'Hide map controls' }).click()
+            const threeD = await read(page)
+            assert.equal(threeD.viewMode, '3d')
+            assert.deepEqual(head(threeD), head(before))
+            await page.reload()
+            await canvas.waitFor({ state: 'visible' })
+            assert.deepEqual(await read(page), threeD)
+            before = threeD
+        }
         await page.getByRole('button', { name: 'History', exact: true }).click()
         await page.getByRole('button', { name: 'Leave room', exact: true }).waitFor({ state: 'visible' })
         page.once('dialog', dialog => dialog.dismiss())

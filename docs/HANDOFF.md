@@ -1,5 +1,7 @@
 # Project Handoff
 
+-   #109 synchronized head `933a676` passed 974 Jest tests (2 existing skipped), strict build, Chromium HUD and all four actual reload/leave checks (run 46464307301). Add focused validation for bot timer on restored revision, stale callback after unmount, completed result/rematch, sequential stale-writer protection, full seven-player history JSON payload size and terminal restore (four setups; memory adapter measures, not browser capacity), and actual 3D reload for non-draft setups. Draft setup remains 2D. New tests pending CI. No production changes in this follow-up; cross-tab atomicity, storage capacity and real-device acceptance still open. No merge/deploy.
+
 -   #109 validation: `b15944b` real Chromium reload/confirmed-leave checks passed in all four setups (run 46461271937). Build passed; 973 Jest passed, 1 failed, 2 skipped. The failed React test used an accidentally double-escaped digit pattern despite real Move buttons being present; corrected the selector only. HUD failure was the pre-#142 inspector check; synchronized verified main repair. New full CI pending; no merge/deploy.
 
 -   #126 completed: owner-authorized merge #142 into main `b28baad`; run 46459565358 passed 951 Jest tests (2 existing skipped), strict build and full Chromium HUD. GitHub confirmed PR merged and issue closed. No deployment authorized.
