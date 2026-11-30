@@ -5,11 +5,12 @@ import { Client } from 'boardgame.io/client'
 import LocalPage from './index'
 import { LOCAL_MATCH_KEY, loadLocalMatch, localMatchHead } from './localMatchStorage'
 
+import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
+import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
+
 jest.mock('./MatchSetup', () => function Setup({ onPlay }) {
     return <button onClick={() => onPlay({ numPlayers: 2, ruleset: 'R1', positions: 'random' })}>Choose saved match</button>
 })
-import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
-import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
 
 jest.mock('../../components/Board/Board', () => {
     const React = require('react')
@@ -433,6 +434,23 @@ test('local page restores the live branch and renderer, not the historical previ
         expect(screen.getByText('Choose saved match')).toBeInTheDocument()
     } finally {
         confirm.mockRestore()
+        localStorage.removeItem(LOCAL_MATCH_KEY)
+    }
+})
+
+test('a failed initial save is visible and the next accepted move can save the full history', () => {
+    localStorage.removeItem(LOCAL_MATCH_KEY)
+    const write = jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('quota') })
+    try {
+        render(<LocalPage/>)
+        fireEvent.click(screen.getByText('Choose saved match'))
+        expect(screen.getByRole('alert')).toHaveTextContent('Local progress could not be saved')
+        expect(loadLocalMatch(localStorage).status).toBe('empty')
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
+        expect(loadLocalMatch(localStorage).record.nodes).toHaveLength(2)
+        expect(screen.queryByText(/Local progress could not be saved/)).not.toBeInTheDocument()
+    } finally {
+        write.mockRestore()
         localStorage.removeItem(LOCAL_MATCH_KEY)
     }
 })
