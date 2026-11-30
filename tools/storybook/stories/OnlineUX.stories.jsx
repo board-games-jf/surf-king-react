@@ -127,12 +127,13 @@ function Seat({ index, name, detail }) {
 function Lobby({ role, onBack, setup, onEdit }) {
     const [difficulty, setDifficulty] = useState('easy')
     const host = role === 'host'
-    const format = setup?.ruleset === 'adaptive' ? 'Dynamic Board · ' + adaptiveMatchInfo(setup.numPlayers).format : setup?.ruleset === 'R1' ? 'Fixed Board' : 'Classic'
-    const starts = setup?.ruleset === 'legacy' ? 'Fixed starts' : setup?.positions === 'draft' ? 'Strategic Draft' : 'Random'
+    const displayedSetup = setup ?? { ruleset: 'adaptive', numPlayers: 4, positions: 'random' }
+    const format = displayedSetup.ruleset === 'adaptive' ? 'Dynamic Board · ' + adaptiveMatchInfo(displayedSetup.numPlayers).format : displayedSetup.ruleset === 'R1' ? 'Fixed Board' : 'Classic'
+    const starts = displayedSetup.ruleset === 'legacy' ? 'Fixed starts' : displayedSetup.positions === 'draft' ? 'Strategic Draft' : 'Random'
     return <Shell title="Private Lobby" onBack={onBack} context={<>
         <h2>Room information</h2>
         <div className="sk-setup-summary-title"><strong>Invite only</strong><span>Illustrative room — no real invite or room ID.</span></div>
-        {setup && <div className="sk-setup-summary-title" aria-label="Selected match setup"><strong>{format}</strong><span>{setup.numPlayers} players · {starts}</span></div>}
+        <div className="sk-setup-summary-title" role="group" aria-label="Selected match setup"><strong>{format}</strong><span>{displayedSetup.numPlayers} players · {starts}</span></div>
         <p>{host ? 'Only the host can configure bots and start a valid match.' : 'Only the host can configure bots or start the match.'}</p>
         <p>When a host explicitly leaves, administration passes only to another human, never a bot. Exact succession policy is not implemented.</p>
         {host && <ServiceAction>Share invitation</ServiceAction>}

@@ -47,7 +47,7 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
         return solo && !isBot(value) ? 'medium' : value
     })
     const startLabel = adaptive ? positions === 'draft' ? 'Strategic Draft' : 'Random' : ruleset === 'R1' ? 'Random starts' : 'Fixed starts'
-    return <main className="sk-match-setup">
+    return <main className={preview ? "sk-match-setup sk-setup-preview" : "sk-match-setup"}>
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>{solo ? 'Play vs Bots' : online ? 'Play with Friends' : 'Start Match'}</h1></header>
         <div className="sk-setup-layout">

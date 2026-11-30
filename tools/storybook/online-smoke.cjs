@@ -67,7 +67,7 @@ async function main() {
             await page.getByRole('dialog').getByRole('button', { name: 'Easy bot' }).click()
             await button(page, 'Preview lobby').click()
             await page.getByRole('heading', { name: 'You are the host' }).waitFor()
-            assert.match(await page.getByLabel('Selected match setup').innerText(), /Dynamic Board · Competition.*4 players · Strategic Draft/s)
+            assert.match(await page.getByRole('group', { name: 'Selected match setup' }).innerText(), /Dynamic Board · Competition.*4 players · Strategic Draft/s)
             assert.match(await page.getByRole('group', { name: 'Lobby participants' }).innerText(), /Easy bot/)
             await disabled(page, 'Start match')
             await button(page, 'Edit match setup').click()
@@ -100,6 +100,8 @@ async function main() {
         },
         'Private lobby / member': async page => {
             await page.getByText('Waiting for the host to start.').waitFor()
+            assert.match(await page.getByRole('group', { name: 'Selected match setup' }).innerText(), /Dynamic Board · Competition.*4 players · Random/s)
+            assert.equal(await button(page, 'Edit match setup').count(), 0)
             assert.equal(await page.getByLabel('Bot difficulty').count(), 0)
             assert.equal(await button(page, 'Start match').count(), 0)
             assert.equal(await button(page, 'Add bot').count(), 0)
