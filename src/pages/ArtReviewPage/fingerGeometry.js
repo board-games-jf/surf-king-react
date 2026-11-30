@@ -160,6 +160,15 @@ export function inferFingerBranches(points, neighbors, diagnostics = {}) {
   if (!(alongLength > 0)) return fail('invalid palm direction')
   const unit = along.map(x => x / alongLength)
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
+  const lengths = others.map(b => distance(b.centers[0], b.centers[3])).sort((a, b) => a - b)
+  const median = (lengths[1] + lengths[2]) / 2
+  // Palm corners and mesh seams can also be persistent peaks. Require four
+  // elongated, similarly directed distal digits, not just five components.
+  if (lengths[0] < median * .5 || distance(thumb.centers[0], thumb.centers[3]) < median * .35 ||
+    others.some(b => {
+      const direction = b.centers[3].map((x, i) => x - b.centers[0][i])
+      return dot(direction, unit) < Math.hypot(...direction) * .65
+    })) return fail('implausible finger proportions')
   const across = average(others.map(b => b.centers[3])).map((x, i) => x - thumb.centers[3][i])
   const parallel = dot(across, unit)
   const lateral = across.map((x, i) => x - parallel * unit[i])
