@@ -1,12 +1,13 @@
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useId, useLayoutEffect, useState } from 'react'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { TABLE_WIDTH, TABLE_HEIGHT, SETTLE_MS, sampleTableDie, projectTableDie } from './diceTrayMotion'
 import './DiceTray.css'
 
-function shadeColor(hex, shade) {
+function materialColor(hex, shade, shine = 0) {
     const n = parseInt((hex || '#e5e5e5').slice(1),16)
-    return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v=>Math.min(255,Math.round(v*shade+20))).join(',') + ')'
+    return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v=>
+        Math.round(Math.min(255,(v*shade+9)*(1-shine)+255*shine))).join(',') + ')'
 }
 function useProgress(duration, reduced) {
     const [progress,setProgress] = useState(reduced ? 1 : 0)
@@ -25,20 +26,51 @@ function useProgress(duration, reduced) {
     },[duration,reduced])
     return progress
 }
-function ProjectedDie({ die, color, classic, rolling }) {
-    const { faces, shadow, half, height, valuePoint } = projectTableDie(die.pose, classic)
+function ProjectedDie({ die, color, classic, rolling, shadowId }) {
+    const id = useId()
+    const { faces, bevels, shadow, half, height, valuePoint } = projectTableDie(die.pose, classic)
+    const contact = Math.max(.12,.63-height*.006)
     return <g className="sk-table-die" data-value={rolling ? undefined : die.value} data-player={die.id}>
-        <ellipse cx={shadow[0]} cy={shadow[1]+4} rx={half*1.12+height*.06} ry={half*.39+height*.025} fill="#001d2c" opacity={Math.max(.14,.52-height*.004)}/>
+        <ellipse cx={shadow[0]} cy={shadow[1]+3} rx={half*1.48+height*.13} ry={half*.61+height*.045}
+            fill={'url(#'+shadowId+')'} opacity={Math.max(.16,.68-height*.0045)}/>
+        <ellipse cx={shadow[0]} cy={shadow[1]+2} rx={half*.89} ry={half*.27}
+            fill={'url(#'+shadowId+')'} opacity={contact}/>
+        <defs>
+            {faces.map(face=><React.Fragment key={face.index}>
+                <linearGradient id={id+'-face-'+face.index} x1="0" y1="0" x2=".85" y2="1">
+                    <stop offset="0" stopColor={materialColor(color,face.shade,face.shine+.10)}/>
+                    <stop offset=".46" stopColor={materialColor(color,face.shade,face.shine*.45)}/>
+                    <stop offset="1" stopColor={materialColor(color,face.shade*.80,0)}/>
+                </linearGradient>
+                <linearGradient id={id+'-rim-'+face.index} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={materialColor(color,face.shade*.43)}/>
+                    <stop offset=".55" stopColor={materialColor(color,face.shade*.78)}/>
+                    <stop offset="1" stopColor={materialColor(color,face.shade,face.shine+.22)}/>
+                </linearGradient>
+            </React.Fragment>)}
+            <linearGradient id={id+'-pip'} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#071b26"/>
+                <stop offset="1" stopColor="#243f4c"/>
+            </linearGradient>
+        </defs>
+        {bevels.map((patch,i)=>{
+            const fill=materialColor(color,patch.shade,patch.shine)
+            return <polygon key={i} points={patch.outline} fill={fill} stroke={fill} strokeWidth=".45" strokeLinejoin="round"/>
+        })}
         {faces.map(face=><g key={face.index}>
-            <polygon points={face.outline} fill={shadeColor(color,face.shade*.79)} stroke="#153b49" strokeWidth=".85" strokeLinejoin="round"/>
-            <polygon points={face.inset} fill={shadeColor(color,face.shade)} stroke="#ffffff64" strokeWidth=".75" strokeLinejoin="round"/>
-            {face.dots.map((dot,i)=><polygon key={i} points={dot} fill="#17333e"/>)}
+            <polygon points={face.outline} fill={'url(#'+id+'-face-'+face.index+')'}
+                stroke={materialColor(color,face.shade,face.shine)} strokeWidth=".35" strokeLinejoin="round"/>
+            {face.dots.map((dot,i)=><g key={i}>
+                <polygon points={dot.rim} fill={'url(#'+id+'-rim-'+face.index+')'}/>
+                <polygon points={dot.well} fill={'url(#'+id+'-pip)'}/>
+            </g>)}
         </g>)}
         {!rolling && <text x={valuePoint[0]} y={valuePoint[1]+15} className="sk-table-value">{die.value}</text>}
     </g>
 }
 function DiceAnimation({ model, reduced }) {
     const { attackerId, defenderId, attackerDice, defenderDice, rolling, classic } = model
+    const shadowId = useId()
     const progress = useProgress(rolling ? DICE_ROLL_MS : SETTLE_MS, reduced)
     const many = Math.max(attackerDice.length,defenderDice.length)>2
     const teams = [{ id:attackerId, dice:attackerDice, side:-1, label:'Attack' },{ id:defenderId, dice:defenderDice, side:1, label:'Defense' }]
@@ -49,7 +81,8 @@ function DiceAnimation({ model, reduced }) {
         role={rolling ? undefined : 'status'} aria-hidden={rolling ? true : undefined}
         aria-label={rolling ? undefined : 'Settled dice: Player '+(attackerId+1)+': '+attackerDice.join(', ')+'; Player '+(defenderId+1)+': '+defenderDice.join(', ')}>
         <svg viewBox={'0 0 '+TABLE_WIDTH+' '+TABLE_HEIGHT} aria-hidden="true">
-            {(!reduced || !rolling) && dice.map(d=><ProjectedDie key={d.side+':'+d.index} die={d} color={PLAYER_BOARD_COLORS[d.id]} classic={classic} rolling={rolling}/>)}
+            <defs><radialGradient id={shadowId}><stop offset="0" stopColor="#001822"/><stop offset=".52" stopColor="#001822" stopOpacity=".63"/><stop offset="1" stopColor="#001822" stopOpacity="0"/></radialGradient></defs>
+            {(!reduced || !rolling) && dice.map(d=><ProjectedDie key={d.side+':'+d.index} die={d} color={PLAYER_BOARD_COLORS[d.id]} classic={classic} rolling={rolling} shadowId={shadowId}/>)}
             {teams.map(t=><g key={t.side}>
                 <rect x={TABLE_WIDTH/2+t.side*(many?148:104)-61} y="216" width="122" height="24" rx="12" fill="#0b3543e8" stroke={PLAYER_BOARD_COLORS[t.id]} strokeWidth="1.6"/>
                 <text x={TABLE_WIDTH/2+t.side*(many?148:104)} y="232" className="sk-table-label">Player {t.id+1} · {t.label}</text>
