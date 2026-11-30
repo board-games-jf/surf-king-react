@@ -128,6 +128,53 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
         return { socket, info: (await packet)[1] }
     }
 
+    test('stock server publishes a candidate even when the state write is dropped', async () => {
+        const game = SurfKingR1
+        const { matchID } = await post(origin, '/games/' + game.name + '/create', { numPlayers: 2, unlisted: true })
+        const joined = await post(origin, '/games/' + game.name + '/' + matchID + '/join', {
+            playerID: '0',
+            playerName: 'Test 0',
+        })
+        const client = await connect(game, matchID, '0', joined.playerCredentials)
+        const before = clone(server.db.fetch(matchID, { state: true, log: true }))
+        expect(before.state.ctx.currentPlayer).toBe('0')
+        const intent = firstIntent(game, before.state)
+        const queue = server.transport.getMatchQueue(matchID)
+        const write = jest.spyOn(server.db, 'setState').mockImplementation(() => {})
+        try {
+            const update = nextEvent(
+                client.socket,
+                'update',
+                (id, state) => id === matchID && state._stateID > before.state._stateID
+            )
+            const drained = nextEvent(queue, 'next')
+            client.socket.emit(
+                'update',
+                {
+                    type: 'MAKE_MOVE',
+                    payload: {
+                        type: intent.type,
+                        args: intent.args,
+                        playerID: '0',
+                        credentials: joined.playerCredentials,
+                    },
+                },
+                before.state._stateID,
+                matchID,
+                '0'
+            )
+            const [[, published]] = await Promise.all([update, drained])
+            expect(write).toHaveBeenCalledTimes(1)
+            const after = clone(server.db.fetch(matchID, { state: true, log: true }))
+            expect(after.state._stateID).toBe(before.state._stateID)
+            expect(after.state.G).toEqual(before.state.G)
+            expect(after.log).toEqual(before.log)
+            expect(published._stateID).toBeGreaterThan(after.state._stateID)
+        } finally {
+            write.mockRestore()
+        }
+    }, 15000)
+
     test.each(definitions.map((game) => [game.name, game]))(
         '%s: two real sockets, seat checks, stale revision and stock privacy gaps',
         async (_, game) => {
