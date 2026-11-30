@@ -22,7 +22,7 @@
 | Interactive hex board | `src/components/HexGrid/HexGrid.js` | Exact 53-cell mapping and labeling |
 | Hybrid 3D scene | Not present | Camera, responsiveness, performance targets |
 | Switchable 2D/3D views | Not present | View switching, accessibility and fallback acceptance criteria |
-| Accounts, lobby, rooms, multiplayer | Server entry exists, online route disabled | Owner direction: private friends, solo online vs bots, mixed seats, Google/guest entry; detailed scope and acceptance pending review of [online alpha target](ONLINE_ARCHITECTURE.md) (#135) |
+| Accounts, lobby, rooms, multiplayer | Server entry exists, online route disabled | Owner direction: invisible invite-only friends rooms, host bot management and human-only host succession, solo online vs bots, mixed seats, Google/guest entry; future automatic Quick Play without public room browsing; detailed scope and acceptance pending review of [online alpha target](ONLINE_ARCHITECTURE.md) (#135) |
 | Cards, obstacles, attacks, victory | Game logic exists | Verified completeness and acceptance tests |
 
 ## Exclusions
