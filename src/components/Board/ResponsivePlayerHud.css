@@ -39,7 +39,7 @@
         gap: 4px;
         box-sizing: border-box;
         width: 100%;
-        max-height: min(34dvh, 244px);
+        min-height: 0;
         min-width: 0;
         overflow-x: hidden;
         overflow-y: auto;
@@ -182,26 +182,32 @@
     top:max(var(--hud-inset), env(safe-area-inset-top));
     left:max(var(--hud-inset), env(safe-area-inset-left));
     width:min(176px, 28vw); gap:5px; pointer-events:none;
+    --sk-roster-top:max(var(--hud-inset), env(safe-area-inset-top));
+    top:var(--sk-roster-top);
+    max-height:calc(100% - var(--sk-roster-top) - max(var(--hud-inset), env(safe-area-inset-bottom)));
 }
-.r1-floating-hud .sk-player-hud-header, .sk-roster-panel {display:flex; flex-direction:column; min-width:0; gap:4px;}
-.r1-floating-hud .sk-player-hud-roster .r1-hud-brand {position:static;width:100%;box-sizing:border-box;margin:0;}
+.r1-floating-hud .sk-player-hud-header, .sk-roster-panel {display:flex; flex-direction:column; min-width:0; min-height:0; flex:0 1 auto; gap:4px;}
+.r1-floating-hud .sk-player-hud-roster .r1-hud-brand {position:static;width:100%;box-sizing:border-box;margin:0;flex-shrink:0;}
 .r1-floating-hud .sk-player-hud .sk-roster-toggle {
     display:flex; align-items:center; justify-content:space-between; gap:4px;
     width:100%; min-width:0; min-height:28px; padding:4px 7px; box-sizing:border-box;
     pointer-events:auto; color:var(--hud-ink); background:var(--hud-glass);
     border:1px solid var(--hud-edge); border-radius:8px; font-size:11px;
 }
-.r1-floating-hud .sk-player-hud .sk-player-hud-list {display:block;min-width:0;}
+/* Only player cards scroll; round, disclosure and bot controls keep their natural height. */
+.r1-floating-hud .sk-player-hud .sk-player-hud-list {display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0;flex:0 1 auto;}
+.r1-floating-hud .sk-player-hud .sk-roster-toggle {flex-shrink:0;}
+.sk-player-hud-list > .sk-bot-controls {flex-shrink:0;}
 .r1-floating-hud .sk-player-hud .r1-round-order,
 .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {
     position:static; display:flex; flex-direction:column; width:100%;
-    box-sizing:border-box; align-items:stretch; gap:4px; max-height:min(55dvh, 460px);
+    box-sizing:border-box; align-items:stretch; gap:4px; max-height:none; min-height:0; flex:0 1 auto;
     overflow-x:hidden; overflow-y:auto; padding:2px; pointer-events:auto;
 }
 .r1-floating-hud .sk-player-hud .r1-round-order > button.r1-player-badge {
     width:100%; min-width:0; max-width:none; flex:0 0 auto; margin:0; box-sizing:border-box;
 }
-.surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {top:52px;}
+.surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {--sk-roster-top:52px;}
 .sk-hud-feedback {
     position:absolute; top:max(112px, calc(env(safe-area-inset-top) + 104px));
     left:50%; transform:translateX(-50%); width:max-content; max-width:min(54%, 360px);
@@ -213,18 +219,14 @@
 .surf-match .sk-hud-feedback .sk-terrain-feedback-2d {animation-name:sk-hud-notice-fade;}
 @keyframes sk-hud-notice-fade {from{opacity:0}to{opacity:1}}
 @media (max-width:800px) and (orientation:portrait) {
-    .r1-floating-hud .sk-player-hud-roster {position:static;width:100%;}
+    .r1-floating-hud .sk-player-hud-roster {position:static;width:100%;max-height:none;}
     .r1-floating-hud .sk-player-hud-header {flex-direction:row;align-items:flex-start;}
     .r1-floating-hud .sk-player-hud-header .r1-hud-brand {width:min(176px,46%);flex:0 0 min(176px,46%);}
-    .sk-roster-panel {flex:1;min-width:0;}
-    .r1-floating-hud .sk-player-hud .r1-round-order,
-    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {max-height:min(34dvh,244px);}
+    .sk-roster-panel {flex:1;min-width:0;max-height:45dvh;}
     .sk-hud-feedback {position:static;transform:none;width:100%;max-width:100%;align-self:center;}
 }
 @media (max-height:520px) and (orientation:landscape) {
     .r1-floating-hud .sk-player-hud .sk-roster-toggle {position:static;width:100%;}
-    .r1-floating-hud .sk-player-hud .r1-round-order,
-    .surf-match-classic .sk-classic-sidebar .sk-player-hud .r1-round-order {max-height:38dvh;}
     .sk-hud-feedback {top:56px;left:55%;max-width:42%;}
 }
 .sk-personal-resources {
@@ -241,7 +243,7 @@
 
 /* Local play uses the shared utility host, so Classic no longer reserves a
    separate top toolbar. Standalone board callers retain their toolbar gap. */
-.r1-local-history-game .surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {top:max(8px,env(safe-area-inset-top));}
+.r1-local-history-game .surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {--sk-roster-top:max(8px,env(safe-area-inset-top));}
 @media (max-width:800px) and (orientation:portrait) {
     .r1-local-history-game .sk-classic-sidebar .sk-player-hud {top:max(8px,env(safe-area-inset-top));}
 }
@@ -278,6 +280,14 @@
     width:min(100%, 360px);border:0;background:transparent;box-shadow:none;
     padding:4px 2px;position:static;transform:none;
 }
+/* Normal turn rows must not add their intrinsic widths together. A single
+   content-sized grid column fits the widest actual row and wraps its actions. */
+.sk-personal-dock:has(> .r1-turn-progress):not(:has(> .sk-personal-dock-detail)) {
+    display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;
+}
+.sk-personal-dock:has(> .r1-turn-progress) > .sk-personal-dock-guidance {order:1;}
+.r1-floating-hud .sk-personal-dock > .r1-turn-progress {display:flex;flex-direction:column;align-items:center;gap:3px;}
+.sk-personal-dock .r1-turn-guidance:empty {display:none;}
 .sk-personal-dock .r1-turn-summary {justify-content:center;gap:5px;}
 .sk-personal-dock .r1-turn-guidance {flex:0 1 auto;max-width:100%;}
 .sk-personal-dock .r1-turn-guidance .r1-select-hex {white-space:normal;}
