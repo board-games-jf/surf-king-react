@@ -1,5 +1,9 @@
 # Architecture
 
+## Online alpha target (not implemented)
+
+[ONLINE_ARCHITECTURE.md](ONLINE_ARCHITECTURE.md) is the dedicated proposed target and delivery contract for private multiplayer, solo online versus bots, mixed seats and Google/guest identity ([#135](https://github.com/board-games-jf/surf-king-react/issues/135)). It distinguishes verified existing seams from proposed server authority, privacy, transport and persistence. No online implementation or infrastructure is established by this document; accepted decisions and actual code remain authoritative.
+
 ## Local gameplay Storybook (#129)
 
 Owner-approved development-only tooling, initial candidate built and exercised in Chromium on the previous base; synchronized validation pending. The isolated tools/storybook workspace imports the production React components and shared CSS/art directly; the match stories mount LocalHistoryGame with seeded existing game definitions and normal local commands. No duplicate rendering or rule engine, persistence integration, hosted service or production route. Storybook's viewport iframe provides actual CSS viewport dimensions. The existing Strategic Draft setup remains 2D; both match renderers are available after setup. Isolated presentation stories do not claim legal game state. Advanced seeded command sequences and visual regression baselines are pending. Root yarn.lock is unchanged; a separate verified tooling lock is required before merge.
