@@ -1,0 +1,171 @@
+// Geometry-only candidate: find five persistent distal surface branches.
+// All coordinates and distances are in the original hand's bind-local space.
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+class MinHeap {
+  items = []
+  push(item) {
+    const a = this.items
+    let i = a.length
+    a.push(item)
+    while (i > 0) {
+      const p = (i - 1) >> 1
+      if (a[p][0] <= item[0]) break
+      a[i] = a[p]
+      i = p
+    }
+    a[i] = item
+  }
+  pop() {
+    const a = this.items
+    const first = a[0], last = a.pop()
+    if (a.length) {
+      let i = 0
+      while (i * 2 + 1 < a.length) {
+        let child = i * 2 + 1
+        if (child + 1 < a.length && a[child + 1][0] < a[child][0]) child++
+        if (last[0] <= a[child][0]) break
+        a[i] = a[child]
+        i = child
+      }
+      a[i] = last
+    }
+    return first
+  }
+}
+
+function wristDistances(points, neighbors, seedRadius) {
+  const d = new Float64Array(points.length).fill(Infinity)
+  const queue = new MinHeap()
+  points.forEach((p, i) => {
+    if (Math.hypot(...p) <= seedRadius) { d[i] = 0; queue.push([0, i]) }
+  })
+  while (queue.items.length) {
+    const [cost, i] = queue.pop()
+    if (cost !== d[i]) continue
+    for (const j of neighbors[i]) {
+      const next = cost + distance(points[i], points[j])
+      if (next >= d[j]) continue
+      d[j] = next
+      queue.push([next, j])
+    }
+  }
+  return d
+}
+
+// Sweep superlevel components. A peak dies when it joins an older component.
+function sweep(order, neighbors, d, onMerge) {
+  const parent = new Int32Array(d.length).fill(-1)
+  const peak = new Int32Array(d.length)
+  const find = i => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]]
+      i = parent[i]
+    }
+    return i
+  }
+  for (const i of order) {
+    parent[i] = i
+    peak[i] = i
+    for (const j of neighbors[i]) {
+      if (parent[j] < 0) continue
+      let a = find(i), b = find(j)
+      if (a === b) continue
+      if (d[peak[b]] > d[peak[a]]) [a, b] = [b, a]
+      onMerge(a, b, peak[a], peak[b], d[i])
+      parent[b] = a
+    }
+  }
+}
+
+const average = points => {
+  const result = [0, 0, 0]
+  for (const p of points) for (let k = 0; k < 3; k++) result[k] += p[k] / points.length
+  return result
+}
+
+export function inferFingerBranches(points, neighbors) {
+  if (points.length < 40 || neighbors.length !== points.length) return null
+  let extent = 0, nearest = Infinity
+  for (const p of points) {
+    const r = Math.hypot(...p)
+    if (!Number.isFinite(r)) return null
+    extent = Math.max(extent, r)
+    nearest = Math.min(nearest, r)
+  }
+  if (!(extent > 0) || nearest > extent * .45) return null
+  const d = wristDistances(points, neighbors, Math.max(nearest * 1.1, extent * .18))
+  const order = Array.from(d.keys()).filter(i => Number.isFinite(d[i])).sort((a, b) => d[b] - d[a])
+  if (order.length < points.length * .9 || !order.length) return null
+  const longest = d[order[0]]
+  if (!(longest > extent * .4)) return null
+  const peaks = [{ id: order[0], prominence: longest }]
+  sweep(order, neighbors, d, (a, b, winner, loser, saddle) => {
+    const prominence = d[loser] - saddle
+    if (prominence > longest * .12) peaks.push({ id: loser, prominence })
+  })
+  // Do not fabricate digits if the geometry has fused fingers or ambiguous branches.
+  if (peaks.length !== 5) return null
+  const selected = new Set(peaks.map(p => p.id))
+  const members = new Map()
+  const bases = new Map()
+  sweep(order, neighbors, d, (a, b, winner, loser, saddle) => {
+    const left = members.get(a) || (selected.has(a) ? [a] : [])
+    const right = members.get(b) || (selected.has(b) ? [b] : [])
+    if (left.length && right.length) {
+      for (const id of [...left, ...right]) if (!bases.has(id)) bases.set(id, saddle)
+    }
+    if (left.length || right.length) members.set(a, [...left, ...right])
+    members.delete(b)
+  })
+  const branches = []
+  const assigned = new Set()
+  for (const { id } of peaks) {
+    const base = bases.get(id)
+    const length = d[id] - base
+    if (!Number.isFinite(base) || length < longest * .12 || base < longest * .12) return null
+    const queue = [id], seen = new Set(queue)
+    for (let k = 0; k < queue.length; k++) {
+      for (const j of neighbors[queue[k]]) {
+        if (d[j] <= base || seen.has(j)) continue
+        seen.add(j)
+        queue.push(j)
+      }
+    }
+    if (queue.length < 12 || queue.some(i => assigned.has(i))) return null
+    queue.forEach(i => assigned.add(i))
+    const centers = []
+    for (const t of [.08, .38, .69, .94]) {
+      const band = queue.filter(i => Math.abs((d[i] - base) / length - t) < .13)
+      if (band.length < 2) return null
+      centers.push(average(band.map(i => points[i])))
+    }
+    if (centers.slice(1).some((p, i) => distance(p, centers[i]) < length * .08)) return null
+    branches.push({ centers, vertices: queue.map(i => ({ id: i, t: (d[i] - base) / length })) })
+  }
+  // Thumb is the isolated basal branch; order the remaining digits across the palm.
+  const ranked = branches.map((branch, i) => ({
+    i, isolation: Math.min(...branches.filter((_, j) => i !== j)
+      .map(other => distance(branch.centers[0], other.centers[0])))
+  })).sort((a, b) => b.isolation - a.isolation)
+  if (ranked[0].isolation < ranked[1].isolation * 1.12) return null
+  const thumb = branches[ranked[0].i]
+  const others = branches.filter(b => b !== thumb).sort((a, b) =>
+    distance(a.centers[0], thumb.centers[0]) - distance(b.centers[0], thumb.centers[0]))
+  return [thumb, ...others].map((branch, i) => ({ ...branch, name: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'][i] }))
+}
+
+// Keep all other original skin influences untouched. Blend along the digit,
+// using one extra free slot where available; otherwise keep four influences.
+export function fingerBlend(t) {
+  const knots = [0, .16, .32, .44, .63, .75, 1]
+  const labels = [-1, 0, 0, 1, 1, 2, 2]
+  const v = Math.max(0, Math.min(1, t))
+  for (let i = 1; i < knots.length; i++) {
+    if (v > knots[i]) continue
+    const f = (v - knots[i - 1]) / (knots[i] - knots[i - 1])
+    if (labels[i - 1] === labels[i]) return [[labels[i], 1]]
+    return [[labels[i - 1], 1 - f], [labels[i], f]].filter(([, weight]) => weight > 0)
+  }
+  return [[2, 1]]
+}
