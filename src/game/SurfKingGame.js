@@ -63,15 +63,25 @@ function recordClassicTerrain(G, player, from, trace, energyBefore, baseCost) {
             event.direction = step.source === CardIsland.Name ? 'gain' : 'loss'
             event.amount = Math.abs(player.energy - baseline)
             event.fallen = energyBefore > 0 && player.energy === 0
-            G.terrainEnergyEvent = { id, playerId: player.position, source: step.source,
-                direction: event.direction, amount: event.amount }
+            G.terrainEnergyEvent = {
+                id,
+                playerId: player.position,
+                source: step.source,
+                direction: event.direction,
+                amount: event.amount,
+            }
         }
         G.classicTerrainEvents = [...(G.classicTerrainEvents || []), event]
     }
-    const first = trace.find(step => step.source === CardCyclone.Name)
+    const first = trace.find((step) => step.source === CardCyclone.Name)
     if (first && from !== player.cellPosition && first.via !== player.cellPosition) {
-        G.cycloneTravelEvent = { id: G.classicTerrainSequence, playerId: player.position,
-            from, via: first.via, to: player.cellPosition }
+        G.cycloneTravelEvent = {
+            id: G.classicTerrainSequence,
+            playerId: player.position,
+            from,
+            via: first.via,
+            to: player.cellPosition,
+        }
     }
 }
 
@@ -85,7 +95,8 @@ const changePlayer = (G, ctx, targetCellPosition, card) => {
     }
 
     let energyToLose = 0
-    const trace = [], energyBefore = currentPlayer.energy
+    const trace = [],
+        energyBefore = currentPlayer.energy
     const { newTo, newEnergyToLose } = checkAndProcessAnyObstacle(G, ctx, targetCellPosition, energyToLose, trace)
     targetCellPosition = newTo
     energyToLose = newEnergyToLose
@@ -103,7 +114,7 @@ const changePlayer = (G, ctx, targetCellPosition, card) => {
 }
 
 // Standalone helpers retain their optional RNG defaults; match actions use the restorable plugin.
-const randomFor = ctx => ctx?.random?.Number ? () => ctx.random.Number() : Math.random
+const randomFor = (ctx) => (ctx?.random?.Number ? () => ctx.random.Number() : Math.random)
 
 export const createDeck = (random = Math.random) => {
     const deck = []
@@ -197,7 +208,6 @@ export const createPlayer = (position, cards) => ({
 export const decreasePlayerEnergyByCard = (G, ctx, cellPosition, card) => {
     const targetPlayer = G.players[G.cells[cellPosition].player?.position]
     if (canDamageTarget(G, cellPosition) && [CardBigWave.Name, CardSunburn.Name].includes(card.Name)) {
-
         const energyToLose = card.Name === CardBigWave.Name ? 2 : 1
         applyEnergyToLose(G, ctx, targetPlayer, energyToLose)
 
@@ -414,7 +424,8 @@ const isPlayerUsingHangLoose = (player) => player.activeCard.find((card) => card
 const isPlayerWearingAmulet = (player) => player.activeCard.find((card) => card.Name === CardAmulet.Name)
 
 const movePlayer = (G, ctx, player, from, to, energyToLose, trace = []) => {
-    const baseCost = energyToLose, energyBefore = player.energy
+    const baseCost = energyToLose,
+        energyBefore = player.energy
     const { newTo, newEnergyToLose } = checkAndProcessAnyObstacle(G, ctx, to, energyToLose, trace)
     to = newTo
     energyToLose = newEnergyToLose
@@ -502,34 +513,50 @@ const canDamageTarget = (G, id) => {
 }
 const canRemoveObstacle = (G, id) => !!G.cells[id]?.obstacle
 const canRecoverWithCard = (G, ctx, player) => player.energy === 0 && isFallOfTheBoard(getTurn(G, ctx), player)
-const hasActiveStone = player => player.activeCard.some(ac => ac.Name === CardStone.Name && ac.RemaningTurn > 0)
-const isTsunamiColumn = id => Array.from({ length: 8 }, (_, i) => i * MOVE_FORWARD).includes(id)
+const hasActiveStone = (player) => player.activeCard.some((ac) => ac.Name === CardStone.Name && ac.RemaningTurn > 0)
+const isTsunamiColumn = (id) => Array.from({ length: 8 }, (_, i) => i * MOVE_FORWARD).includes(id)
 
 // Pure presentation queries use the same checks as the original actions.
 export function classicCardOptions(G, ctx, index) {
-    const player = G.players[ctx.currentPlayer], card = player?.cards[index]
+    const player = G.players[ctx.currentPlayer],
+        card = player?.cards[index]
     const unavailable = { available: false, targeted: false, kind: 'move', cellIds: [] }
     if (!card || G.currentMove !== MOVE_USE_CARD || ctx.phase === 'phaseA') return unavailable
-    let predicate, kind = 'move'
+    let predicate,
+        kind = 'move'
     switch (card.Name) {
         case CardStone.Name:
             if (hasActiveStone(player)) return { ...unavailable, targeted: true, kind: 'placement' }
-            // falls through
-        case CardCyclone.Name: case CardIsland.Name: case CardStorm.Name: case CardShark.Name:
-            kind = 'placement'; predicate = id => canPlaceObstacle(G, id); break
-        case CardBigWave.Name: case CardSunburn.Name: case CardChange.Name:
-            kind = 'attack'; predicate = id => canDamageTarget(G, id); break
+        // falls through
+        case CardCyclone.Name:
+        case CardIsland.Name:
+        case CardStorm.Name:
+        case CardShark.Name:
+            kind = 'placement'
+            predicate = (id) => canPlaceObstacle(G, id)
+            break
+        case CardBigWave.Name:
+        case CardSunburn.Name:
+        case CardChange.Name:
+            kind = 'attack'
+            predicate = (id) => canDamageTarget(G, id)
+            break
         case CardJumping.Name:
-            kind = 'jump'; predicate = id => canRemoveObstacle(G, id); break
+            kind = 'jump'
+            predicate = (id) => canRemoveObstacle(G, id)
+            break
         case CardTsunami.Name:
             // Retain the existing local board's selectable interior columns.
-            kind = 'attack'; predicate = id => isTsunamiColumn(id) && id > 0 && id < 49; break
-        case CardLifeGuardFloat.Name: case CardSwimmingFin.Name:
+            kind = 'attack'
+            predicate = (id) => isTsunamiColumn(id) && id > 0 && id < 49
+            break
+        case CardLifeGuardFloat.Name:
+        case CardSwimmingFin.Name:
             return { ...unavailable, available: canRecoverWithCard(G, ctx, player) }
         default:
             return { ...unavailable, available: true }
     }
-    const cellIds = G.cells.flatMap((_, id) => predicate(id) ? [id] : [])
+    const cellIds = G.cells.flatMap((_, id) => (predicate(id) ? [id] : []))
     return { available: cellIds.length > 0, targeted: true, kind, cellIds }
 }
 
@@ -569,7 +596,7 @@ const resetPlayerPlayed = (G) => {
     Object.values(G.players).forEach((p) => (p.played = false))
 }
 
-const rollDice = random => Math.floor(random() * 6)
+const rollDice = (random) => Math.floor(random() * 6)
 
 export const transferRandomCardFromPlayerToOtherOne = (fromPlayer, toPlayer, random = Math.random) => {
     const allowed = {}
@@ -659,7 +686,6 @@ export const useCard = (G, ctx, cardPos, args) => {
     }
 
     G.cardVisualEvent = resolvedClassicCard(G, publicCardBefore)
-    currentPlayer.shouldReceiveCard = true
 
     if (!currentPlayer.played && ctx.numMoves === 1) {
         pass(G, ctx)
@@ -669,9 +695,17 @@ export const useCard = (G, ctx, cardPos, args) => {
 export const canClassicDropIn = (G, ctx, targetCellPosition) => {
     const current = G.players[ctx.currentPlayer]
     const target = G.players[G.cells[targetCellPosition]?.player?.position]
-    return G.currentMove === MOVE_DROP_IN && !!current && !!target && !current.blocked &&
-        current.energy !== 0 && target.energy !== 0 && !isPlayerWearingAmulet(target) &&
-        !isPlayerUsingHangLoose(target) && isCloseTo(current.cellPosition, targetCellPosition)
+    return (
+        G.currentMove === MOVE_DROP_IN &&
+        !!current &&
+        !!target &&
+        !current.blocked &&
+        current.energy !== 0 &&
+        target.energy !== 0 &&
+        !isPlayerWearingAmulet(target) &&
+        !isPlayerUsingHangLoose(target) &&
+        isCloseTo(current.cellPosition, targetCellPosition)
+    )
 }
 
 export const dropIn = (G, ctx, targetCellPosition) => {
@@ -726,20 +760,23 @@ export const dropIn = (G, ctx, targetCellPosition) => {
     }
 
     G.combatVisualEvent = combatEvent
-    currentPlayer.shouldReceiveCard = true
 }
 
 export const canManeuver = (G, ctx, from, to) => {
     const player = G.players?.[ctx?.currentPlayer]
     const destination = G.cells[to]
 
-    return G.currentMove === MOVE_MANEUVER &&
-        !!player && !!destination &&
-        !player.blocked && player.energy > 0 &&
+    return (
+        G.currentMove === MOVE_MANEUVER &&
+        !!player &&
+        !!destination &&
+        !player.blocked &&
+        player.energy > 0 &&
         !isFallOfTheBoard(getTurn(G, ctx), player) &&
         (!destination.player || isFallOfTheBoard(getTurn(G, ctx), G.players[destination.player.position])) &&
         destination.obstacle?.Name !== CardStone.Name &&
         isCloseTo(to, from)
+    )
 }
 
 // Base movement cost only. Terrain is resolved separately, including random redirects.
@@ -748,7 +785,7 @@ export function classicMovementCost(G, ctx, from, to) {
     const player = G.players[ctx.currentPlayer]
     const occupant = G.cells[to].player
     if (occupant && isFallOfTheBoard(getTurn(G, ctx), G.players[occupant.position])) return 0
-    return player.activeCard.some(card => card.Name === CardBottledWater.Name) ? 0 : 1
+    return player.activeCard.some((card) => card.Name === CardBottledWater.Name) ? 0 : 1
 }
 
 export const maneuver = (G, ctx, from, to) => {
@@ -776,8 +813,6 @@ export const maneuver = (G, ctx, from, to) => {
 
     currentPlayer.moved = true
 
-    currentPlayer.shouldReceiveCard = true
-
     pass(G, ctx)
 }
 
@@ -802,7 +837,7 @@ export const pass = (G, ctx) => {
 
             break
         case MOVE_MANEUVER:
-            getCard(G, ctx)
+            discardCardsIfNeeded(G, currentPlayer, MAX_CARDS_ON_HAND, randomFor(ctx))
 
             if (ctx.phase === 'phaseA') {
                 currentPlayer.played = true
@@ -923,6 +958,13 @@ export const SurfKingGame = {
 
     turn: {
         order: TurnOrder.CUSTOM_FROM('order'),
+        onBegin: (G, ctx) => {
+            if (ctx.phase !== 'phaseB') return
+            const player = G.players[ctx.currentPlayer]
+            if (!G.deck.length && !G.discardedCards.length) return
+            player.shouldReceiveCard = true
+            getCard(G, ctx)
+        },
     },
 
     phases: {

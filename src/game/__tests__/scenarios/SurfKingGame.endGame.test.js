@@ -62,12 +62,12 @@ describe('SurfKingGame endGame', () => {
                 energy: 2,
                 moved: true,
                 played: true,
-                cards: [CardEnergy, CardEnergy],
+                cards: [CardEnergy],
             },
-            { ...nextPlayer, cellPosition: 46, energy: 3, moved: false, played: false, cards: [CardEnergy] },
+            { ...nextPlayer, cellPosition: 46, energy: 3, moved: false, played: false, cards: [] },
         ]
         expect(G).toEqual({ ...G, turn: 2, cells: expectedCells, players: expectedPlayers })
-        expect(G.deck).toHaveLength(2)
+        expect(G.deck).toHaveLength(4)
         expect(ctx.currentPlayer).toEqual('0')
         expect(ctx.gameover.winner.position).toEqual(currentPlayer.position)
     })
