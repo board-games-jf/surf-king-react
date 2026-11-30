@@ -37,6 +37,20 @@ test('Classic opening phase has no card or pass action', () => {
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
 })
 
+test('marks a newly received duplicate in the Classic hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.currentMove = 'use_card'
+    G.players[0].cards = [{ Name: 'Energy' }]
+    const props = { G, ctx, moves: {}, onCard: jest.fn() }
+    const { rerender } = render(<ClassicControls {...props}/>)
+    G.players[0].cards = [...G.players[0].cards, { Name: 'Energy' }]
+    rerender(<ClassicControls {...props}/>)
+    const cards = screen.getByLabelText("Current player's hand").querySelectorAll('[data-new-card="true"]')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]).toHaveTextContent('New')
+})
+
 test('autonomous Classic turns preserve public counters and hide the private hand and controls', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
     const G = setup(ctx)
@@ -71,6 +85,23 @@ test('waiting Classic viewer can inspect only their own cards without invoking m
     rerender(<ClassicControls {...props} ctx={{...ctx, currentPlayer: '1'}}/>)
     fireEvent.click(screen.getByRole('button', { name: 'Jumping' }))
     expect(onCard).toHaveBeenCalledWith(G.players[1].cards[0], 0)
+})
+
+test('marks a card received by the waiting viewer without exposing the acting hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.players[0].cards = [{ Name: 'Energy' }]
+    G.players[1].cards = [{ Name: 'Jumping' }]
+    const props = { G, ctx, moves: {}, controllers: ['hard', 'human'], viewerPlayerId: 1, botTurn: true }
+    const { rerender } = render(<ClassicControls {...props}/>)
+    G.players[1].cards = [...G.players[1].cards, { Name: 'Stone' }]
+    rerender(<ClassicControls {...props}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(hand).not.toHaveTextContent('Energy')
+    expect(hand.querySelector('[data-new-card="true"]')).toHaveTextContent('Stone')
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Stone' }))
+    expect(hand.querySelector('[data-new-card="true"]')).toBeNull()
 })
 
 

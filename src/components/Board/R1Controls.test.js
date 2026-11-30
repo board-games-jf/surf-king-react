@@ -970,6 +970,22 @@ test('identifies the fallen opponent card actually retained after a duel', () =>
     jest.useRealTimers()
 })
 
+test('marks an ordinary newly drawn card until the player selects it', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.turn = 2
+    const card = createR1Deck().find(item => !G.players[0].cards.some(existing => existing.id === item.id))
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const { rerender } = render(<R1Controls {...props}/>)
+    expect(screen.getByLabelText('Player 1 hand').querySelector('[data-new-card="true"]')).toBeNull()
+    G.players[0].cards = [...G.players[0].cards, card]
+    rerender(<R1Controls {...props}/>)
+    const marked = screen.getByLabelText('Player 1 hand').querySelector('[data-new-card="true"]')
+    expect(marked).toHaveTextContent('New')
+    fireEvent.click(marked)
+    expect(marked).not.toHaveAttribute('data-new-card')
+})
+
 test('does not announce a transferred card that was discarded immediately', () => {
     jest.useFakeTimers()
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
