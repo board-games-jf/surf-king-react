@@ -353,9 +353,10 @@ export default function ArtReviewPage() {
           art.animate(0, true)
           if (!fingerResult) {
             try { fingerResult = extendPreviewFingerRig(THREE, root) }
-            catch (_) { fingerResult = { available: [], unsupported: ['Left', 'Right'] } }
+            catch (error) { fingerResult = { available: [], unsupported: ['Left', 'Right'], diagnostics: { reason: error.message } } }
             setFingerRig(fingerResult)
             renderer.domElement.dataset.fingerRig = fingerResult.available.join(',') || 'unsupported'
+            renderer.domElement.dataset.fingerDiagnostics = JSON.stringify(fingerResult.diagnostics || {})
           }
           const editor = createFreePoseEditor(THREE, root)
           const state = editor.snapshot()
