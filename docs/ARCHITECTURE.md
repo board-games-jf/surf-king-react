@@ -2,7 +2,7 @@
 
 ## Online alpha target (not implemented)
 
-[ONLINE_ARCHITECTURE.md](ONLINE_ARCHITECTURE.md) is the dedicated proposed target and delivery contract for private multiplayer, solo online versus bots, mixed seats and Google/guest identity ([#135](https://github.com/board-games-jf/surf-king-react/issues/135)). It distinguishes verified existing seams from proposed server authority, privacy, transport and persistence. No online implementation or infrastructure is established by this document; accepted decisions and actual code remain authoritative.
+[ONLINE_ARCHITECTURE.md](ONLINE_ARCHITECTURE.md) is the dedicated owner-approved target direction and delivery contract (SK-DEC-089–092) for private multiplayer, solo online versus bots, mixed seats and Google/guest identity ([#135](https://github.com/board-games-jf/surf-king-react/issues/135)). It distinguishes verified existing seams from approved server authority/privacy requirements and proposed transport and storage mechanisms. No online implementation or infrastructure is established by this document; accepted decisions and actual code remain authoritative.
 
 ## Local gameplay Storybook (#129)
 
