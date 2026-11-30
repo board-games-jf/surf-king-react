@@ -462,7 +462,7 @@ test('shared hex panel shows terrain and both independent surfer details togethe
 test('shows the draw and discard piles and allows inspecting discarded cards', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
     const G = setupR1(ctx)
-    G.discardedCards.push(G.deck.pop(), G.deck.pop())
+    G.discardedCards = [createR1Deck().find(card => card.Name === 'Big wave'), createR1Deck().find(card => card.Name === 'Stone')]
     render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />)
     expect(screen.getByLabelText(`Draw pile: ${G.deck.length} cards`)).toBeInTheDocument()
     const discard = screen.getByRole('button', { name: /Discard 2/ })
@@ -471,11 +471,21 @@ test('shows the draw and discard piles and allows inspecting discarded cards', (
     expect(discarded).toHaveTextContent(G.discardedCards[0].Name)
     expect(discarded.querySelectorAll('.r1-card-view.r1-discard-card')).toHaveLength(2)
     expect(discarded.querySelectorAll('.r1-card-view > .r1-card-art')).toHaveLength(2)
-    expect(within(discarded).queryByRole('button', { name: G.discardedCards[0].Name })).not.toBeInTheDocument()
+    const stone = within(discarded).getByRole('button', { name: 'Inspect discarded Stone' })
+    expect(within(discarded).getAllByRole('button', { name: /^Inspect discarded/ })[0]).toBe(stone)
+    fireEvent.click(stone)
+    expect(stone).toHaveAttribute('aria-pressed', 'true')
+    expect(within(discarded).getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('Place within 3 hexes')
+    expect(within(discarded).getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('Read only')
+    fireEvent.click(within(discarded).getByRole('button', { name: 'Inspect discarded Big wave' }))
+    expect(stone).toHaveAttribute('aria-pressed', 'false')
+    expect(within(discarded).getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('loses up to 2 energy')
     expect(screen.getByLabelText('Player 1 hand').querySelector('.r1-card-view > .r1-card-art')).toBeInTheDocument()
     expect(screen.getByLabelText('Discarded cards')).toHaveTextContent('shuffled on the next draw')
     fireEvent.click(discard)
     expect(screen.queryByLabelText('Discarded cards')).not.toBeInTheDocument()
+    fireEvent.click(discard)
+    expect(screen.queryByLabelText('Discarded card detail')).not.toBeInTheDocument()
 })
 
 test('shows the actual terrain energy loss when a new event arrives', () => {
@@ -624,6 +634,8 @@ test('inspecting another card temporarily hides the selected card targets', () =
         />
     )
     expect(screen.getByRole('button', { name: 'Attack Player 2' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
     const amulet = within(screen.getByLabelText('Player 1 hand')).getByRole('button', { name: /Amulet/ })
     fireEvent.mouseEnter(amulet)
     expect(screen.getByText('Select this card to switch.')).toBeInTheDocument()
@@ -1103,7 +1115,11 @@ test('closing a pending knockdown keeps one compact decision with cards and resu
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     const compact = screen.getByRole('group', { name: 'Position conquest' })
     expect(compact).toHaveAttribute('data-compact', 'true')
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock).toContainElement(compact)
     expect(compact.parentElement.querySelector('.r1-action-bar')).toBeNull()
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
     expect(within(compact).getByText('Knockdown!')).toBeInTheDocument()
     expect(screen.getAllByRole('group', { name: 'Position conquest' })).toHaveLength(1)
     expect(within(compact).getByRole('button', { name: 'Show cards' })).toHaveTextContent('Cards')
@@ -1116,6 +1132,10 @@ test('closing a pending knockdown keeps one compact decision with cards and resu
     const expanded = screen.getByRole('group', { name: 'Position conquest' })
     expect(expanded).toHaveAttribute('data-compact', 'false')
     expect(expanded.closest('.r1-dice-event')).toContainElement(screen.getByLabelText('Drop In dice results'))
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
+    expect(dock).toContainElement(expanded)
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
     expect(moves.resolveSwap).not.toHaveBeenCalled()
     expect(onRepeatDrop).not.toHaveBeenCalled()
     expect(setSelection).not.toHaveBeenCalled()
@@ -1319,11 +1339,31 @@ test('personal resources remain visible during bot turns without showing its han
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
     G.players[1].energy = 2
-    G.players[1].cards = []
-    render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}}
-        onTarget={() => {}} botTurn controllers={['hard','human']} viewerPlayerId={1}/>)
-    const own = screen.getByRole('group', { name: 'Your resources: Player 2, 2 of 5 energy, 0 cards' })
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Stone')]
+    G.players[1].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    const setSelection = jest.fn(), moves = { useCard: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection, onTarget: jest.fn(), controllers: ['hard','human'], viewerPlayerId: 1 }
+    const { rerender } = render(<R1Controls {...props} botTurn/>)
+    const own = screen.getByRole('group', { name: 'Your resources: Player 2, 2 of 5 energy, 1 cards' })
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock).toContainElement(own)
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
     expect(own).toHaveTextContent('Waiting for your turn')
+    const toggle = within(dock).getByRole('button', { name: 'Show cards' })
+    expect(toggle).toHaveTextContent('1/5')
+    fireEvent.click(toggle)
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(within(hand).getByText('Amulet')).toBeInTheDocument()
+    expect(within(hand).queryByText('Stone')).not.toBeInTheDocument()
+    expect(within(hand).queryByRole('button')).not.toBeInTheDocument()
+    fireEvent.click(within(hand).getByText('Amulet'))
+    expect(setSelection).not.toHaveBeenCalled()
+    expect(moves.useCard).not.toHaveBeenCalled()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Hide cards' }))
+    expect(screen.queryByLabelText('Player 2 hand')).not.toBeInTheDocument()
+    rerender(<R1Controls {...props} ctx={{...ctx, currentPlayer: '1'}}/>)
+    expect(within(screen.getByLabelText('Player 2 hand')).getByRole('button', { name: /Amulet/ })).toBeInTheDocument()
+    expect(own).toHaveTextContent('Your turn')
     expect(own.querySelectorAll('[data-filled="true"]')).toHaveLength(2)
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
 })
@@ -1344,4 +1384,37 @@ test('a resolved tied die marks the attacker as losing while unmatched dice rema
     const result = screen.getByLabelText('Drop In dice results')
     expect(result.querySelector('[data-role="attacker"] .r1-die[data-lost="true"]')).toBeInTheDocument()
     expect(result.querySelector('[data-role="attacker"] [data-result="unpaired"] .r1-die[data-lost="false"]')).toBeInTheDocument()
+})
+
+
+test('one control dock survives normal, conquest, recovery and blocked action modes', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const { rerender } = render(<R1Controls {...props}/>)
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const identity = within(dock).getByRole('group', { name: /Your resources: Player 1/ })
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Drop In' }))
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+    G.currentMove = 'swap_card'
+    G.turn = 2
+    G.moved = true
+    rerender(<R1Controls {...props}/>)
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'End turn' }))
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Drop In' }))
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    G.currentMove = 'recover'
+    G.players[0].energy = 0
+    rerender(<R1Controls {...props}/>)
+    expect(dock).toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
+    expect(within(dock).getByRole('group', { name: /Your resources: Player 1/ })).toBe(identity)
+    rerender(<R1Controls {...props} actionsLocked/>)
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
+    expect(dock.querySelector('.sk-personal-cards')).toBeNull()
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeInTheDocument()
+    expect(within(dock).queryByRole('group', { name: 'Recovery options' })).not.toBeInTheDocument()
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
 })

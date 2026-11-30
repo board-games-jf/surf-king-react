@@ -6,7 +6,7 @@ import './DiceTray.css'
 
 function materialColor(hex, shade, shine = 0) {
     const n = parseInt((hex || '#e5e5e5').slice(1),16)
-    return 'rgb(' + [n>>16&255,n>>8&255,n&255].map(v=>
+    return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v=>
         Math.round(Math.min(255,(v*shade+9)*(1-shine)+255*shine))).join(',') + ')'
 }
 function useProgress(duration, reduced) {

@@ -19,3 +19,6 @@
     .surf-match > .sk-table-dice { bottom:clamp(54px,22%,120px); width:min(600px,74%); max-height:47dvh; }
     .sk-table-dice svg { max-height:47dvh; }
 }
+
+/* Bot moves are already guarded by the board; let the viewer open their hand. */
+.surf-match .sk-dice-input-shield[data-bot-turn='true'] { pointer-events:none; }

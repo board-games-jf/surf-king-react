@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback'
+    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: '20'
       - name: Install locked dependencies
+        id: install
         run: npx --yes yarn@1.22.22 install --frozen-lockfile
       - name: Verify approved card artwork
         run: node scripts/validate-r1-card-art.cjs
@@ -28,8 +29,11 @@ jobs:
       - name: Run all tests
         run: npm test -- --watchAll=false --runInBand
       - name: Build (strict)
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
       - name: Check responsive HUD in Chromium
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           npm install --prefix "$RUNNER_TEMP/surf-browser" --no-save --ignore-scripts playwright-core@1.51.1
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core"

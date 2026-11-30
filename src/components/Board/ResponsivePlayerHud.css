@@ -228,13 +228,13 @@
     .sk-hud-feedback {top:56px;left:55%;max-width:42%;}
 }
 .sk-personal-resources {
-    width:min(100%,480px);flex:0 0 auto;align-self:center;justify-self:center;
-    display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:6px 9px;
-    color:var(--hud-ink);background:var(--hud-glass);font-size:12px;pointer-events:auto;border-radius:12px;
+    width:max-content;max-width:100%;min-width:0;flex:0 1 auto;align-self:center;
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;padding:0;
+    color:var(--hud-ink);font-size:12px;pointer-events:auto;
 }
-.sk-personal-copy {display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.2;}
+.sk-personal-copy {display:flex;flex-direction:column;flex:0 1 auto;min-width:0;line-height:1.2;}
 .sk-personal-copy small {color:var(--hud-mute);font-size:10px;}
-.sk-personal-resources .r1-player-compact-energy {width:auto;min-width:68px;flex:0 1 125px;}
+.sk-personal-resources .r1-player-compact-energy {width:78px;min-width:68px;flex:0 1 78px;}
 .sk-personal-resources .r1-player-energy-segments {min-width:20px;}
 .sk-personal-cards {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 .sk-personal-cards svg {width:15px;height:15px;}
@@ -244,4 +244,142 @@
 .r1-local-history-game .surf-match-classic .sk-classic-sidebar .sk-player-hud-roster {top:max(8px,env(safe-area-inset-top));}
 @media (max-width:800px) and (orientation:portrait) {
     .r1-local-history-game .sk-classic-sidebar .sk-player-hud {top:max(8px,env(safe-area-inset-top));}
+}
+
+/* The single player dock owns the chrome. Action modes are internal rows,
+   never independent floating bars. The card hand remains above it. */
+.sk-personal-dock {
+    width:max-content;max-width:min(620px,100%);min-width:0;box-sizing:border-box;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;
+    padding:5px 7px;pointer-events:auto;flex:0 1 auto;min-height:0;
+    color:var(--hud-ink);align-self:center;justify-self:center;
+    flex-shrink:0;
+}
+.sk-personal-dock:has(> .sk-personal-dock-detail) {
+    flex-direction:column;flex-wrap:nowrap;flex-shrink:1;min-height:min(120px,100%);
+}
+/* Expanded decisions need their own row; the ordinary dock stays intrinsic. */
+.sk-personal-dock > .r1-swap-choice,
+.sk-personal-dock > .r1-recovery-actions,
+.sk-personal-dock > .sk-personal-dock-guidance {flex-basis:100%;}
+.r1-floating-hud .sk-personal-dock > .r1-action-bar,
+.r1-floating-hud .sk-personal-dock > .r1-turn-progress,
+.r1-floating-hud .sk-personal-dock > .r1-swap-choice {
+    width:max-content;max-width:100%;min-width:0;margin:0;padding:0;position:static;
+    border:0;background:transparent;box-shadow:none;flex:0 1 auto;
+}
+.r1-floating-hud .sk-personal-dock > .r1-swap-choice {flex-basis:100%;}
+.r1-floating-hud .sk-personal-dock .r1-swap-choice {background:transparent;box-shadow:none;border:0;}
+.sk-personal-dock > .r1-dock-scroll {
+    width:100%;max-width:100%;min-width:0;min-height:0;
+    overflow-y:auto;flex:0 1 auto;
+}
+.r1-floating-hud .sk-personal-dock .r1-dice-event {
+    width:min(100%, 360px);border:0;background:transparent;box-shadow:none;
+    padding:4px 2px;position:static;transform:none;
+}
+.sk-personal-dock .r1-turn-summary {justify-content:center;gap:5px;}
+.sk-personal-dock .r1-turn-guidance {flex:0 1 auto;max-width:100%;}
+.sk-personal-dock .r1-turn-guidance .r1-select-hex {white-space:normal;}
+.sk-personal-dock-guidance {font-size:12px;color:var(--hud-mute);text-align:center;}
+.sk-personal-dock > .r1-recovery-actions {flex:0 1 100%;max-width:100%;flex-wrap:wrap;}
+.sk-personal-dock > .surf-turn {flex-wrap:wrap;justify-content:center;gap:6px;}
+.surf-match-classic .sk-classic-controls {background:transparent;}
+.surf-match-classic .sk-personal-dock > .surf-turn {min-width:0;max-width:100%;}
+@media (max-height:520px) {
+    .sk-personal-dock {padding:4px 6px;gap:3px;}
+    .sk-personal-dock {row-gap:3px;}
+}
+
+.r1-floating-hud .sk-personal-dock .r1-turn-summary > .r1-move-button {
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    min-height:40px;border-radius:10px;padding:5px 8px;
+}
+.r1-floating-hud .sk-personal-dock > .r1-action-bar > .r1-hand-toggle {margin:0;}
+.sk-personal-dock > .r1-turn-progress:has(.r1-turn-summary) {text-align:left;}
+@media (max-width:375px) {
+    .sk-personal-dock {padding:4px 6px;column-gap:5px;}
+    .sk-personal-resources {gap:5px;}
+    .sk-personal-dock .r1-turn-summary {gap:5px;}
+}
+
+/* Read-only viewer hand shares the card face and the single personal dock.
+   Its artwork stays clear, without implying an available gameplay action. */
+.sk-viewer-hand {display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%;min-width:0;pointer-events:auto;}
+.sk-viewer-hand-cards {display:flex;align-items:center;gap:7px;overflow-x:auto;max-width:100%;padding:5px 6px;box-sizing:border-box;}
+.sk-viewer-hand .sk-readonly-card {--card-width:clamp(78px,8.5vw,112px);width:var(--card-width);flex:0 0 var(--card-width);box-shadow:0 5px 12px #082a3b70;}
+.sk-viewer-hand .sk-readonly-card .r1-card-art {height:0;min-height:0;flex:1 1 0;width:100%;object-fit:cover;margin:0;border-radius:4px 4px 0 0;}
+.sk-viewer-hand .sk-readonly-card strong {display:grid;place-items:center;background:var(--r1-card-accent);color:white;font-size:12px;line-height:1.2;min-height:2.8em;padding:2px;box-sizing:border-box;}
+.sk-viewer-hand small,.sk-viewer-hand-cards > span {color:#e7f7f2;font-size:11px;background:#103b46e8;border-radius:6px;padding:3px 7px;}
+.surf-match .sk-personal-dock > .sk-viewer-hand-toggle {display:flex;align-items:center;justify-content:center;gap:5px;align-self:center;min-height:40px;border:1px solid #5da69b;background:#194954;color:#f0fbf5;border-radius:10px;padding:5px 9px;}
+.sk-viewer-hand-toggle svg {width:18px;height:18px;}
+@media (max-width:520px) {.sk-viewer-hand .sk-readonly-card {--card-width:clamp(72px,21vw,100px);}}
+@media (max-height:520px) {.sk-viewer-hand .sk-readonly-card {--card-width:clamp(62px,18dvh,88px);}}
+
+/* The personal controls may wrap on narrow screens but never stretch merely
+   to fill the hand's wider scrollport. Keep each existing touch target. */
+.sk-personal-dock > .sk-viewer-hand-toggle {flex:0 0 auto;}
+.sk-personal-dock > .r1-action-bar > button,
+.sk-personal-dock .r1-turn-summary > button {flex-shrink:0;max-width:100%;}
+
+/* Public discard inspection: reuse the card faces and keep the selected effect
+   inside the same scrolling panel. Never style selection as a playable card. */
+.sk-discard-panel {pointer-events:auto;color:var(--hud-ink,#f0fbf5);background:var(--hud-glass,#103640f5);border:1px solid var(--hud-edge,#80b9b0);}
+.sk-discard-panel .r1-discard-list-header {gap:8px;}
+.sk-discard-count {margin-left:auto;color:var(--hud-mute,#b9dcda);font-variant-numeric:tabular-nums;}
+.surf-match .sk-discard-panel button.r1-discard-card {
+    flex:0 0 64px;width:64px;aspect-ratio:5/7;min-height:0;height:auto;padding:3px;
+    display:flex;flex-direction:column;gap:0;background:#f9f2e5;border:2px solid var(--r1-card-accent);
+    border-radius:7px;box-sizing:border-box;cursor:pointer;color:#fff;overflow:hidden;
+}
+.surf-match .sk-discard-panel button.r1-discard-card .r1-card-art {
+    flex:1 1 0;min-height:0;height:0;width:100%;object-fit:cover;margin:0;border-radius:3px 3px 0 0;
+}
+.surf-match .sk-discard-panel button.r1-discard-card strong {
+    display:grid;place-items:center;min-height:2.2em;padding:2px;font-size:10px;
+    line-height:1.1;background:var(--r1-card-accent);color:white;overflow-wrap:anywhere;
+}
+.surf-match .sk-discard-panel button.r1-discard-card[aria-pressed='true'],
+.surf-match .sk-discard-panel button.r1-discard-card:focus-visible {
+    outline:2px solid #ffd477;outline-offset:2px;
+}
+.sk-discard-panel .r1-discard-cards {flex-wrap:nowrap;overflow-x:auto;padding:4px;align-items:flex-start;}
+.sk-discard-detail {display:flex;align-items:flex-start;gap:8px;padding-top:8px;margin-top:6px;border-top:1px solid #789ea4;min-width:0;}
+.sk-discard-detail > .r1-card-thumbnail {width:53px;height:74px;flex:0 0 53px;object-fit:cover;border-radius:5px;}
+.sk-discard-detail > div {min-width:0;flex:1;}
+.sk-discard-detail strong {color:#ffe0a1;font-size:13px;}
+.sk-discard-detail p {margin:4px 0;font-size:12px;line-height:1.35;overflow-wrap:anywhere;}
+.sk-discard-detail small {margin:0;font-size:10px;}
+.surf-match-classic .sk-classic-controls {position:relative;}
+.surf-match-classic .sk-classic-controls > .sk-discard-panel {
+    position:absolute;left:50%;right:auto;top:auto;bottom:calc(100% + 50px);transform:translateX(-50%);
+    z-index:5;width:min(430px,calc(100vw - 16px));max-height:min(35dvh,270px);overflow:auto;
+}
+.surf-match-classic .sk-classic-discard-toggle {min-height:40px;border-radius:8px;border:1px solid #80b9b0;}
+/* Use the approved compact presentation on narrow portrait phones; preserve
+   mandatory action names and accessibility names. Touch controls remain 44px. */
+@media (max-width:480px) {
+    .sk-personal-dock {gap:3px 6px;padding:4px 6px;max-width:100%;}
+    .sk-personal-resources {gap:5px;flex-wrap:nowrap;}
+    .sk-personal-player-label,.sk-personal-status-extra,
+    .sk-personal-resources .r1-player-energy-segments,
+    .sk-personal-dock .r1-hand-toggle .r1-rail-copy,
+    .sk-personal-dock .sk-compact-control-label {display:none;}
+    .sk-personal-resources .r1-player-compact-energy {width:auto;min-width:0;flex:0 0 auto;gap:3px;}
+    .sk-personal-resources .r1-player-avatar {width:24px;height:24px;flex-basis:24px;}
+    .surf-match .sk-personal-dock .r1-hand-toggle,
+    .surf-match .sk-personal-dock .r1-drop-shortcut {
+        width:max-content;min-width:44px;min-height:44px;box-sizing:border-box;padding:4px 7px;gap:4px;
+    }
+    .surf-match .sk-personal-dock .r1-hand-toggle-icon {width:22px;height:22px;flex-basis:22px;background:none;}
+    .sk-personal-dock .r1-turn-guidance {flex:0 1 auto;font-size:11px;}
+    .surf-match .sk-personal-dock .r1-move-button {min-height:44px;}
+    .surf-match .r1-card-piles .sk-discard-panel {
+        position:fixed;left:8px;right:8px;top:auto;bottom:calc(var(--sk-utility-bottom,110px) + 50px);
+        width:auto;max-height:min(330px,max(88px,calc(100dvh - var(--sk-utility-bottom,110px) - var(--sk-mobile-roster-end,110px) - 58px)));
+        z-index:6;overflow:auto;
+    }
+    .surf-match-classic .sk-classic-controls > .sk-discard-panel {
+        max-height:min(330px,max(88px,calc(100dvh - var(--sk-utility-bottom,110px) - var(--sk-mobile-roster-end,110px) - 58px)));
+    }
 }

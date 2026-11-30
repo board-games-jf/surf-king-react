@@ -70,25 +70,37 @@ async function verifyStableViewport(page, name) {
     await page.screenshot({ path: output + '/' + name + '-card-feedback.png', timeout: 60000 })
     await page.mouse.move(1, 1)
     if (await page.locator('.surf-map-2d').count()) {
-        const hex = page.locator('.surf-map-2d [data-cell-id="28"]')
+        // Dynamic boards omit cells outside their selected course. Inspect an
+        // actual visible hazard rather than a fixed reference-board cell ID.
+        const hazards = page.locator('.surf-map-2d g:has(> .hex-status-badges [data-hazard-medallion]) > polygon[data-cell-id]')
+        const hex = (await hazards.count()) ? hazards.first() : page.locator('.surf-map-2d polygon[data-cell-id]').first()
         // Dispatch exact SVG events rather than assume a pixel is unobscured.
         await hex.dispatchEvent('mouseover')
         const info = page.getByLabel('Hex information', { exact: true })
         await info.waitFor({ state: 'visible' })
-        assert.ok((await info.textContent()).includes('Shark'))
-        assert.ok((await info.textContent()).includes('2 energy'))
+        const inspected = await info.textContent()
+        assert.ok(inspected.trim().length > 0, 'Actual visible hex must expose information')
         assert.deepEqual(await map.boundingBox(), before)
         await hex.dispatchEvent('mouseout')
         await info.waitFor({ state: 'detached' })
         await hex.dispatchEvent('click')
         await hex.dispatchEvent('mouseout')
         await info.waitFor({ state: 'visible' })
-        assert.ok((await info.textContent()).includes('Shark'))
+        assert.equal(await info.textContent(), inspected, 'Pinned information must match hovered hex')
         await page.screenshot({ path: output + '/' + name + '-hex-feedback.png', timeout: 60000 })
         await page.getByRole('button', { name: 'Close hex information' }).click()
         await info.waitFor({ state: 'detached' })
     }
-    const bounds = await page.locator('.r1-turn-progress').boundingBox()
+    const personal = page.getByRole('group', { name: 'Player control dock' })
+    assert.equal(await personal.count(), 1)
+    assert.equal(await personal.locator('.r1-glass').count(), 0, 'No nested control glass')
+    assert.equal(await personal.locator('.sk-personal-cards').count(), 0, 'Active hand count appears only in Cards')
+    assert.equal(await personal.locator('.r1-hand-toggle').count(), 1)
+    const bounds = await personal.boundingBox()
+    assert.ok(bounds.width <= Math.min(620, page.viewportSize().width) + 1, 'Dock must respect its responsive width cap')
+    assert.ok(await personal.evaluate(el => getComputedStyle(el).flexWrap === 'wrap'), 'Ordinary dock must wrap instead of forcing a wide bar')
+    const resource = await personal.locator('.sk-personal-resources').boundingBox()
+    assert.ok(resource.width < bounds.width, 'Identity row must not stretch to full panel width')
     assert.ok(bounds.x >= -1 && bounds.y >= -1)
     assert.ok(bounds.x + bounds.width <= page.viewportSize().width + 1)
     assert.ok(bounds.y + bounds.height <= page.viewportSize().height + 1)
@@ -104,7 +116,7 @@ async function verifyShortViewport(page, name) {
     const map = page.locator('.surf-match-r1 .surf-map')
     const dock = page.locator('.r1-hud-dock')
     const scroll = page.locator('.r1-dock-scroll')
-    const action = page.locator('.r1-turn-progress')
+    const action = page.getByRole('group', { name: 'Player control dock' })
     const before = await map.boundingBox()
     const viewport = page.viewportSize()
     const assertVisibleBounds = async locator => {
@@ -145,6 +157,51 @@ async function main() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true,
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
     try {
+        // Capture the approved 320px phone layout before longer checks so a
+        // desktop regression cannot prevent small-phone visual review.
+        {
+            const small = await startMatch(browser, { width: 320, height: 568 }, 2)
+            const smallPage = small.page
+            await smallPage.screenshot({ path: output + '/mobile-320-2d.png', timeout: 60000 })
+            const personal = smallPage.getByRole('group', { name: 'Player control dock' })
+            const box = await personal.boundingBox()
+            assert.ok(box.x >= 0 && box.x + box.width <= 320, 'Small-phone dock must fit')
+            const history = smallPage.getByRole('button', { name: 'History', exact: true })
+            const camera = smallPage.getByRole('button', { name: 'Show map controls' })
+            assert.equal(await history.locator('.sk-history-label').isVisible(), false)
+            assert.ok((await history.boundingBox()).width >= 44 && (await camera.boundingBox()).width >= 44)
+            await smallPage.getByRole('button', { name: 'Discard 0', exact: true }).click()
+            assert.ok(await smallPage.getByLabel('Discarded cards', { exact: true }).isVisible())
+            await smallPage.screenshot({ path: output + '/mobile-320-discard-empty.png', timeout: 60000 })
+            await smallPage.getByRole('button', { name: 'Close discarded cards' }).click()
+            // Play one legal initial card when available; use actual discarded
+            // state, not a DOM mock or fabricated card, for the detail capture.
+            const playable = smallPage.locator('.r1-hand button[aria-disabled="false"]').first()
+            if (await playable.count()) {
+                await playable.dispatchEvent('click')
+                const detail = smallPage.getByLabel('Card information', { exact: true })
+                const use = detail.getByRole('button', { name: 'Use card', exact: true })
+                const target = detail.locator('.r1-target-hex, .r1-target-player').first()
+                if (await use.isVisible()) await use.dispatchEvent('click')
+                else if (await target.isVisible()) await target.dispatchEvent('click')
+                const discard = smallPage.getByRole('button', { name: /^Discard [1-9]/ }).first()
+                if (await discard.isVisible()) {
+                    await discard.click()
+                    const panel = smallPage.getByLabel('Discarded cards', { exact: true })
+                    await panel.getByRole('button', { name: /^Inspect discarded/ }).first().click()
+                    await panel.getByRole('status', { name: 'Discarded card detail' }).waitFor({ state: 'visible' })
+                    await smallPage.screenshot({ path: output + '/mobile-320-discard-detail.png', timeout: 60000 })
+                    await panel.getByRole('button', { name: 'Close discarded cards' }).click()
+                }
+            }
+            await camera.click()
+            await smallPage.getByRole('button', { name: 'Switch to 3D view' }).click()
+            await smallPage.getByRole('button', { name: 'Hide map controls' }).click()
+            await smallPage.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor({state:'visible'})
+            await smallPage.screenshot({ path: output + '/mobile-320-3d.png', timeout: 60000 })
+            assert.deepEqual(small.errors, [])
+            await smallPage.close()
+        }
         const desktop = await startMatch(browser, { width: 1440, height: 900 }, 2)
         await verifyStableViewport(desktop.page, 'desktop-2d')
         await desktop.page.getByRole('button', { name: 'Show map controls' }).click()

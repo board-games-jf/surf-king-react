@@ -14,6 +14,10 @@ test('Classic shows actual four-energy cap, fixed ordinals, hand counts and only
     expect(screen.getByRole('button', { name: /Player 1, 4 of 4 energy, 2 cards/ })).toHaveTextContent('1st')
     expect(screen.getByRole('button', { name: /Player 2, 4 of 4 energy, 1 cards/ })).toHaveTextContent('2nd')
     expect(screen.queryByRole('button', { name: 'Swimming fin' })).not.toBeInTheDocument()
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock).toContainElement(screen.getByRole('group', { name: /Your resources: Player 1/ }))
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Skip' }))
+    expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Jumping' }))
     expect(onCard).toHaveBeenCalledWith(G.players[0].cards[1], 1)
     fireEvent.click(screen.getByRole('button', { name: /Player 2, 4 of 4 energy/ }))
@@ -39,4 +43,45 @@ test('autonomous Classic turns preserve public counters and hide the private han
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Rolling dice' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /Your resources: Player 2, 4 of 4 energy/ })).toHaveTextContent('Waiting for your turn')
+})
+
+
+test('waiting Classic viewer can inspect only their own cards without invoking moves', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.currentMove = 'use_card'
+    G.players[0].cards = [{ Name: 'Energy' }]
+    G.players[1].cards = [{ Name: 'Jumping' }]
+    const onCard = jest.fn(), pass = jest.fn()
+    const props = { G, ctx, moves: { pass }, onCard, controllers: ['hard','human'], viewerPlayerId: 1 }
+    const { rerender } = render(<ClassicControls {...props} botTurn/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(hand).toHaveTextContent('Jumping')
+    expect(hand).not.toHaveTextContent('Energy')
+    expect(hand.querySelector('button')).toBeNull()
+    fireEvent.click(hand.querySelector('strong'))
+    expect(onCard).not.toHaveBeenCalled()
+    expect(pass).not.toHaveBeenCalled()
+    rerender(<ClassicControls {...props} ctx={{...ctx, currentPlayer: '1'}}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Jumping' }))
+    expect(onCard).toHaveBeenCalledWith(G.players[1].cards[0], 0)
+})
+
+
+test('Classic discard inspection uses Classic effects without calling a move', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.discardedCards = [{ Name: 'Stone' }, { Name: 'Energy x2' }]
+    const onCard = jest.fn(), pass = jest.fn()
+    render(<ClassicControls G={G} ctx={ctx} moves={{ pass }} onCard={onCard}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Discard 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect discarded Energy x2' }))
+    expect(screen.getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('Gain 2 energy, up to 4.')
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect discarded Stone' }))
+    expect(screen.getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('blocks normal movement')
+    expect(onCard).not.toHaveBeenCalled()
+    expect(pass).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Close discarded cards' }))
+    expect(screen.queryByLabelText('Discarded cards')).not.toBeInTheDocument()
 })
