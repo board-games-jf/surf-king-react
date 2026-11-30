@@ -18,9 +18,17 @@ beforeEach(() => {
   localStorage.clear()
   mediaMatches = false
   window.matchMedia = jest.fn(() => ({ matches: mediaMatches, addEventListener: jest.fn(), removeEventListener: jest.fn() }))
-  jest.useFakeTimers()
+  jest.useFakeTimers('modern')
+  // Use the same monotonic time origin for the frame timestamp and the playhead.
+  // jsdom's native rAF may otherwise retain a real clock under fake timers.
+  jest.spyOn(window, 'requestAnimationFrame').mockImplementation(callback =>
+    window.setTimeout(() => callback(performance.now()), 16))
+  jest.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => window.clearTimeout(id))
 })
-afterEach(() => jest.useRealTimers())
+afterEach(() => {
+  jest.restoreAllMocks()
+  jest.useRealTimers()
+})
 
 test('reuses saved appearance, reveals the name and original emblem, skips and replays without changing profiles', () => {
   saveLocalSurferProfile('2', { character: 'female', boardType: 'longboard' })

@@ -11,35 +11,35 @@ import IconPeople from '../../components/Icons/People'
 const HomePage = () => (
     <Container column center alignItems="center">
         <Item>
-            <DetachedFab variant="extended" color="primary" component={Link} to="/online">
+            <DetachedFab variant="extended" color="primary" component={Link} role="link" to="/online">
                 <IconOnline />
                 <DetachedText>{intl.get('home.online')}</DetachedText>
             </DetachedFab>
         </Item>
         <Item>
-            <DetachedFab variant="extended" color="secondary" component={Link} to="/ai">
+            <DetachedFab variant="extended" color="secondary" component={Link} role="link" to="/ai">
                 <IconBot />
                 <DetachedText>{intl.get('home.game_vs_ai')}</DetachedText>
             </DetachedFab>
         </Item>
         <Item>
-            <DetachedFab variant="extended" component={Link} to="/local">
+            <DetachedFab variant="extended" component={Link} role="link" to="/local">
                 <IconPeople />
                 <DetachedText>{intl.get('home.local')}</DetachedText>
             </DetachedFab>
         </Item>
         <Item>
-            <DetachedFab variant="extended" component={Link} to="/obstacles">
+            <DetachedFab variant="extended" component={Link} role="link" to="/obstacles">
                 <DetachedText>{intl.get('home.obstacles')}</DetachedText>
             </DetachedFab>
         </Item>
         <Item>
-            <DetachedFab variant="extended" component={Link} to="/customize">
+            <DetachedFab variant="extended" component={Link} role="link" to="/customize">
                 <DetachedText>Criar o meu surfista</DetachedText>
             </DetachedFab>
         </Item>
         <Item>
-            <DetachedFab variant="extended" component={Link} to="/animations">
+            <DetachedFab variant="extended" component={Link} role="link" to="/animations">
                 <DetachedText>Animation studio</DetachedText>
             </DetachedFab>
         </Item>
