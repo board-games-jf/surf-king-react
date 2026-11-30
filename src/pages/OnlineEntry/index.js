@@ -164,10 +164,13 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                         }}>Sign out</Fab>
                     </div>
                 </>}
+                {view.status === 'login-pending' && <Fab size="medium" variant="extended" disabled={busy} onClick={() => {
+                    if (window.confirm('Confirm the earlier consent page is closed before cancelling.')) run(() => adapter.cancelGoogle())
+                }}>Cancel sign-in</Fab>}
                 {view.status === 'link-pending' && <Fab size="medium" variant="extended" disabled={busy} onClick={() => {
                     if (window.confirm('Confirm the earlier consent page is closed before cancelling.')) run(() => adapter.cancelLink())
                 }}>Check cancelled linking</Fab>}
-                {['error', 'blocked', 'link-pending'].includes(view.status) &&
+                {['error', 'blocked', 'link-pending', 'login-pending'].includes(view.status) &&
                     <Fab size="medium" variant="extended" disabled={busy} onClick={() => run(() => adapter.restore())}>Check session</Fab>}
             </section>
             <section className="sk-setup-panel sk-setup-summary" aria-label="Identity information">
