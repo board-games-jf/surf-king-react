@@ -45,19 +45,7 @@ export function createFreePoseEditor(THREE, root) {
       if (!['Left', 'Right'].includes(side) || !['open', 'fist', 'shaka'].includes(gesture)) return snapshot()
       const digits = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
       const chains = digits.map(digit => [1, 2, 3].map(j => entries.find(entry =>
-        new RegExp('^' + side + 'Hand' + digit + '0?' + j + '
-      if (entries[selectedId]) reset(entries[selectedId])
-      root.updateMatrixWorld(true)
-      return snapshot()
-    },
-    resetAll() {
-      entries.forEach(reset)
-      root.updateMatrixWorld(true)
-      return snapshot()
-    }
-  }
-}
-).test(entry.bone.name))))
+        new RegExp('^' + side + 'Hand' + digit + '0?' + j + '$').test(entry.bone.name))))
       if (chains.some(chain => chain.some(entry => !entry))) return snapshot()
       const sign = direction < 0 ? -1 : 1
       chains.forEach((chain, i) => chain.forEach((entry, j) => {
