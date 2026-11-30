@@ -84,6 +84,77 @@ async function checkReload(browser, ruleset, positions) {
         console.log('Local resume verified:', ruleset, positions)
     } finally { await page.close() }
 }
+// Two pages in the SAME browser context/origin. This demonstrates stale
+// sequential writes, not an atomic compare-and-swap between simultaneous tabs.
+async function checkStorageBoundaries(browser) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    try {
+        const first = await context.newPage()
+        const second = await context.newPage()
+        first.setDefaultTimeout(60000)
+        second.setDefaultTimeout(60000)
+        await first.goto(url)
+        await first.getByRole('button', { name: /Play$/ }).click()
+        await select2D(first)
+        const original = await read(first)
+        await second.goto(url)
+        await second.locator('.surf-map-2d').waitFor({ state: 'visible' })
+        assert.deepEqual(await read(second), original)
+        await first.locator('button[aria-label^="Move to hex "]').first().dispatchEvent('click')
+        await first.waitForFunction(({key, generation}) => JSON.parse(localStorage.getItem(key)).generation > generation,
+            {key, generation: original.generation})
+        const accepted = await read(first)
+        // The second page still owns the older in-memory generation.
+        await second.getByRole('button', { name: 'Show map controls' }).click()
+        await second.getByRole('button', { name: 'Switch to 3D view' }).click()
+        await second.getByRole('alert').filter({ hasText: 'saved match changed in another session' }).waitFor({state:'visible'})
+        assert.deepEqual(await read(first), accepted)
+        await second.reload()
+        await second.locator('.surf-map-2d').waitFor({state:'visible'})
+        assert.deepEqual(await read(second), accepted)
+        await second.close()
+        // Consume available origin quota using a separate test key, leaving the
+        // actual saved match intact. Use a growing existing history to force a
+        // real QuotaExceededError instead of mocking Storage.setItem.
+        const quota = await first.evaluate(key => {
+            const saved = localStorage.getItem(key)
+            const filler = 'surf-king:quota-test-only'
+            let used = 0
+            try {
+                for (let step = 1024 * 1024; step >= 1; step = Math.floor(step / 2)) {
+                    try {
+                        localStorage.setItem(filler, 'x'.repeat(used + step))
+                        used += step
+                    } catch (error) {
+                        if (error.name !== 'QuotaExceededError') throw error
+                    }
+                }
+                let rejected = false
+                try { localStorage.setItem(key, saved + ' ') }
+                catch (error) { rejected = error.name === 'QuotaExceededError'; if (!rejected) throw error }
+                return { used, rejected, unchanged: localStorage.getItem(key) === saved }
+            } finally { /* The filler stays until after the real UI write. */ }
+        }, key)
+        assert.ok(quota.used > 0 && quota.rejected && quota.unchanged, 'Origin quota must be exhausted without replacing the match')
+        await first.getByRole('button', { name: 'Show map controls' }).click()
+        await first.getByRole('button', { name: 'Switch to 3D view' }).click()
+        // 3d and 2d have equal string length; force a growing record with a
+        // legal move in 2D instead (the renderer choice may fit the quota).
+        await select2D(first)
+        const beforeMove = await read(first)
+        await first.locator('button[aria-label^="Move to hex "]').first().dispatchEvent('click')
+        await first.getByRole('alert').filter({ hasText: 'Local progress could not be saved' }).waitFor({state:'visible'})
+        assert.deepEqual(await read(first), beforeMove, 'Quota error must keep the previous save')
+        await first.evaluate(() => localStorage.removeItem('surf-king:quota-test-only'))
+        await first.getByRole('button', { name: 'Show map controls' }).click()
+        await first.getByRole('button', { name: 'Switch to 3D view' }).click()
+        await first.getByRole('alert').filter({ hasText: 'Local progress could not be saved' }).waitFor({state:'detached'})
+        const recovered = await read(first)
+        assert.ok(head(recovered).state._stateID > head(beforeMove).state._stateID)
+        console.log('Local storage boundaries verified: stale tab, quota failure and retry; filler code units:', quota.used)
+    } finally { await context.close() }
+}
+
 async function main() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true,
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
@@ -91,6 +162,7 @@ async function main() {
         for (const [ruleset, positions] of [['R1', 'random'], ['adaptive', 'random'], ['adaptive', 'draft'], ['legacy', 'random']]) {
             await checkReload(browser, ruleset, positions)
         }
+        await checkStorageBoundaries(browser)
     } finally { await browser.close() }
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
