@@ -7,6 +7,7 @@ import { describeClassicCard } from './classicCardDescriptions'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
+import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
@@ -15,6 +16,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const [discardOpen, setDiscardOpen] = useState(false)
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, rollingDrop)
     const player = G.players[ctx.currentPlayer]
+    const inspection = useHandCardInspection(viewerHand.canAct ? player.cards : [], viewerHand.id)
     const winner = editionWinner(G)
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
@@ -26,15 +28,25 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
             {winner == null && <ViewerHand hand={viewerHand} describe={describeClassicCard}/>}
-            {viewerHand.canAct && winner == null && !selection && <div className="sk-classic-hand" aria-label="Current player's hand">
+            {viewerHand.canAct && winner == null && !selection && <>
+                <HandCardInformation card={inspection.card} describe={describeClassicCard} onClose={inspection.clear}/>
+                <div className="sk-classic-hand" aria-label="Current player's hand"
+                    onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
                 {player.cards.map((card, index) => {
                     const active = player.activeCard.find(c => c.Name === card.Name && c.CellPosition === card.CellPosition)
-                    return <R1Card key={index} name={card.Name} interactive disabled={!canPlay || !classicCardOptions(G, ctx, index).available}
-                        aria-label={card.Name} onClick={() => onCard(card, index)} className="sk-classic-card">
+                    const available = canPlay && classicCardOptions(G, ctx, index).available
+                    return <div className="sk-classic-card-entry" key={index} onMouseEnter={() => inspection.inspect(card, index)}>
+                        <R1Card name={card.Name} interactive disabled={!available}
+                        aria-label={card.Name} onFocus={() => inspection.inspect(card, index)}
+                        onClick={() => { inspection.clear(); onCard(card, index) }} className="sk-classic-card">
                         {active?.RemaningTurn > 0 && <small className="sk-classic-card-duration">{active.RemaningTurn}</small>}
-                    </R1Card>
+                        </R1Card>
+                        <button type="button" className="sk-classic-card-info" aria-label={'Inspect ' + card.Name}
+                            aria-pressed={inspection.isSelected(card, index)} onFocus={() => inspection.inspect(card, index)}
+                            onClick={() => inspection.inspect(card, index)}>Info</button>
+                    </div>
                 })}
-            </div>}
+            </div></>}
             {discardOpen && <DiscardPanel cards={G.discardedCards} describe={describeClassicCard}
                 onClose={() => setDiscardOpen(false)}/>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}

@@ -40,6 +40,25 @@ async function main() {
             assert.equal(await card.getAttribute('aria-pressed'), 'false')
             await card.locator('img').evaluate(img => img.decode())
         })
+        for (const name of ['Dynamic / waiting', 'Fixed / waiting', 'Classic / waiting', 'Classic / opening phase']) {
+            await open('Components/Card inspection', name, { width: 390, height: 844 }, async page => {
+                if (name.endsWith('/ waiting')) {
+                    await page.getByRole('button', { name: 'Show cards', exact: true }).click()
+                }
+                const inspect = page.getByRole('button', { name: /^Inspect / }).first()
+                await inspect.focus()
+                const detail = page.getByRole('status', { name: 'Card information' })
+                await detail.waitFor()
+                assert.ok((await detail.locator('p').innerText()).trim().length > 0)
+                assert.notEqual(await detail.locator('p').innerText(), 'No effect description available for this card.')
+                await inspect.click()
+                await detail.waitFor()
+                assert.equal(await inspect.getAttribute('aria-pressed'), 'true')
+                if (name.endsWith('/ waiting')) assert.match(await detail.innerText(), /Read only/)
+                await page.getByRole('button', { name: 'Close card information' }).click()
+                await detail.waitFor({ state: 'detached' })
+            })
+        }
         await open('Components/Discard', 'Public cards', { width: 390, height: 844 }, async page => {
             await page.getByRole('button', { name: 'Inspect discarded Island' }).click()
             await page.getByRole('status', { name: 'Discarded card detail' }).waitFor()

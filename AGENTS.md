@@ -19,7 +19,6 @@ Before any implementation, code modification or technical decision:
    - `docs/ARCHITECTURE.md`
    - `docs/ROADMAP.md`
    - `docs/BRAINSTORM.md`
-   - For any online, identity, room, network, remote bot, match persistence or hosted play task, also read `docs/ONLINE_ARCHITECTURE.md`. Follow accepted decisions in `docs/DECISIONS.md`; unapproved mechanisms remain proposals. Implementation authorization does not authorize infrastructure provisioning, merge or deployment.
 3. Check the current `main` branch and recent commits.
 4. Review open GitHub Issues and Pull Requests.
 5. Inspect the relevant source code and tests.
@@ -85,7 +84,6 @@ Keep branches focused on one coherent change.
 - Do not implement unrelated changes.
 - Treat rule editions and 2D/3D rendering as independent from shared gameplay presentation. For every interface, interaction, animation or feedback change, evaluate Dynamic Board, Fixed Board and Classic in both views, including applicable setup variants. Reuse shared components and authoritative edition-specific rule queries/results. Provide equivalent feedback where applicable; never port incompatible mechanics or silently change balance. Document justified exceptions.
 - Preserve existing behavior unless a change is explicitly approved.
-- For online-related tasks, preserve shared local/online rules and presentation, explicitly document actor identity and visibility for each command/field/event, and test authorization, privacy, versioning, retries and local regression as applicable. Follow the approved online architecture contracts; raise deviations for owner review before implementing.
 - Do not invent data or claim unsupported functionality.
 - Keep code maintainable, typed and testable where appropriate.
 
