@@ -9,7 +9,7 @@ async function startMatch(browser, viewport, players) {
     const page = await browser.newPage({ viewport })
     page.setDefaultTimeout(60000)
     const errors = []
-    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('pageerror', e => errors.push(e.message))
     await page.goto('http://127.0.0.1:4173/#/local')
     if (players >= 6) await page.getByRole('button', { name: /Dominion/ }).click()
     else if (players >= 3) await page.getByRole('button', { name: /Competition/ }).click()
@@ -30,20 +30,18 @@ async function startMatch(browser, viewport, players) {
 // Hover is compact; a pinned inspector deliberately adds explicit action controls.
 // Compare the shared factual body, not the two different presentations in full.
 async function hexFacts(info) {
-    return info.locator('.r1-inspection-body').evaluate((body) => {
-        const read = (selector) =>
-            [...body.querySelectorAll(selector)].map((el) => el.textContent.replace(/\s+/g, ' ').trim())
+    return info.locator('.r1-inspection-body').evaluate(body => {
+        const read = selector => [...body.querySelectorAll(selector)].map(el => el.textContent.replace(/\s+/g, ' ').trim())
         return {
             heading: read('.r1-inspection-heading'),
             terrain: read('.r1-hex-terrain'),
             occupancy: body.querySelector('.r1-hex-number')?.getAttribute('aria-label'),
-            riders: [...body.querySelectorAll('.r1-hex-occupant')].map((el) => ({
+            riders: [...body.querySelectorAll('.r1-hex-occupant')].map(el => ({
                 label: el.getAttribute('aria-label'),
-                energy: [...el.querySelectorAll('[role="meter"]')].map((meter) => [
-                    meter.getAttribute('aria-valuenow'),
-                    meter.getAttribute('aria-valuemax'),
+                energy: [...el.querySelectorAll('[role="meter"]')].map(meter => [
+                    meter.getAttribute('aria-valuenow'), meter.getAttribute('aria-valuemax')
                 ]),
-                status: [...el.querySelectorAll('.r1-hex-player-status')].map((status) => status.textContent.trim()),
+                status: [...el.querySelectorAll('.r1-hex-player-status')].map(status => status.textContent.trim()),
             })),
             rules: read('.r1-sr-only'),
         }
@@ -55,32 +53,17 @@ async function verifyUtilityRail(page) {
     const map = await page.locator('.sk-map-tool-host .surf-camera-toggle').boundingBox()
     const viewport = page.viewportSize()
     assert.ok(history && map, 'Both utility buttons must be visible')
-    assert.ok(
-        Math.abs(history.x - map.x) <= 1 && Math.abs(history.width - map.width) <= 1,
-        'Utilities share one vertical column'
-    )
+    assert.ok(Math.abs(history.x - map.x) <= 1 && Math.abs(history.width - map.width) <= 1, 'Utilities share one vertical column')
     assert.ok(history.y + history.height + 4 <= map.y, 'History is above Map with a gap')
     assert.ok(Math.abs(viewport.width - map.x - map.width - 8) <= 1, 'Rail is pinned to the right edge')
     assert.ok(Math.abs(viewport.height - map.y - map.height - 12) <= 1, 'Rail is pinned to the bottom edge')
-    assert.ok(
-        history.width >= 44 && history.height >= 44 && map.width >= 44 && map.height >= 44,
-        'Utility touch targets are at least 44px'
-    )
-    const controls = page.locator(
-        '.r1-hud-dock, .sk-classic-controls > .sk-personal-dock, .sk-classic-hand, .sk-classic-controls > .sk-viewer-hand'
-    )
-    for (const box of await controls.evaluateAll((els) =>
-        els
-            .filter((el) => el.getClientRects().length)
-            .map((el) => {
-                const r = el.getBoundingClientRect()
-                return { x: r.x, y: r.y, width: r.width, height: r.height }
-            })
-    )) {
-        assert.ok(
-            box.x + box.width + 4 <= history.x,
-            'Central controls and hand must leave the utility rail unobstructed'
-        )
+    assert.ok(history.width >= 44 && history.height >= 44 && map.width >= 44 && map.height >= 44, 'Utility touch targets are at least 44px')
+    const controls = page.locator('.r1-hud-dock, .sk-classic-controls > .sk-personal-dock, .sk-classic-hand, .sk-classic-controls > .sk-viewer-hand')
+    for (const box of await controls.evaluateAll(els => els.filter(el => el.getClientRects().length).map(el => {
+        const r = el.getBoundingClientRect()
+        return { x:r.x, y:r.y, width:r.width, height:r.height }
+    }))) {
+        assert.ok(box.x + box.width + 4 <= history.x, 'Central controls and hand must leave the utility rail unobstructed')
     }
     return { history, map }
 }
@@ -100,42 +83,20 @@ async function verifyStableViewport(page, name) {
     assert.deepEqual(await map.boundingBox(), before)
     const firstCard = page.locator('.r1-hand button').first()
     await page.locator('.r1-hand .r1-card-art').first().waitFor({ state: 'visible' })
-    await page.waitForFunction(() =>
-        [...document.querySelectorAll('.r1-hand .r1-card-art')].every(
-            (img) => img.complete && img.naturalWidth === 304 && img.naturalHeight === 304
-        )
-    )
-    assert.ok(
-        await page
-            .locator('.r1-hand button')
-            .evaluateAll((buttons) => buttons.every((button) => !!button.dataset.cardTone)),
-        'Each card must have a functional visual tone'
-    )
-    assert.ok(
-        await page
-            .locator('.r1-hand button')
-            .evaluateAll((buttons) =>
-                buttons.every((button) => Math.abs(button.offsetWidth / button.offsetHeight - 5 / 7) < 0.02)
-            ),
-        'Outer hand cards must be 5:7'
-    )
+    await page.waitForFunction(() => [...document.querySelectorAll('.r1-hand .r1-card-art')].every(img => img.complete && img.naturalWidth === 304 && img.naturalHeight === 304))
+    assert.ok(await page.locator('.r1-hand button').evaluateAll(buttons => buttons.every(button => !!button.dataset.cardTone)), 'Each card must have a functional visual tone')
+    assert.ok(await page.locator('.r1-hand button').evaluateAll(buttons => buttons.every(button => Math.abs(button.offsetWidth / button.offsetHeight - 5/7) < .02)), 'Outer hand cards must be 5:7')
     await firstCard.hover()
     const detail = page.locator('.r1-card-detail')
     await detail.waitFor({ state: 'visible' })
     assert.ok(await detail.locator('.r1-card-availability').count())
     assert.ok(await detail.locator('.r1-inspection-art').count())
-    assert.ok(
-        await detail.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
-        'Card feedback must not need vertical scrolling'
-    )
+    assert.ok(await detail.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Card feedback must not need vertical scrolling')
     const context = page.locator('.r1-dock-scroll')
-    assert.equal(await context.evaluate((el) => getComputedStyle(el).overflowY), 'auto')
-    assert.ok(
-        await context.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
-        'Normal inspection must fit naturally'
-    )
+    assert.equal(await context.evaluate(el => getComputedStyle(el).overflowY), 'auto')
+    assert.ok(await context.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Normal inspection must fit naturally')
     // Simulate reduced available height using the complete dock's flex layout.
-    const overflow = await context.evaluate((el) => {
+    const overflow = await context.evaluate(el => {
         const dock = el.parentElement
         const saved = dock.style.maxHeight
         const naturalHeight = el.clientHeight
@@ -147,10 +108,7 @@ async function verifyStableViewport(page, name) {
         el.scrollTop = 0
         return { constrained, scrollable }
     })
-    assert.ok(
-        overflow.constrained && overflow.scrollable,
-        'Context must scroll only when available space is insufficient'
-    )
+    assert.ok(overflow.constrained && overflow.scrollable, 'Context must scroll only when available space is insufficient')
     assert.equal(await firstCard.getAttribute('aria-pressed'), 'false')
     assert.deepEqual(await map.boundingBox(), before)
     await page.screenshot({ path: output + '/' + name + '-card-feedback.png', timeout: 60000 })
@@ -158,24 +116,15 @@ async function verifyStableViewport(page, name) {
     if (await page.locator('.surf-map-2d').count()) {
         // Dynamic boards omit cells outside their selected course. Inspect an
         // actual visible hazard rather than a fixed reference-board cell ID.
-        const hazards = page.locator(
-            '.surf-map-2d g:has(> .hex-status-badges [data-hazard-medallion]) > polygon[data-cell-id]'
-        )
-        const hex = (await hazards.count())
-            ? hazards.first()
-            : page.locator('.surf-map-2d polygon[data-cell-id]').first()
+        const hazards = page.locator('.surf-map-2d g:has(> .hex-status-badges [data-hazard-medallion]) > polygon[data-cell-id]')
+        const hex = (await hazards.count()) ? hazards.first() : page.locator('.surf-map-2d polygon[data-cell-id]').first()
         // Dispatch exact SVG events rather than assume a pixel is unobscured.
         await hex.dispatchEvent('mouseover')
         const info = page.getByLabel('Hex information', { exact: true })
         await info.waitFor({ state: 'visible' })
         const inspected = await hexFacts(info)
-        assert.ok(
-            inspected.heading[0]?.startsWith('Hex ') &&
-                inspected.terrain[0] &&
-                inspected.occupancy &&
-                inspected.rules.length === 1,
-            'Actual visible hex must expose identity, terrain, occupancy and rule information'
-        )
+        assert.ok(inspected.heading[0]?.startsWith('Hex ') && inspected.terrain[0] && inspected.occupancy && inspected.rules.length === 1,
+            'Actual visible hex must expose identity, terrain, occupancy and rule information')
         assert.equal(await info.locator('.r1-hex-action').count(), 1, 'Hover shows compact action feedback')
         assert.deepEqual(await map.boundingBox(), before)
         await hex.dispatchEvent('mouseout')
@@ -184,24 +133,15 @@ async function verifyStableViewport(page, name) {
         await hex.dispatchEvent('mouseout')
         await info.waitFor({ state: 'visible' })
         assert.deepEqual(await hexFacts(info), inspected, 'Pinned and hovered hex facts must agree')
-        assert.equal(
-            await info.locator('.r1-hex-action').count(),
-            0,
-            'Pinned inspection replaces compact action feedback'
-        )
+        assert.equal(await info.locator('.r1-hex-action').count(), 0, 'Pinned inspection replaces compact action feedback')
         const actions = info.getByRole('group', { name: 'Available actions' })
         await actions.waitFor({ state: 'visible' })
         if (await actions.getByText('No available actions', { exact: true }).count()) {
             const reasons = await actions.locator('.r1-hex-inspector-reason').allTextContents()
-            assert.ok(
-                reasons.some((reason) => reason.trim() && inspected.rules[0].includes(reason.trim())),
-                'Pinned unavailable reason must match shared action/risk feedback'
-            )
+            assert.ok(reasons.some(reason => reason.trim() && inspected.rules[0].includes(reason.trim())),
+                'Pinned unavailable reason must match shared action/risk feedback')
         } else {
-            assert.ok(
-                await actions.getByRole('button').count(),
-                'Pinned available actions must expose selectable options'
-            )
+            assert.ok(await actions.getByRole('button').count(), 'Pinned available actions must expose selectable options')
         }
         assert.deepEqual(await map.boundingBox(), before)
         await page.screenshot({ path: output + '/' + name + '-hex-feedback.png', timeout: 60000 })
@@ -222,42 +162,22 @@ async function verifyStableViewport(page, name) {
     assert.equal(await personal.locator('.sk-personal-cards').count(), 0, 'Active hand count appears only in Cards')
     assert.equal(await personal.locator('.r1-hand-toggle').count(), 1)
     const bounds = await personal.boundingBox()
-    assert.ok(
-        bounds.width <= Math.min(620, page.viewportSize().width) + 1,
-        'Dock must respect its responsive width cap'
-    )
-    assert.ok(
-        await personal.evaluate(
-            (el) => getComputedStyle(el).display === 'grid' || getComputedStyle(el).flexWrap === 'wrap'
-        ),
-        'Ordinary dock must fit its rows instead of forcing a wide bar'
-    )
-    assert.ok(
-        await personal.evaluate((el) => {
-            const progress = el.querySelector('.r1-turn-progress')
-            const resource = el.querySelector('.sk-personal-resources')
-            if (!progress || !resource || getComputedStyle(el).display !== 'grid') return true
-            const outer = el.getBoundingClientRect()
-            const actions = progress.getBoundingClientRect()
-            const identity = resource.getBoundingClientRect()
-            if (innerWidth > 570) {
-                return actions.left >= identity.right - 1 && actions.right <= outer.right + 1
-            }
-            const widest = Math.max(
-                ...[...el.children]
-                    .filter((child) => getComputedStyle(child).position !== 'absolute')
-                    .map((row) => row.getBoundingClientRect().width)
-            )
-            return (
-                el.clientWidth <=
-                widest +
-                    parseFloat(getComputedStyle(el).paddingLeft) +
-                    parseFloat(getComputedStyle(el).paddingRight) +
-                    2
-            )
-        }),
-        'Wide docks place actions beside identity; compact docks fit their widest row'
-    )
+    assert.ok(bounds.width <= Math.min(620, page.viewportSize().width) + 1, 'Dock must respect its responsive width cap')
+    assert.ok(await personal.evaluate(el => getComputedStyle(el).display === 'grid' || getComputedStyle(el).flexWrap === 'wrap'), 'Ordinary dock must fit its rows instead of forcing a wide bar')
+    assert.ok(await personal.evaluate(el => {
+        const progress = el.querySelector('.r1-turn-progress')
+        const resource = el.querySelector('.sk-personal-resources')
+        if (!progress || !resource || getComputedStyle(el).display !== 'grid') return true
+        const outer = el.getBoundingClientRect()
+        const actions = progress.getBoundingClientRect()
+        const identity = resource.getBoundingClientRect()
+        if (innerWidth > 570) {
+            return actions.left >= identity.right - 1 && actions.right <= outer.right + 1
+        }
+        const widest = Math.max(...[...el.children].filter(child => getComputedStyle(child).position !== 'absolute')
+            .map(row => row.getBoundingClientRect().width))
+        return el.clientWidth <= widest + parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight) + 2
+    }), 'Wide docks place actions beside identity; compact docks fit their widest row')
     const resource = await personal.locator('.sk-personal-resources').boundingBox()
     assert.ok(resource.width < bounds.width, 'Identity row must not stretch to full panel width')
     assert.ok(bounds.x >= -1 && bounds.y >= -1)
@@ -278,13 +198,10 @@ async function verifyShortViewport(page, name) {
     const action = page.getByRole('group', { name: 'Player control dock' })
     const before = await map.boundingBox()
     const viewport = page.viewportSize()
-    const assertVisibleBounds = async (locator) => {
+    const assertVisibleBounds = async locator => {
         const box = await locator.boundingBox()
         assert.ok(box && box.x >= -1 && box.y >= -1, 'Control must begin inside viewport')
-        assert.ok(
-            box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1,
-            'Control must end inside viewport'
-        )
+        assert.ok(box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1, 'Control must end inside viewport')
     }
     await assertVisibleBounds(dock)
     await assertVisibleBounds(action)
@@ -294,8 +211,8 @@ async function verifyShortViewport(page, name) {
     await firstCard.dispatchEvent('mouseover')
     await page.locator('.r1-card-detail').waitFor({ state: 'visible' })
     await assertVisibleBounds(action)
-    assert.ok(await scroll.evaluate((el) => getComputedStyle(el).overflowY === 'auto'))
-    const accessible = await scroll.evaluate((el) => {
+    assert.ok(await scroll.evaluate(el => getComputedStyle(el).overflowY === 'auto'))
+    const accessible = await scroll.evaluate(el => {
         const canScroll = el.scrollHeight > el.clientHeight
         el.scrollTop = el.scrollHeight
         return !canScroll || el.scrollTop > 0
@@ -317,11 +234,8 @@ async function verifyShortViewport(page, name) {
 }
 
 async function main() {
-    const browser = await chromium.launch({
-        channel: 'chrome',
-        headless: true,
-        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
-    })
+    const browser = await chromium.launch({ channel: 'chrome', headless: true,
+        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
     try {
         // Capture the approved 320px phone layout before longer checks so a
         // desktop regression cannot prevent small-phone visual review.
@@ -359,10 +273,7 @@ async function main() {
                 if (await discard.isVisible()) {
                     await discard.click()
                     const panel = smallPage.getByLabel('Discarded cards', { exact: true })
-                    await panel
-                        .getByRole('button', { name: /^Inspect discarded/ })
-                        .first()
-                        .click()
+                    await panel.getByRole('button', { name: /^Inspect discarded/ }).first().click()
                     await panel.getByRole('status', { name: 'Discarded card detail' }).waitFor({ state: 'visible' })
                     await smallPage.screenshot({ path: output + '/mobile-320-discard-detail.png', timeout: 60000 })
                     await panel.getByRole('button', { name: 'Close discarded cards' }).click()
@@ -371,12 +282,8 @@ async function main() {
             await camera.click()
             await smallPage.getByRole('button', { name: 'Switch to 3D view' }).click()
             await smallPage.getByRole('button', { name: 'Hide map controls' }).click()
-            await smallPage.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor({ state: 'visible' })
-            assert.deepEqual(
-                await verifyUtilityRail(smallPage),
-                smallRail,
-                'Renderer switch must preserve utility positions'
-            )
+            await smallPage.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor({state:'visible'})
+            assert.deepEqual(await verifyUtilityRail(smallPage), smallRail, 'Renderer switch must preserve utility positions')
             await smallPage.screenshot({ path: output + '/mobile-320-3d.png', timeout: 60000 })
             assert.deepEqual(small.errors, [])
             await smallPage.close()
@@ -384,21 +291,12 @@ async function main() {
         const rosterDesktop = await startMatch(browser, { width: 1440, height: 900 }, 5)
         const rosterOrder = rosterDesktop.page.getByLabel('Round play order')
         assert.equal(await rosterOrder.locator('.r1-player-badge').count(), 5)
-        assert.ok(
-            await rosterOrder.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
-            'Five player cards must fit a tall desktop without scrolling'
-        )
+        assert.ok(await rosterOrder.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Five player cards must fit a tall desktop without scrolling')
         await rosterDesktop.page.getByRole('button', { name: /Minimize players/ }).click()
         await rosterDesktop.page.getByRole('button', { name: /Restore players/ }).click()
         await rosterDesktop.page.setViewportSize({ width: 1200, height: 300 })
-        assert.ok(
-            await rosterOrder.evaluate((el) => el.scrollHeight > el.clientHeight),
-            'Only the list should scroll on short screens'
-        )
-        assert.ok(
-            await rosterOrder.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
-            'Short roster must remain inside viewport'
-        )
+        assert.ok(await rosterOrder.evaluate(el => el.scrollHeight > el.clientHeight), 'Only the list should scroll on short screens')
+        assert.ok(await rosterOrder.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'Short roster must remain inside viewport')
         await rosterDesktop.page.close()
         const desktop = await startMatch(browser, { width: 1440, height: 900 }, 2)
         await verifyStableViewport(desktop.page, 'desktop-2d')
@@ -407,9 +305,7 @@ async function main() {
         await desktop.page.getByRole('button', { name: 'Hide map controls' }).click()
         const canvas = desktop.page.locator('canvas[aria-label="Interactive Surf King 3D board"]')
         await canvas.waitFor({ state: 'visible' })
-        await canvas.evaluate((el) => {
-            el.dataset.hudValidation = 'same-canvas'
-        })
+        await canvas.evaluate(el => { el.dataset.hudValidation = 'same-canvas' })
         const before = await canvas.boundingBox()
         await verifyStableViewport(desktop.page, 'desktop-3d')
         assert.deepEqual(await canvas.boundingBox(), before)
@@ -423,35 +319,21 @@ async function main() {
         const restore = mobile.page.getByRole('button', { name: /^Restore players/ })
         assert.equal(await restore.getAttribute('aria-expanded'), 'false')
         assert.equal(await order.locator('.r1-player-badge').count(), 1, 'Collapsed roster retains current card')
-        const compactHeight = await mobile.page
-            .locator('.sk-player-hud-roster')
-            .evaluate((el) => el.getBoundingClientRect().height)
+        const compactHeight = await mobile.page.locator('.sk-player-hud-roster').evaluate(el => el.getBoundingClientRect().height)
         await restore.click()
         const minimize = mobile.page.getByRole('button', { name: /^Minimize players/ })
         assert.equal(await minimize.getAttribute('aria-expanded'), 'true')
         await order.waitFor({ state: 'visible' })
-        assert.ok(
-            (await mobile.page.locator('.sk-player-hud-roster').evaluate((el) => el.getBoundingClientRect().height)) >
-                compactHeight,
-            'Restoring must occupy more space than minimizing'
-        )
-        assert.ok(
-            await order.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-            'Player roster must not overflow horizontally'
-        )
-        assert.equal(await order.evaluate((el) => getComputedStyle(el).flexDirection), 'column')
+        assert.ok(await mobile.page.locator('.sk-player-hud-roster').evaluate(el => el.getBoundingClientRect().height) > compactHeight, 'Restoring must occupy more space than minimizing')
+        assert.ok(await order.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Player roster must not overflow horizontally')
+        assert.equal(await order.evaluate(el => getComputedStyle(el).flexDirection), 'column')
         assert.equal(await order.locator('.r1-player-badge').count(), 7)
-        assert.ok(
-            await order
-                .locator('.r1-player-badge')
-                .evaluateAll((cards) => new Set(cards.map((card) => card.getBoundingClientRect().top)).size > 1),
-            'Seven players must occupy distinct vertical rows'
-        )
+        assert.ok(await order.locator('.r1-player-badge').evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().top)).size > 1), 'Seven players must occupy distinct vertical rows')
         const mobileRoster = mobile.page.locator('.sk-player-hud-roster')
         const board = mobile.page.locator('.surf-match-r1 .surf-map')
         const boardBefore = await board.boundingBox()
         // Inject a representative transient label to test layout without relying on random card draws.
-        const noOverlap = await mobileRoster.evaluate((el) => {
+        const noOverlap = await mobileRoster.evaluate(el => {
             const event = document.createElement('div')
             event.className = 'sk-terrain-feedback-2d'
             event.dataset.view = '3d'
@@ -465,9 +347,7 @@ async function main() {
         assert.deepEqual(await board.boundingBox(), boardBefore)
         await minimize.click()
         assert.equal(await order.locator('.r1-player-badge').count(), 1)
-        assert.ok(
-            Math.abs((await mobileRoster.evaluate((el) => el.getBoundingClientRect().height)) - compactHeight) <= 1
-        )
+        assert.ok(Math.abs(await mobileRoster.evaluate(el => el.getBoundingClientRect().height) - compactHeight) <= 1)
         assert.deepEqual(await board.boundingBox(), boardBefore)
         await restore.click()
         await order.waitFor({ state: 'visible' })
@@ -490,10 +370,7 @@ async function main() {
         assert.equal(await cameraGroup.getByRole('button', { name: 'Zoom in' }).isVisible(), false)
         assert.deepEqual(await cameraBoard.boundingBox(), cameraBounds)
         await cameraToggle.click()
-        assert.equal(
-            await cameraGroup.getByRole('button', { name: 'Numbers' }).getAttribute('aria-pressed'),
-            numbersPressed
-        )
+        assert.equal(await cameraGroup.getByRole('button', { name: 'Numbers' }).getAttribute('aria-pressed'), numbersPressed)
         await mobile.page.getByRole('button', { name: 'Hide map controls' }).click()
         const utility = await verifyUtilityRail(mobile.page)
         const history = mobile.page.getByRole('button', { name: 'History', exact: true })
@@ -508,10 +385,7 @@ async function main() {
         await history.click()
         assert.deepEqual(mobile.errors, [])
         await mobile.page.close()
-        for (const viewport of [
-            { width: 780, height: 320 },
-            { width: 320, height: 460 },
-        ]) {
+        for (const viewport of [{ width: 780, height: 320 }, { width: 320, height: 460 }]) {
             const short = await startMatch(browser, viewport, 2)
             await verifyShortViewport(short.page, 'short-' + viewport.width + 'x' + viewport.height)
             assert.deepEqual(short.errors, [])
@@ -522,7 +396,4 @@ async function main() {
         await browser.close()
     }
 }
-main().catch((error) => {
-    console.error(error)
-    process.exitCode = 1
-})
+main().catch(error => { console.error(error); process.exitCode = 1 })
