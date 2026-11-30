@@ -263,3 +263,14 @@
     .r1-local-history-game[data-edition="r1"] .r1-history-panel,
     .r1-local-history-game[data-edition="r1"] .sk-map-tool-host .surf-camera-tools:not([hidden]) {max-height:min(55dvh,480px);}
 }
+
+.r1-history-toggle > .r1-feedback-icon {width:18px;height:18px;flex:0 0 18px;}
+@media (max-width:480px) {
+    .r1-local-history-game .r1-history-toggle,.r1-local-history-game .sk-map-tool-host .surf-camera-toggle {
+        width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;
+    }
+    .r1-history-toggle > .sk-history-label,
+    .r1-history-toggle > svg:not(.r1-feedback-icon),
+    .sk-map-tool-host .surf-camera-toggle > svg:not(:first-child) {display:none;}
+    .r1-history-toggle > .r1-feedback-icon {width:22px;height:22px;flex-basis:22px;}
+}
