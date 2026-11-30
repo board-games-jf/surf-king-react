@@ -48,15 +48,38 @@ async function hexFacts(info) {
     })
 }
 
+async function verifyUtilityRail(page) {
+    const history = await page.getByRole('button', { name: 'History', exact: true }).boundingBox()
+    const map = await page.locator('.sk-map-tool-host .surf-camera-toggle').boundingBox()
+    const viewport = page.viewportSize()
+    assert.ok(history && map, 'Both utility buttons must be visible')
+    assert.ok(Math.abs(history.x - map.x) <= 1 && Math.abs(history.width - map.width) <= 1, 'Utilities share one vertical column')
+    assert.ok(history.y + history.height + 4 <= map.y, 'History is above Map with a gap')
+    assert.ok(Math.abs(viewport.width - map.x - map.width - 8) <= 1, 'Rail is pinned to the right edge')
+    assert.ok(Math.abs(viewport.height - map.y - map.height - 12) <= 1, 'Rail is pinned to the bottom edge')
+    assert.ok(history.width >= 44 && history.height >= 44 && map.width >= 44 && map.height >= 44, 'Utility touch targets are at least 44px')
+    const controls = page.locator('.r1-hud-dock, .sk-classic-controls > .sk-personal-dock, .sk-classic-hand, .sk-classic-controls > .sk-viewer-hand')
+    for (const box of await controls.evaluateAll(els => els.filter(el => el.getClientRects().length).map(el => {
+        const r = el.getBoundingClientRect()
+        return { x:r.x, y:r.y, width:r.width, height:r.height }
+    }))) {
+        assert.ok(box.x + box.width + 4 <= history.x, 'Central controls and hand must leave the utility rail unobstructed')
+    }
+    return { history, map }
+}
+
 async function verifyStableViewport(page, name) {
     const map = page.locator('.surf-match-r1 .surf-map')
     const before = await map.boundingBox()
     assert.ok(before.width > 0 && before.height > 0)
     assert.ok(Math.abs(before.height - page.viewportSize().height) <= 2, 'Map must fill viewport')
+    const utilityBefore = await verifyUtilityRail(page)
     await page.getByRole('button', { name: 'Hide cards', exact: true }).click()
+    assert.deepEqual(await verifyUtilityRail(page), utilityBefore, 'Closing the hand must not move utilities')
     assert.deepEqual(await map.boundingBox(), before)
     assert.equal(await page.locator('.r1-hand').count(), 0)
     await page.getByRole('button', { name: 'Show cards', exact: true }).click()
+    assert.deepEqual(await verifyUtilityRail(page), utilityBefore, 'Opening the hand must not move utilities')
     assert.deepEqual(await map.boundingBox(), before)
     const firstCard = page.locator('.r1-hand button').first()
     await page.locator('.r1-hand .r1-card-art').first().waitFor({ state: 'visible' })
@@ -174,6 +197,7 @@ async function verifyShortViewport(page, name) {
     }
     await assertVisibleBounds(dock)
     await assertVisibleBounds(action)
+    await verifyUtilityRail(page)
     const firstCard = page.locator('.r1-hand button').first()
     // Inspect without depending on pointer coordinates in a constrained layout.
     await firstCard.dispatchEvent('mouseover')
@@ -210,6 +234,11 @@ async function main() {
         {
             const small = await startMatch(browser, { width: 320, height: 568 }, 2)
             const smallPage = small.page
+            const smallRail = await verifyUtilityRail(smallPage)
+            await smallPage.getByRole('button', { name: 'Hide cards', exact: true }).click()
+            assert.deepEqual(await verifyUtilityRail(smallPage), smallRail)
+            await smallPage.getByRole('button', { name: 'Show cards', exact: true }).click()
+            assert.deepEqual(await verifyUtilityRail(smallPage), smallRail)
             await smallPage.screenshot({ path: output + '/mobile-320-2d.png', timeout: 60000 })
             const personal = smallPage.getByRole('group', { name: 'Player control dock' })
             const box = await personal.boundingBox()
@@ -246,6 +275,7 @@ async function main() {
             await smallPage.getByRole('button', { name: 'Switch to 3D view' }).click()
             await smallPage.getByRole('button', { name: 'Hide map controls' }).click()
             await smallPage.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor({state:'visible'})
+            assert.deepEqual(await verifyUtilityRail(smallPage), smallRail, 'Renderer switch must preserve utility positions')
             await smallPage.screenshot({ path: output + '/mobile-320-3d.png', timeout: 60000 })
             assert.deepEqual(small.errors, [])
             await smallPage.close()
@@ -334,13 +364,13 @@ async function main() {
         await cameraToggle.click()
         assert.equal(await cameraGroup.getByRole('button', { name: 'Numbers' }).getAttribute('aria-pressed'), numbersPressed)
         await mobile.page.getByRole('button', { name: 'Hide map controls' }).click()
-        const dock = mobile.page.locator('.r1-hud-dock')
+        const utility = await verifyUtilityRail(mobile.page)
         const history = mobile.page.getByRole('button', { name: 'History', exact: true })
         const mapButton = mobile.page.getByRole('button', { name: 'Show map controls' })
-        assert.ok((await history.boundingBox()).y + (await history.boundingBox()).height <= (await dock.boundingBox()).y + 1)
-        assert.ok((await mapButton.boundingBox()).y + (await mapButton.boundingBox()).height <= (await dock.boundingBox()).y + 1)
         await history.click()
+        assert.deepEqual(await verifyUtilityRail(mobile.page), utility, 'Opening History must not move utilities')
         await mapButton.click()
+        assert.deepEqual(await verifyUtilityRail(mobile.page), utility, 'Opening Map must not move utilities')
         assert.equal(await mobile.page.getByText('Match history', { exact: true }).count(), 0)
         await history.click()
         assert.equal(await cameraGroup.getByRole('button', { name: 'Zoom in' }).isVisible(), false)

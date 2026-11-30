@@ -224,30 +224,49 @@
 .sk-local-match-result .sk-match-result-actions button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .sk-local-match-result .sk-match-victory-fallback { bottom: 76px; font-size: 12px; }
 
-/* One utility strip. In compact layouts its position tracks the whole personal
-   dock so neither panel obscures cards or the player's controls. */
-.r1-local-history-game {position:relative;height:100vh;height:100dvh;}
+/* The persistent utility rail is anchored to the match, not the hand.
+   Only expanded panels use the measured dock height on compact screens. */
+.r1-local-history-game {
+    position:relative;height:100vh;height:100dvh;
+    --sk-rail-right:max(8px,env(safe-area-inset-right));
+    --sk-rail-bottom:max(12px,env(safe-area-inset-bottom));
+    --sk-rail-size:44px;
+    --sk-rail-gap:6px;
+    --sk-rail-gutter:calc(var(--sk-rail-right) + var(--sk-rail-size) + 8px);
+    --sk-dock-left:max(var(--sk-rail-gutter),env(safe-area-inset-left));
+    --sk-dock-right:var(--sk-dock-left);
+    --sk-rail-panel-floor:calc(var(--sk-rail-bottom) + 2 * var(--sk-rail-size) + 2 * var(--sk-rail-gap));
+    --sk-panel-floor:min(max(var(--sk-rail-panel-floor),var(--sk-utility-bottom,12px)),calc(100dvh - 88px));
+}
 .r1-local-history-game .r1-history {
-    position:absolute;right:max(8px,env(safe-area-inset-right));bottom:var(--sk-utility-bottom,90px);
-    display:flex;flex-direction:row;align-items:flex-end;gap:6px;
+    position:absolute;right:var(--sk-rail-right);bottom:var(--sk-rail-bottom);
+    display:flex;flex-direction:column;align-items:flex-end;gap:var(--sk-rail-gap);
 }
-.r1-local-history-game .r1-history-toggle {
-    min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:6px 9px;
+.r1-local-history-game .r1-history-toggle,
+.r1-local-history-game .sk-map-tool-host .surf-camera-toggle {
+    width:var(--sk-rail-size);min-width:var(--sk-rail-size);
+    height:var(--sk-rail-size);min-height:var(--sk-rail-size);
+    box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;
+    color:inherit;background:#0c3944ed;border:1px solid #80b9b0;border-radius:12px;
 }
-.r1-local-history-game .r1-history-panel {
-    position:absolute;bottom:calc(100% + 6px);right:0;width:min(310px,calc(100vw - 16px));
-    max-height:min(55dvh,max(72px,calc(100dvh - var(--sk-utility-bottom,90px) - 110px)));
+.r1-local-history-game .r1-history-toggle > .sk-history-label,
+.r1-local-history-game .r1-history-toggle > svg:not(.r1-feedback-icon),
+.r1-local-history-game .sk-map-tool-host .surf-camera-toggle > svg:not(:first-child) {display:none;}
+.r1-history-toggle > .r1-feedback-icon {width:22px;height:22px;flex:0 0 22px;}
+.r1-local-history-game .r1-history-toggle:focus-visible,
+.r1-local-history-game .sk-map-tool-host .surf-camera-toggle:focus-visible {outline:2px solid #ffe0a1;outline-offset:2px;}
+.r1-local-history-game .r1-history-panel,
+.r1-local-history-game .sk-map-tool-host .surf-camera-tools:not([hidden]) {
+    position:absolute;bottom:calc(var(--sk-panel-floor) - var(--sk-rail-bottom));right:0;
+    max-height:min(55dvh,480px,calc(100dvh - var(--sk-panel-floor) - 8px));
 }
+.r1-local-history-game .r1-history-panel {width:min(310px,calc(100vw - var(--sk-rail-right) - max(8px,env(safe-area-inset-left))));}
 .sk-map-tool-host:empty {display:none;}
-.sk-map-tool-host .surf-camera-controls {position:relative;color:inherit;}
-.sk-map-tool-host .surf-camera-toggle {
-    min-width:54px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;
-    color:inherit;background:#0c3944ed;border:1px solid #80b9b0;border-radius:12px;padding:5px;
-}
+.sk-map-tool-host .surf-camera-controls {position:static;color:inherit;}
 .sk-map-tool-host .surf-camera-tools:not([hidden]) {
-    position:absolute;bottom:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:4px;
+    display:flex;flex-direction:column;gap:4px;
     padding:6px;background:#0c3944f5;border:1px solid #80b9b0;border-radius:12px;
-    max-height:max(72px,calc(100dvh - var(--sk-utility-bottom,90px) - 110px));overflow:auto;
+    box-sizing:border-box;overflow:auto;
 }
 .sk-map-tool-host .surf-map-controls {
     position:static;display:grid;grid-template-columns:repeat(2,36px);gap:4px;padding:0;background:transparent;box-shadow:none;
@@ -255,22 +274,22 @@
 .sk-map-tool-host .surf-camera-tools button {
     min-height:36px;background:#214e58;border:1px solid #80b9b0;border-radius:7px;color:inherit;
 }
-.r1-local-history-game .r1-hud-dock {max-height:max(0px,calc(100% - var(--hud-dock-top) - var(--hud-dock-bottom) - 54px));}
-.sk-map-error {position:absolute;z-index:4;top:45%;left:10px;max-width:70%;background:#0c303a;color:#fff;padding:5px;}
+/* Keep the center dock intrinsic and reserve the side rail even when its
+   contents expand. On the smallest phones, use the center of the remaining
+   space instead of wasting an equally wide empty gutter on the left. */
+.r1-local-history-game .r1-hud-dock {
+    left:calc((100% + var(--sk-dock-left) - var(--sk-dock-right)) / 2);
+    max-width:calc(100% - var(--sk-dock-left) - var(--sk-dock-right));
+    max-height:max(0px,calc(100% - var(--hud-dock-top) - var(--hud-dock-bottom)));
+}
+.r1-local-history-game .sk-classic-controls {
+    padding-inline:var(--sk-dock-left) var(--sk-dock-right);
+    grid-template-columns:minmax(0,1fr);
+}
+@media (max-width:375px) {
+    .r1-local-history-game {--sk-dock-left:max(8px,env(safe-area-inset-left));--sk-dock-right:var(--sk-rail-gutter);}
+}
 @media (min-width:1280px) and (min-height:521px) {
-    .r1-local-history-game[data-edition="r1"] .r1-history {bottom:max(24px,env(safe-area-inset-bottom));}
-    .r1-local-history-game[data-edition="r1"] .r1-hud-dock {max-height:max(0px,calc(100% - var(--hud-dock-top) - var(--hud-dock-bottom)));}
-    .r1-local-history-game[data-edition="r1"] .r1-history-panel,
-    .r1-local-history-game[data-edition="r1"] .sk-map-tool-host .surf-camera-tools:not([hidden]) {max-height:min(55dvh,480px);}
+    .r1-local-history-game[data-edition="r1"] {--sk-panel-floor:var(--sk-rail-panel-floor);}
 }
-
-.r1-history-toggle > .r1-feedback-icon {width:18px;height:18px;flex:0 0 18px;}
-@media (max-width:480px) {
-    .r1-local-history-game .r1-history-toggle,.r1-local-history-game .sk-map-tool-host .surf-camera-toggle {
-        width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;
-    }
-    .r1-history-toggle > .sk-history-label,
-    .r1-history-toggle > svg:not(.r1-feedback-icon),
-    .sk-map-tool-host .surf-camera-toggle > svg:not(:first-child) {display:none;}
-    .r1-history-toggle > .r1-feedback-icon {width:22px;height:22px;flex-basis:22px;}
-}
+.sk-map-error {position:absolute;z-index:4;top:45%;left:10px;max-width:70%;background:#0c303a;color:#fff;padding:5px;}
