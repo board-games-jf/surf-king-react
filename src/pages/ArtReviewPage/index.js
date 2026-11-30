@@ -5,6 +5,7 @@ import { ATHLETE_ASSET_PATHS, ATHLETE_POSES, createAthleteSurferArt } from '../.
 import { BOARD_TYPES, BOARD_COLORS, PRESET_SURFERS, normalizeSurferStyle } from '../../map/views/Board3D/surferStyle'
 import { LOCAL_PLAYER_COUNT, readLastLocalSurferPlayer, readLocalSurferProfiles, saveLocalSurferProfile } from '../../map/views/Board3D/localSurferProfiles'
 import { createFreePoseEditor } from './freePoseEditor'
+import { extendPreviewFingerRig } from './previewFingerRig'
 import './ArtReviewPage.css'
 
 export const ATHLETE_SAVE_KEY = 'surf-king-surfer-preview-v1'
@@ -70,14 +71,21 @@ const SIDE_JOINT_LABELS = {
   Shoulder: 'Ombro', Arm: 'Braço', ForeArm: 'Antebraço', Hand: 'Mão',
   UpLeg: 'Coxa', Leg: 'Perna', Foot: 'Pé', ToeBase: 'Dedos do pé', Toe: 'Dedos do pé'
 }
+const FINGER_LABELS = { Thumb: 'Polegar', Index: 'Indicador', Middle: 'Médio', Ring: 'Anelar', Pinky: 'Mindinho' }
 function jointLabel(name) {
+  const finger = /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)0?([123])$/.exec(name)
+  if (finger) return FINGER_LABELS[finger[2]] + ' ' + finger[3] + (finger[1] === 'Left' ? ' · Esq.' : ' · Dir.')
   if (JOINT_LABELS[name]) return JOINT_LABELS[name]
   const match = /^(Left|Right)(.+)$/.exec(name)
   if (!match || !SIDE_JOINT_LABELS[match[2]]) return name
   return SIDE_JOINT_LABELS[match[2]] + (match[1] === 'Left' ? ' · Esq.' : ' · Dir.')
 }
 
-export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll }) {
+export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll, onGesture, onFocusJoint, onFullBody, fingerRig }) {
+  const [reverse, setReverse] = useState(false)
+  const jointName = pose?.joints.find(joint => joint.id === pose.selectedId)?.name || ''
+  const side = /^(Left|Right)Hand/.exec(jointName)?.[1]
+  const handAvailable = side && fingerRig?.available.includes(side)
   return <fieldset className="art-review-controls free-pose-controls">
     <legend>Articulação livre</legend>
     <button type="button" disabled={!ready} aria-pressed={!!pose} onClick={onToggle}>
@@ -96,6 +104,17 @@ export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, on
             value={pose.angles[index]} onChange={event => onRotate(index, Number(event.target.value))} />
         </label>)}
       </div>
+      {fingerRig && <small role="status">{fingerRig.available.length === 2 ? 'Dedos articulados · ambas as mãos (experimental).' : fingerRig.available.length === 1 ? 'Dedos articulados · uma mão (experimental). A outra mantém o rig original.' : 'Não foi possível separar cinco dedos com segurança neste modelo. A mão original foi mantida.'}</small>}
+      {handAvailable && <div className="free-pose-actions">
+        <button type="button" onClick={() => onGesture(side, 'open', reverse ? -1 : 1)}>Abrir mão</button>
+        <button type="button" onClick={() => onGesture(side, 'fist', reverse ? -1 : 1)}>Fechar mão</button>
+        <button type="button" onClick={() => onGesture(side, 'shaka', reverse ? -1 : 1)}>Shaka</button>
+        <label><input type="checkbox" checked={reverse} onChange={event => setReverse(event.target.checked)} /> Inverter flexão</label>
+      </div>}
+      {onFocusJoint && <div className="free-pose-actions">
+        <button type="button" onClick={onFocusJoint}>Aproximar articulação</button>
+        <button type="button" onClick={onFullBody}>Corpo inteiro</button>
+      </div>}
       <div className="free-pose-actions">
         <button type="button" onClick={onResetJoint}>Repor articulação</button>
         <button type="button" onClick={onResetAll}>Repor pose</button>
@@ -136,6 +155,7 @@ export default function ArtReviewPage() {
   const [ready, setReady] = useState(false)
   const [selectedPose, setSelectedPose] = useState('surf')
   const [freePose, setFreePose] = useState(null)
+  const [fingerRig, setFingerRig] = useState(null)
   const [style, setStyle] = useState(readAthleteStyle)
   const [playerId, setPlayerId] = useState(readLastLocalSurferPlayer)
   const characterType = style.character
@@ -184,6 +204,7 @@ export default function ArtReviewPage() {
     setReady(false)
     setSelectedPose('surf')
     setFreePose(null)
+    setFingerRig(null)
 
     setStatus('A preparar a visualização 3D...')
     async function start() {
@@ -245,6 +266,8 @@ export default function ArtReviewPage() {
       const loadedRoots = []
       let art = null
       let poseEditor = null
+      let fingerResult = null
+      let originalView = null
       const jointAxes = new THREE.AxesHelper(.22)
       jointAxes.visible = false
       jointAxes.material.depthTest = false
@@ -261,6 +284,7 @@ export default function ArtReviewPage() {
         if (selectedBone) {
           selectedBone.getWorldPosition(jointAxes.position)
           selectedBone.getWorldQuaternion(jointAxes.quaternion)
+          jointAxes.scale.setScalar(/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(selectedBone.name) ? .12 : 1)
         }
         controls.update()
         renderer.render(scene, camera)
@@ -294,10 +318,29 @@ export default function ArtReviewPage() {
         boardType: initialStyle.current.boardType, color: BOARD_COLORS[initialStyle.current.boardColor]
       })
       scene.add(art.display)
+      const restoreView = () => {
+        if (!originalView) return
+        controls.minDistance = originalView.minDistance
+        controls.target.copy(originalView.target)
+        camera.position.copy(originalView.position)
+        controls.update()
+        originalView = null
+      }
+      const focusJoint = () => {
+        const bone = poseEditor?.selectedBone()
+        if (!bone) return
+        if (!originalView) originalView = { minDistance: controls.minDistance, target: controls.target.clone(), position: camera.position.clone() }
+        const direction = camera.position.clone().sub(controls.target).normalize()
+        bone.getWorldPosition(controls.target)
+        controls.minDistance = .045
+        camera.position.copy(controls.target).addScaledVector(direction, /Hand/.test(bone.name) ? .35 : .8)
+        controls.update()
+      }
       const endFreePose = () => {
         poseEditor?.resetAll()
         poseEditor = null
         jointAxes.visible = false
+        restoreView()
       }
       active.current = {
         setBoardStyle: art.setBoardStyle,
@@ -308,6 +351,13 @@ export default function ArtReviewPage() {
         },
         startFreePose: () => {
           art.animate(0, true)
+          if (!fingerResult) {
+            try { fingerResult = extendPreviewFingerRig(THREE, root) }
+            catch (error) { fingerResult = { available: [], unsupported: ['Left', 'Right'], diagnostics: { reason: error.message } } }
+            setFingerRig(fingerResult)
+            renderer.domElement.dataset.fingerRig = fingerResult.available.join(',') || 'unsupported'
+            renderer.domElement.dataset.fingerDiagnostics = JSON.stringify(fingerResult.diagnostics || {})
+          }
           const editor = createFreePoseEditor(THREE, root)
           const state = editor.snapshot()
           if (!state.joints.length) return null
@@ -318,7 +368,10 @@ export default function ArtReviewPage() {
         selectJoint: id => poseEditor?.select(id),
         rotateJoint: (axis, degrees) => poseEditor?.setAxis(axis, degrees),
         resetJoint: () => poseEditor?.resetJoint(),
-        resetPose: () => poseEditor?.resetAll()
+        resetPose: () => poseEditor?.resetAll(),
+        applyGesture: (side, gesture, direction) => poseEditor?.applyHandGesture(side, gesture, direction),
+        focusJoint,
+        restoreView
       }
       renderer.domElement.dataset.athleteCharacter = characterType
       setStatus('')
@@ -373,7 +426,11 @@ export default function ArtReviewPage() {
             onSelect={id => setFreePose(active.current?.selectJoint(id) || null)}
             onRotate={(axis, degrees) => setFreePose(active.current?.rotateJoint(axis, degrees) || null)}
             onResetJoint={() => setFreePose(active.current?.resetJoint() || null)}
-            onResetAll={() => setFreePose(active.current?.resetPose() || null)} />
+            onResetAll={() => setFreePose(active.current?.resetPose() || null)}
+            fingerRig={fingerRig}
+            onGesture={(side, gesture, direction) => setFreePose(active.current?.applyGesture(side, gesture, direction) || null)}
+            onFocusJoint={() => active.current?.focusJoint()}
+            onFullBody={() => active.current?.restoreView()} />
         </div>
         <section className="art-review-stage" aria-label="Pré-visualização 3D real">
           <div className="art-review-canvas" ref={holder} />

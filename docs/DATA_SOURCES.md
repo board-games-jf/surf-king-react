@@ -109,3 +109,7 @@ For each external source or asset, record: provider, direct source URL, date acc
 
 ## Historical card artwork concepts (Issue #44)
 - ChatGPT-generated concept references from 2026-11-24: Shark / Hang loose / Big wave triptych (approved overall tropical cartoon direction) and the exploratory compact legacy-card mockup. They are not production assets, and the mockup's example effects/costs are not authoritative. Concept binaries are not archived in the repository. The native SVG trial was rejected for insufficient visual quality; the later owner-approved R1 WebP set is the integrated artwork documented above (SK-DEC-045).
+
+## Experimental derived finger preview (#121)
+
+The owner approved exploring finger articulation on the existing approved athlete assets without replacing their geometry or textures. The creator-only candidate derives bones and skin weights in memory from the loaded source mesh and original bind transforms; it does not alter the hash-pinned source GLBs or redistribute derivative binary files. Five-branch inference can reject fused or ambiguous fingers. No actual hand mesh/gesture acceptance has been recorded yet; the source assets retain their documented 24-joint rigs.
