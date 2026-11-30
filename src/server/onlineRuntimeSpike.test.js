@@ -203,7 +203,7 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
             })
             expect(clone(fetchState())).toEqual(afterInvalid)
 
-            const updates = clients.map(({ socket }) =>
+            const updates = [...clients, spectator].map(({ socket }) =>
                 nextEvent(socket, 'update', (id, state) => id === matchID && state._stateID > revision)
             )
             const results = await Promise.all([
@@ -212,9 +212,11 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
             ])
             const committed = clone(fetchState())
             expect(committed.state._stateID).toBeGreaterThan(revision)
-            for (const [, state] of results.slice(0, 2)) {
+            for (const [, state, log] of results.slice(0, 3)) {
                 expect(state._stateID).toBe(committed.state._stateID)
                 expect(state.G).toEqual(committed.state.G)
+                // Stock log exposes unredacted move arguments to every subscriber.
+                expect(log[0].action.payload.args).toEqual(intent.args)
             }
             await send(clients[Number(actor)], actor, seats[Number(actor)], revision, intent)
             expect(clone(fetchState())).toEqual(committed)
@@ -223,6 +225,7 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
             const reconnected = await connect(game, matchID, actor, seats[Number(actor)])
             expect(reconnected.info.state._stateID).toBe(committed.state._stateID)
             expect(reconnected.info.state.G).toEqual(committed.state.G)
+            expect(reconnected.info.log[0].action.payload.args).toEqual(intent.args)
             // This is same-process reconnection, not durable restart recovery.
         },
         30000
