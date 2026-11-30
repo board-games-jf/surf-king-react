@@ -99,7 +99,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
     for (const { id, t } of branch.vertices) assignments.set(id, { indices, t })
   }
   diagnostic.joints = bones.length
-  return { handIndex, bones, inverses, assignments, refs: graph.refs }
+  return { handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex }
 }
 
 const hasFullHand = (bones, side) => ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
@@ -142,9 +142,10 @@ export function extendPreviewFingerRig(THREE, root) {
   // Prepare every replacement attribute before mutating the live rig.
   if (nextIndex > 65535) return { available: [], unsupported: SIDES.slice(), diagnostics: { reason: 'skin index overflow' } }
   const replacements = []
-  const expected = new Set(plans.flatMap(plan => plan.bones.map((_, i) => skeleton.bones.length + plans.slice(0, plans.indexOf(plan)).reduce((n, p) => n + p.bones.length, 0) + i)))
+  const expected = new Set(plans.flatMap(plan => plan.bones.map((_, i) => plan.startIndex + i)))
   const weighted = new Set()
-  root.updateWorldMatrix(true, true)
+  root.updateWorldMatrix(true, false)
+  root.updateMatrixWorld(true)
   for (const mesh of meshes) {
     const { position, skinIndex, skinWeight } = mesh.geometry.attributes
     const samples = []
@@ -187,12 +188,14 @@ export function extendPreviewFingerRig(THREE, root) {
   )
   try {
     for (const plan of plans) for (const { bone, parent } of plan.bones) parent.add(bone)
-    root.updateWorldMatrix(true, true)
+    root.updateWorldMatrix(true, false)
+    root.updateMatrixWorld(true)
     for (const { mesh, geometry } of replacements) {
       mesh.geometry = geometry
       mesh.bind(extended, mesh.bindMatrix)
     }
-    root.updateWorldMatrix(true, true)
+    root.updateWorldMatrix(true, false)
+    root.updateMatrixWorld(true)
     for (const { mesh, samples } of replacements) {
       const p = mesh.geometry.attributes.position
       for (const sample of samples) {
@@ -207,7 +210,8 @@ export function extendPreviewFingerRig(THREE, root) {
     }
     for (const plan of plans) for (const { bone } of plan.bones) bone.removeFromParent()
     extended.dispose()
-    root.updateWorldMatrix(true, true)
+    root.updateWorldMatrix(true, false)
+    root.updateMatrixWorld(true)
     return reject(error.message)
   }
   const retained = new Set()
