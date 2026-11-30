@@ -29,7 +29,7 @@ async function main() {
                 await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story')
                 await check(page)
                 assert.deepEqual(errors, [], id + ' must render without uncaught errors')
-                await page.screenshot({ path: path.join(output, id + '-' + viewport.width + '.png'), timeout: 60000 })
+                await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
             } finally { await page.close() }
         }
         await open('Components/Cards', 'Interactive face', { width: 390, height: 844 }, async page => {
@@ -49,6 +49,45 @@ async function main() {
         await open('Components/Player HUD', 'Waiting viewer', { width: 320, height: 568 }, async page => {
             await page.getByRole('group', { name: /^Your resources:/ }).waitFor()
             assert.match(await page.getByRole('group', { name: /^Your resources:/ }).innerText(), /Waiting/)
+        })
+        for (const name of ['Round one', 'Fixed round one']) {
+            for (const viewport of [
+                { width: 320, height: 568 }, { width: 390, height: 844 },
+                { width: 320, height: 460 }, { width: 780, height: 320 },
+                { width: 768, height: 1024 }, { width: 1440, height: 900 },
+            ]) {
+                await open('Components/Turn Dock', name, viewport, async page => {
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
+                    await resources.waitFor()
+                    const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
+                    const drop = dock.getByRole('button', { name: 'Drop In', exact: true })
+                    await cards.waitFor()
+                    assert.equal(await cards.getAttribute('aria-expanded'), 'true')
+                    assert.equal(await drop.isDisabled(), true)
+                    await dock.locator('.r1-drop-unavailable').waitFor()
+                    assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
+                    await dock.locator('.r1-select-hex').waitFor()
+                    await cards.click()
+                    const show = dock.getByRole('button', { name: 'Show cards', exact: true })
+                    assert.equal(await show.getAttribute('aria-expanded'), 'false')
+                    await page.locator('.r1-hand').waitFor({ state: 'detached' })
+                    await show.click()
+                    await page.locator('.r1-hand').waitFor()
+                    assert.equal(await cards.getAttribute('aria-expanded'), 'true')
+                    const box = await dock.boundingBox()
+                    assert.ok(box && box.x >= -1 && box.x + box.width <= viewport.width + 1, 'Dock must fit the viewport')
+                    await dock.screenshot({ path: path.join(output, 'turn-dock-' + name.replaceAll(' ', '-') + '-' + viewport.width + 'x' + viewport.height + '.png') })
+                })
+            }
+        }
+        await open('Components/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
+            const dock = page.getByRole('group', { name: 'Player control dock' })
+            await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
+            assert.match(await dock.innerText(), /Waiting/)
+            assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
+            await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
+            await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
         })
         for (const edition of ['Classic', 'Fixed', 'Dynamic Random', 'Dynamic Draft']) {
             for (const view of ['2D', '3D']) {
@@ -71,7 +110,7 @@ async function main() {
                 })
             }
         }
-        console.log('Storybook component interactions and eight edition/view match stories verified.')
+        console.log('Storybook component interactions, responsive turn dock and eight edition/view match stories verified.')
     } finally { await browser.close() }
 }
 
