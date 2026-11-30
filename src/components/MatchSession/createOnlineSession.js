@@ -31,6 +31,7 @@ export function createOnlineSession(source) {
                 .finally(() => { pending = false; notify() })
         }])),
         isPending: () => pending,
+        canAct: () => Boolean(view?.connected && !pending && view.moveNames?.length),
         getError: () => error,
     }
 }

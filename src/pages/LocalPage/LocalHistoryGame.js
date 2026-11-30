@@ -386,7 +386,6 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         return () => { observer?.disconnect(); window.removeEventListener('resize', measure) }
     }, [boardState?.G.draft, selected, viewMode, mapHost, boardState?.G.winner])
     if (!boardState) return null
-    const viewerPlayerId = session.viewerSeat(game, controllers)
     const mapTools = { host: mapHost, expanded: mapOpen, onExpandedChange: value => {
         setMapOpen(value)
         if (value) { setOpen(false); setPreview(null) }
@@ -395,7 +394,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const botTurn = isBot(level)
     const hasBots = controllers?.some(isBot)
     const expected = session.getSnapshot()
-    const boardMoves = session.movesFor(expected, controllers, !!selected || botTurn || isR1CycloneResolving(terrainPlayback))
+    const boardLocked = !!selected || botTurn || isR1CycloneResolving(terrainPlayback)
     const botHud = hasBots ? {
         paused: botsPaused, fast: fastBots,
         togglePaused: () => setBotsPaused(value => !value),
@@ -413,9 +412,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         <BotHudContext.Provider value={botHud}>
         <div ref={matchRoot} className="bgio-client r1-local-history-game" data-edition={boardState.G.ruleset === 'R1' ? 'r1' : 'classic'}>
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                <SessionBoard state={boardState} moves={boardMoves} preview={!!selected} botTurn={botTurn}
+                <SessionBoard session={session} state={boardState} expected={expected} viewerState={game} locked={boardLocked} preview={!!selected} botTurn={botTurn}
                     controllers={controllers} botAction={botAction} terrainPlayback={terrainPlayback} viewMode={viewMode}
-                    onViewModeChange={changeViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />
+                    onViewModeChange={changeViewMode} mapTools={mapTools} fastBots={fastBots} />
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (
