@@ -98,7 +98,14 @@ async function verifyStableViewport(page, name) {
     assert.equal(await personal.locator('.r1-hand-toggle').count(), 1)
     const bounds = await personal.boundingBox()
     assert.ok(bounds.width <= Math.min(620, page.viewportSize().width) + 1, 'Dock must respect its responsive width cap')
-    assert.ok(await personal.evaluate(el => getComputedStyle(el).flexWrap === 'wrap'), 'Ordinary dock must wrap instead of forcing a wide bar')
+    assert.ok(await personal.evaluate(el => getComputedStyle(el).display === 'grid' || getComputedStyle(el).flexWrap === 'wrap'), 'Ordinary dock must fit its rows instead of forcing a wide bar')
+    assert.ok(await personal.evaluate(el => {
+        const summary = el.querySelector('.r1-turn-summary')
+        if (!summary || getComputedStyle(el).display !== 'grid') return true
+        const rows = [...el.children].filter(child => getComputedStyle(child).position !== 'absolute')
+        const widest = Math.max(...rows.map(row => row.getBoundingClientRect().width))
+        return el.clientWidth <= widest + parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight) + 2
+    }), 'Dock must fit its widest actual row')
     const resource = await personal.locator('.sk-personal-resources').boundingBox()
     assert.ok(resource.width < bounds.width, 'Identity row must not stretch to full panel width')
     assert.ok(bounds.x >= -1 && bounds.y >= -1)
@@ -202,6 +209,14 @@ async function main() {
             assert.deepEqual(small.errors, [])
             await smallPage.close()
         }
+        const rosterDesktop = await startMatch(browser, { width: 1440, height: 900 }, 5)
+        const rosterOrder = rosterDesktop.page.getByLabel('Round play order')
+        assert.equal(await rosterOrder.locator('.r1-player-badge').count(), 5)
+        assert.ok(await rosterOrder.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Five player cards must fit a tall desktop without scrolling')
+        await rosterDesktop.page.setViewportSize({ width: 1200, height: 300 })
+        assert.ok(await rosterOrder.evaluate(el => el.scrollHeight > el.clientHeight), 'Only the list should scroll on short screens')
+        assert.ok(await rosterOrder.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'Short roster must remain inside viewport')
+        await rosterDesktop.page.close()
         const desktop = await startMatch(browser, { width: 1440, height: 900 }, 2)
         await verifyStableViewport(desktop.page, 'desktop-2d')
         await desktop.page.getByRole('button', { name: 'Show map controls' }).click()
