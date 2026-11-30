@@ -1215,24 +1215,24 @@ export default function R1Controls({
                                     </button>
                                     {reopenDiceButton}
                                     {finishButton}
-                                    <div className="r1-turn-guidance">
-                                        {((!selection && !conquered) ||
-                                            (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
-                                            <span className="r1-select-hex">
-                                                {selection?.kind === 'drop'
-                                                    ? 'Choose an opponent'
-                                                    : G.currentMove === 'current_second'
-                                                    ? 'Step 2/2 · Required'
-                                                    : G.currentMove === 'current_first'
-                                                    ? 'Step 1/2 · Select a hex (required)'
-                                                    : 'Select a hex'}{' '}
-                                                <span aria-hidden="true">↗</span>
-                                            </span>
-                                        )}
-                                        {dropReason && !selection && (
-                                            <span className="r1-drop-unavailable">{dropReason}</span>
-                                        )}
-                                    </div>
+                                </div>
+                                <div className="r1-turn-guidance">
+                                    {((!selection && !conquered) ||
+                                        (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
+                                        <span className="r1-select-hex">
+                                            {selection?.kind === 'drop'
+                                                ? 'Choose an opponent'
+                                                : G.currentMove === 'current_second'
+                                                ? 'Step 2/2 · Required'
+                                                : G.currentMove === 'current_first'
+                                                ? 'Step 1/2 · Select a hex (required)'
+                                                : 'Select a hex'}{' '}
+                                            <span aria-hidden="true">↗</span>
+                                        </span>
+                                    )}
+                                    {dropReason && !selection && (
+                                        <span className="r1-drop-unavailable">{dropReason}</span>
+                                    )}
                                 </div>
                             </div>
                         )}
