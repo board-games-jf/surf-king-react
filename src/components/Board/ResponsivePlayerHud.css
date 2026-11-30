@@ -417,7 +417,14 @@
 }
 .sk-hand-card-information > div {min-width:0;}
 .sk-hand-card-information > button {flex:0 0 auto;}
-.surf-match .sk-viewer-hand .sk-readonly-card {cursor:pointer;padding:3px;}
+.surf-match .sk-viewer-hand .sk-readonly-card {
+    cursor:pointer;padding:3px;background:#f9f2e5;border:2px solid var(--r1-card-accent);
+}
+.surf-match .sk-hand-card-information .r1-close-button {
+    display:inline-grid;place-items:center;min-width:32px;min-height:32px;padding:4px;
+    background:transparent;color:#e3f2ed;border:1px solid var(--hud-edge,#80b9b0);
+}
+.sk-hand-card-information {background:var(--hud-glass,#103640f5);border-color:var(--hud-edge,#80b9b0);}
 .surf-match .sk-viewer-hand .sk-readonly-card[aria-pressed='true'],
 .surf-match .sk-viewer-hand .sk-readonly-card:focus-visible {outline:2px solid #ffd477;outline-offset:2px;}
 .sk-classic-card-entry {display:flex;flex-direction:column;flex:0 0 auto;align-items:stretch;gap:2px;}
