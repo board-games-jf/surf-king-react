@@ -16,6 +16,25 @@ async function startMatch(browser, viewport, players) {
     await page.getByRole('button', { name: players + ' players', exact: true }).click()
     await page.getByRole('button', { name: /Play$/ }).click()
     await page.locator('.r1-floating-hud').waitFor({ state: 'visible' })
+    // Exercise the real HUD stylesheet with representative gain and loss text.
+    // The production terrain event is covered separately by R1Controls tests.
+    for (const message of ['Player 4 · Island · +2 energy', 'Player 4 · Shark · −2 energy']) {
+        const contained = await page.locator('.r1-top-feedback').evaluate((host, text) => {
+            const notice = document.createElement('div')
+            notice.className = 'r1-match-feedback r1-glass r1-terrain-loss'
+            notice.textContent = text
+            host.appendChild(notice)
+            const box = notice.getBoundingClientRect()
+            const range = document.createRange()
+            range.selectNodeContents(notice)
+            const fragments = [...range.getClientRects()]
+            const result = box.width > 0 && fragments.length > 0 && fragments.every(rect =>
+                rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1)
+            notice.remove()
+            return result
+        }, message)
+        assert.ok(contained, 'Terrain feedback text must fit inside its background: ' + message)
+    }
     const to2D = page.getByRole('button', { name: 'Switch to 2D view' })
     const showMapControls = page.getByRole('button', { name: 'Show map controls' })
     if (await showMapControls.isVisible()) await showMapControls.click()

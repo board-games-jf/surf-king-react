@@ -1627,6 +1627,11 @@
 }
 
 .r1-terrain-loss {
+    position: static;
+    inset: auto;
+    transform: none;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 7px 11px;
     color: #ffd4bd;
     font-weight: 800;

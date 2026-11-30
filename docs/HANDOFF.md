@@ -1,6 +1,8 @@
 # Project Handoff
 
--   #154: local HUD marks newly observed cards until the player selects or inspects them, including off-turn own-hand inspection. R1 uses card IDs; Classic counts same-name copies because its cards have no unique ID. Consequently, a Classic card replaced by an identical card in one engine update cannot be distinguished and is not guaranteed a badge. Initial hands and history remounts establish a baseline. The desktop dock may use more available width; mobile retains responsive wrapping and the utility gutter. No rule changes. See PR for validation, privacy and outstanding device/edition coverage. No merge or deploy authorized.
+-   #154: local HUD marks newly observed cards until the player selects or inspects them, including off-turn own-hand inspection. R1 uses card IDs; Classic counts same-name copies because its cards have no unique ID. Consequently, a Classic card replaced by an identical card in one engine update cannot be distinguished and is not guaranteed a badge. Initial hands and history remounts establish a baseline. The desktop dock may use more available width; mobile retains responsive wrapping and the utility gutter. Owner authorized PR #155 merge; keep #154 open for the identical-copy case and device/edition coverage. No rules changed or deployment authorized.
+
+-   #152: PR #153 merged at `4df99d7`, correcting the R1 terrain energy notice layout. Fixed and Dynamic use the same R1 notice in 2D and 3D; Classic uses a separate event cue. No energy rules or event timing changed; device coverage remains pending. No deployment authorized.
 
 -   #138: a stock-server loopback regression confirms that an R1 card action sends its private hand index to the opponent in the update log. All six stock-runtime cases passed locally. This characterizes a known unsafe baseline; the future authorized coordinator must construct safe public events and still requires complete privacy testing.
 
