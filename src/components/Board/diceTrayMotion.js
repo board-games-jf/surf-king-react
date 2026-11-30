@@ -1,3 +1,5 @@
+import { DIE_RADIUS, DIE_BEVELS, dieLighting } from './diceTrayGeometry'
+
 // Screen-space projection and choreography, independent of game RNG.
 const PI = Math.PI
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
@@ -62,22 +64,29 @@ const poly = points => points.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')
 export function projectTableDie(pose, classic) {
     const { x,z,h,half,angles } = pose
     const rotate = p => rotatePoint(p,angles)
+    // Keep the rounded body in contact with the same animated floor.
+    const core = half*(1-DIE_RADIUS)
     const verts = []
-    for(const a of [-half,half]) for(const b of [-half,half]) for(const c of [-half,half]) verts.push(rotate([a,b,c]))
-    const y = h-Math.min(...verts.map(p=>p[1]))
+    for(const a of [-core,core]) for(const b of [-core,core]) for(const c of [-core,core]) verts.push(rotate([a,b,c]))
+    const y = h-Math.min(...verts.map(p=>p[1]))+half*DIE_RADIUS
     const screen = p => { const r=rotate(p); return project([r[0]+x,r[1]+y,r[2]+z]) }
+    const visible = n => n[1]*.76+n[2]*.66
+    const bevels = DIE_BEVELS.map(patch => {
+        const n=rotate(patch.normal)
+        return { visibility:visible(n), ...dieLighting(n),
+            outline:poly(patch.vertices.map(p=>screen(p.map(v=>v*half)))) }
+    }).filter(p=>p.visibility>1e-6)
     const faces = DICE_FACES.map((face,index)=>{
         const n=rotate(face.normal)
-        const visibility=n[1]*.76+n[2]*.66
+        const visibility=visible(n)
         const point=(u,v,offset=0)=>face.normal.map((f,i)=>f*(half+offset)+half*(face.u[i]*u+face.v[i]*v))
         const pips=classic?face.pips-1:face.pips
-        const dots=PIPS[pips].map(([u,v])=>{
-            const circle=Array.from({length:12},(_,i)=>screen(point(u+.138*Math.cos(i*PI/6),v+.138*Math.sin(i*PI/6),.35)))
-            return poly(circle)
-        })
-        return { index,visibility,shade:clamp(.52+.31*n[1]+.14*n[2]-.09*n[0],.32,.98),
-            outline:poly(corners.map(p=>screen(point(...p)))),
-            inset:poly(corners.map(([u,v])=>screen(point(u*.91,v*.91,.15)))), dots }
+        const circle=(u,v,r)=>poly(Array.from({length:16},(_,i)=>screen(point(u+r*Math.cos(i*PI/8),v+r*Math.sin(i*PI/8),.12))))
+        const dots=PIPS[pips].map(([u,v])=>({
+            rim:circle(u,v,.169), well:circle(u,v,.132)
+        }))
+        return { index,visibility,...dieLighting(n),
+            outline:poly(corners.map(([u,v])=>screen(point(u*(1-DIE_RADIUS),v*(1-DIE_RADIUS))))), dots }
     }).filter(f=>f.visibility>1e-6).sort((a,b)=>a.visibility-b.visibility)
-    return { faces, shadow:project([x,0,z]), half, height:h, valuePoint:project([x,0,z+half*.7]) }
+    return { faces, bevels, shadow:project([x,0,z]), half, height:h, valuePoint:project([x,0,z+half*.7]) }
 }
