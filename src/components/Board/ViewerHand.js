@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import R1Card from './R1Card'
+import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import Chevron from '../Icons/Chevron'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
@@ -35,10 +36,19 @@ export function ViewerHandToggle({ hand, cap }) {
 
 export function ViewerHand({ hand, describe }) {
     if (!hand.open) return null
-    return <div className="sk-viewer-hand" role="group" aria-label={'Player ' + (hand.id + 1) + ' hand'}>
+    return <InspectableViewerHand key={hand.id} hand={hand} describe={describe}/>
+}
+
+function InspectableViewerHand({ hand, describe }) {
+    const inspection = useHandCardInspection(hand.player.cards, hand.id)
+    return <div className="sk-viewer-hand" role="group" aria-label={'Player ' + (hand.id + 1) + ' hand'}
+        onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
+        <HandCardInformation card={inspection.card} describe={describe} onClose={inspection.clear} readOnly/>
         <div className="sk-viewer-hand-cards">
-            {hand.player.cards.map((card, index) => <R1Card key={card.id ?? index} name={card.Name}
-                className="sk-readonly-card" description={describe?.(card.Name)} title={describe?.(card.Name)}/>)}
+            {hand.player.cards.map((card, index) => <R1Card key={card.id ?? index} name={card.Name} interactive
+                className="sk-readonly-card" aria-label={'Inspect ' + card.Name} aria-pressed={inspection.isSelected(card, index)}
+                description={describe?.(card.Name)} onMouseEnter={() => inspection.inspect(card, index)}
+                onFocus={() => inspection.inspect(card, index)} onClick={() => inspection.inspect(card, index)}/>)}
             {!hand.player.cards.length && <span>No cards in hand</span>}
         </div>
         <small>Read only · You can play cards on your turn.</small>

@@ -5,10 +5,10 @@ Development-only visual review of existing game components. The official Storybo
 ## Run from the repository root
 
 ```sh
-yarn install --frozen-lockfile
-npm run storybook:install
-npm run storybook
+./storybook.sh
 ```
+
+The launcher installs missing game and Storybook dependencies, using the separate npm lock when available, then starts Storybook. It keeps the current checkout and does not stop the game server. Node.js/npm and Yarn Classic (for initial game setup) must be installed.
 
 Open http://localhost:6006. The local server binds to loopback, with telemetry disabled. The existing game can continue running on its normal port.
 
@@ -20,7 +20,9 @@ The separate tooling lock is pending the first successful network-enabled instal
 
 - Gameplay / Match: real seeded LocalHistoryGame sessions for Classic, Fixed, Dynamic Random and Strategic Draft, with 2D/3D starting view, player-count Controls, seven-player and solo-bot examples.
 - Components / Cards: existing card artwork and selected/blocked state.
+- Components / Turn Dock: full production R1Controls with 3/5 energy and 2/5 cards, round-one disabled Drop In and movement guidance. Fixed and Dynamic previews, empty/full hand and waiting viewer; adjust energy and card count in Controls and toggle the actual hand. Board commands are inert in these visual fixtures.
 - Components / Player HUD: actual resource dock and roster, including active/waiting viewers and Classic.
+- Components / Card inspection: actual Fixed, Dynamic and Classic hand inspection while waiting, plus the Classic opening phase with unavailable play actions.
 - Components / Discard: empty and populated Classic display with public sample cards and interactive inspection.
 
 Use the viewport toolbar for 320px, 390px, short portrait, landscape, tablet and desktop layouts. Use the Storybook remount toolbar action or change match Controls to restart the seeded scenario. Draft uses the existing 2D setup screen; the chosen renderer takes effect after the draft. Bot scheduling is live, so screenshots of bot actions are not yet deterministic.
@@ -29,6 +31,6 @@ Isolated stories demonstrate visual state; they do not simulate rule outcomes. M
 
 ## Validation
 
-The pull-request workflow builds the local Storybook, exercises the component stories and all eight edition/view initial-match combinations in Chromium, and retains review screenshots. No deployment step. The first successful install also retains the resolved tooling lock for review.
+The pull-request workflow builds the local Storybook, exercises component stories including card inspection and the Fixed/Dynamic turn dock at six viewport sizes, runs all eight edition/view initial-match combinations in Chromium, and retains review screenshots. No deployment step. The first successful install also retains the resolved tooling lock for review.
 
 References: https://storybook.js.org/docs/8/get-started/frameworks/react-webpack5 and https://storybook.js.org/docs/8/essentials/viewport.

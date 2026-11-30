@@ -146,6 +146,14 @@ async function verifyStableViewport(page, name) {
         assert.deepEqual(await map.boundingBox(), before)
         await page.screenshot({ path: output + '/' + name + '-hex-feedback.png', timeout: 60000 })
         await page.getByRole('button', { name: 'Close hex information' }).click()
+        // The pinned inspector overlays the map. Closing it can legitimately
+        // expose a hex under the real pointer and produce compact hover feedback.
+        // Verify that the pinned action surface and selection are gone first,
+        // then park the pointer on an actual non-map control before requiring
+        // all transient feedback to disappear.
+        await actions.waitFor({ state: 'detached' })
+        await page.locator('.surf-map-2d [data-hex-selection="true"]').waitFor({ state: 'detached' })
+        await page.getByRole('button', { name: 'History', exact: true }).hover()
         await info.waitFor({ state: 'detached' })
     }
     const personal = page.getByRole('group', { name: 'Player control dock' })
