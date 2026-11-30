@@ -9,9 +9,9 @@
 | 2. Gameplay validation | Compare rules against the canonical approved rulebook; create scoped issues | High | Verified rulebook and MVP criteria |
 | 3. Architecture boundaries | Assess minimal rule-engine decoupling and network contracts | Medium | Tests protect existing behavior |
 | 4. Hybrid 3D and view choice | Validate canonical 53-cell mapping; independently preview 3D scene; integrate 2D/3D selection | Medium | [Proposed map contract](MAP_RENDERING.md), baseline tests, rendering performance |
-| 5. Multiplayer validation | Compare existing boardgame.io server with Nakama, authority/reconnect/persistence | Medium | Technical evidence and owner decision |
-| 6. Hosted testing | Evaluate free tiers with reliability constraints | Later | Explicit infrastructure and deployment authorization |
+| 5. Multiplayer validation | Review the [online alpha target](ONLINE_ARCHITECTURE.md) (#135), then validate existing boardgame.io runtime and shared session, private identity/rooms, authority/privacy, persistence/reconnect and online bots in gated phases | Next candidate (owner requested design) | Design approval, technical evidence and individual implementation issues |
+| 6. Hosted testing | Private friends playtest after security and recovery gates; evaluate free-tier-first tunnel/hosting options | After multiplayer validation | Explicit infrastructure and deployment authorization |
 
 No fixed dates are approved. Phases may be reordered according to test evidence and owner decisions.
 
-Next action after governance approval: document actual baseline test/build results; see [HANDOFF.md](HANDOFF.md).
+Next online action: owner review of #135; after approval, scope the runtime feasibility issue before any service provisioning or network exposure. Local priorities and validation gaps remain in [HANDOFF.md](HANDOFF.md).
