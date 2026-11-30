@@ -22,7 +22,7 @@
 | Interactive hex board | `src/components/HexGrid/HexGrid.js` | Exact 53-cell mapping and labeling |
 | Hybrid 3D scene | Not present | Camera, responsiveness, performance targets |
 | Switchable 2D/3D views | Not present | View switching, accessibility and fallback acceptance criteria |
-| Accounts, lobby, rooms, multiplayer | Server entry exists, online route disabled | Owner direction: invisible invite-only friends rooms, host bot management and human-only host succession, solo online vs bots, mixed seats, Google/guest entry; future automatic Quick Play without public room browsing; detailed scope and acceptance pending review of [online alpha target](ONLINE_ARCHITECTURE.md) (#135) |
+| Accounts, lobby, rooms, multiplayer | Server entry exists, online route disabled | Owner direction: invisible invite-only friends rooms, host bot management and human-only host succession, solo online vs bots, mixed seats, Google/guest entry; future automatic Quick Play without public room browsing; approved alpha subset below; see [online architecture](ONLINE_ARCHITECTURE.md) (#135) |
 | Cards, obstacles, attacks, victory | Game logic exists | Verified completeness and acceptance tests |
 
 ## Exclusions
@@ -41,4 +41,8 @@ The owner approved Duel (2 players, 23 hexes), Competition (3 players on 23; 4â€
 
 ## Approved local bot playtest subset
 
-The owner approved configurable Human/Easy/Medium/Hard controllers, a Human/Medium/Easy/Hard four-player example, parity with human legal actions across editions and views, and modular boundaries for a later authoritative online implementation. Acceptance includes repeated legal attacks, private hands, shared action feedback and history, and validation with real human play. See [#84](https://github.com/board-games-jf/surf-king-react/issues/84). Online services and release are not authorized.
+The owner approved configurable Human/Easy/Medium/Hard controllers, a Human/Medium/Easy/Hard four-player example, parity with human legal actions across editions and views, and modular boundaries for a later authoritative online implementation. Acceptance includes repeated legal attacks, private hands, shared action feedback and history, and validation with real human play. See [#84](https://github.com/board-games-jf/surf-king-react/issues/84). Online product direction is approved separately below; external services and release are not authorized.
+
+## Approved private online alpha subset (SK-DEC-089â€“092)
+
+Play with Friends (private invite only, host bot management, human-only host succession), Play vs Bots, Resume Game, and disabled Quick Play (Coming Soon). Google and guest identity through Supabase Auth; local play stays offline. Automatic recovery after refresh/accidental exit/network loss; same Google identity can resume on another device. Existing supported editions, views, rules and bot levels remain shared. Acceptance requires authenticated seat isolation, private cards, durable recovery, server-side commands and bots, real multi-client/device tests and the phase gates in [ONLINE_ARCHITECTURE.md](ONLINE_ARCHITECTURE.md). Public matchmaking implementation is deferred. This subset does not ratify the entire MVP or authorize provisioning, merge or release.
