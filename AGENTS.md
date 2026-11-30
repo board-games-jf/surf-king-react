@@ -19,7 +19,7 @@ Before any implementation, code modification or technical decision:
    - `docs/ARCHITECTURE.md`
    - `docs/ROADMAP.md`
    - `docs/BRAINSTORM.md`
-   - For any online, identity, room, network, remote bot, match persistence or hosted play task, also read `docs/ONLINE_ARCHITECTURE.md`. Its target contracts are proposals until explicitly approved in `docs/DECISIONS.md`; never treat the design PR as implementation, merge or deployment authorization.
+   - For any online, identity, room, network, remote bot, match persistence or hosted play task, also read `docs/ONLINE_ARCHITECTURE.md`. Follow accepted decisions in `docs/DECISIONS.md`; unapproved mechanisms remain proposals. Implementation authorization does not authorize infrastructure provisioning, merge or deployment.
 3. Check the current `main` branch and recent commits.
 4. Review open GitHub Issues and Pull Requests.
 5. Inspect the relevant source code and tests.
