@@ -1,6 +1,6 @@
 # Phase A — Stock runtime feasibility (#137)
 
-**Status: source findings and real-network characterization; Phase A remains incomplete. Not an online implementation or a runtime selection.** Baseline main `6b851f5`; approved SK-DEC-089–092 and [online architecture](ONLINE_ARCHITECTURE.md).
+**Status: owner-accepted bounded Phase A feasibility and engine/authority direction (SK-DEC-093); not production multiplayer.** Original baseline main `6b851f5`; approved SK-DEC-089–093 and [online architecture](ONLINE_ARCHITECTURE.md). Complete privacy, production transactions/restart and security remediation remain later gates; no concrete transport/storage provider selected.
 
 ## Locked dependencies and current boundary
 

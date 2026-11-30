@@ -4,7 +4,7 @@ import cardBack from '../../assets/cards/r1/cardback.webp'
 import { MAX_ENERGY } from '../../game/SurfKingGame'
 import { R1_INVENTORY, R1_ADAPTIVE_INVENTORY } from '../../game/r1/SurfKingR1'
 import './MatchSetup.css'
-import { controllerFor, isBot } from '../../game/bots/controllers'
+import { controllerFor, isBot, SOLO_EXAMPLE } from '../../game/bots/controllers'
 import PlayerControllerPicker from './PlayerControllerPicker'
 
 const editions = [
@@ -24,11 +24,13 @@ function ResourceCount({ value, type, base = 2 }) {
     </span>
 }
 
-export default function MatchSetup({ onPlay }) {
-    const [numPlayers, setNumPlayers] = useState(2)
-    const [controllers, setControllers] = useState([])
-    const [positions, setPositions] = useState('random')
-    const [ruleset, setRuleset] = useState('adaptive')
+export default function MatchSetup({ onPlay, participantMode = 'local', initialSetup, preview = false, onBack }) {
+    const online = participantMode !== 'local'
+    const solo = participantMode === 'bots'
+    const [numPlayers, setNumPlayers] = useState(initialSetup?.numPlayers ?? 2)
+    const [controllers, setControllers] = useState(() => initialSetup?.controllers ?? (solo ? SOLO_EXAMPLE.slice() : []))
+    const [positions, setPositions] = useState(initialSetup?.positions ?? 'random')
+    const [ruleset, setRuleset] = useState(initialSetup?.ruleset ?? 'adaptive')
     const info = adaptiveMatchInfo(numPlayers)
     const mode = MATCH_FORMATS.find(m => m.id === info.format)
     const adaptive = ruleset === 'adaptive'
@@ -39,13 +41,18 @@ export default function MatchSetup({ onPlay }) {
     // Classic createDeck has 64 cards; its inventory differs from R1. Guarded by a regression test.
     const deckSize = ruleset === 'legacy' ? 64 : (adaptive ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY).reduce((total, [, count]) => total + count, 0)
     const dealtCards = Array.from({ length: numPlayers }, (_, slot) => resourcesFor(slot).cards).reduce((total, count) => total + count, 0)
-    const participants = Array.from({ length: numPlayers }, (_, id) => controllerFor(controllers, id))
+    const participants = Array.from({ length: numPlayers }, (_, id) => {
+        if (online && id === 0) return 'human'
+        const value = controllerFor(controllers, id)
+        return solo && !isBot(value) ? 'medium' : value
+    })
     const startLabel = adaptive ? positions === 'draft' ? 'Strategic Draft' : 'Random' : ruleset === 'R1' ? 'Random starts' : 'Fixed starts'
-    return <main className="sk-match-setup">
+    return <main className={preview ? "sk-match-setup sk-setup-preview" : "sk-match-setup"}>
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
-        <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Start Match</h1></header>
+        <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>{solo ? 'Play vs Bots' : online ? 'Play with Friends' : 'Start Match'}</h1></header>
         <div className="sk-setup-layout">
             <section className="sk-setup-panel sk-setup-options" aria-label="Match configuration">
+                {preview && <p className="sk-setup-caption"><strong>Design review only</strong> · No online service is connected.</p>}
                 <h2>Game Edition</h2>
                 <div className="sk-setup-editions" role="group" aria-label="Game Edition">
                     {editions.map(item => <button key={item.id} type="button" aria-pressed={ruleset === item.id} onClick={() => setRuleset(item.id)}>
@@ -67,9 +74,11 @@ export default function MatchSetup({ onPlay }) {
                     {supportedCounts.map(n => <button type="button" key={n} aria-label={n + ' players'} aria-pressed={n === numPlayers}
                         disabled={!counts.includes(n)} onClick={() => setNumPlayers(n)}>{n}</button>)}
                 </div>
-                <PlayerControllerPicker participants={participants}
+                {online && <p className="sk-setup-caption">{solo ? 'You are Player 1. All other seats are bots.' : 'You are the host. Other human seats are reserved for invited friends.'}</p>}
+                <PlayerControllerPicker participants={participants} lockFirst={online} botsOnly={solo}
                     onPreset={preset => setControllers(Array.from({ length: supportedCounts[supportedCounts.length - 1] }, (_, id) => id === 0 ? 'human' : preset))}
                     onChange={(id, value) => setControllers(previous => {
+                    if ((online && id === 0) || (solo && !isBot(value))) return previous
                     const next = previous.slice()
                     next[id] = value
                     return next
@@ -120,7 +129,8 @@ export default function MatchSetup({ onPlay }) {
         </div>
         <footer className="sk-setup-footer">
             <div><strong>{adaptive ? info.format : edition.title} · {numPlayers} players</strong><small>{startLabel} · {edition.title}</small></div>
-            <button type="button" className="sk-setup-play" onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(participants.some(isBot) ? { controllers: participants } : {}) })}>▶ Play</button>
+            {onBack && <button type="button" className="sk-setup-back" onClick={onBack}>Back</button>}
+            <button type="button" className="sk-setup-play" disabled={!onPlay || (preview && solo)} onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(online || participants.some(isBot) ? { controllers: participants } : {}) })}>{preview ? solo ? 'Start private match' : 'Preview lobby' : '▶ Play'}</button>
         </footer>
     </main>
 }
