@@ -408,3 +408,21 @@
         max-height:min(330px,max(88px,calc(100dvh - var(--sk-utility-bottom,110px) - var(--sk-mobile-roster-end,110px) - 58px)));
     }
 }
+
+/* Read-only hand information is visible, including on touch and keyboard.
+   Keep the effect above the hand and allow wrapping on small viewports. */
+.sk-hand-card-information {
+    align-self:center;max-width:min(100%,360px);width:max-content;box-sizing:border-box;
+    pointer-events:auto;padding:6px;gap:8px;margin:0 auto 4px;color:#e7f7f2;
+}
+.sk-hand-card-information > div {min-width:0;}
+.sk-hand-card-information > button {flex:0 0 auto;}
+.surf-match .sk-viewer-hand .sk-readonly-card {cursor:pointer;padding:3px;}
+.surf-match .sk-viewer-hand .sk-readonly-card[aria-pressed='true'],
+.surf-match .sk-viewer-hand .sk-readonly-card:focus-visible {outline:2px solid #ffd477;outline-offset:2px;}
+.sk-classic-card-entry {display:flex;flex-direction:column;flex:0 0 auto;align-items:stretch;gap:2px;}
+.surf-match .sk-classic-card-info {min-height:32px;font-size:11px;padding:2px 6px;}
+@media (max-width:480px), (max-height:520px) {
+    .surf-match .sk-classic-card-info {min-height:44px;}
+    .sk-hand-card-information {max-width:100%;}
+}
