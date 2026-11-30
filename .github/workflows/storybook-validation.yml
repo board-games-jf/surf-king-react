@@ -1,0 +1,53 @@
+name: Local Storybook validation
+on:
+  pull_request:
+    branches: [main]
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json']
+permissions:
+  contents: read
+jobs:
+  storybook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      STORYBOOK_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install locked game dependencies
+        run: npx --yes yarn@1.22.22 install --frozen-lockfile
+      - name: Install isolated Storybook
+        run: |
+          if test -f tools/storybook/package-lock.json; then
+            npm --prefix tools/storybook ci --no-audit --no-fund
+          else
+            npm run storybook:install
+          fi
+      - name: Retain resolved lock for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-tooling-lock
+          path: tools/storybook/package-lock.json
+          retention-days: 3
+      - name: Build local Storybook
+        run: npm run build:storybook
+      - name: Exercise real stories in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/surf-browser" --no-save --ignore-scripts playwright-core@1.51.1
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core"
+          python3 -m http.server 6006 --bind 127.0.0.1 --directory tools/storybook/storybook-static &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:6006/index.json >/dev/null && break; sleep 1; done
+          node tools/storybook/smoke.cjs
+      - name: Review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-review
+          path: artifacts/storybook/
+          if-no-files-found: warn
+          retention-days: 3
