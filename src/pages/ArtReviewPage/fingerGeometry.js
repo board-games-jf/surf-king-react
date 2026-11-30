@@ -84,28 +84,32 @@ const average = points => {
   return result
 }
 
-export function inferFingerBranches(points, neighbors) {
-  if (points.length < 40 || neighbors.length !== points.length) return null
+export function inferFingerBranches(points, neighbors, diagnostics = {}) {
+  const fail = reason => { diagnostics.reason = reason; return null }
+  diagnostics.vertices = points.length
+  if (points.length < 40 || neighbors.length !== points.length) return fail('insufficient surface')
   let extent = 0, nearest = Infinity
   for (const p of points) {
     const r = Math.hypot(...p)
-    if (!Number.isFinite(r)) return null
+    if (!Number.isFinite(r)) return fail('invalid vertex')
     extent = Math.max(extent, r)
     nearest = Math.min(nearest, r)
   }
-  if (!(extent > 0) || nearest > extent * .45) return null
+  if (!(extent > 0) || nearest > extent * .45) return fail('wrist outside surface')
   const d = wristDistances(points, neighbors, Math.max(nearest * 1.1, extent * .18))
   const order = Array.from(d.keys()).filter(i => Number.isFinite(d[i])).sort((a, b) => d[b] - d[a])
-  if (order.length < points.length * .9 || !order.length) return null
+  diagnostics.reachable = order.length
+  if (order.length < points.length * .9 || !order.length) return fail('disconnected surface')
   const longest = d[order[0]]
-  if (!(longest > extent * .4)) return null
+  if (!(longest > extent * .4)) return fail('surface too short')
   const peaks = [{ id: order[0], prominence: longest }]
   sweep(order, neighbors, d, (a, b, winner, loser, saddle) => {
     const prominence = d[loser] - saddle
     if (prominence > longest * .12) peaks.push({ id: loser, prominence })
   })
   // Do not fabricate digits if the geometry has fused fingers or ambiguous branches.
-  if (peaks.length !== 5) return null
+  diagnostics.branches = peaks.length
+  if (peaks.length !== 5) return fail('expected five distinct distal branches')
   const selected = new Set(peaks.map(p => p.id))
   const members = new Map()
   const bases = new Map()
@@ -123,7 +127,7 @@ export function inferFingerBranches(points, neighbors) {
   for (const { id } of peaks) {
     const base = bases.get(id)
     const length = d[id] - base
-    if (!Number.isFinite(base) || length < longest * .12 || base < longest * .12) return null
+    if (!Number.isFinite(base) || length < longest * .12 || base < longest * .12) return fail('ambiguous digit base')
     const queue = [id], seen = new Set(queue)
     for (let k = 0; k < queue.length; k++) {
       for (const j of neighbors[queue[k]]) {
@@ -132,15 +136,15 @@ export function inferFingerBranches(points, neighbors) {
         queue.push(j)
       }
     }
-    if (queue.length < 12 || queue.some(i => assigned.has(i))) return null
+    if (queue.length < 12 || queue.some(i => assigned.has(i))) return fail('overlapping digit branches')
     queue.forEach(i => assigned.add(i))
     const centers = []
     for (const t of [.08, .38, .69, .94]) {
       const band = queue.filter(i => Math.abs((d[i] - base) / length - t) < .13)
-      if (band.length < 2) return null
+      if (band.length < 2) return fail('insufficient digit cross-section')
       centers.push(average(band.map(i => points[i])))
     }
-    if (centers.slice(1).some((p, i) => distance(p, centers[i]) < length * .08)) return null
+    if (centers.slice(1).some((p, i) => distance(p, centers[i]) < length * .08)) return fail('collapsed joint centers')
     branches.push({ centers, vertices: queue.map(i => ({ id: i, t: (d[i] - base) / length })) })
   }
   // Thumb is the isolated basal branch; order the remaining digits across the palm.
@@ -148,18 +152,18 @@ export function inferFingerBranches(points, neighbors) {
     i, isolation: Math.min(...branches.filter((_, j) => i !== j)
       .map(other => distance(branch.centers[0], other.centers[0])))
   })).sort((a, b) => b.isolation - a.isolation)
-  if (ranked[0].isolation < ranked[1].isolation * 1.12) return null
+  if (ranked[0].isolation < ranked[1].isolation * 1.12) return fail('thumb ambiguous')
   const thumb = branches[ranked[0].i]
   const others = branches.filter(b => b !== thumb)
   const along = average(others.map(b => b.centers[3].map((x, i) => x - b.centers[0][i])))
   const alongLength = Math.hypot(...along)
-  if (!(alongLength > 0)) return null
+  if (!(alongLength > 0)) return fail('invalid palm direction')
   const unit = along.map(x => x / alongLength)
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
   const across = average(others.map(b => b.centers[3])).map((x, i) => x - thumb.centers[3][i])
   const parallel = dot(across, unit)
   const lateral = across.map((x, i) => x - parallel * unit[i])
-  if (Math.hypot(...lateral) < alongLength * .15) return null
+  if (Math.hypot(...lateral) < alongLength * .15) return fail('invalid lateral direction')
   others.sort((a, b) => dot(a.centers[3], lateral) - dot(b.centers[3], lateral))
   return [thumb, ...others].map((branch, i) => ({ ...branch, name: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'][i] }))
 }
