@@ -30,6 +30,8 @@ The loopback suite also tested a valid active-seat credential with a different p
 
 In all four loopback cases an unauthenticated spectator also received subsequent full-state updates and the tested move arguments in the update log; reconnect sync contained the same arguments. These particular moves are not evidence that private card arguments were exercised. They demonstrate that unredacted logs and spectator subscriptions require explicit control; other packet types and private actions remain unaudited.
 
+A separate local Fixed R1 card-action test confirms the stock update log exposes the actor's private hand index to the opponent. The revealed played card may be public, but its original hand index must not be included in the future public event contract. This is a characterization of the unsafe stock server, not a test of the future coordinator's privacy.
+
 A local Fixed R1 loopback experiment intercepted and silently dropped the stock in-memory `setState` call. The connected client nevertheless received the newer candidate revision while stored G, revision and log remained at the previous version. This simulates a lost write rather than a thrown database error or durable transaction; together with the source ordering it demonstrates why stock publication cannot satisfy commit-before-publish. Metadata and receipts were not tested as an atomic unit.
 
 ## Remaining Phase A work / proposal for review
