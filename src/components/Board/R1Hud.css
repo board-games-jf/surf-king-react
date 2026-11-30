@@ -3345,13 +3345,13 @@
     opacity: 0.3;
 }
 .r1-combat-track i[data-zone='unfavorable'] {
-    background: #ff9185;
+    background-color: #ff9185;
 }
 .r1-combat-track i[data-zone='balanced'] {
-    background: #ffd477;
+    background-color: #ffd477;
 }
 .r1-combat-track i[data-zone='favorable'] {
-    background: #83d7a5;
+    background-color: #83d7a5;
 }
 .r1-combat-advantage[data-advantage='unfavorable'] i[data-zone='unfavorable'],
 .r1-combat-advantage[data-advantage='balanced'] i[data-zone='balanced'],
