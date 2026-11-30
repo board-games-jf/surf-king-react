@@ -21,6 +21,7 @@ The separate tooling lock is pending the first successful network-enabled instal
 - Gameplay / Match: real seeded LocalHistoryGame sessions for Classic, Fixed, Dynamic Random and Strategic Draft, with 2D/3D starting view, player-count Controls, seven-player and solo-bot examples.
 - Components / Cards: existing card artwork and selected/blocked state.
 - Components / Player HUD: actual resource dock and roster, including active/waiting viewers and Classic.
+- Components / Card inspection: actual Fixed, Dynamic and Classic hand inspection while waiting, plus the Classic opening phase with unavailable play actions.
 - Components / Discard: empty and populated Classic display with public sample cards and interactive inspection.
 
 Use the viewport toolbar for 320px, 390px, short portrait, landscape, tablet and desktop layouts. Use the Storybook remount toolbar action or change match Controls to restart the seeded scenario. Draft uses the existing 2D setup screen; the chosen renderer takes effect after the draft. Bot scheduling is live, so screenshots of bot actions are not yet deterministic.
