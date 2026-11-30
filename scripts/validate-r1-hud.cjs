@@ -27,6 +27,27 @@ async function startMatch(browser, viewport, players) {
     return { page, errors }
 }
 
+// Hover is compact; a pinned inspector deliberately adds explicit action controls.
+// Compare the shared factual body, not the two different presentations in full.
+async function hexFacts(info) {
+    return info.locator('.r1-inspection-body').evaluate(body => {
+        const read = selector => [...body.querySelectorAll(selector)].map(el => el.textContent.replace(/\s+/g, ' ').trim())
+        return {
+            heading: read('.r1-inspection-heading'),
+            terrain: read('.r1-hex-terrain'),
+            occupancy: body.querySelector('.r1-hex-number')?.getAttribute('aria-label'),
+            riders: [...body.querySelectorAll('.r1-hex-occupant')].map(el => ({
+                label: el.getAttribute('aria-label'),
+                energy: [...el.querySelectorAll('[role="meter"]')].map(meter => [
+                    meter.getAttribute('aria-valuenow'), meter.getAttribute('aria-valuemax')
+                ]),
+                status: [...el.querySelectorAll('.r1-hex-player-status')].map(status => status.textContent.trim()),
+            })),
+            rules: read('.r1-sr-only'),
+        }
+    })
+}
+
 async function verifyStableViewport(page, name) {
     const map = page.locator('.surf-match-r1 .surf-map')
     const before = await map.boundingBox()
@@ -78,15 +99,28 @@ async function verifyStableViewport(page, name) {
         await hex.dispatchEvent('mouseover')
         const info = page.getByLabel('Hex information', { exact: true })
         await info.waitFor({ state: 'visible' })
-        const inspected = await info.textContent()
-        assert.ok(inspected.trim().length > 0, 'Actual visible hex must expose information')
+        const inspected = await hexFacts(info)
+        assert.ok(inspected.heading[0]?.startsWith('Hex ') && inspected.terrain[0] && inspected.occupancy && inspected.rules.length === 1,
+            'Actual visible hex must expose identity, terrain, occupancy and rule information')
+        assert.equal(await info.locator('.r1-hex-action').count(), 1, 'Hover shows compact action feedback')
         assert.deepEqual(await map.boundingBox(), before)
         await hex.dispatchEvent('mouseout')
         await info.waitFor({ state: 'detached' })
         await hex.dispatchEvent('click')
         await hex.dispatchEvent('mouseout')
         await info.waitFor({ state: 'visible' })
-        assert.equal(await info.textContent(), inspected, 'Pinned information must match hovered hex')
+        assert.deepEqual(await hexFacts(info), inspected, 'Pinned and hovered hex facts must agree')
+        assert.equal(await info.locator('.r1-hex-action').count(), 0, 'Pinned inspection replaces compact action feedback')
+        const actions = info.getByRole('group', { name: 'Available actions' })
+        await actions.waitFor({ state: 'visible' })
+        if (await actions.getByText('No available actions', { exact: true }).count()) {
+            const reasons = await actions.locator('.r1-hex-inspector-reason').allTextContents()
+            assert.ok(reasons.some(reason => reason.trim() && inspected.rules[0].includes(reason.trim())),
+                'Pinned unavailable reason must match shared action/risk feedback')
+        } else {
+            assert.ok(await actions.getByRole('button').count(), 'Pinned available actions must expose selectable options')
+        }
+        assert.deepEqual(await map.boundingBox(), before)
         await page.screenshot({ path: output + '/' + name + '-hex-feedback.png', timeout: 60000 })
         await page.getByRole('button', { name: 'Close hex information' }).click()
         await info.waitFor({ state: 'detached' })
