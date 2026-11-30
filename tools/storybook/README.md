@@ -5,10 +5,10 @@ Development-only visual review of existing game components. The official Storybo
 ## Run from the repository root
 
 ```sh
-yarn install --frozen-lockfile
-npm run storybook:install
-npm run storybook
+./storybook.sh
 ```
+
+The launcher installs missing game and Storybook dependencies, using the separate npm lock when available, then starts Storybook. It keeps the current checkout and does not stop the game server. Node.js/npm and Yarn Classic (for initial game setup) must be installed.
 
 Open http://localhost:6006. The local server binds to loopback, with telemetry disabled. The existing game can continue running on its normal port.
 
