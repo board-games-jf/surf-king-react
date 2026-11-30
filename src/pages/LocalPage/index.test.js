@@ -1,6 +1,10 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import LocalPage from './index'
+import { LOCAL_MATCH_KEY } from './localMatchStorage'
+
+beforeEach(() => localStorage.removeItem(LOCAL_MATCH_KEY))
+afterEach(() => jest.restoreAllMocks())
 
 jest.mock('./MatchSetup', () => function Setup({ onPlay }) {
     return <button onClick={() => onPlay({ numPlayers: 4, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'medium', 'easy', 'hard'] })}>Choose match</button>
@@ -15,6 +19,7 @@ jest.mock('./LocalHistoryGame', () => function Session({ numPlayers, controllers
 })
 
 test('rematch remounts the session with the same setup and current renderer; leave returns to setup', () => {
+    jest.spyOn(window, 'confirm').mockReturnValue(true)
     render(<LocalPage/>)
     fireEvent.click(screen.getByText('Choose match'))
     fireEvent.click(screen.getByText('Move'))
@@ -25,4 +30,18 @@ test('rematch remounts the session with the same setup and current renderer; lea
     expect(screen.getByText('Choose match')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Choose match'))
     expect(screen.getByText('4:human,medium,easy,hard:3d:0')).toBeInTheDocument()
+})
+
+test('unreadable save is retained until explicitly confirmed', () => {
+    localStorage.setItem(LOCAL_MATCH_KEY, '{bad')
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<LocalPage/>)
+    expect(screen.getByText('Local match recovery')).toBeInTheDocument()
+    expect(screen.queryByText('Choose match')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Discard saved match' }))
+    expect(localStorage.getItem(LOCAL_MATCH_KEY)).toBe('{bad')
+    confirm.mockReturnValue(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Discard saved match' }))
+    expect(localStorage.getItem(LOCAL_MATCH_KEY)).toBeNull()
+    expect(screen.getByText('Choose match')).toBeInTheDocument()
 })

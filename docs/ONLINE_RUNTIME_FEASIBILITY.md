@@ -1,6 +1,6 @@
 # Phase A — Stock runtime feasibility (#137)
 
-**Status: source findings and real-network characterization; Phase A remains incomplete. Not an online implementation or a runtime selection.** Baseline main `6b851f5`; approved SK-DEC-089–092 and [online architecture](ONLINE_ARCHITECTURE.md).
+**Status: owner-accepted bounded Phase A feasibility and engine/authority direction (SK-DEC-093); not production multiplayer.** Original baseline main `6b851f5`; approved SK-DEC-089–093 and [online architecture](ONLINE_ARCHITECTURE.md). Complete privacy, production transactions/restart and security remediation remain later gates; no concrete transport/storage provider selected.
 
 ## Locked dependencies and current boundary
 
@@ -44,3 +44,8 @@ Retain the existing engine as candidate; do not expose the unmodified stock lobb
 ## Review recommendation and verified feasibility evidence
 
 CI 46490111845 on `7d1a190` passed 999 Jest tests (2 existing skipped), including the four authority cases, strict build and Chromium HUD. The isolated authority fixture demonstrates restricted sample projections, single-writer atomic file replacement and receipt replay. It is not complete packet privacy, provider authentication, multi-writer durable transactions or whole-server process crash recovery. Keep existing boardgame.io engines and a thin server-owned command coordinator; do not expose stock lobby/sync/update/chat/spectator endpoints. Proposed initial transport: same-origin authenticated request/response plus authorized server-to-client updates, one command path only, complete allowlisted viewer snapshots initially. Bind actor to verified subject/seat; validate protocol, rules and revision; check actor/match/command receipt before stale retries; execute a private candidate through the existing engine; commit full state/RNG, revision, ordered public events and receipt atomically before ack/publish. Supabase PostgreSQL remains a candidate for row-lock or CAS transaction experiments, not a selected provider. Local file fixture is evidence only. Full private-action/event audit, production transaction/restart, dependency security remediation and end-to-end subscription checks remain Phase D/E gates. Owner must review the recommendation and the limited privacy evidence before closing Phase A or selecting a runtime contract. No public exposure, merge, or deploy authorized.
+
+
+## Owner decision and integration — 2026-11-30
+
+Owner approved the engine/authority direction and bounded feasibility evidence (SK-DEC-093); PR #139 merged at `c62db69` after exact-head CI 46491640803 passed 999 Jest tests (two existing skipped), strict build and Chromium HUD. The merged tree matched the tested tree. This resolves the Phase A investigation and architecture decision, not production privacy or durable recovery. Full private-event and packet projection, production authenticated subscriptions, transactional concurrent writers, actual server-process restart and dependency remediation remain mandatory Phase D/E gates. PostgreSQL and same-origin HTTP plus an authorized update channel remain candidates to validate. No provisioning or deploy.

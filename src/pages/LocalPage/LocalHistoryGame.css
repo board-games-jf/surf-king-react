@@ -293,3 +293,15 @@
     .r1-local-history-game[data-edition="r1"] {--sk-panel-floor:var(--sk-rail-panel-floor);}
 }
 .sk-map-error {position:absolute;z-index:4;top:45%;left:10px;max-width:70%;background:#0c303a;color:#fff;padding:5px;}
+
+/* Only visible when storage fails; ordinary match geometry is unchanged. */
+.sk-local-save-warning {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 100; width: min(460px, calc(100vw - 24px)); box-sizing: border-box;
+    background: #0c3944f5; color: #ffda86; border: 1px solid #ffda86;
+    border-radius: 12px; padding: 10px 14px; font: 600 13px/1.4 system-ui, sans-serif;
+}
+.r1-history-panel .sk-local-leave {
+    min-height: 44px; padding: 7px; border: 1px solid #88bab1;
+    border-radius: 7px; background: #225661;
+}
