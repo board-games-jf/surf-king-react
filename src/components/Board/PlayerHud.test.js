@@ -2,6 +2,7 @@ import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import PlayerHud from './PlayerHud'
 import PlayerSidebar from './PlayerSidebar'
+import { BotHudContext } from './BotHud'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { setupR1 } from '../../game/r1/SurfKingR1'
 
@@ -106,4 +107,25 @@ test('desktop starts expanded and permits the same collapse interaction', () => 
     expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /Minimize players/ }))
     expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(1)
+})
+
+test('expanded bot controls remain outside the scrolling player list', () => {
+    useMediaQuery.mockReturnValue(false)
+    const ctx = { numPlayers: 5, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const togglePaused = jest.fn()
+    const hud = { paused: false, fast: false, activePlayerId: 1, status: 'Thinking', togglePaused, toggleFast: jest.fn() }
+    render(<BotHudContext.Provider value={hud}><PlayerHud G={G} ctx={ctx}
+        players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={() => {}}/>}/></BotHudContext.Provider>)
+    const list = screen.getByLabelText('Round play order')
+    const controls = screen.getByRole('group', { name: 'Bot controls' })
+    expect(list.querySelectorAll('.r1-player-badge')).toHaveLength(5)
+    expect(list).not.toContainElement(controls)
+    expect(list.parentElement).toContainElement(controls)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause bots' }))
+    expect(togglePaused).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: /Minimize players/ }))
+    expect(screen.queryByRole('group', { name: 'Bot controls' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Restore players/ }))
+    expect(screen.getByRole('group', { name: 'Bot controls' })).toBeInTheDocument()
 })
