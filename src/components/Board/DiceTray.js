@@ -73,18 +73,18 @@ function DiceAnimation({ model, reduced }) {
     const shadowId = useId()
     const progress = useProgress(rolling ? DICE_ROLL_MS : SETTLE_MS, reduced)
     const many = Math.max(attackerDice.length,defenderDice.length)>2
-    const teams = [{ id:attackerId, dice:attackerDice, side:-1, label:'Attack' },{ id:defenderId, dice:defenderDice, side:1, label:'Defense' }]
+    const teams = [{ id:attackerId, dice:attackerDice, side:-1, label:'Attacker' },{ id:defenderId, dice:defenderDice, side:1, label:'Defender' }]
     const dice = teams.flatMap(({id,dice,side})=>dice.map((value,index)=>({id,value,index,side,
         pose:sampleTableDie({side,index,count:dice.length,many,value,classic,rolling,progress})})))
         .filter(d=>d.pose.visible).sort((a,b)=>a.pose.z-b.pose.z)
     return <div className="sk-table-dice" data-rolling={rolling}
         role={rolling ? undefined : 'status'} aria-hidden={rolling ? true : undefined}
-        aria-label={rolling ? undefined : 'Settled dice: Player '+(attackerId+1)+': '+attackerDice.join(', ')+'; Player '+(defenderId+1)+': '+defenderDice.join(', ')}>
+        aria-label={rolling ? undefined : 'Settled dice: Attacker, Player '+(attackerId+1)+': '+attackerDice.join(', ')+'; Defender, Player '+(defenderId+1)+': '+defenderDice.join(', ')}>
         <svg viewBox={'0 0 '+TABLE_WIDTH+' '+TABLE_HEIGHT} aria-hidden="true">
             <defs><radialGradient id={shadowId}><stop offset="0" stopColor="#001822"/><stop offset=".52" stopColor="#001822" stopOpacity=".63"/><stop offset="1" stopColor="#001822" stopOpacity="0"/></radialGradient></defs>
             {(!reduced || !rolling) && dice.map(d=><ProjectedDie key={d.side+':'+d.index} die={d} color={PLAYER_BOARD_COLORS[d.id]} classic={classic} rolling={rolling} shadowId={shadowId}/>)}
             {teams.map(t=><g key={t.side}>
-                <rect x={TABLE_WIDTH/2+t.side*(many?148:104)-61} y="216" width="122" height="24" rx="12" fill="#0b3543e8" stroke={PLAYER_BOARD_COLORS[t.id]} strokeWidth="1.6"/>
+                <rect x={TABLE_WIDTH/2+t.side*(many?148:104)-82} y="216" width="164" height="24" rx="12" fill="#0b3543e8" stroke={PLAYER_BOARD_COLORS[t.id]} strokeWidth="1.6"/>
                 <text x={TABLE_WIDTH/2+t.side*(many?148:104)} y="232" className="sk-table-label">Player {t.id+1} · {t.label}</text>
             </g>)}
             <text x={TABLE_WIDTH/2} y="174" className="sk-table-versus">{rolling && reduced ? 'Rolling dice…' : 'VS'}</text>
