@@ -39,7 +39,7 @@ const descriptions = {
     'Big wave': 'Opponent within 2 hexes loses up to 2 energy (minimum 1 remaining).',
     Sunburn: 'Opponent within 3 hexes loses 1 energy (minimum 1 remaining).',
     Stone: 'Place within 3 hexes; the surfer who first enters normally loses 1 energy and Stone is removed.',
-    Tsunami: 'Adjacent opponent loses up to 3 energy (minimum 1 remaining).',
+    Tsunami: 'Opponent within 1 hex loses up to 3 energy (minimum 1 remaining).',
     Storm: 'Place within 2 hexes; entry costs 1 energy.',
     Cyclone: 'Place within 2 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
     Island: 'Place within 2 hexes; every ordinary entry restores 2 energy; Island stays in place.',
@@ -53,7 +53,6 @@ const descriptions = {
 const adaptiveDescriptions = {
     'Big wave': 'Opponent within 3 hexes loses up to 2 energy (minimum 1 remaining).',
     Sunburn: 'Opponent within 4 hexes loses 1 energy (minimum 1 remaining).',
-    Tsunami: 'Opponent within 2 hexes loses up to 3 energy (minimum 1 remaining).',
     Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
     'Hang loose': 'Gain 1 energy (max 5) and block Drop In until your next turn; attack cards and Change still apply.',
 }
@@ -102,13 +101,18 @@ function getDropResultPresentation(result, players, currentPlayer) {
     return { title: 'Stand-off!', tone: 'neutral' }
 }
 
-function getDicePairs(attackDice, defenseDice) {
+function getDicePairs(attackDice, defenseDice, resolved) {
+    // Preserve the actual outcomes of older local history snapshots with free ties.
+    const strictLosses = attackDice.filter((die, i) => defenseDice[i] != null && die < defenseDice[i]).length
+    const tiesCostEnergy = !resolved || resolved.attackerLoss > strictLosses
     return Array.from({ length: Math.max(attackDice.length, defenseDice.length) }, (_, i) => {
         const attack = attackDice[i], defense = defenseDice[i]
-        const result = attack == null || defense == null ? 'unpaired' : attack === defense ? 'tie' : attack > defense ? 'win' : 'loss'
-        const label = { unpaired: 'Unpaired', tie: 'Tie', win: 'Defender −1', loss: 'Attacker −1' }[result]
+        const tied = attack != null && defense != null && attack === defense
+        const result = attack == null || defense == null ? 'unpaired' : tied && !tiesCostEnergy ? 'tie' : attack > defense ? 'win' : 'loss'
+        const label = tied && tiesCostEnergy ? 'Tie — defender wins, Attacker −1' :
+            { unpaired: 'Unpaired', tie: 'Tie', win: 'Defender −1', loss: 'Attacker −1' }[result]
         return {
-            attack, defense, result,
+            attack, defense, result, tied,
             label: (attack == null ? 'No attacker die' : 'Attacker ' + attack) + ', ' +
                 (defense == null ? 'no defender die' : 'defender ' + defense) + ', ' + label,
         }
@@ -162,7 +166,7 @@ function DiceChoices({ attackerEnergy, defenderEnergy, maxDice, selected, onSele
 }
 
 function DropResultDice({ result, players, currentPlayer, attackDice, defenseDice, revealFall }) {
-    const pairs = getDicePairs(attackDice, defenseDice)
+    const pairs = getDicePairs(attackDice, defenseDice, result)
     const hasLoss = Boolean(result && (result.attackerLoss || result.defenderLoss))
     return (
         <div className="r1-dice-results" aria-label="Drop In dice results">
@@ -222,7 +226,7 @@ function DropResultDice({ result, players, currentPlayer, attackDice, defenseDic
                         <div className="r1-result-die-row" key={i} data-result={pair.result}
                             role="img" aria-label={pair.label}>
                             <span className="r1-dice-versus" aria-hidden="true">
-                                {pair.result === 'unpaired' ? '' : pair.result === 'tie' ? '=' : '·'}
+                                {pair.result === 'unpaired' ? '' : pair.tied ? '=' : '·'}
                             </span>
                         </div>
                     ))}
@@ -1059,7 +1063,7 @@ export default function R1Controls({
                                         </button>
                                     )}
                                     <span className="r1-sr-only">
-                                        Compare highest dice first. Each lost pair costs 1 energy; ties cost nothing.
+                                        Compare highest dice first. Each lost pair costs 1 energy; ties favor the defender.
                                     </span>
                                 </div>
                             )}

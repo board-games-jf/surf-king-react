@@ -66,11 +66,11 @@ const alive = p => p.energy > 0 && !isBeach(p.cellPosition)
 const capEnergy = (p, value) => { p.energy = Math.min(MAX_ENERGY, value) }
 export const R1_PLACEMENT_RANGE = { Stone: 3, Storm: 2, Cyclone: 2, Island: 2 }
 export const R1_ATTACK_RANGE = { 'Big wave': 2, Sunburn: 3, Tsunami: 1 }
-export const R1_ADAPTIVE_ATTACK_RANGE = { 'Big wave': 3, Sunburn: 4, Tsunami: 2 }
+export const R1_ADAPTIVE_ATTACK_RANGE = { 'Big wave': 3, Sunburn: 4, Tsunami: 1 }
 export const r1AttackRange = (G, name) => (G.boardSize ? R1_ADAPTIVE_ATTACK_RANGE : R1_ATTACK_RANGE)[name]
 export const r1PlacementRange = (G, name) => G.boardSize && name === 'Cyclone' ? 3 : R1_PLACEMENT_RANGE[name]
 const attackDamage = { 'Big wave': 2, Sunburn: 1, Tsunami: 3 }
-const ADAPTIVE_COUNTS = [9, 7, 6, 6, 3, 4, 5, 4, 4, 3, 1, 4, 4, 4]
+const ADAPTIVE_COUNTS = [9, 8, 6, 6, 2, 4, 5, 4, 4, 3, 1, 4, 4, 4]
 export const R1_ADAPTIVE_INVENTORY = R1_INVENTORY.map(([card], index) => [card, ADAPTIVE_COUNTS[index]])
 export const r1Inventory = G => G.boardSize ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY
 const placementNames = Object.keys(R1_PLACEMENT_RANGE)
@@ -472,6 +472,16 @@ export function useR1Card(G, ctx, index, to, playerId) {
     if (G.currentMove === 'swap_card') continueAfterConquest(G, ctx, false)
     else continueAfterTactic(G, ctx)
 }
+// Both inputs are sorted descending. A matched tie belongs to the defender.
+export function r1DropInLosses(attackDice, defenseDice) {
+    let attackerLoss = 0
+    let defenderLoss = 0
+    for (let i = 0; i < Math.min(attackDice.length, defenseDice.length); i++) {
+        if (attackDice[i] > defenseDice[i]) defenderLoss++
+        else attackerLoss++
+    }
+    return { attackerLoss, defenderLoss }
+}
 export function r1DropIn(G, ctx, to, diceCount, playerId) {
     const q = resolveTarget(G, r1DropPlayerTargets(G, ctx), to, playerId)
     if (!q) return INVALID_MOVE
@@ -483,14 +493,9 @@ export function r1DropIn(G, ctx, to, diceCount, playerId) {
     const roll = n => Array.from({ length: n }, () => ctx.random.D6()).sort((a, b) => b - a)
     G.atkDices = roll(count)
     G.defDices = roll(Math.min(DROP_IN_MAX_DICE, q.energy))
-    let attackerLoss = 0
-    let defenderLoss = 0
-    for (let i = 0; i < Math.min(G.atkDices.length, G.defDices.length); i++) {
-        if (G.atkDices[i] > G.defDices[i]) defenderLoss++
-        else if (G.atkDices[i] < G.defDices[i]) attackerLoss++
-    }
-    // Each losing pair costs one energy, even if the other pair is won.
-    // The attacker never risks their last energy; ties and initiation are free.
+    const { attackerLoss, defenderLoss } = r1DropInLosses(G.atkDices, G.defDices)
+    // Each matched pair costs its loser one energy; ties favor defense.
+    // The attacker never risks their last energy; initiation remains free.
     const combatBefore = captureCombat(p, q)
     if (attackerLoss) hurt(G, ctx, p, attackerLoss, q)
     if (defenderLoss) hurt(G, ctx, q, defenderLoss, p)
