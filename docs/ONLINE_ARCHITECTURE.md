@@ -1,0 +1,194 @@
+# Online Alpha — Target Architecture and Delivery Contract
+
+**Status: proposed target, pending owner review.** [Issue #135](https://github.com/board-games-jf/surf-king-react/issues/135). This document is the single detailed online design reference; it does not describe shipped online functionality, approve cloud resources, or authorize implementation, merge or deployment. Accepted decisions in DECISIONS.md, approved scope in MVP.md and AGENTS.md take precedence. Update this document and record owner-approved changes in DECISIONS.md before implementing deviations.
+
+## 1. Product intent and boundaries
+
+Owner direction: enable private playtests with friends, online solo against existing bots, and mixed human/bot rooms. Google and guest entry are the intended initial identity experiences (provider/configuration subject to validation). Keep local play fully offline, without an account or service dependency. Free-tier-first (SK-DEC-003) is an existing decision, not a guarantee of zero hosting cost. All other design specifics below are proposals.
+
+The proposed alpha includes:
+- Invite-only rooms; create, join, configure, ready/start, reconnect, resume, finish, rematch or leave. One human can start with bots; more humans can fill seats. Keep each edition's supported player counts and setup constraints; do not assume every edition supports every format.
+- Classic, Fixed Board, Dynamic Board Random and Strategic Draft; independently selectable 2D/3D per device after setup. Strategic Draft currently has a shared 2D setup view; do not invent a separate rules path.
+- Human/Easy/Medium/Hard controllers, the same card effects, legal actions, random outcomes, history, visual feedback, personal hand and victory presentation as local.
+- Guest (anonymous identity, not a shared account), Google sign-in, nickname; owner of a Google account can resume from a different device. Guests can resume using their retained browser session, not by guessing a room code or nickname. Account linking without losing seat/history is a gated feature, not assumed automatic.
+- Durable ongoing matches and ordered public history; reconnect on refresh, temporary network loss and process restart. Persist authoritative state before acknowledging accepted commands. Browser-local camera, selection and animation preferences are never canonical match state.
+- No public matchmaking, rankings, chat, payments, friend graph, competitive anti-cheat analytics, spectators or asynchronous notifications in first alpha. Profile cosmetics may be introduced incrementally; persistent statistics and email login are later proposals. Local history branching remains local only.
+
+## 2. Existing evidence and gaps
+
+Baseline inspected on main, 2026-11-30; recent main merge #132 (d5a09b1e), Storybook #130; open UI PRs #133/#134 and documentation #12. Recheck main each task.
+- package.json uses boardgame.io ^0.49.12; src/server/index.js registers only SurfKingGame (Classic); the online route in src/Routes.js is commented out. A server entry is not working multiplayer.
+- src/game/editionPresentation.js resolves SurfKingGame, SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft. Existing edition-specific legality, RNG, phases and setup are authoritative. Audit random sources including Classic; no second game engine.
+- LocalHistoryGame constructs a local boardgame.io Client, restores full state for history branching, and resolves viewer through resolveLocalViewerSeat. LocalHistoryGame.test.js exercises history, draft, bots and view switching; these are not network/privacy tests.
+- src/pages/LocalPage/useLocalBots.js schedules existing pure policy functions using actor-scoped decision views and local snapshot guards. This is not a trusted online scheduler.
+- Shared Board, HUD, card inspection, terrain/effect events, victory, match setup and Storybook can be reused. Audit dependencies on complete G, deck.length, card arrays, embedded cell/player references, raw history snapshots, current actor and local-only callbacks. No playerView/redaction contract was identified in the inspected game definitions; prove it with wire-level tests, never infer security from hidden UI.
+- Pending work #82 (parity), #84 (bots), #108 (personal HUD), #109 (local restoration), #126 (CI baseline). Coordinate overlapping PRs and retain local regression coverage.
+
+## 3. Proposed system boundaries (C4 L2)
+
+```mermaid
+flowchart LR
+    Human[Human player] --> Web[React SPA: local and online]
+    Web -->|Local commands| Local[Local session / boardgame.io client]
+    Web -->|Google or guest identity| Auth[Supabase Auth candidate]
+    Auth -->|Identity session| Web
+    Web -->|HTTPS commands and WSS updates| Server[Node authoritative match service]
+    Server -->|Verify identity tokens| Auth
+    Server -->|Private transactional storage| DB[(PostgreSQL candidate)]
+    Local --> Engine[Shared engine and bot policy modules]
+    Server --> Engine
+```
+
+These are logical boundaries, not independent deployable services. Start with one Node process serving the built SPA and same-origin API/socket endpoints where feasible; separate hosting only if validated. A browser never connects directly to authoritative storage. Supabase is an identity/storage candidate, not an engine or transport dependency. Boardgame.io remains the first engine/runtime candidate (SK-DEC-005); validate before committing to its multiplayer server. Use its supported extension points where adequate, otherwise a thin authoritative adapter around the existing engine; do not build a parallel protocol AND a competing boardgame.io command channel. Record the selected transport/commit strategy after the spike. No framework migration, microservices, message broker or Redis required for this alpha.
+
+## 4. Component boundaries (C4 L3)
+
+```mermaid
+flowchart TB
+    UI[Shared React gameplay shell: Board / HUD / History / Victory] --> Contract[Session interface]
+    Contract --> LocalAdapter[Local session adapter]
+    Contract --> OnlineAdapter[Online session adapter]
+    LocalAdapter --> LocalEngine[Local boardgame.io runtime]
+    OnlineAdapter --> Gateway[Authenticated room / match gateway]
+    Gateway --> Rooms[Room and seat service]
+    Gateway --> Commands[Serialized command coordinator]
+    Bots[Server bot scheduler] --> Commands
+    Commands --> Engine[Edition engine adapter]
+    Commands --> Project[Actor-specific view / public events]
+    Commands --> Store[Transactional match repository]
+    Rooms --> Store
+    Project --> OnlineAdapter
+```
+
+Logical contracts (names illustrative, do not prescribe folder migrations):
+- Domain / edition adapter: rule definitions, setup validation, authoritative legal actions/targets, move execution, terminal outcome and event normalization. No React, WebSocket, OAuth, database, network timing or browser APIs in rules. Audit dependencies before extraction; preserve the engine's exact gameplay semantics.
+- Session: stable viewer seat, actor-scoped snapshot, legal actions, dispatch, connection status, history, lifecycle and capability flags. Local session adapts full local state, owns hot-seat/undo/fork; online adapter is remote-only, uses verified seat and cannot restore arbitrary states. Reuse shared UI and presentation; a transport swap must not require a second Board.
+- Gateway / identity: token validation, invite and seat authorization, room visibility, input limits, error mapping, connection/subscription lifecycle. Never trust client-provided user ID, seat, controller, role, clock or game state.
+- Command coordinator: one authority per match; authorize, validate expected revision, invoke engine, record committed result, publish scoped views. The engine is the sole game-rule validator; transport checks are additional security checks, not replicated rules.
+- Projection: explicit allowlists for public and viewer-private data and events; derive legal actions server-side from full state, provide only authorized viewer queries; no full state passed to online UI, bot view, socket, log or browser storage.
+- Storage adapter: private engine state, room membership, idempotency receipts, normalized history and version metadata. No renderer or raw client access.
+- Bots: pure existing strategy modules; separate local and server schedulers, common legal action contract. Bot is an internal controller, never a fake login.
+
+Suggested dependency direction: presentation -> session contract -> local/online adapter; server gateway -> application services -> domain contracts; infrastructure implements ports. New module boundaries should fit existing src/game and src/server structures. Do not introduce global abstractions without a tested consumer. Avoid importing server-only dependencies into the SPA bundle.
+
+## 5. Identity, access, room and match lifecycle
+
+Proposed identity provider: Supabase Auth with Google OAuth and anonymous sign-in. Verify current official provider docs, pricing, redirect URL allowlist, OAuth consent/testing and session/linking behavior before provisioning. No Gmail scopes, passwords, contacts or unnecessary profile data. Use provider stable subject as user ID, never display name/email as identity. Store nickname and optional cosmetics separately. Validate JWT signature, issuer, audience, expiry and subject server-side with supported provider verification; handle refresh, expiry and sign-out, close revoked/expired sessions as appropriate. Do not authorize using user-editable metadata. Keep tokens out of URLs/logs; use supported PKCE callback flow and secure session storage. HashRouter callback and ngrok redirects must be verified explicitly.
+
+Guest access requires a distinct authenticated anonymous subject, abuse throttling and invitation authorization; a room code grants only an opportunity to join, not control of an existing seat. If guest session is cleared, explain that recovery may be unavailable; no nickname-based recovery. Linking to a new Google identity must preserve ownership atomically, and existing-account collisions require an explicit safe policy (defer until tested; never silently transfer ownership).
+
+Proposed room state:
+```mermaid
+stateDiagram-v2
+    [*] --> Lobby
+    Lobby --> Lobby: join / configure / ready
+    Lobby --> InProgress: authorized start, valid occupied seats
+    Lobby --> Closed: cancel / expiry
+    InProgress --> Finished: engine terminal outcome
+    InProgress --> Abandoned: explicit authorized policy
+    Finished --> Closed: close / retention
+    Finished --> Lobby: create separate rematch room
+    Closed --> [*]
+```
+
+- Room host is a lobby administrator, not game authority. Host may configure available seats before start, rotate invite and start only valid setup. Human seats require unique membership; bots need no ready confirmation. All-bot online rooms are deferred; require at least one human. Proposed no forced bot takeover or seat reassignment after start; an absent active human pauses progression until reconnect, with explicit abandonment policy to be approved. Other clients can inspect public state and own hands while waiting.
+- Use opaque random invite secrets; store digest, expiry/revocation and rate-limit attempts. No public room listings. Keep credentials and invite secrets out of telemetry and referrers. Validate room membership on every command, snapshot, history request and socket subscription; joining a lobby and joining an existing seat are distinct operations. Joining/starter races must be serialized.
+- Freeze edition, rulesVersion, setup, seat IDs/controllers and cosmetics snapshot at start. Stable authenticated viewerSeat is independent of currentPlayer. All ready/start checks server-side. On host disconnect, match remains server-owned; no host-only execution. Rematch creates new match ID, independent history and seed; use prior setup only as a template. Never mutate finished results.
+- Proposed logical API: createRoom, joinRoom(invite), configureRoom, setReady, startMatch, getMatchView, submitCommand, subscribe, getHistory, resume, leave/rematch. Actual REST/socket route names and SDK choice decided in the spike. No generic arbitrary engine dispatch exposed.
+
+## 6. Versioned command and view contract
+
+Conceptual, not a wire schema yet; choose JSON schemas and validate every input/output before public exposure. Keep revision separate from rulesVersion, protocolVersion and storage schemaVersion.
+
+```json
+{
+  "protocolVersion": 1,
+  "matchId": "opaque-match-id",
+  "commandId": "unique-id-per-intent",
+  "expectedRevision": 18,
+  "action": { "type": "quickManeuver", "args": [28] }
+}
+```
+
+Server derives actor from authenticated membership, validates schema/size/allowed command name and argument types, checks match lifecycle, seat/controller, current phase/active player, expected revision and edition, then invokes authoritative move. Example move is illustrative only; actual legality always from engine. No client RNG, result, raw ctx/G, playerID override, seed, undo, reset, admin or internal event command. Avoid exposing boardgame.io unguarded lobby/game endpoints; security checks must cover all engine entry points.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Gateway / Coordinator
+    participant E as Engine
+    participant D as Storage
+    C->>S: Auth + commandId + expectedRevision + intent
+    S->>D: Read receipt / lock or compare revision
+    S->>S: Authenticate + authorize + validate
+    S->>E: Execute legal intent as bound seat
+    E-->>S: Candidate state + resolved events
+    S->>D: Atomic state + history + receipt commit
+    D-->>S: Durable success
+    S-->>C: Ack + actor-scoped view
+    S-->>C: Ordered updates to authorized subscriptions
+```
+
+- Match command processing serialized or compare-and-swap protected, including bots. Read idempotency receipt for the same authenticated actor/match/commandId before rejecting a stale retry; same ID with different intent is a conflict. Persist acceptance, resulting revision and command fingerprint; no repeated effect. Rejected/invalid actions must not advance canonical game state or consume RNG. If stock runtime cannot provide required atomicity, document and test alternative adapter before use.
+- Accepted action increments a monotonic revision exactly once at the contract level (map engine _stateID if needed; do not assume one-to-one). Ack only after durable commit; if send fails, retry returns same receipt. Broadcast only after commit; a lost notification is repaired by snapshot sync. On DB failure, do not publish or claim success; retry from last committed RNG and state. No speculative online result, optimistic dice rolls, or prediction of hidden information. UI may show pending affordance only.
+- Proposed errors: UNAUTHENTICATED, FORBIDDEN, ROOM_NOT_FOUND, INVALID_SETUP, INVALID_ACTION, NOT_ACTIVE, STALE_REVISION, COMMAND_CONFLICT, MATCH_FINISHED, RATE_LIMITED, TEMPORARY_UNAVAILABLE, VERSION_UNSUPPORTED. Map details safely, never leak existence or private state to unauthorized callers. Stale revision -> resync, user may explicitly retry a new intent; do not automatically replay stale actions.
+- Snapshot envelope: matchId, revision, rulesVersion, protocolVersion, lifecycle, viewerSeat, public board/cells/terrain/positions/energy/status/turn/round/deckCount/public discard/handCounts/results, own hand, own legal actions/targets/reasons and ordered public events. All shapes must be explicit, edition-aware, testable. Opponent hand count is public; faces are private. Public card-play events may identify a revealed played card, not future draws, private card indices, or hidden selection. Nested object aliases must not retain secrets.
+- Use full sanitized snapshots initially (small turn-based state); optimize deltas only with measurements. Never expose deck order, opponent hands, RNG seed/state, plugin internals, undo/redo snapshots, raw action log, credentials or private bot strategy inputs. Server projections must cover REST, sockets, reconnection, history, errors, caches and logs. No security reliance on hidden CSS or on a boardgame.io default playerView. Server-side legal query results must be scoped and not reveal hidden state through reason text.
+- Shared presentation consumes authoritative ordered events with stable IDs, deduplicates replayed IDs, preserves card/dice/terrain/conquest/fall/victory sequence, and recovers after skipped events via current snapshot. Animation timing is local; no animation acknowledgement required to progress server state. Disable action input until local presentation allows it, but server legality never depends on client animations. Independent camera/2D/3D. Online history is read-only and uses safe public events, not restorable private snapshots. Existing local RESET/fork remains local.
+
+## 7. Persistence, reconnection and failure behavior
+
+Proposed logical data model (not migrations; choose store after spike):
+- profiles: subject ID, nickname, optional cosmetic preferences, timestamps; no provider secrets.
+- rooms: opaque ID, host subject, lobby config/version, status, invite digest/expiry; members: room ID, seat ID, subject, ready, role; unique seat and subject per room; bot seats have controller and no subject.
+- matches: room/match ID, immutable setup/seat map, edition, rulesVersion, schemaVersion, protocolVersion, revision, lifecycle, private serialized engine state including RNG/plugin state, terminal result, timestamps.
+- match_events: match ID, revision, sequence, safe public event payload, stable event ID. Internal private diagnostics separate and minimal; no raw private snapshot history exposed.
+- command_receipts: match ID, actor key, command ID, fingerprint, committed revision/result reference; unique idempotency key.
+- DB invariants: foreign keys/unique constraints, conditional update or row lock for revisions, transaction covering state/events/receipts. Store migration and backup/restore procedures; validate exact RNG restoration. PostgreSQL/Supabase candidate only; a local test storage adapter must have equivalent contract, not claim durability from memory. In-memory transport spike explicitly not releasable. For Supabase, authoritative tables private/unexposed; no direct anon/authenticated access; if any profile API is exposed, least privilege and RLS ownership tests, no service-role key in browser. Use server credentials via environment, never repository secrets.
+
+On socket loss show reconnecting, keep last view as stale, prevent actions, retry with bounded exponential backoff; refresh auth, bind same verified seat, fetch latest authorized snapshot and missing safe events. Deduplicate revisions/event IDs; ignore out-of-order old updates, snapshot resync for gaps. Retry uncertain commands using original ID; do not replay acknowledged actions. Restore after page refresh and server restart. On new device, authenticated Google account can discover authorized unfinished matches; guest device loss is documented. Multiple tabs for same seat allowed only with revision guards; no double move; session expiration needs reauthentication. No automatic turn advancement when a human disconnects. Server restarts recover matches and bot work from stored state; no persisted JS timer handle. Recovery tests must include commit-before-ack failure and RNG equivalence.
+
+Proposed version policy: each match pins edition/rules version and schema. Incompatible rules changes must not silently reinterpret saved matches; preserve compatible runtime or explicitly finish/archive old alpha matches with owner-approved migration policy. Protocol handshake rejects unsupported clients with refresh message. Define retention, cleanup, export/delete, guest expiry and backup policy before external release. Avoid indefinite retention of personal data. No production SLA promised.
+
+## 8. Server bots
+
+Reuse chooseR1BotAction / chooseClassicBotAction and existing actor-scoped controller views. Server scheduler discovers eligible bot seat at committed revision, schedules one work item keyed by match/revision/seat, re-reads current state, validates match/seat/revision, computes intent from sanitized view and submits through same coordinator. Idempotency + revision guard prevents duplicate timers/processes from performing two actions. Internal bot identity cannot be impersonated by clients. No access to opposing cards, future deck, RNG or private opponent information even though server owns full state. Use bounded delay for presentation pacing and bounded retry/error reporting; do not tie bot progress to client connectivity, animations or host tab. Stop on finish/abandon; recover pending bot work on restart. If bot cannot choose a legal action, report and pause safely rather than invent a move or bypass rules. Online pause/speed controls are room-wide policies only if explicitly approved; local bot controls remain unchanged. Test solo online (one human + bots), mixed rooms, repeated Drop In, recovery, draft and terminal behavior.
+
+## 9. Hosting, security and operations
+
+First development target: localhost two independent browser contexts, then same-origin HTTPS/WSS behind a private ngrok tunnel after explicit deployment authorization. Use one simple start-online.sh after integration, with preflight, safe failure, shutdown and no implicit public exposure; do not auto-start tunnels, install dependencies or create cloud resources without owner approval. Existing local scripts remain independent. Later evaluate an always-on Node host (Render candidate) and Supabase Auth/PostgreSQL; optional Vercel static frontend only if split origin is necessary. Validate free limits, cold starts, storage durability, OAuth callback origins, websocket support, timeout/connection limits and dependency advisories with current official docs. Do not promise free always-on service. No deploy on merge. No cloud accounts created by this design.
+
+Minimum external exposure gate: TLS, strict allowed origins/hosts, authentication and authorization on every endpoint, explicit route allowlist, bounded message/body sizes, rate limits for auth/room/commands, non-guessable IDs, invite revocation, schema validation, safe errors, redacted structured logs (match/revision/command correlation, no tokens or private payloads), dependency/security audit, environment validation and secret rotation instructions. Restrict CORS (not a substitute for auth), prevent cross-site WebSocket hijacking, and use CSRF protections when cookie auth is used. Use minimal Google scopes and avoid collecting emails unless needed. Add health/readiness endpoints without secrets or private metadata, metrics for rejected/stale commands, reconnects, bot stalls and commit failures. Single instance initially; multiple instances require explicit distributed coordination and subscription fanout proof. Document rollback and restore; never expose development/debug/Storybook endpoints on external server.
+
+## 10. Acceptance gates and implementation sequence
+
+Each phase requires its own issue/branch/tests/PR. The design PR does not authorize implementation or services. Implementation issue must reference this contract and approved decisions, name affected layer(s), include relevant edition/view matrix and document deviations before review. No UI/engine duplicate allowed; tests must verify real boundary, not just mocked UI. Suggested phases (not open work items until approved):
+
+| Phase | Deliverable | Exit evidence |
+| --- | --- | --- |
+| A. Runtime feasibility | Inspect lock/dependencies, supported boardgame.io extension/auth/view/storage hooks; real two-client Classic/R1 network experiment, deterministic restore incl. Classic randomness, compare Nakama only if blockers justify | Real process integration, versioned state/command prototype, packet privacy audit, atomic persistence feasibility, decision record; no public exposure |
+| B. Shared session | Extract minimum common session and presentation contracts; preserve local behavior, viewer identity, draft, history/fork, all edition/view feedback | Existing Jest/build + real browser regression + Storybook matrix; no backend dependency for local |
+| C. Identity and rooms | Auth adapter/test identity locally; Google/guest configuration only with authorization, private invite and seat lifecycle | Two isolated sessions, unauthorized joins/commands/subscriptions rejected, start race tests, no credential leakage |
+| D. Match authority and privacy | Network coordinator, all four game definitions, server-generated legal targets, scoped events and history | Two real clients synchronize each move; malicious playerID, hidden state probes, illegal/stale/duplicate commands rejected; local parity |
+| E. Persistence and recovery | Durable atomic match/receipt/history, reconnect/resume, version gates | Restart/refresh/two-tab/gap/commit-before-ack/DB-failure tests, restore RNG/outcomes; guest limits explained |
+| F. Online bots and polish | Server scheduler, human/bot combinations, shared animation ordering and victory | Online solo and mixed play, three difficulties, stale scheduler and restart tests; 2D/3D parity |
+| G. Private playtest | One-command dev startup, operator checklist, approved tunnel/host and real friends test | All earlier gates green, dependency/security review, devices/networks checked, explicit owner deploy authorization |
+
+Coverage matrix: Classic, Fixed, Dynamic Random, Dynamic Draft × 2D/3D gameplay × local and online; all supported player counts/formats; representative Human-only, solo+Easy/Medium/Hard and mixed seats. Draft setup remains current shared 2D unless separately approved. Add deterministic engine fixtures, protocol schema tests, privacy allowlist + adversarial serialization tests, authenticated integration against real server/storage, two isolated browser contexts with independent seats, network interruptions, duplicate/reordered messages, multi-tab race, host disconnect, session expiry, invite revocation and bot stale/restart. Include card visibility outside own turn (private only), energy/turn, dice, terrain effects, repeated attacks, recovery, victory and read-only history. Test narrow phone and desktop and at least one real remote connection before external acceptance. Record which checks ran, exact results, pending limitations. Existing local CI issues must not be hidden. No release on isolated stubs alone.
+
+## 11. AI contributor checklist and decision backlog
+
+Before every online-related task:
+1. Read AGENTS.md, required docs and this target; check current main, issues/PRs, code and tests. Verify relevant external SDK/API documentation.
+2. Identify accepted decisions vs proposals; do not infer approval from this draft. Stop at required owner decisions instead of silently choosing a conflicting design.
+3. Identify the smallest issue-scoped change and dependency boundaries; preserve local functionality and all editions/views. Use existing code, no parallel game implementations. Specify actor and data visibility for every new field/event/action.
+4. Test authorization, stale/retry behavior, private data and local parity; record real results and update HANDOFF, architecture and decisions as applicable.
+5. No direct main commits, merge, external service creation, deployment, auto-deploy or paid resources without explicit authorization. No credentials in docs or code. Keep project contents in English.
+
+Owner review decisions still required: ratify alpha scope and target; provider/transport choice after feasibility evidence; identity/linking collision policy and guest recovery; exact disconnect/abandon/host policies and retention; version compatibility and persistence adapter; tunnel/hosting and spending authorization. Confirm specific UX (room ready/rematch) with playtest feedback. Changes in gameplay rules are governed separately by existing approved editions. Once approved, record decision IDs and convert only the next phase into execution issues; do not treat this proposal as blanket authorization.
+
+## References
+
+- [Current architecture](ARCHITECTURE.md), [MVP](MVP.md), [decisions](DECISIONS.md), [handoff](HANDOFF.md), [roadmap](ROADMAP.md).
+- Existing source: [server](../src/server/index.js), [routes](../src/Routes.js), [edition adapter](../src/game/editionPresentation.js), [local session](../src/pages/LocalPage/LocalHistoryGame.js), [local bots](../src/pages/LocalPage/useLocalBots.js), [viewer policy](../src/game/viewerSeat.js), [local tests](../src/pages/LocalPage/LocalHistoryGame.test.js).
+- Provider verification entry points for feasibility phase (not evidence of completed compatibility tests): https://boardgame.io/documentation/ , https://supabase.com/docs/guides/auth/social-login/auth-google , https://supabase.com/docs/guides/auth/auth-anonymous , https://supabase.com/docs/guides/database/postgres/row-level-security .
