@@ -34,7 +34,7 @@ function Choices({ children, label }) {
 }
 
 function Choice({ title, detail, Icon, onClick, disabled = false, comingSoon = false }) {
-    return <button type="button" disabled={disabled} onClick={onClick}>
+    return <button type="button" disabled={disabled} onClick={onClick} style={disabled ? { opacity: .6, cursor: 'not-allowed' } : undefined}>
         <strong>{Icon && <Icon aria-hidden="true"/>}{title}{comingSoon && <small>Coming Soon</small>}</strong>
         <span>{detail}</span>
     </button>
@@ -102,6 +102,8 @@ function Friends({ onBack, onLobby }) {
             <Choice title="Join private room" detail="Use an invitation from a friend." disabled/>
         </Choices>
         <p>Room commands require the future authenticated room service.</p>
+        <TextField fullWidth size="small" label="Invitation" placeholder="Invitation from a friend" disabled/>
+        <p>Never use a real invitation in this preview.</p>
         <Fab variant="extended" size="medium" onClick={onLobby}>Preview lobby layout</Fab>
     </Shell>
 }
@@ -123,8 +125,8 @@ function Bots({ onBack }) {
     </>}>
         <h2>Choose bot difficulty</h2>
         <p>Player 1 · You (Human)</p>
-        {levels.map((level, index) => <p key={index}><BotDifficulty label={'Player ' + (index + 2) + ' difficulty'} value={level}
-            onChange={next => setLevels(current => current.map((item, i) => i === index ? next : item))}/></p>)}
+        {levels.map((level, index) => <div className="sk-setup-bots" key={index}><BotDifficulty label={'Player ' + (index + 2) + ' difficulty'} value={level}
+            onChange={next => setLevels(current => current.map((item, i) => i === index ? next : item))}/></div>)}
         <ServiceAction>Start private match</ServiceAction>
     </Shell>
 }
@@ -147,7 +149,7 @@ function Lobby({ role, onBack }) {
         {host && <ServiceAction>Share invitation</ServiceAction>}
     </>}>
         <h2>{role === 'successor' ? 'Host changed' : host ? 'You are the host' : 'You are a member'}</h2>
-        {role === 'successor' && <p role="status">Illustrative state: another human is now the host.</p>}
+        {role === 'successor' && <p role="status">Illustrative state: the previous host left and another human is now the host.</p>}
         <div className="sk-setup-controller-grid" aria-label="Lobby participants" role="group">
             <Seat index={0} name="You" detail={host ? 'Human · Host' : 'Human · Member'}/>
             <Seat index={1} name="Kai" detail={host ? 'Human · Member' : 'Human · Host'}/>
