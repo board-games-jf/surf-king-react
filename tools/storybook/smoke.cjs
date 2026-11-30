@@ -112,7 +112,7 @@ async function main() {
                     const row = dock.locator('.r1-turn-summary')
                     await row.getByRole('button', { name: 'End turn' }).waitFor()
                     await row.getByRole('button', { name: 'Reopen dice result' }).waitFor()
-                    const boxes = await row.locator(':scope > button').evaluateAll(buttons =>
+                    const boxes = await row.locator(':scope > button, :scope > .r1-turn-card > button').evaluateAll(buttons =>
                         buttons.filter(b => b.getClientRects().length).map(b => {
                             const r = b.getBoundingClientRect()
                             return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
