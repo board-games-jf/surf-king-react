@@ -16,7 +16,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
     const energyCap = editionEnergyCap(G)
     const winner = editionWinner(G)
     return (
-        <div className="r1-round-order" aria-label="Round play order">
+        <>
+            <div className="r1-round-order" aria-label="Round play order">
                 {roundOrder.map(({ id, status }, slot) => {
                     if (!expanded && String(id) !== String(ctx.currentPlayer)) return null
                     const p = G.players[id]
@@ -104,8 +105,9 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                         </button>
                     )
                 })}
-                {expanded && <BotControls />}
-                {botHud && <span className="sk-bot-live-status" role="status">{botHud.activePlayerId != null ? 'Player ' + (botHud.activePlayerId + 1) + ' · ' + botHud.status : ''}</span>}
             </div>
+            {expanded && <BotControls />}
+            {botHud && <span className="sk-bot-live-status" role="status">{botHud.activePlayerId != null ? 'Player ' + (botHud.activePlayerId + 1) + ' · ' + botHud.status : ''}</span>}
+        </>
     )
 }
