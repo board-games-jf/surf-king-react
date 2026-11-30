@@ -3,8 +3,20 @@ import { adaptiveStartingResources, adaptiveMatchInfo } from './matchSetup'
 import { INVALID_MOVE } from 'boardgame.io/core'
 import layout from '../../map/layout/board-layout.json'
 import {
-    CardAmulet, CardChange, CardHangLoose, CardBigWave, CardCyclone, CardEnergyX2, CardIsland,
-    CardJumping, CardLifeGuardFloat, CardShark, CardStone, CardStorm, CardSunburn, CardTsunami,
+    CardAmulet,
+    CardChange,
+    CardHangLoose,
+    CardBigWave,
+    CardCyclone,
+    CardEnergyX2,
+    CardIsland,
+    CardJumping,
+    CardLifeGuardFloat,
+    CardShark,
+    CardStone,
+    CardStorm,
+    CardSunburn,
+    CardTsunami,
 } from '../Cards'
 
 export const R1 = 'R1'
@@ -15,75 +27,95 @@ export const CHANGE_RANGE = 2
 export const DROP_IN_RANGE = 2
 export const DROP_IN_MIN_ENERGY = 2
 export const DROP_IN_MAX_DICE = 2
-export const r1MaxAttackDice = energy => Math.max(0, Math.min(DROP_IN_MAX_DICE, energy - 1))
-export const r1ConquestPhase = phase => ['swap_card', 'swap_attack'].includes(phase)
-const dropInPhase = G => G.moved ? r1ConquestPhase(G.currentMove) :
-    ['use_card', 'maneuver'].includes(G.currentMove)
+export const r1MaxAttackDice = (energy) => Math.max(0, Math.min(DROP_IN_MAX_DICE, energy - 1))
+export const r1ConquestPhase = (phase) => ['swap_card', 'swap_attack'].includes(phase)
+const dropInPhase = (G) => (G.moved ? r1ConquestPhase(G.currentMove) : ['use_card', 'maneuver'].includes(G.currentMove))
 export const CardSurfCurrent = { Name: 'Surf Current', Category: 'Action' }
 export const R1_INVENTORY = [
-    [CardEnergyX2, 8], [CardLifeGuardFloat, 6], [CardBigWave, 7],
-    [CardSunburn, 10], [CardTsunami, 3], [CardStone, 4], [CardStorm, 5],
-    [CardCyclone, 3], [CardIsland, 3], [CardJumping, 4], [CardChange, 1], [CardHangLoose, 3], [CardAmulet, 4], [CardSurfCurrent, 3],
+    [CardEnergyX2, 8],
+    [CardLifeGuardFloat, 6],
+    [CardBigWave, 7],
+    [CardSunburn, 10],
+    [CardTsunami, 3],
+    [CardStone, 4],
+    [CardStorm, 5],
+    [CardCyclone, 3],
+    [CardIsland, 3],
+    [CardJumping, 4],
+    [CardChange, 1],
+    [CardHangLoose, 3],
+    [CardAmulet, 4],
+    [CardSurfCurrent, 3],
 ]
-const ADJ = layout.cells.map(c => layout.cells.filter(d => d.id !== c.id &&
-    Math.abs(Math.hypot(c.x - d.x, c.z - d.z) - Math.sqrt(3) * layout.hexRadius) < 0.005
-).map(d => d.id))
-const graphDistances = adjacency => adjacency.map((_, start) => {
-    const distances = Array(adjacency.length).fill(Infinity)
-    const queue = [start]
-    distances[start] = 0
-    for (let i = 0; i < queue.length; i++) {
-        adjacency[queue[i]].forEach(to => {
-            if (distances[to] !== Infinity) return
-            distances[to] = distances[queue[i]] + 1
-            queue.push(to)
-        })
-    }
-    return distances
-})
+const ADJ = layout.cells.map((c) =>
+    layout.cells
+        .filter(
+            (d) => d.id !== c.id && Math.abs(Math.hypot(c.x - d.x, c.z - d.z) - Math.sqrt(3) * layout.hexRadius) < 0.005
+        )
+        .map((d) => d.id)
+)
+const graphDistances = (adjacency) =>
+    adjacency.map((_, start) => {
+        const distances = Array(adjacency.length).fill(Infinity)
+        const queue = [start]
+        distances[start] = 0
+        for (let i = 0; i < queue.length; i++) {
+            adjacency[queue[i]].forEach((to) => {
+                if (distances[to] !== Infinity) return
+                distances[to] = distances[queue[i]] + 1
+                queue.push(to)
+            })
+        }
+        return distances
+    })
 const DIST = graphDistances(ADJ)
-const adaptiveGraphs = Object.fromEntries([23, 37, 53].map(size => {
-    const cut = size === 23 ? 2 : size === 37 ? 4 : 6
-    const ids = layout.cells.filter(c => Math.abs(c.x) <= cut).map(c => c.id)
-    const active = new Set(ids)
-    const adjacency = ADJ.map((neighbors, id) => active.has(id) ? neighbors.filter(to => active.has(to)) : [])
-    return [size, { ids, adjacency, distances: graphDistances(adjacency) }]
-}))
-const graphFor = G => adaptiveGraphs[G.boardSize] || { adjacency: ADJ, distances: DIST }
+const adaptiveGraphs = Object.fromEntries(
+    [23, 37, 53].map((size) => {
+        const cut = size === 23 ? 2 : size === 37 ? 4 : 6
+        const ids = layout.cells.filter((c) => Math.abs(c.x) <= cut).map((c) => c.id)
+        const active = new Set(ids)
+        const adjacency = ADJ.map((neighbors, id) => (active.has(id) ? neighbors.filter((to) => active.has(to)) : []))
+        return [size, { ids, adjacency, distances: graphDistances(adjacency) }]
+    })
+)
+const graphFor = (G) => adaptiveGraphs[G.boardSize] || { adjacency: ADJ, distances: DIST }
 const distance = (G, from, to) => graphFor(G).distances[from][to]
-export const isBeach = id => Number.isInteger(id) && id >= 49 && id <= 52
+export const isBeach = (id) => Number.isInteger(id) && id >= 49 && id <= 52
 const choose = (ctx, values) => values[Math.floor(ctx.random.Number() * values.length)]
 const actor = (G, ctx) => G.players[ctx.currentPlayer]
-const shielded = p => p.activeCard.some(c => c.Name === CardAmulet.Name)
-const hangLoose = p => p.activeCard.some(c => c.Name === CardHangLoose.Name)
-export const r1Occupants = (G, id) => Object.values(G.players).filter(p => p.cellPosition === id)
-const freeNeighbors = (G, from) => (graphFor(G).adjacency[from] || []).filter(to => r1Occupants(G, to).length < HEX_CAPACITY)
-export const r1PlayerCard = name => name === CardChange.Name || Boolean(R1_ATTACK_RANGE[name])
+const shielded = (p) => p.activeCard.some((c) => c.Name === CardAmulet.Name)
+const hangLoose = (p) => p.activeCard.some((c) => c.Name === CardHangLoose.Name)
+export const r1Occupants = (G, id) => Object.values(G.players).filter((p) => p.cellPosition === id)
+const freeNeighbors = (G, from) =>
+    (graphFor(G).adjacency[from] || []).filter((to) => r1Occupants(G, to).length < HEX_CAPACITY)
+export const r1PlayerCard = (name) => name === CardChange.Name || Boolean(R1_ATTACK_RANGE[name])
 // Player positions are the only authoritative R1 occupancy representation.
-const playerCells = (G, ids) => [...new Set(ids.map(id => G.players[id].cellPosition))]
+const playerCells = (G, ids) => [...new Set(ids.map((id) => G.players[id].cellPosition))]
 export const r1Neighbors = (from, G = {}) => (graphFor(G).adjacency[from] || []).slice()
-const alive = p => p.energy > 0 && !isBeach(p.cellPosition)
-const capEnergy = (p, value) => { p.energy = Math.min(MAX_ENERGY, value) }
+const alive = (p) => p.energy > 0 && !isBeach(p.cellPosition)
+const capEnergy = (p, value) => {
+    p.energy = Math.min(MAX_ENERGY, value)
+}
 export const R1_PLACEMENT_RANGE = { Stone: 3, Storm: 2, Cyclone: 2, Island: 2 }
 export const R1_ATTACK_RANGE = { 'Big wave': 2, Sunburn: 3, Tsunami: 1 }
 export const R1_ADAPTIVE_ATTACK_RANGE = { 'Big wave': 3, Sunburn: 4, Tsunami: 1 }
 export const r1AttackRange = (G, name) => (G.boardSize ? R1_ADAPTIVE_ATTACK_RANGE : R1_ATTACK_RANGE)[name]
-export const r1PlacementRange = (G, name) => G.boardSize && name === 'Cyclone' ? 3 : R1_PLACEMENT_RANGE[name]
+export const r1PlacementRange = (G, name) => (G.boardSize && name === 'Cyclone' ? 3 : R1_PLACEMENT_RANGE[name])
 const attackDamage = { 'Big wave': 2, Sunburn: 1, Tsunami: 3 }
 const ADAPTIVE_COUNTS = [9, 8, 6, 6, 2, 4, 5, 4, 4, 3, 1, 4, 4, 4]
 export const R1_ADAPTIVE_INVENTORY = R1_INVENTORY.map(([card], index) => [card, ADAPTIVE_COUNTS[index]])
-export const r1Inventory = G => G.boardSize ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY
+export const r1Inventory = (G) => (G.boardSize ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY)
 const placementNames = Object.keys(R1_PLACEMENT_RANGE)
 const attackNames = Object.keys(R1_ATTACK_RANGE)
-const validCell = id => Number.isInteger(id) && id >= 0 && id < ADJ.length
+const validCell = (id) => Number.isInteger(id) && id >= 0 && id < ADJ.length
 
 export function createR1Deck(adaptive = false) {
     let id = 0
     return (adaptive ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY).flatMap(([card, count]) =>
-        Array.from({ length: count }, () => ({ ...card, id: id++ })))
+        Array.from({ length: count }, () => ({ ...card, id: id++ }))
+    )
 }
 function draw(G, ctx, p) {
-
     if (!G.deck.length && G.discardedCards.length) {
         G.deck = ctx.random.Shuffle(G.discardedCards)
         G.discardedCards = []
@@ -104,37 +136,77 @@ function setupMatch(ctx, adaptive, startingPositions = 'random') {
     const info = adaptiveMatchInfo(n)
     const size = info.hexes
     const shuffled = ctx.random.Shuffle([0, 1, 2, 3, 4, 5, 6])
-    const candidates = n === 2 ? [1, 2] : n === 3 ? [1, 2, 5] :
-        n === 4 ? (!adaptive || ctx.random.Number() < .5 ? [1, 2, 4, 5] : [1, 2, 5, 6]) :
-        n === 5 ? [1, 2, 4, 5, 6] : n === 6 ? [0, 1, 2, 3, 4, 6] : [0, 1, 2, 3, 4, 5, 6]
-    const starts = adaptive ? shuffled.filter(id => candidates.includes(id)) : shuffled
+    const candidates =
+        n === 2
+            ? [1, 2]
+            : n === 3
+            ? [1, 2, 5]
+            : n === 4
+            ? !adaptive || ctx.random.Number() < 0.5
+                ? [1, 2, 4, 5]
+                : [1, 2, 5, 6]
+            : n === 5
+            ? [1, 2, 4, 5, 6]
+            : n === 6
+            ? [0, 1, 2, 3, 4, 6]
+            : [0, 1, 2, 3, 4, 5, 6]
+    const starts = adaptive ? shuffled.filter((id) => candidates.includes(id)) : shuffled
     const order = ctx.random.Shuffle(Array.from({ length: ctx.numPlayers }, (_, id) => id))
     const G = {
-        ruleset: R1, cells: layout.cells.map(c => ({ position: c.id })),
-        ...(adaptive ? { boardSize: size, activeCellIds: adaptiveGraphs[size].ids.slice(),
-            format: info.format, winnerReason: null } : {}),
-        players: {}, deck: ctx.random.Shuffle(createR1Deck(adaptive)), discardedCards: [],
-        turn: 1, order, nextPlayer: order[0], completedInRound: 0,
-        currentMove: 'use_card', moved: false, redirected: false, pendingSwap: null,
-        winner: null, finishers: [], 
-        message: 'Round 1: no attacks.', atkDices: [], defDices: [], dropResult: null, dropResultSequence: 0,
+        ruleset: R1,
+        cells: layout.cells.map((c) => ({ position: c.id })),
+        ...(adaptive
+            ? {
+                  boardSize: size,
+                  activeCellIds: adaptiveGraphs[size].ids.slice(),
+                  format: info.format,
+                  winnerReason: null,
+              }
+            : {}),
+        players: {},
+        deck: ctx.random.Shuffle(createR1Deck(adaptive)),
+        discardedCards: [],
+        turn: 1,
+        order,
+        nextPlayer: order[0],
+        completedInRound: 0,
+        currentMove: 'use_card',
+        moved: false,
+        redirected: false,
+        pendingSwap: null,
+        winner: null,
+        finishers: [],
+        message: 'Round 1: no attacks.',
+        atkDices: [],
+        defDices: [],
+        dropResult: null,
+        dropResultSequence: 0,
     }
-    const sharks = !adaptive ? [28, 29, 30, 31] : n <= 3 ? [22, 23] : n <= 5 ? [29, 30] :
-        n === 6 ? [29, 30, 35, 38] : ctx.random.Number() < .5 ? [29, 31, 35, 37] : [28, 30, 36, 38]
+    const sharks = !adaptive
+        ? [28, 29, 30, 31]
+        : n <= 3
+        ? [22, 23]
+        : n <= 5
+        ? [29, 30]
+        : n === 6
+        ? [29, 30, 35, 38]
+        : ctx.random.Number() < 0.5
+        ? [29, 31, 35, 37]
+        : [28, 30, 36, 38]
     for (const id of sharks) G.cells[id].obstacle = { ...CardShark }
     for (let i = 0; i < ctx.numPlayers; i++) {
-        const p = { position: i, cellPosition: starts[i], energy: 2, cards: [],
-            activeCard: [], fellOffTheBoard: -1 }
+        const p = { position: i, cellPosition: starts[i], energy: 2, cards: [], activeCard: [], fellOffTheBoard: -1 }
         G.players[i] = p
         draw(G, ctx, p)
         draw(G, ctx, p)
     }
-    if (adaptive) for (let slot = 0; slot < n; slot++) {
-        const p = G.players[order[slot]]
-        const resources = adaptiveStartingResources(n, slot, startingPositions)
-        p.energy = resources.energy
-        while (p.cards.length < resources.cards) draw(G, ctx, p)
-    }
+    if (adaptive)
+        for (let slot = 0; slot < n; slot++) {
+            const p = G.players[order[slot]]
+            const resources = adaptiveStartingResources(n, slot, startingPositions)
+            p.energy = resources.energy
+            while (p.cards.length < resources.cards) draw(G, ctx, p)
+        }
     if (startingPositions === 'draft') {
         G.draft = { available: candidates.slice().sort((a, b) => a - b), remainingPlayers: order.slice().reverse() }
         for (const p of Object.values(G.players)) p.cellPosition = null
@@ -148,12 +220,18 @@ function setupMatch(ctx, adaptive, startingPositions = 'random') {
 // Only the current chooser can claim an available start; the first initiative slot receives the final cell.
 export function chooseR1Start(G, ctx, id) {
     const draft = G.draft
-    if (G.currentMove !== 'draft' || !draft || G.winner !== null ||
+    if (
+        G.currentMove !== 'draft' ||
+        !draft ||
+        G.winner !== null ||
         String(draft.remainingPlayers[0]) !== String(ctx.currentPlayer) ||
-        !Number.isInteger(id) || !draft.available.includes(id)) return INVALID_MOVE
+        !Number.isInteger(id) ||
+        !draft.available.includes(id)
+    )
+        return INVALID_MOVE
     const playerId = draft.remainingPlayers.shift()
     G.players[playerId].cellPosition = id
-    draft.available = draft.available.filter(cell => cell !== id)
+    draft.available = draft.available.filter((cell) => cell !== id)
     if (draft.remainingPlayers.length === 1) {
         G.players[draft.remainingPlayers[0]].cellPosition = draft.available[0]
         G.draft = null
@@ -167,6 +245,7 @@ export function chooseR1Start(G, ctx, id) {
 export function beginR1Turn(G, ctx) {
     if (G.currentMove === 'draft') return
     const p = actor(G, ctx)
+    if (G.turn > 1) draw(G, ctx, p)
     G.discardedCards.push(...p.activeCard)
     p.activeCard = []
     G.currentMove = p.energy === 0 ? 'recover' : 'use_card'
@@ -176,8 +255,12 @@ export function beginR1Turn(G, ctx) {
     G.atkDices = []
     G.defDices = []
     G.dropResult = null
-    G.message = G.turn === 1 ? 'Round 1: no attacks.' :
-        p.energy === 0 ? 'Recover on your board.' : 'Play up to one card, attack while you have 2+ energy, then move.'
+    G.message =
+        G.turn === 1
+            ? 'Round 1: no attacks.'
+            : p.energy === 0
+            ? 'Recover on your board.'
+            : 'Play up to one card, attack while you have 2+ energy, then move.'
 }
 function spend(G, p, index, zone = 'discard') {
     const [card] = p.cards.splice(index, 1)
@@ -203,53 +286,71 @@ function hurt(G, ctx, p, damage, attacker = null) {
         receiveCard(G, ctx, attacker, card)
     } else G.discardedCards.push(card)
 }
-function relocate(G, p, to) { p.cellPosition = to }
+function relocate(G, p, to) {
+    p.cellPosition = to
+}
 function terrainDamage(G, ctx, p, amount, source) {
     const before = p.energy
     hurt(G, ctx, p, amount)
     const loss = before - p.energy
-    if (loss > 0) G.terrainEnergyEvent = { id: (G.terrainEnergyEvent?.id || 0) + 1, playerId: p.position, amount: loss, source }
+    if (loss > 0)
+        G.terrainEnergyEvent = { id: (G.terrainEnergyEvent?.id || 0) + 1, playerId: p.position, amount: loss, source }
 }
 function arrive(G, ctx, p, from, to, visited = new Set()) {
     if (visited.size === 0) G.cycloneTravelEvents = []
     const tile = G.cells[to].obstacle
     switch (tile?.Name) {
-        case CardShark.Name: terrainDamage(G, ctx, p, 2, 'Shark'); break
+        case CardShark.Name:
+            terrainDamage(G, ctx, p, 2, 'Shark')
+            break
         case CardStone.Name:
             G.discardedCards.push(tile)
             delete G.cells[to].obstacle
             terrainDamage(G, ctx, p, 1, 'Stone')
             break
-        case CardStorm.Name: terrainDamage(G, ctx, p, 1, 'Storm'); break
+        case CardStorm.Name:
+            terrainDamage(G, ctx, p, 1, 'Storm')
+            break
         case CardIsland.Name: {
             const before = p.energy
             capEnergy(p, p.energy + 2)
-            G.terrainEnergyEvent = { id: (G.terrainEnergyEvent?.id || 0) + 1, playerId: p.position,
-                amount: p.energy - before, source: 'Island', direction: 'gain' }
+            G.terrainEnergyEvent = {
+                id: (G.terrainEnergyEvent?.id || 0) + 1,
+                playerId: p.position,
+                amount: p.energy - before,
+                source: 'Island',
+                direction: 'gain',
+            }
             // Island is persistent terrain; every ordinary entry restores energy.
             break
         }
         case CardCyclone.Name: {
             visited.add(to)
-            const exits = freeNeighbors(G, to).filter(id => id !== from && !visited.has(id))
+            const exits = freeNeighbors(G, to).filter((id) => id !== from && !visited.has(id))
             if (!exits.length) break
             const destination = choose(ctx, exits)
             G.redirected = true
             // Public visual cue only: the engine has already selected the authoritative exit.
-            G.cycloneTravelEvent = { id: (G.cycloneTravelEvent?.id || 0) + 1,
-                playerId: p.position, from: visited.size === 1 ? from : to, via: to, to: destination }
+            G.cycloneTravelEvent = {
+                id: (G.cycloneTravelEvent?.id || 0) + 1,
+                playerId: p.position,
+                from: visited.size === 1 ? from : to,
+                via: to,
+                to: destination,
+            }
             G.cycloneTravelEvents.push({ ...G.cycloneTravelEvent })
             relocate(G, p, destination)
             G.message = 'Cyclone redirected Player ' + (p.position + 1) + '.'
             arrive(G, ctx, p, to, destination, visited)
             break
         }
-        default: break
+        default:
+            break
     }
 }
 function finishDominion(G) {
     if (G.format !== 'Dominion' || G.winner !== null) return false
-    const standing = Object.values(G.players).filter(p => p.energy > 0)
+    const standing = Object.values(G.players).filter((p) => p.energy > 0)
     if (standing.length !== 1) return false
     G.winner = standing[0].position
     G.winnerReason = 'dominion'
@@ -260,7 +361,6 @@ function finishDominion(G) {
 }
 function endR1Turn(G, ctx) {
     const p = actor(G, ctx)
-    if (G.moved && p.energy > 0) draw(G, ctx, p)
     G.completedInRound++
     if (isBeach(p.cellPosition)) {
         G.finishers.push(p.position)
@@ -290,27 +390,36 @@ function continueAfterConquest(G, ctx, cardUnused) {
     const p = actor(G, ctx)
     if (alive(p)) {
         G.currentMove = cardUnused ? 'swap_card' : 'swap_attack'
-        if (r1DropPlayerTargets(G, ctx).length ||
-            (cardUnused && p.cards.some((_, i) => r1CardPlayable(G, ctx, i)))) return
+        if (r1DropPlayerTargets(G, ctx).length || (cardUnused && p.cards.some((_, i) => r1CardPlayable(G, ctx, i))))
+            return
     }
     G.currentMove = 'turn_end'
     endR1Turn(G, ctx)
 }
 export function r1MoveTargets(G, ctx) {
     const p = actor(G, ctx)
-    if (!p || G.winner != null || !alive(p) || !['maneuver', 'current_first', 'current_second'].includes(G.currentMove)) return []
+    if (!p || G.winner != null || !alive(p) || !['maneuver', 'current_first', 'current_second'].includes(G.currentMove))
+        return []
     return freeNeighbors(G, p.cellPosition)
 }
 export function r1CardPlayerTargets(G, ctx, index) {
     const p = actor(G, ctx)
     const name = p?.cards[index]?.Name
-    if (!p || G.winner != null || !alive(p) || G.turn <= 1 || !['use_card', 'swap_card'].includes(G.currentMove)) return []
+    if (!p || G.winner != null || !alive(p) || G.turn <= 1 || !['use_card', 'swap_card'].includes(G.currentMove))
+        return []
     const change = name === CardChange.Name
     const range = change ? CHANGE_RANGE : r1AttackRange(G, name)
     if (!range || (change && (G.currentMove !== 'use_card' || G.moved))) return []
-    return Object.values(G.players).filter(q => q.position !== p.position && alive(q) &&
-        !shielded(q) && (change ? q.cellPosition !== p.cellPosition : q.energy > 1) &&
-        distance(G, p.cellPosition, q.cellPosition) <= range).map(q => q.position)
+    return Object.values(G.players)
+        .filter(
+            (q) =>
+                q.position !== p.position &&
+                alive(q) &&
+                !shielded(q) &&
+                (change ? q.cellPosition !== p.cellPosition : q.energy > 1) &&
+                distance(G, p.cellPosition, q.cellPosition) <= range
+        )
+        .map((q) => q.position)
 }
 export function r1CardTargets(G, ctx, index) {
     const p = actor(G, ctx)
@@ -318,16 +427,34 @@ export function r1CardTargets(G, ctx, index) {
     if (!p || G.winner != null || !['use_card', 'swap_card'].includes(G.currentMove) || !alive(p)) return []
     if (G.currentMove === 'swap_card' && name === CardJumping.Name) return []
     const from = p.cellPosition
-    if (placementNames.includes(name)) return G.cells.filter(c => c.position >= 7 && c.position < 49 &&
-        !r1Occupants(G, c.position).length && !c.obstacle && distance(G, from, c.position) <= r1PlacementRange(G, name)).map(c => c.position)
-    if (name === CardJumping.Name) return freeNeighbors(G, from).filter(to => !!G.cells[to].obstacle)
+    if (placementNames.includes(name))
+        return G.cells
+            .filter(
+                (c) =>
+                    c.position >= 7 &&
+                    c.position < 49 &&
+                    !r1Occupants(G, c.position).length &&
+                    !c.obstacle &&
+                    distance(G, from, c.position) <= r1PlacementRange(G, name)
+            )
+            .map((c) => c.position)
+    if (name === CardJumping.Name) return freeNeighbors(G, from).filter((to) => !!G.cells[to].obstacle)
     return playerCells(G, r1CardPlayerTargets(G, ctx, index))
 }
 export function r1DropPlayerTargets(G, ctx) {
     const p = actor(G, ctx)
-    if (!p || G.winner != null || !alive(p) || p.energy < DROP_IN_MIN_ENERGY || !dropInPhase(G) || G.turn === 1) return []
-    return Object.values(G.players).filter(q => q.position !== p.position && alive(q) &&
-        !shielded(q) && !hangLoose(q) && distance(G, p.cellPosition, q.cellPosition) <= DROP_IN_RANGE).map(q => q.position)
+    if (!p || G.winner != null || !alive(p) || p.energy < DROP_IN_MIN_ENERGY || !dropInPhase(G) || G.turn === 1)
+        return []
+    return Object.values(G.players)
+        .filter(
+            (q) =>
+                q.position !== p.position &&
+                alive(q) &&
+                !shielded(q) &&
+                !hangLoose(q) &&
+                distance(G, p.cellPosition, q.cellPosition) <= DROP_IN_RANGE
+        )
+        .map((q) => q.position)
 }
 export function r1DropTargets(G, ctx) {
     return playerCells(G, r1DropPlayerTargets(G, ctx))
@@ -335,26 +462,49 @@ export function r1DropTargets(G, ctx) {
 // Explicit player ID required when multiple legal opponents share a target hex.
 // Cell-only calls remain safe for unambiguous targets.
 function resolveTarget(G, ids, to, playerId) {
-    const candidates = ids.filter(id => G.players[id].cellPosition === to)
+    const candidates = ids.filter((id) => G.players[id].cellPosition === to)
     if (playerId !== undefined) return candidates.includes(playerId) ? G.players[playerId] : null
     return candidates.length === 1 ? G.players[candidates[0]] : null
 }
 export function r1AttackTargetBlocks(G, ctx, range, targets, kind = 'card', playerIds = null) {
     const p = actor(G, ctx)
     if (!p || G.winner != null) return []
-    const legal = new Set(playerIds ?? Object.values(G.players).filter(q => targets.includes(q.cellPosition) &&
-        q.position !== p.position && alive(q) && !shielded(q) &&
-        (kind !== 'drop' || !hangLoose(q)) && (kind !== 'card' || q.energy > 1) &&
-        (kind !== 'change' || q.cellPosition !== p.cellPosition)).map(q => q.position))
+    const legal = new Set(
+        playerIds ??
+            Object.values(G.players)
+                .filter(
+                    (q) =>
+                        targets.includes(q.cellPosition) &&
+                        q.position !== p.position &&
+                        alive(q) &&
+                        !shielded(q) &&
+                        (kind !== 'drop' || !hangLoose(q)) &&
+                        (kind !== 'card' || q.energy > 1) &&
+                        (kind !== 'change' || q.cellPosition !== p.cellPosition)
+                )
+                .map((q) => q.position)
+    )
     const phaseReason = r1AttackUnavailableReason(G, ctx, range, [p.cellPosition], kind)
-    return Object.values(G.players).filter(q => q.position !== p.position && !legal.has(q.position))
-        .map(q => {
-            const code = isBeach(q.cellPosition) ? 'finished' : q.energy === 0 ? 'fallen' :
-                distance(G, p.cellPosition, q.cellPosition) > range ? 'range' :
-                phaseReason ? 'phase' : shielded(q) ? 'protected' :
-                kind === 'drop' && hangLoose(q) ? 'hangloose' :
-                kind === 'change' && q.cellPosition === p.cellPosition ? 'samecell' :
-                kind === 'card' && q.energy === 1 ? 'minimum' : 'unavailable'
+    return Object.values(G.players)
+        .filter((q) => q.position !== p.position && !legal.has(q.position))
+        .map((q) => {
+            const code = isBeach(q.cellPosition)
+                ? 'finished'
+                : q.energy === 0
+                ? 'fallen'
+                : distance(G, p.cellPosition, q.cellPosition) > range
+                ? 'range'
+                : phaseReason
+                ? 'phase'
+                : shielded(q)
+                ? 'protected'
+                : kind === 'drop' && hangLoose(q)
+                ? 'hangloose'
+                : kind === 'change' && q.cellPosition === p.cellPosition
+                ? 'samecell'
+                : kind === 'card' && q.energy === 1
+                ? 'minimum'
+                : 'unavailable'
             return { id: q.cellPosition, playerId: q.position, code, reason: code === 'phase' ? phaseReason : null }
         })
 }
@@ -373,15 +523,18 @@ export function r1AttackUnavailableReason(G, ctx, range, targets, kind = 'drop')
     } else if (!['use_card', 'swap_card'].includes(G.currentMove)) return 'Play at most one card per turn.'
     if (kind === 'change' && (G.currentMove !== 'use_card' || G.moved)) return 'Movement already used.'
     if (targets.length) return null
-    const nearby = Object.values(G.players).filter(q => q.position !== p.position &&
-        distance(G, p.cellPosition, q.cellPosition) <= range)
+    const nearby = Object.values(G.players).filter(
+        (q) => q.position !== p.position && distance(G, p.cellPosition, q.cellPosition) <= range
+    )
     if (!nearby.length) return 'No opponent within ' + range + ' hexes.'
-    if (nearby.every(q => !alive(q))) return 'Nearby opponents are fallen or finished.'
-    if (kind === 'card' && nearby.some(q => alive(q) && !shielded(q) && q.energy === 1)) {
+    if (nearby.every((q) => !alive(q))) return 'Nearby opponents are fallen or finished.'
+    if (kind === 'card' && nearby.some((q) => alive(q) && !shielded(q) && q.energy === 1)) {
         return 'Unprotected opponents in range already have 1 energy; only Drop In can knock them off.'
     }
-    if (kind === 'change' && nearby.filter(alive).every(q => q.cellPosition === p.cellPosition)) return 'Choose an opponent in another hex.'
-    if (kind === 'drop' && nearby.some(q => alive(q) && hangLoose(q))) return 'Nearby standing opponents are protected by Amulet or Hang Loose.'
+    if (kind === 'change' && nearby.filter(alive).every((q) => q.cellPosition === p.cellPosition))
+        return 'Choose an opponent in another hex.'
+    if (kind === 'drop' && nearby.some((q) => alive(q) && hangLoose(q)))
+        return 'Nearby standing opponents are protected by Amulet or Hang Loose.'
     return 'Nearby standing opponents are protected by Amulet.'
 }
 export function r1CardPlayable(G, ctx, index) {
@@ -390,7 +543,8 @@ export function r1CardPlayable(G, ctx, index) {
     if (!name || G.winner != null) return false
     if (G.currentMove === 'recover') return name === CardLifeGuardFloat.Name && p.energy === 0
     if (!['use_card', 'swap_card'].includes(G.currentMove) || !alive(p)) return false
-    if (G.currentMove === 'swap_card' && [CardJumping.Name, CardSurfCurrent.Name, CardChange.Name].includes(name)) return false
+    if (G.currentMove === 'swap_card' && [CardJumping.Name, CardSurfCurrent.Name, CardChange.Name].includes(name))
+        return false
     if (name === CardEnergyX2.Name) return p.energy < MAX_ENERGY
     if (name === CardAmulet.Name) return !shielded(p)
     if (name === CardHangLoose.Name) return !shielded(p) && !hangLoose(p)
@@ -406,8 +560,15 @@ export function recoverR1(G, ctx) {
     G.message = 'Recovered with 1 energy.'
 }
 function setCardVisualEvent(G, p, name, details = {}) {
-    G.cardVisualEvent = { id: (G.cardVisualEvent?.id || 0) + 1, playerId: p.position,
-        origin: p.cellPosition, name, round: G.turn, turnSlot: G.completedInRound, ...details }
+    G.cardVisualEvent = {
+        id: (G.cardVisualEvent?.id || 0) + 1,
+        playerId: p.position,
+        origin: p.cellPosition,
+        name,
+        round: G.turn,
+        turnSlot: G.completedInRound,
+        ...details,
+    }
 }
 export function useR1Card(G, ctx, index, to, playerId) {
     if (!Number.isInteger(index) || !r1CardPlayable(G, ctx, index)) return INVALID_MOVE
@@ -424,14 +585,26 @@ export function useR1Card(G, ctx, index, to, playerId) {
     }
     const opponent = r1PlayerCard(name) ? resolveTarget(G, r1CardPlayerTargets(G, ctx, index), to, playerId) : null
     if (r1PlayerCard(name) && !opponent) return INVALID_MOVE
-    if ([...placementNames, ...attackNames, CardJumping.Name, CardChange.Name].includes(name) &&
-        !r1CardTargets(G, ctx, index).includes(to)) return INVALID_MOVE
-    const amount = name === CardEnergyX2.Name ? Math.min(2, MAX_ENERGY - p.energy) :
-        G.boardSize && name === CardHangLoose.Name ? Math.min(1, MAX_ENERGY - p.energy) :
-        opponent && attackNames.includes(name) ? Math.min(attackDamage[name], opponent.energy - 1) : 0
-    setCardVisualEvent(G, p, name, { to: Number.isInteger(to) ? to : null,
-        targetId: opponent?.position ?? null, targetOrigin: opponent?.cellPosition ?? null,
-        amount, discarded: !placementNames.includes(name) && name !== CardAmulet.Name && name !== CardHangLoose.Name })
+    if (
+        [...placementNames, ...attackNames, CardJumping.Name, CardChange.Name].includes(name) &&
+        !r1CardTargets(G, ctx, index).includes(to)
+    )
+        return INVALID_MOVE
+    const amount =
+        name === CardEnergyX2.Name
+            ? Math.min(2, MAX_ENERGY - p.energy)
+            : G.boardSize && name === CardHangLoose.Name
+            ? Math.min(1, MAX_ENERGY - p.energy)
+            : opponent && attackNames.includes(name)
+            ? Math.min(attackDamage[name], opponent.energy - 1)
+            : 0
+    setCardVisualEvent(G, p, name, {
+        to: Number.isInteger(to) ? to : null,
+        targetId: opponent?.position ?? null,
+        targetOrigin: opponent?.cellPosition ?? null,
+        amount,
+        discarded: !placementNames.includes(name) && name !== CardAmulet.Name && name !== CardHangLoose.Name,
+    })
     if (placementNames.includes(name)) {
         G.cells[to].obstacle = spend(G, p, index, 'board')
     } else if (name === CardAmulet.Name || name === CardHangLoose.Name) {
@@ -490,7 +663,7 @@ export function r1DropIn(G, ctx, to, diceCount, playerId) {
     const count = diceCount === undefined ? maxDice : diceCount
     if (!Number.isInteger(count) || count < 1 || count > maxDice) return INVALID_MOVE
 
-    const roll = n => Array.from({ length: n }, () => ctx.random.D6()).sort((a, b) => b - a)
+    const roll = (n) => Array.from({ length: n }, () => ctx.random.D6()).sort((a, b) => b - a)
     G.atkDices = roll(count)
     G.defDices = roll(Math.min(DROP_IN_MAX_DICE, q.energy))
     const { attackerLoss, defenderLoss } = r1DropInLosses(G.atkDices, G.defDices)
@@ -501,9 +674,23 @@ export function r1DropIn(G, ctx, to, diceCount, playerId) {
     if (defenderLoss) hurt(G, ctx, q, defenderLoss, p)
     G.combatVisualEvent = resolvedCombat(G, combatBefore)
     G.dropResultSequence = (G.dropResultSequence || 0) + 1
-    G.dropResult = { id: G.dropResultSequence, attackerId: p.position, defenderId: q.position, attackerLoss, defenderLoss }
-    G.message = 'Drop In: Player ' + (p.position + 1) + ' loses ' + attackerLoss +
-        ' energy; Player ' + (q.position + 1) + ' loses ' + defenderLoss + ' energy.' +
+    G.dropResult = {
+        id: G.dropResultSequence,
+        attackerId: p.position,
+        defenderId: q.position,
+        attackerLoss,
+        defenderLoss,
+    }
+    G.message =
+        'Drop In: Player ' +
+        (p.position + 1) +
+        ' loses ' +
+        attackerLoss +
+        ' energy; Player ' +
+        (q.position + 1) +
+        ' loses ' +
+        defenderLoss +
+        ' energy.' +
         (q.energy === 0 ? ' Player ' + (q.position + 1) + ' fell!' : '')
     if (q.energy === 0 && finishDominion(G)) return
     if (q.energy === 0 && q.cellPosition !== p.cellPosition) {
@@ -515,9 +702,18 @@ export function r1ResolveSwap(G, ctx, accept) {
     const p = actor(G, ctx)
     const pending = G.pendingSwap
     const q = pending && G.players[pending.targetPlayerId]
-    if (G.currentMove !== 'swap_choice' || typeof accept !== 'boolean' ||
-        !p || !alive(p) || (G.moved ? !r1ConquestPhase(pending?.resumeMove) :
-            !['use_card', 'maneuver'].includes(pending?.resumeMove)) || !q || q.energy !== 0 || q.position === p.position || q.cellPosition === p.cellPosition) return INVALID_MOVE
+    if (
+        G.currentMove !== 'swap_choice' ||
+        typeof accept !== 'boolean' ||
+        !p ||
+        !alive(p) ||
+        (G.moved ? !r1ConquestPhase(pending?.resumeMove) : !['use_card', 'maneuver'].includes(pending?.resumeMove)) ||
+        !q ||
+        q.energy !== 0 ||
+        q.position === p.position ||
+        q.cellPosition === p.cellPosition
+    )
+        return INVALID_MOVE
     G.pendingSwap = null
     if (!accept) {
         G.currentMove = pending.resumeMove
@@ -560,8 +756,15 @@ export function r1QuickManeuver(G, ctx, to) {
 }
 export function passR1(G, ctx) {
     if (G.winner != null) return INVALID_MOVE
-    if (r1ConquestPhase(G.currentMove)) { G.currentMove = 'turn_end'; endR1Turn(G, ctx); return }
-    if (G.currentMove === 'use_card') { G.currentMove = 'maneuver'; return }
+    if (r1ConquestPhase(G.currentMove)) {
+        G.currentMove = 'turn_end'
+        endR1Turn(G, ctx)
+        return
+    }
+    if (G.currentMove === 'use_card') {
+        G.currentMove = 'maneuver'
+        return
+    }
     // Surf Current locks the turn to movement as soon as the card is played.
     if (G.currentMove === 'maneuver' && r1MoveTargets(G, ctx).length === 0) endR1Turn(G, ctx)
     else return INVALID_MOVE
@@ -569,17 +772,24 @@ export function passR1(G, ctx) {
 
 export const SurfKingR1 = {
     name: 'SurfKingR1',
-    minPlayers: 2, maxPlayers: 7, disableUndo: true,
+    minPlayers: 2,
+    maxPlayers: 7,
+    disableUndo: true,
     setup: setupR1,
     moves: {
-        recover: recoverR1, useCard: useR1Card, dropIn: r1DropIn, resolveSwap: r1ResolveSwap,
-        maneuver: r1Maneuver, quickManeuver: r1QuickManeuver, pass: passR1,
+        recover: recoverR1,
+        useCard: useR1Card,
+        dropIn: r1DropIn,
+        resolveSwap: r1ResolveSwap,
+        maneuver: r1Maneuver,
+        quickManeuver: r1QuickManeuver,
+        pass: passR1,
     },
     turn: {
-        order: { first: G => G.order[0], next: G => G.nextPlayer },
+        order: { first: (G) => G.order[0], next: (G) => G.nextPlayer },
         onBegin: beginR1Turn,
     },
-    endIf: G => G.winner !== null ? { winner: G.winner } : undefined,
+    endIf: (G) => (G.winner !== null ? { winner: G.winner } : undefined),
 }
 
 // Local experimental variant; the reference R1 game remains selectable.
@@ -593,6 +803,6 @@ export const SurfKingR1StrategicDraft = {
     moves: { ...SurfKingR1.moves, chooseStart: chooseR1Start },
     turn: {
         ...SurfKingR1.turn,
-        order: { first: G => G.draft ? G.draft.remainingPlayers[0] : G.order[0], next: G => G.nextPlayer },
+        order: { first: (G) => (G.draft ? G.draft.remainingPlayers[0] : G.order[0]), next: (G) => G.nextPlayer },
     },
 }

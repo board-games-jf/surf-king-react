@@ -39,9 +39,16 @@ describe('SurfKingGame dropIn', () => {
             expect(G.defDices).toEqual([5, 5, 5])
             expect(player1.energy).toEqual(2)
             expect(player2.energy).toEqual(1)
-            expect(player1.shouldReceiveCard).toBeTruthy()
-            expect(G.combatVisualEvent).toEqual({ id: 1, attackerId: 0, defenderId: 1,
-                attackerLoss: 1, defenderLoss: 2, attackerDice: [6, 6, 5], defenderDice: [5, 5, 5] })
+            expect(player1.shouldReceiveCard).toBeFalsy()
+            expect(G.combatVisualEvent).toEqual({
+                id: 1,
+                attackerId: 0,
+                defenderId: 1,
+                attackerLoss: 1,
+                defenderLoss: 2,
+                attackerDice: [6, 6, 5],
+                defenderDice: [5, 5, 5],
+            })
         })
     })
 
@@ -85,7 +92,7 @@ describe('SurfKingGame dropIn', () => {
                 fellOffTheBoard: -1,
                 cellPosition: 11,
                 cards: [CardEnergy],
-                shouldReceiveCard: true,
+                shouldReceiveCard: false,
             })
             expect(player2).toEqual({
                 ...player2,
@@ -121,7 +128,7 @@ describe('SurfKingGame dropIn', () => {
                 fellOffTheBoard: -1,
                 cellPosition: 11,
                 cards: [],
-                shouldReceiveCard: true,
+                shouldReceiveCard: false,
             })
             expect(player2).toEqual({
                 ...player2,
@@ -173,7 +180,7 @@ describe('SurfKingGame dropIn', () => {
                 fellOffTheBoard: -1,
                 cellPosition: 7,
                 cards: [],
-                shouldReceiveCard: true,
+                shouldReceiveCard: false,
             })
             expect(player2).toEqual({
                 ...player2,
@@ -230,7 +237,7 @@ describe('SurfKingGame dropIn', () => {
                 fellOffTheBoard: 2,
                 cellPosition: 7,
                 cards: [],
-                shouldReceiveCard: true,
+                shouldReceiveCard: false,
             })
             expect(player2).toEqual({
                 ...player2,

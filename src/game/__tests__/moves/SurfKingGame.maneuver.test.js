@@ -31,12 +31,12 @@ describe('SurfKingGame maneuver', () => {
                 const result = maneuver(G, ctx, from, to)
 
                 expect(result).toBeUndefined()
-                expect(G.deck).toEqual([CardEnergy])
+                expect(G.deck).toEqual([CardEnergy, CardEnergy])
                 expect(player1).toEqual({
                     ...player1,
                     played: true,
                     energy: 3,
-                    cards: [CardEnergy],
+                    cards: [],
                     moved: true,
                     shouldReceiveCard: false,
                     cellPosition: to,
@@ -71,12 +71,12 @@ describe('SurfKingGame maneuver', () => {
 
                 expect(mockedEndTurnFn.mock.calls.length).toEqual(1)
                 expect(result).toBeUndefined()
-                expect(G.deck).toEqual([CardEnergy])
+                expect(G.deck).toEqual([CardEnergy, CardEnergy])
                 expect(player1).toEqual({
                     ...player1,
                     played: true,
                     energy: 3,
-                    cards: [CardEnergy],
+                    cards: [],
                     moved: true,
                     cellPosition: to,
                 })
@@ -113,12 +113,12 @@ describe('SurfKingGame maneuver', () => {
 
                 expect(mockedEndTurnFn.mock.calls.length).toEqual(1)
                 expect(result).toBeUndefined()
-                expect(G.deck).toEqual([CardEnergy])
+                expect(G.deck).toEqual([CardEnergy, CardEnergy])
                 expect(player1).toEqual({
                     ...player1,
                     played: true,
                     energy: 3,
-                    cards: [CardEnergy],
+                    cards: [],
                     moved: true,
                     cellPosition: to,
                 })
@@ -158,12 +158,12 @@ describe('SurfKingGame maneuver', () => {
 
                 expect(mockedEndTurnFn.mock.calls.length).toEqual(1)
                 expect(result).toBeUndefined()
-                expect(G.deck).toEqual([CardEnergy])
+                expect(G.deck).toEqual([CardEnergy, CardEnergy])
                 expect(player1).toEqual({
                     ...player1,
                     played: true,
                     energy: 4,
-                    cards: [CardEnergy],
+                    cards: [],
                     moved: true,
                     activeCard: [],
                     cellPosition: to,

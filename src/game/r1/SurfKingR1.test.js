@@ -1,15 +1,35 @@
 import { INVALID_MOVE } from 'boardgame.io/core'
 import { Client } from 'boardgame.io/client'
 import {
-    SurfKingR1, setupR1, beginR1Turn, createR1Deck, r1Neighbors,
-    r1MoveTargets, r1CardTargets, r1DropTargets, useR1Card, r1Maneuver, r1QuickManeuver,
-    r1DropIn, r1ResolveSwap, r1CardPlayable, passR1, recoverR1, r1AttackUnavailableReason, DROP_IN_RANGE, r1MaxAttackDice, r1Occupants, r1CardPlayerTargets, r1DropPlayerTargets,
+    SurfKingR1,
+    setupR1,
+    beginR1Turn,
+    createR1Deck,
+    r1Neighbors,
+    r1MoveTargets,
+    r1CardTargets,
+    r1DropTargets,
+    useR1Card,
+    r1Maneuver,
+    r1QuickManeuver,
+    r1DropIn,
+    r1ResolveSwap,
+    r1CardPlayable,
+    passR1,
+    recoverR1,
+    r1AttackUnavailableReason,
+    DROP_IN_RANGE,
+    r1MaxAttackDice,
+    r1Occupants,
+    r1CardPlayerTargets,
+    r1DropPlayerTargets,
 } from './SurfKingR1'
 
 function fixture(n = 2) {
     const ctx = {
-        numPlayers: n, currentPlayer: '0',
-        random: { Number: () => 0, Shuffle: values => values.slice(), D6: () => 6 },
+        numPlayers: n,
+        currentPlayer: '0',
+        random: { Number: () => 0, Shuffle: (values) => values.slice(), D6: () => 6 },
         events: { endTurn: jest.fn() },
     }
     return { G: setupR1(ctx), ctx }
@@ -21,24 +41,27 @@ function relocate(G, id, to) {
     G.cells[to].player = { position: id }
 }
 function grant(G, id, name) {
-    const card = G.deck.find(c => c.Name === name)
+    const card = G.deck.find((c) => c.Name === name)
     if (!card) {
-        const owner = Object.values(G.players).find(p => p.cards.some(c => c.Name === name))
-        const index = owner.cards.findIndex(c => c.Name === name)
+        const owner = Object.values(G.players).find((p) => p.cards.some((c) => c.Name === name))
+        const index = owner.cards.findIndex((c) => c.Name === name)
         G.players[id].cards.push(...owner.cards.splice(index, 1))
     } else G.players[id].cards.push(...G.deck.splice(G.deck.indexOf(card), 1))
     return G.players[id].cards.length - 1
 }
 function place(G, name, cell) {
-    const index = G.deck.findIndex(c => c.Name === name)
+    const index = G.deck.findIndex((c) => c.Name === name)
     G.cells[cell].obstacle = G.deck.splice(index, 1)[0]
 }
 function assertConserved(G) {
-    const cards = [...G.deck, ...G.discardedCards,
-        ...Object.values(G.players).flatMap(p => [...p.cards, ...p.activeCard]),
-        ...G.cells.flatMap(c => c.obstacle?.id !== undefined ? [c.obstacle] : [])]
+    const cards = [
+        ...G.deck,
+        ...G.discardedCards,
+        ...Object.values(G.players).flatMap((p) => [...p.cards, ...p.activeCard]),
+        ...G.cells.flatMap((c) => (c.obstacle?.id !== undefined ? [c.obstacle] : [])),
+    ]
     expect(cards).toHaveLength(64)
-    expect(new Set(cards.map(c => c.id)).size).toBe(64)
+    expect(new Set(cards.map((c) => c.id)).size).toBe(64)
     const players = Object.values(G.players)
     for (const p of players) expect(r1Occupants(G, p.cellPosition).length).toBeLessThanOrEqual(2)
 }
@@ -53,38 +76,58 @@ describe('R1 rules', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
     })
     test('exact deck inventory, starts, sharks and real graph for every player count', () => {
-        const counts = createR1Deck().reduce((a,c) => ({ ...a, [c.Name]: (a[c.Name] || 0) + 1 }), {})
+        const counts = createR1Deck().reduce((a, c) => ({ ...a, [c.Name]: (a[c.Name] || 0) + 1 }), {})
         expect(counts).toEqual({
-            'Energy x2': 8, 'Lifeguard float': 6, 'Big wave': 7, Sunburn: 10,
-            Tsunami: 3, Stone: 4, Storm: 5, Cyclone: 3, Island: 3, Jumping: 4, Amulet: 4, 'Surf Current': 3, Change: 1, 'Hang loose': 3,
+            'Energy x2': 8,
+            'Lifeguard float': 6,
+            'Big wave': 7,
+            Sunburn: 10,
+            Tsunami: 3,
+            Stone: 4,
+            Storm: 5,
+            Cyclone: 3,
+            Island: 3,
+            Jumping: 4,
+            Amulet: 4,
+            'Surf Current': 3,
+            Change: 1,
+            'Hang loose': 3,
         })
         expect(r1Neighbors(21)).toEqual([14, 18, 25, 28])
         for (let n = 2; n <= 7; n++) {
             const { G } = fixture(n)
-            expect(G.cells.filter(c => c.obstacle?.Name === 'Shark').map(c => c.position)).toEqual([28,29,30,31])
-            expect(Object.values(G.players).every(p => p.energy === 2 && p.cards.length === 2 && p.cellPosition < 7)).toBe(true)
+            expect(G.cells.filter((c) => c.obstacle?.Name === 'Shark').map((c) => c.position)).toEqual([28, 29, 30, 31])
+            expect(
+                Object.values(G.players).every((p) => p.energy === 2 && p.cards.length === 2 && p.cellPosition < 7)
+            ).toBe(true)
             assertConserved(G)
         }
     })
-    test.each(['Storm', 'Cyclone', 'Island', 'Stone'])('limits %s placement to its range and excludes blocked hexes', name => {
-        const { G, ctx } = fixture()
-        relocate(G, 1, 14)
-        place(G, 'Storm', 21)
-        const index = grant(G, 0, name)
-        const targets = r1CardTargets(G, ctx, index)
-        let reachable = new Set([0])
-        for (let step = 0; step < (name === 'Stone' ? 3 : 2); step++) {
-            reachable = new Set([...reachable, ...Array.from(reachable).flatMap(r1Neighbors)])
+    test.each(['Storm', 'Cyclone', 'Island', 'Stone'])(
+        'limits %s placement to its range and excludes blocked hexes',
+        (name) => {
+            const { G, ctx } = fixture()
+            relocate(G, 1, 14)
+            place(G, 'Storm', 21)
+            const index = grant(G, 0, name)
+            const targets = r1CardTargets(G, ctx, index)
+            let reachable = new Set([0])
+            for (let step = 0; step < (name === 'Stone' ? 3 : 2); step++) {
+                reachable = new Set([...reachable, ...Array.from(reachable).flatMap(r1Neighbors)])
+            }
+            expect(targets).toEqual(
+                Array.from(reachable)
+                    .filter((id) => id >= 7 && id < 49 && !r1Occupants(G, id).length && !G.cells[id].obstacle)
+                    .sort((a, b) => a - b)
+            )
+            for (const invalid of [0, 6, 14, 21, 28, 31, 48, 49, 52, 53]) {
+                expect(useR1Card(G, ctx, index, invalid)).toBe(INVALID_MOVE)
+            }
+            expect(useR1Card(G, ctx, index, 7)).toBeUndefined()
+            expect(G.cells[7].obstacle.Name).toBe(name)
+            assertConserved(G)
         }
-        expect(targets).toEqual(Array.from(reachable).filter(id => id >= 7 && id < 49 &&
-            !r1Occupants(G, id).length && !G.cells[id].obstacle).sort((a,b) => a-b))
-        for (const invalid of [0, 6, 14, 21, 28, 31, 48, 49, 52, 53]) {
-            expect(useR1Card(G, ctx, index, invalid)).toBe(INVALID_MOVE)
-        }
-        expect(useR1Card(G, ctx, index, 7)).toBeUndefined()
-        expect(G.cells[7].obstacle.Name).toBe(name)
-        assertConserved(G)
-    })
+    )
     test('Stone costs one energy and disappears on ordinary entry', () => {
         const { G, ctx } = fixture()
         relocate(G, 0, 21)
@@ -111,15 +154,15 @@ describe('R1 rules', () => {
         expect(G.players[1].energy).toBe(1)
         assertConserved(G)
     })
-    test.each([0, 5])('full hand draws and randomly discards index %s', discardIndex => {
+    test.each([0, 5])('full hand draws and randomly discards index %s', (discardIndex) => {
         const { G, ctx } = fixture()
         const p = G.players[0]
         p.cards.push(...G.deck.splice(0, 3))
         const expected = [...p.cards, G.deck[G.deck.length - 1]][discardIndex]
         const deckSize = G.deck.length
         ctx.random.Number = () => discardIndex / 6 + 0.01
-        passR1(G, ctx)
-        r1Maneuver(G, ctx, 7)
+        G.turn = 2
+        beginR1Turn(G, ctx)
         expect(p.cards).toHaveLength(5)
         expect(G.deck).toHaveLength(deckSize - 1)
         expect(G.discardedCards).toContain(expected)
@@ -135,7 +178,7 @@ describe('R1 rules', () => {
             expect(r1CardTargets(G, ctx, index)).toEqual([])
         }
     })
-    test('ordinary movement is free, cannot pass if legal, draws one and advances', () => {
+    test('ordinary movement is free, cannot pass if legal and advances', () => {
         const { G, ctx } = fixture()
         expect(passR1(G, ctx)).toBeUndefined()
         expect(passR1(G, ctx)).toBe(INVALID_MOVE)
@@ -143,27 +186,30 @@ describe('R1 rules', () => {
         const target = r1MoveTargets(G, ctx)[0]
         r1Maneuver(G, ctx, target)
         expect(G.players[0].energy).toBe(2)
-        expect(G.players[0].cards).toHaveLength(3)
+        expect(G.players[0].cards).toHaveLength(2)
         expect(G.nextPlayer).toBe(1)
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
-    test.each(['Shark','Storm','Cyclone','Island','Stone'])('Jumping safely lands on %s and leaves it intact', name => {
-        const { G, ctx } = fixture()
-        relocate(G, 0, 21)
-        if (name !== 'Shark') place(G, name, 25)
-        const to = name === 'Shark' ? 28 : 25
-        const obstacle = G.cells[to].obstacle
-        const index = grant(G, 0, 'Jumping')
-        expect(r1CardTargets(G, ctx, index)).toContain(to)
-        useR1Card(G, ctx, index, to)
-        expect(G.players[0].cellPosition).toBe(to)
-        expect(G.players[0].energy).toBe(2)
-        expect(G.cells[to].obstacle).toBe(obstacle)
-        expect(G.terrainEnergyEvent).toBeUndefined()
-        expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
-        assertConserved(G)
-    })
+    test.each(['Shark', 'Storm', 'Cyclone', 'Island', 'Stone'])(
+        'Jumping safely lands on %s and leaves it intact',
+        (name) => {
+            const { G, ctx } = fixture()
+            relocate(G, 0, 21)
+            if (name !== 'Shark') place(G, name, 25)
+            const to = name === 'Shark' ? 28 : 25
+            const obstacle = G.cells[to].obstacle
+            const index = grant(G, 0, 'Jumping')
+            expect(r1CardTargets(G, ctx, index)).toContain(to)
+            useR1Card(G, ctx, index, to)
+            expect(G.players[0].cellPosition).toBe(to)
+            expect(G.players[0].energy).toBe(2)
+            expect(G.cells[to].obstacle).toBe(obstacle)
+            expect(G.terrainEnergyEvent).toBeUndefined()
+            expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
+            assertConserved(G)
+        }
+    )
     test('shark fall loses one hand card, occupies cell, free recovery does not repeat terrain', () => {
         const { G, ctx } = fixture()
         relocate(G, 0, 21)
@@ -223,7 +269,7 @@ describe('R1 rules', () => {
         expect(G.currentMove).toBe('maneuver')
         assertConserved(G)
     })
-    test.each(['Sunburn', 'Big wave', 'Tsunami'])('%s cannot cause a fall or take a card', name => {
+    test.each(['Sunburn', 'Big wave', 'Tsunami'])('%s cannot cause a fall or take a card', (name) => {
         for (let energy = 1; energy <= 5; energy++) {
             const { G, ctx } = fixture()
             G.turn = 2
@@ -366,7 +412,9 @@ describe('R1 rules', () => {
         ctx.currentPlayer = '0'
         beginR1Turn(G, ctx)
         expect(r1DropTargets(G, ctx)).toEqual([])
-        expect(r1AttackUnavailableReason(G, ctx, DROP_IN_RANGE, [])).toBe('Nearby standing opponents are protected by Amulet.')
+        expect(r1AttackUnavailableReason(G, ctx, DROP_IN_RANGE, [])).toBe(
+            'Nearby standing opponents are protected by Amulet.'
+        )
         G.players[1].energy = 0
         expect(r1DropTargets(G, ctx)).toEqual([])
         expect(r1AttackUnavailableReason(G, ctx, DROP_IN_RANGE, [])).toBe('Nearby opponents are fallen or finished.')
@@ -415,28 +463,31 @@ describe('R1 rules', () => {
         expect(r1DropIn(G, ctx, 4)).toBe(INVALID_MOVE)
         assertConserved(G)
     })
-    test.each([false, true])('automatic random overflow preserves the pre-movement phase (card used: %s)', cardUsed => {
-        const { G, ctx } = fixture()
-        G.turn = 2
-        relocate(G, 1, 4)
-        G.players[1].energy = 1
-        if (cardUsed) useR1Card(G, ctx, grant(G, 0, 'Energy x2'))
-        G.players[0].cards.push(...G.deck.splice(0, 5 - G.players[0].cards.length))
-        const rolls = [6, 1]
-        ctx.random.D6 = () => rolls.shift()
-        const energy = G.players[0].energy
-        r1DropIn(G, ctx, 4, 1)
-        expect(G.players[0].energy).toBe(energy)
-        expect(G.players[1].energy).toBe(0)
-        expect(G.discardedCards.length).toBe(cardUsed ? 2 : 1)
-        expect(G.players[0].cards).toHaveLength(5)
-        expect(G.currentMove).toBe('swap_choice')
-        r1ResolveSwap(G, ctx, false)
-        expect(G.currentMove).toBe(cardUsed ? 'maneuver' : 'use_card')
-        expect(ctx.events.endTurn).toHaveBeenCalledTimes(0)
-        assertConserved(G)
-    })
-    test('conquest swaps occupancy, spends movement, allows an unused card and draws once', () => {
+    test.each([false, true])(
+        'automatic random overflow preserves the pre-movement phase (card used: %s)',
+        (cardUsed) => {
+            const { G, ctx } = fixture()
+            G.turn = 2
+            relocate(G, 1, 4)
+            G.players[1].energy = 1
+            if (cardUsed) useR1Card(G, ctx, grant(G, 0, 'Energy x2'))
+            G.players[0].cards.push(...G.deck.splice(0, 5 - G.players[0].cards.length))
+            const rolls = [6, 1]
+            ctx.random.D6 = () => rolls.shift()
+            const energy = G.players[0].energy
+            r1DropIn(G, ctx, 4, 1)
+            expect(G.players[0].energy).toBe(energy)
+            expect(G.players[1].energy).toBe(0)
+            expect(G.discardedCards.length).toBe(cardUsed ? 2 : 1)
+            expect(G.players[0].cards).toHaveLength(5)
+            expect(G.currentMove).toBe('swap_choice')
+            r1ResolveSwap(G, ctx, false)
+            expect(G.currentMove).toBe(cardUsed ? 'maneuver' : 'use_card')
+            expect(ctx.events.endTurn).toHaveBeenCalledTimes(0)
+            assertConserved(G)
+        }
+    )
+    test('conquest swaps occupancy, spends movement and allows an unused card', () => {
         const { G, ctx } = fixture()
         G.turn = 2
         relocate(G, 1, 14)
@@ -463,7 +514,7 @@ describe('R1 rules', () => {
         expect(r1MoveTargets(G, ctx)).toEqual([])
         expect(useR1Card(G, ctx, energyIndex)).toBeUndefined()
         expect(G.players[0].energy).toBe(4)
-        expect(G.deck).toHaveLength(deckSize - 1)
+        expect(G.deck).toHaveLength(deckSize)
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
@@ -534,7 +585,7 @@ describe('R1 rules', () => {
         r1ResolveSwap(G, ctx, true)
         expect(G.currentMove).toBe('swap_card')
         for (const name of ['Jumping', 'Surf Current', 'Change']) {
-            const i = G.players[0].cards.findIndex(c => c.Name === name)
+            const i = G.players[0].cards.findIndex((c) => c.Name === name)
             expect(r1CardPlayable(G, ctx, i)).toBe(false)
             expect(useR1Card(G, ctx, i)).toBe(INVALID_MOVE)
         }
@@ -549,13 +600,22 @@ describe('R1 rules', () => {
         grant(G, 0, 'Energy x2')
         expect(r1DropPlayerTargets(G, ctx)).toContain(1)
         expect(useR1Card(G, ctx, grant(G, 0, 'Surf Current'))).toBeUndefined()
-        for (const [phase, to] of [['current_first', 7], ['current_second', 14]]) {
+        for (const [phase, to] of [
+            ['current_first', 7],
+            ['current_second', 14],
+        ]) {
             expect(G.currentMove).toBe(phase)
             const before = JSON.stringify(G)
             expect(r1DropPlayerTargets(G, ctx)).toEqual([])
             expect(r1DropTargets(G, ctx)).toEqual([])
             expect(r1DropIn(G, ctx, 4, 1, 1)).toBe(INVALID_MOVE)
-            expect(useR1Card(G, ctx, G.players[0].cards.findIndex(c => c.Name === 'Energy x2'))).toBe(INVALID_MOVE)
+            expect(
+                useR1Card(
+                    G,
+                    ctx,
+                    G.players[0].cards.findIndex((c) => c.Name === 'Energy x2')
+                )
+            ).toBe(INVALID_MOVE)
             expect(r1ResolveSwap(G, ctx, true)).toBe(INVALID_MOVE)
             expect(r1ResolveSwap(G, ctx, false)).toBe(INVALID_MOVE)
             expect(recoverR1(G, ctx)).toBe(INVALID_MOVE)
@@ -568,7 +628,7 @@ describe('R1 rules', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
-    test('Surf Current uses one card, two mandatory steps and one draw', () => {
+    test('Surf Current uses one card and two mandatory steps', () => {
         const { G, ctx } = fixture()
         const index = grant(G, 0, 'Surf Current')
         const opening = G.players[0].cards.length
@@ -581,7 +641,7 @@ describe('R1 rules', () => {
         expect(JSON.stringify(G)).toBe(before)
         expect(ctx.events.endTurn).not.toHaveBeenCalled()
         r1Maneuver(G, ctx, 14)
-        expect(G.players[0].cards).toHaveLength(opening)
+        expect(G.players[0].cards).toHaveLength(opening - 1)
         expect(G.players[0].cellPosition).toBe(14)
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
@@ -667,12 +727,12 @@ describe('R1 rules', () => {
         r1Maneuver(G, ctx, 25)
         expect(G.players[1].energy).toBe(4)
         expect(G.cells[25].obstacle).toBe(island)
-        expect(G.discardedCards.some(card => card.id === island.id)).toBe(false)
+        expect(G.discardedCards.some((card) => card.id === island.id)).toBe(false)
         assertConserved(G)
     })
     test('shuffles the complete player sequence once and repeats it for every round', () => {
         const { ctx } = fixture(4)
-        ctx.random.Shuffle = values => values.length === 4 ? [2, 0, 3, 1] : values.slice()
+        ctx.random.Shuffle = (values) => (values.length === 4 ? [2, 0, 3, 1] : values.slice())
         const G = setupR1(ctx)
         expect(G.order).toEqual([2, 0, 3, 1])
         expect(G.nextPlayer).toBe(2)
@@ -692,11 +752,11 @@ describe('R1 rules', () => {
         expect(G.nextPlayer).toBe(2)
         assertConserved(G)
     })
-    test.each([2, 3, 7])('boardgame.io client repeats the fixed shuffled order for %s players', numPlayers => {
+    test.each([2, 3, 7])('boardgame.io client repeats the fixed shuffled order for %s players', (numPlayers) => {
         const client = Client({ game: { ...SurfKingR1, seed: 'R1-test-' + numPlayers }, numPlayers })
         client.start()
         const order = client.getState().G.order.slice()
-        expect(order.slice().sort((a,b) => a-b)).toEqual(Array.from({ length: numPlayers }, (_, id) => id))
+        expect(order.slice().sort((a, b) => a - b)).toEqual(Array.from({ length: numPlayers }, (_, id) => id))
         const seen = []
         for (let i = 0; i < numPlayers * 2; i++) {
             const { G, ctx } = client.getState()
@@ -724,7 +784,7 @@ test('shared hex permits two including fallen, never three; individual attacks r
     relocate(G, 2, 7)
     G.turn = 2
     const index = grant(G, 0, 'Big wave')
-    expect(r1CardPlayerTargets(G, ctx, index)).toEqual([1,2])
+    expect(r1CardPlayerTargets(G, ctx, index)).toEqual([1, 2])
     expect(r1CardTargets(G, ctx, index)).toEqual([7])
     expect(useR1Card(G, ctx, index, 7)).toBe(INVALID_MOVE)
     expect(r1DropIn(G, ctx, 7, 1)).toBe(INVALID_MOVE)
@@ -736,7 +796,7 @@ test('shared hex permits two including fallen, never three; individual attacks r
     expect(r1MoveTargets(G, ctx)).not.toContain(7)
     relocate(G, 2, 14)
     expect(r1Maneuver(G, ctx, 7)).toBeUndefined()
-    expect(r1Occupants(G, 7).map(p => p.position)).toEqual([0,1])
+    expect(r1Occupants(G, 7).map((p) => p.position)).toEqual([0, 1])
     assertConserved(G)
 })
 test('Change swaps one selected opponent, consumes movement and observes range/protection/round', () => {
@@ -746,8 +806,13 @@ test('Change swaps one selected opponent, consumes movement and observes range/p
     const index = grant(G, 0, 'Change')
     expect(r1CardPlayerTargets(G, ctx, index)).toEqual([])
     G.turn = 2
-    expect(r1CardPlayerTargets(G, ctx, index)).toEqual([1,2])
-    G.players[2].activeCard.push(G.deck.splice(G.deck.findIndex(c => c.Name === 'Amulet'),1)[0])
+    expect(r1CardPlayerTargets(G, ctx, index)).toEqual([1, 2])
+    G.players[2].activeCard.push(
+        G.deck.splice(
+            G.deck.findIndex((c) => c.Name === 'Amulet'),
+            1
+        )[0]
+    )
     expect(r1CardPlayerTargets(G, ctx, index)).toEqual([1])
     expect(useR1Card(G, ctx, index, 14, 2)).toBe(INVALID_MOVE)
     expect(useR1Card(G, ctx, index, 14, 1)).toBeUndefined()
@@ -781,7 +846,7 @@ test('same-cell lethal Drop In transfers a card but never offers a meaningless s
     G.turn = 2
     relocate(G, 1, 0)
     G.players[1].energy = 1
-    const rolls = [6,1]
+    const rolls = [6, 1]
     ctx.random.D6 = () => rolls.shift()
     expect(r1DropIn(G, ctx, 0, 1, 1)).toBeUndefined()
     expect(G.players[1].energy).toBe(0)
@@ -792,12 +857,16 @@ test('same-cell lethal Drop In transfers a card but never offers a meaningless s
 })
 
 test('boardgame.io ends the actual match on the first beach arrival', () => {
-    const game = { ...SurfKingR1, seed: 'R1-finish-test', setup: ctx => {
-        const G = setupR1(ctx)
-        G.players[G.order[0]].cellPosition = 42
-        G.players[G.order[0]].energy = 1
-        return G
-    } }
+    const game = {
+        ...SurfKingR1,
+        seed: 'R1-finish-test',
+        setup: (ctx) => {
+            const G = setupR1(ctx)
+            G.players[G.order[0]].cellPosition = 42
+            G.players[G.order[0]].energy = 1
+            return G
+        },
+    }
     const client = Client({ game, numPlayers: 3 })
     client.start()
     try {
@@ -816,16 +885,20 @@ test('boardgame.io ends the actual match on the first beach arrival', () => {
 
 test('an empty deck shuffles the discard on the next draw without touching cards on the board', () => {
     const { G, ctx } = fixture()
-    const stone = G.deck.splice(G.deck.findIndex(card => card.Name === 'Stone'), 1)[0]
+    const stone = G.deck.splice(
+        G.deck.findIndex((card) => card.Name === 'Stone'),
+        1
+    )[0]
     G.cells[25].obstacle = stone
     G.discardedCards = G.deck.splice(0)
     const discardedCount = G.discardedCards.length
     const shuffle = jest.spyOn(ctx.random, 'Shuffle')
     G.currentMove = 'maneuver'
-    const target = r1MoveTargets(G, ctx).find(id => !G.cells[id].obstacle && id < 49)
+    const target = r1MoveTargets(G, ctx).find((id) => !G.cells[id].obstacle && id < 49)
     expect(target).toBeDefined()
     const handSize = G.players[0].cards.length
-    r1Maneuver(G, ctx, target)
+    G.turn = 2
+    beginR1Turn(G, ctx)
     expect(shuffle).toHaveBeenCalledTimes(1)
     expect(G.discardedCards).toHaveLength(0)
     expect(G.deck).toHaveLength(discardedCount - 1)
@@ -833,7 +906,6 @@ test('an empty deck shuffles the discard on the next draw without touching cards
     expect(G.cells[25].obstacle).toBe(stone)
     assertConserved(G)
 })
-
 
 test('terrain feedback reports actual loss when a shark causes a fall', () => {
     const { G, ctx } = fixture()
@@ -844,7 +916,6 @@ test('terrain feedback reports actual loss when a shark causes a fall', () => {
     expect(G.players[0].energy).toBe(0)
     expect(G.terrainEnergyEvent).toEqual({ id: 1, playerId: 0, amount: 1, source: 'Shark' })
 })
-
 
 test('storm entry records the energy lost without removing the storm', () => {
     const { G, ctx } = fixture()
@@ -890,7 +961,11 @@ test('attack presentation reports the actual capped damage and targeted player',
     expect(G.cardVisualEvent).toMatchObject({ name: 'Big wave', playerId: 0, targetId: 1, amount: 1, discarded: true })
 })
 
-test.each([[2, 2, 4], [4, 1, 5], [5, 0, 5]])('Island entry at %s energy reports the actual gain %s', (before, gain, after) => {
+test.each([
+    [2, 2, 4],
+    [4, 1, 5],
+    [5, 0, 5],
+])('Island entry at %s energy reports the actual gain %s', (before, gain, after) => {
     const { G, ctx } = fixture()
     relocate(G, 0, 21)
     place(G, 'Island', 25)
@@ -903,15 +978,19 @@ test.each([[2, 2, 4], [4, 1, 5], [5, 0, 5]])('Island entry at %s energy reports 
 })
 
 test('the boardgame.io client retains the Island gain event after the turn advances', () => {
-    const game = { ...SurfKingR1, seed: 'R1-island-gain-test', setup: ctx => {
-        const G = setupR1(ctx)
-        const first = G.order[0]
-        G.players[first].cellPosition = 21
-        G.players[first].energy = 2
-        const index = grant(G, first, 'Island')
-        G.cells[25].obstacle = G.players[first].cards.splice(index, 1)[0]
-        return G
-    } }
+    const game = {
+        ...SurfKingR1,
+        seed: 'R1-island-gain-test',
+        setup: (ctx) => {
+            const G = setupR1(ctx)
+            const first = G.order[0]
+            G.players[first].cellPosition = 21
+            G.players[first].energy = 2
+            const index = grant(G, first, 'Island')
+            G.cells[25].obstacle = G.players[first].cards.splice(index, 1)[0]
+            return G
+        },
+    }
     const client = Client({ game, numPlayers: 2 })
     client.start()
     try {
@@ -935,8 +1014,15 @@ test('public Drop In events remain distinct and survive a cleared turn HUD', () 
     G.players[0].energy = 3
     G.players[1].energy = 2
     expect(r1DropIn(G, ctx, 25, 1, 1)).toBeUndefined()
-    expect(G.combatVisualEvent).toEqual({ id: 1, attackerId: 0, defenderId: 1,
-        attackerLoss: 1, defenderLoss: 0, attackerDice: [6], defenderDice: [6, 6] })
+    expect(G.combatVisualEvent).toEqual({
+        id: 1,
+        attackerId: 0,
+        defenderId: 1,
+        attackerLoss: 1,
+        defenderLoss: 0,
+        attackerDice: [6],
+        defenderDice: [6, 6],
+    })
     expect(r1DropIn(G, ctx, 25, 1, 1)).toBeUndefined()
     expect(G.combatVisualEvent.id).toBe(2)
     expect(r1DropIn(G, ctx, 25, 3, 1)).toBe(INVALID_MOVE)
@@ -959,10 +1045,13 @@ describe('Chained conquest', () => {
         for (const id of [1, 2, 3]) G.players[id].energy = 1
         G.players[0].energy = 3
         G.currentMove = cardUsed ? 'maneuver' : 'use_card'
-        ctx.random.D6 = (() => { let roll = 0; return () => roll++ % 2 === 0 ? 6 : 1 })()
+        ctx.random.D6 = (() => {
+            let roll = 0
+            return () => (roll++ % 2 === 0 ? 6 : 1)
+        })()
         return { G, ctx }
     }
-    test.each([false, true])('multiple conquests keep movement spent and preserve card allowance (%s)', cardUsed => {
+    test.each([false, true])('multiple conquests keep movement spent and preserve card allowance (%s)', (cardUsed) => {
         const { G, ctx } = chain(cardUsed)
         const deckSize = G.deck.length
         expect(r1DropPlayerTargets(G, ctx)).toContain(1)
@@ -986,7 +1075,7 @@ describe('Chained conquest', () => {
         expect(ctx.events.endTurn).not.toHaveBeenCalled()
         expect(passR1(G, ctx)).toBeUndefined()
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
-        expect(G.deck.length).toBe(deckSize - 1)
+        expect(G.deck.length).toBe(deckSize)
         assertConserved(G)
     })
     test('one non-movement card after swap preserves combat but cannot restore card or movement allowance', () => {
