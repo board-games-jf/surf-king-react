@@ -3,6 +3,7 @@ import {
     r1CardPlayerTargets, r1PlayerCard, r1DropPlayerTargets, r1MaxAttackDice,
     r1Occupants, HEX_CAPACITY, MAX_ENERGY,
 } from '../r1/SurfKingR1'
+import { chooseR1DraftAction } from './r1DraftPolicy'
 import { getDropInAdvantage } from '../r1/r1DropInOdds'
 import { isBot, selectBotCommand, projectBotTerrain, worthPlayingCard } from './controllers'
 
@@ -33,6 +34,7 @@ export function chooseR1BotAction(G, ctx, level) {
     if (!isBot(level) || G.winner != null || ctx.gameover) return null
     const p = G.players[ctx.currentPlayer]
     if (!p) return null
+    if (G.currentMove === 'draft') return chooseR1DraftAction(G, ctx, level)
     const dist = distances(G), phase = G.currentMove
     const neighbors = from => r1Neighbors(from, G)
     const opponents = Object.values(G.players).filter(q => q.position !== p.position && q.energy > 0)
@@ -78,12 +80,6 @@ export function chooseR1BotAction(G, ctx, level) {
             value -= opponents.filter(q => q.energy > p.energy && neighbors(to).includes(q.cellPosition)).length * .75
         }
         return value
-    }
-    if (phase === 'draft') {
-        const candidates = G.draft?.available || []
-        if (!candidates.length || String(G.draft.remainingPlayers[0]) !== String(ctx.currentPlayer)) return null
-        const to = candidates.slice().sort((a, b) => dist(a) - dist(b) || a - b)[0]
-        return { move: 'chooseStart', args: [to] }
     }
     if (phase === 'recover') {
         const index = p.cards.findIndex((_, i) => r1CardPlayable(G, ctx, i))
