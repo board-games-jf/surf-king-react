@@ -121,12 +121,18 @@ async function checkStorageBoundaries(browser) {
             const filler = 'surf-king:quota-test-only'
             let used = 0
             try {
+                // Repeatedly grow at each scale. A single increment per scale
+                // would stop below 2 MiB without reaching Chromium's quota.
+                const maximumProbe = 32 * 1024 * 1024
                 for (let step = 1024 * 1024; step >= 1; step = Math.floor(step / 2)) {
-                    try {
-                        localStorage.setItem(filler, 'x'.repeat(used + step))
-                        used += step
-                    } catch (error) {
-                        if (error.name !== 'QuotaExceededError') throw error
+                    while (used + step <= maximumProbe) {
+                        try {
+                            localStorage.setItem(filler, 'x'.repeat(used + step))
+                            used += step
+                        } catch (error) {
+                            if (error.name !== 'QuotaExceededError') throw error
+                            break
+                        }
                     }
                 }
                 let rejected = false
@@ -136,11 +142,7 @@ async function checkStorageBoundaries(browser) {
             } finally { /* The filler stays until after the real UI write. */ }
         }, key)
         assert.ok(quota.used > 0 && quota.rejected && quota.unchanged, 'Origin quota must be exhausted without replacing the match')
-        await first.getByRole('button', { name: 'Show map controls' }).click()
-        await first.getByRole('button', { name: 'Switch to 3D view' }).click()
-        // 3d and 2d have equal string length; force a growing record with a
-        // legal move in 2D instead (the renderer choice may fit the quota).
-        await select2D(first)
+        // Keep the first page in 2D; a legal move grows the history.
         const beforeMove = await read(first)
         await first.locator('button[aria-label^="Move to hex "]').first().dispatchEvent('click')
         await first.getByRole('alert').filter({ hasText: 'Local progress could not be saved' }).waitFor({state:'visible'})
