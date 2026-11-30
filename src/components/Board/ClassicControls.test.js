@@ -67,3 +67,21 @@ test('waiting Classic viewer can inspect only their own cards without invoking m
     fireEvent.click(screen.getByRole('button', { name: 'Jumping' }))
     expect(onCard).toHaveBeenCalledWith(G.players[1].cards[0], 0)
 })
+
+
+test('Classic discard inspection uses Classic effects without calling a move', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.discardedCards = [{ Name: 'Stone' }, { Name: 'Energy x2' }]
+    const onCard = jest.fn(), pass = jest.fn()
+    render(<ClassicControls G={G} ctx={ctx} moves={{ pass }} onCard={onCard}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Discard 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect discarded Energy x2' }))
+    expect(screen.getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('Gain 2 energy, up to 4.')
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect discarded Stone' }))
+    expect(screen.getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('blocks normal movement')
+    expect(onCard).not.toHaveBeenCalled()
+    expect(pass).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Close discarded cards' }))
+    expect(screen.queryByLabelText('Discarded cards')).not.toBeInTheDocument()
+})

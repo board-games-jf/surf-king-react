@@ -462,7 +462,7 @@ test('shared hex panel shows terrain and both independent surfer details togethe
 test('shows the draw and discard piles and allows inspecting discarded cards', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
     const G = setupR1(ctx)
-    G.discardedCards.push(G.deck.pop(), G.deck.pop())
+    G.discardedCards = [createR1Deck().find(card => card.Name === 'Big wave'), createR1Deck().find(card => card.Name === 'Stone')]
     render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />)
     expect(screen.getByLabelText(`Draw pile: ${G.deck.length} cards`)).toBeInTheDocument()
     const discard = screen.getByRole('button', { name: /Discard 2/ })
@@ -471,11 +471,21 @@ test('shows the draw and discard piles and allows inspecting discarded cards', (
     expect(discarded).toHaveTextContent(G.discardedCards[0].Name)
     expect(discarded.querySelectorAll('.r1-card-view.r1-discard-card')).toHaveLength(2)
     expect(discarded.querySelectorAll('.r1-card-view > .r1-card-art')).toHaveLength(2)
-    expect(within(discarded).queryByRole('button', { name: G.discardedCards[0].Name })).not.toBeInTheDocument()
+    const stone = within(discarded).getByRole('button', { name: 'Inspect discarded Stone' })
+    expect(within(discarded).getAllByRole('button', { name: /^Inspect discarded/ })[0]).toBe(stone)
+    fireEvent.click(stone)
+    expect(stone).toHaveAttribute('aria-pressed', 'true')
+    expect(within(discarded).getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('Place within 3 hexes')
+    expect(within(discarded).getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('Read only')
+    fireEvent.click(within(discarded).getByRole('button', { name: 'Inspect discarded Big wave' }))
+    expect(stone).toHaveAttribute('aria-pressed', 'false')
+    expect(within(discarded).getByRole('status', { name: 'Discarded card detail' })).toHaveTextContent('loses up to 2 energy')
     expect(screen.getByLabelText('Player 1 hand').querySelector('.r1-card-view > .r1-card-art')).toBeInTheDocument()
     expect(screen.getByLabelText('Discarded cards')).toHaveTextContent('shuffled on the next draw')
     fireEvent.click(discard)
     expect(screen.queryByLabelText('Discarded cards')).not.toBeInTheDocument()
+    fireEvent.click(discard)
+    expect(screen.queryByLabelText('Discarded card detail')).not.toBeInTheDocument()
 })
 
 test('shows the actual terrain energy loss when a new event arrives', () => {
