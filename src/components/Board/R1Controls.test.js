@@ -832,7 +832,7 @@ test('dice chooser shows target-specific qualitative advantage for each legal ch
     }
     const { rerender } = render(<R1Controls {...props} />)
     expect(screen.getByRole('button', { name: '1 die' })).toHaveAttribute('data-advantage', 'unfavorable')
-    expect(screen.getByRole('button', { name: '2 dice' })).toHaveAttribute('data-advantage', 'balanced')
+    expect(screen.getByRole('button', { name: '2 dice' })).toHaveAttribute('data-advantage', 'unfavorable')
     G.players[1].energy = 1
     rerender(<R1Controls {...props} />)
     expect(screen.getByRole('button', { name: '2 dice' })).toHaveAttribute('data-advantage', 'favorable')
@@ -979,7 +979,8 @@ test.each([
     [0, 1, 1, [6], [3], 'Opponent hit!'],
     [1, 0, 2, [2], [4], 'You took a hit!'],
     [1, 1, 1, [6, 2], [5, 4], 'Trading blows!'],
-    [0, 0, 2, [4], [4], 'Stand-off!'],
+    [0, 0, 2, [4], [4], 'Stand-off!'], // Legacy snapshot
+    [1, 0, 2, [4], [4], 'You took a hit!'],
 ])('dice result reports actual losses (%i, %i) with an outcome-first title', (attackerLoss, defenderLoss, energy, attack, defense, title) => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
     const G = setupR1(ctx)
@@ -1325,4 +1326,22 @@ test('personal resources remain visible during bot turns without showing its han
     expect(own).toHaveTextContent('Waiting for your turn')
     expect(own.querySelectorAll('[data-filled="true"]')).toHaveLength(2)
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+})
+
+
+test('a resolved tied die marks the attacker as losing while unmatched dice remain neutral', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.turn = 2
+    G.players[0].energy = 2
+    G.players[1].energy = 1
+    G.players[1].cellPosition = 14
+    G.atkDices = [6, 4]
+    G.defDices = [6]
+    G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 1, defenderLoss: 0 }
+    render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />)
+    expect(screen.getByRole('img', { name: 'Attacker 6, defender 6, Tie — defender wins, Attacker −1' })).toHaveAttribute('data-result', 'loss')
+    const result = screen.getByLabelText('Drop In dice results')
+    expect(result.querySelector('[data-role="attacker"] .r1-die[data-lost="true"]')).toBeInTheDocument()
+    expect(result.querySelector('[data-role="attacker"] [data-result="unpaired"] .r1-die[data-lost="false"]')).toBeInTheDocument()
 })

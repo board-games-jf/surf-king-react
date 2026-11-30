@@ -306,9 +306,9 @@ describe('R1 rules', () => {
     test.each([
         { rolls: [5, 6, 2, 4], expected: [3, 1] },
         { rolls: [2, 6, 4, 5], expected: [2, 2] },
-        { rolls: [3, 5, 2, 5], expected: [3, 2] },
+        { rolls: [3, 5, 2, 5], expected: [2, 2] },
         { rolls: [1, 2, 4, 6], expected: [1, 3] },
-        { rolls: [3, 6, 6, 3], expected: [3, 3] },
+        { rolls: [3, 6, 6, 3], expected: [1, 3] },
     ])('ranked dice comparisons resolve both energy losses: %s', ({ rolls, expected }) => {
         const { G, ctx } = fixture()
         G.turn = 2
@@ -376,21 +376,15 @@ describe('R1 rules', () => {
         expect(r1DropTargets(G, ctx)).toEqual([])
         assertConserved(G)
     })
-    test('Drop In ties cost nothing and losses stop attacks at one energy', () => {
+    test('Drop In ties favor defense and losses stop attacks at one energy', () => {
         const { G, ctx } = fixture()
         relocate(G, 1, 4)
         G.turn = 2
         G.players[0].energy = 3
         r1DropIn(G, ctx, 4)
-        expect(G.players[0].energy).toBe(3)
-        expect(G.players[1].energy).toBe(2)
-        expect(G.dropResult).toMatchObject({ attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 0 })
-        const rolls = [1, 5, 6, 2, 4, 5]
-        ctx.random.D6 = () => rolls.shift()
-        r1DropIn(G, ctx, 4, 1)
-        expect(G.players[0].energy).toBe(2)
-        r1DropIn(G, ctx, 4, 1)
         expect(G.players[0].energy).toBe(1)
+        expect(G.players[1].energy).toBe(2)
+        expect(G.dropResult).toMatchObject({ attackerId: 0, defenderId: 1, attackerLoss: 2, defenderLoss: 0 })
         expect(G.players[1].energy).toBe(2)
         expect(r1DropTargets(G, ctx)).toEqual([])
         expect(r1DropIn(G, ctx, 4)).toBe(INVALID_MOVE)
@@ -942,7 +936,7 @@ test('public Drop In events remain distinct and survive a cleared turn HUD', () 
     G.players[1].energy = 2
     expect(r1DropIn(G, ctx, 25, 1, 1)).toBeUndefined()
     expect(G.combatVisualEvent).toEqual({ id: 1, attackerId: 0, defenderId: 1,
-        attackerLoss: 0, defenderLoss: 0, attackerDice: [6], defenderDice: [6, 6] })
+        attackerLoss: 1, defenderLoss: 0, attackerDice: [6], defenderDice: [6, 6] })
     expect(r1DropIn(G, ctx, 25, 1, 1)).toBeUndefined()
     expect(G.combatVisualEvent.id).toBe(2)
     expect(r1DropIn(G, ctx, 25, 3, 1)).toBe(INVALID_MOVE)

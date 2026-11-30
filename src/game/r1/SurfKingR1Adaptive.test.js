@@ -32,7 +32,7 @@ test.each([2, 3, 4, 5, 6, 7])('adaptive setup for %i players', n => {
     expect(deck).toHaveLength(64)
     expect(new Set(deck.map(c => c.id)).size).toBe(64)
     expect(r1Inventory(G).map(([card, count]) => deck.filter(c => c.Name === card.Name).length === count)).not.toContain(false)
-    expect(r1Inventory(G).map(([, count]) => count)).toEqual([9,7,6,6,3,4,5,4,4,3,1,4,4,4])
+    expect(r1Inventory(G).map(([, count]) => count)).toEqual([9,8,6,6,2,4,5,4,4,3,1,4,4,4])
 })
 test('inactive targets and atomic invalid quick movement', () => {
     const { G, ctx } = fixture(2)
@@ -47,15 +47,21 @@ test('inactive targets and atomic invalid quick movement', () => {
     G.currentMove = 'maneuver'
     expect(r1MoveTargets(G, ctx).includes(11)).toBe(false)
 })
-test('Tsunami reaches two edges and preserves energy floor; reference unchanged', () => {
+test('Tsunami rejects two edges, retains damage and energy floor; reference unchanged', () => {
     const { G, ctx } = fixture(2)
     G.turn = 2
     G.players[0].cellPosition = 8
     G.players[1].cellPosition = 22
     G.players[1].energy = 3
     const i = grant(G, 'Tsunami')
+    expect(r1AttackRange(G, 'Tsunami')).toBe(1)
+    expect(r1CardPlayerTargets(G, ctx, i)).toEqual([])
+    expect(useR1Card(G, ctx, i, 22, 1)).toBe(INVALID_MOVE)
+    const adjacent = r1Neighbors(8, G)[0]
+    G.players[1].cellPosition = adjacent
+    G.players[1].energy = 4
     expect(r1CardPlayerTargets(G, ctx, i)).toEqual([1])
-    useR1Card(G, ctx, i, 22, 1)
+    useR1Card(G, ctx, i, adjacent, 1)
     expect(G.players[1].energy).toBe(1)
     const old = fixture(2, false).G
     expect(r1AttackRange(old, 'Tsunami')).toBe(1)
@@ -141,4 +147,16 @@ test('adaptive Surf Current rejects voluntary stop after first step', () => {
     expect(passR1(G, ctx)).toBe(INVALID_MOVE)
     r1Maneuver(G, ctx, 15)
     expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
+})
+
+
+test.each([false, true])('Lifeguard still recovers to three energy (adaptive: %s)', adaptive => {
+    const { G, ctx } = fixture(2, adaptive)
+    G.currentMove = 'recover'
+    G.players[0].energy = 0
+    const i = grant(G, 'Lifeguard float')
+    expect(useR1Card(G, ctx, i)).toBeUndefined()
+    expect(G.players[0].energy).toBe(3)
+    expect(G.cardVisualEvent.amount).toBe(3)
+    expect(G.currentMove).toBe('maneuver')
 })
