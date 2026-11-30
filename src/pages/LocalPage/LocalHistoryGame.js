@@ -1,7 +1,8 @@
 import { hexNumber } from '../../map/layout/hexNumber'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { controllerFor, isBot } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
+import { localMatchHead } from './localMatchStorage'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import { BotHudContext } from '../../components/Board/BotHud'
 import Chevron from '../../components/Icons/Chevron'
@@ -266,14 +267,19 @@ export function HistoryAction({ action, round, activeCellIds }) {
     )
 }
 
-export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers, initialViewMode = '3d', onPlayAgain, onLeave }) {
-    const client = useMemo(() => Client({ game: gameDefinition, numPlayers, debug: false }), [gameDefinition, numPlayers])
+export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers, initialViewMode = '3d', initialRecord, onPersist, onPlayAgain, onLeave }) {
+    // Hydrate the client before any render, subscription or bot timer can see it.
+    const client = useMemo(() => {
+        const local = Client({ game: gameDefinition, numPlayers, debug: false })
+        if (initialRecord) restoreState(local, localMatchHead(initialRecord).state)
+        return local
+    }, [gameDefinition, numPlayers, initialRecord])
     const initial = useMemo(() => client.store.getState(), [client])
     const [game, setGame] = useState(() => client.getState())
-    const [nodes, setNodes] = useState(() => [{ id: 0, parent: null, state: initial, action: { playerId: null, move: null, cardName: null, label: initial.G.draft ? 'Draft started' : 'Match started', details: [] } }])
-    const [branches, setBranches] = useState([{ id: 0, name: 'Original', head: 0 }])
-    const [activeBranch, setActiveBranch] = useState(0)
-    const [viewBranch, setViewBranch] = useState(0)
+    const [nodes, setNodes] = useState(() => initialRecord?.nodes || [{ id: 0, parent: null, state: initial, action: { playerId: null, move: null, cardName: null, label: initial.G.draft ? 'Draft started' : 'Match started', details: [] } }])
+    const [branches, setBranches] = useState(() => initialRecord?.branches || [{ id: 0, name: 'Original', head: 0 }])
+    const [activeBranch, setActiveBranch] = useState(initialRecord?.activeBranch ?? 0)
+    const [viewBranch, setViewBranch] = useState(initialRecord?.activeBranch ?? 0)
     const [preview, setPreview] = useState(null)
     // Preserve the chosen renderer when switching between live and historical snapshots.
     const [viewMode, setViewMode] = useState(initialViewMode)
@@ -283,15 +289,27 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const matchRoot = useRef(null)
     const [fastBots, setFastBots] = useState(false)
     const [botsPaused, setBotsPaused] = useState(false)
-    const cursor = useRef({
-        node: 0,
-        branch: 0,
-        nextNode: 1,
-        nextBranch: 1,
+    const cursor = useRef(null)
+    if (!cursor.current) cursor.current = {
+        node: initialRecord ? localMatchHead(initialRecord).id : 0,
+        branch: activeBranch,
+        nextNode: nodes.reduce((max, item) => Math.max(max, item.id + 1), 0),
+        nextBranch: branches.reduce((max, item) => Math.max(max, item.id + 1), 0),
+        nodes, branches, viewMode, initialSaved: Boolean(initialRecord),
         restoring: false,
         stateID: initial._stateID,
         state: initial,
-    })
+    }
+    const persist = useCallback(() => {
+        const current = cursor.current
+        onPersist?.({ nodes: current.nodes, branches: current.branches, activeBranch: current.branch, viewMode: current.viewMode })
+    }, [onPersist])
+    const changeViewMode = mode => {
+        if (mode === cursor.current.viewMode) return
+        cursor.current.viewMode = mode
+        setViewMode(mode)
+        persist()
+    }
     const selected = nodes.find(item => item.id === preview)
     const lastAction = nodes.find(item => item.id === cursor.current.node)?.action
     const fastTerrain = fastBots && lastAction?.playerId != null && isBot(controllerFor(controllers, lastAction.playerId))
@@ -315,17 +333,24 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             current.node = id
             const action = describeAction(state, previous)
             const round = previous?.G?.draft ? 0 : previous?.G?.turn ?? state.G.turn
-            setNodes((items) => [...items, { id, parent, state, action, round }])
-            setBranches((items) =>
-                items.map((branch) => (branch.id === current.branch ? { ...branch, head: id } : branch))
-            )
+            // Commit history and the live cursor together, synchronously with
+            // the accepted engine update, not in a delayed React effect.
+            current.nodes = [...current.nodes, { id, parent, state, action, round }]
+            current.branches = current.branches.map(branch => branch.id === current.branch ? { ...branch, head: id } : branch)
+            setNodes(current.nodes)
+            setBranches(current.branches)
+            persist()
         })
+        if (!cursor.current.initialSaved) {
+            cursor.current.initialSaved = true
+            persist()
+        }
         client.start()
         return () => {
             unsubscribe()
             client.stop()
         }
-    }, [client])
+    }, [client, persist])
 
     const resume = (node) => {
         const current = cursor.current
@@ -337,7 +362,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         current.state = node.state
         restoreState(client, node.state)
         current.restoring = false
-        setBranches((items) => [...items, { id, name: 'Branch ' + id, head: node.id }])
+        current.branches = [...current.branches, { id, name: 'Branch ' + id, head: node.id }]
+        setBranches(current.branches)
+        persist()
         setActiveBranch(id)
         setViewBranch(id)
         setPreview(null)
@@ -400,7 +427,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             <div className={selected ? 'r1-history-preview-board' : undefined}>
                 {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} preview={!!selected} controllers={controllers} /> :
                     <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
-                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={setViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />}
+                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={changeViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />}
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (
@@ -464,6 +491,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                             </div>
                         )}
                         <small>Timelines are kept for this local session.</small>
+                        {onLeave && <button type="button" className="sk-local-leave" onClick={onLeave}>Leave room</button>}
                     </section>
                 )}
                 <button

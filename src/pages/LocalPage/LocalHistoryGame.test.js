@@ -2,6 +2,12 @@ import React from 'react'
 import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
+import LocalPage from './index'
+import { LOCAL_MATCH_KEY, loadLocalMatch, localMatchHead } from './localMatchStorage'
+
+jest.mock('./MatchSetup', () => function Setup({ onPlay }) {
+    return <button onClick={() => onPlay({ numPlayers: 2, ruleset: 'R1', positions: 'random' })}>Choose saved match</button>
+})
 import { SurfKingGame, setup as setupClassic } from '../../game/SurfKingGame'
 import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, setupR1 } from '../../game/r1/SurfKingR1'
 
@@ -383,4 +389,50 @@ test('map tools and history open exclusively in the same utility area', () => {
     fireEvent.click(history)
     expect(screen.getByText('Match history')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Map view' })).not.toBeInTheDocument()
+})
+
+test('local page restores the live branch and renderer, not the historical preview; leave requires confirmation', () => {
+    localStorage.removeItem(LOCAL_MATCH_KEY)
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+        const first = render(<LocalPage/>)
+        fireEvent.click(screen.getByText('Choose saved match'))
+        const initial = screen.getByTestId('state').textContent
+        fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D view' }))
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \\d/ })[0])
+        const live = screen.getByTestId('state').textContent
+        expect(live).not.toBe(initial)
+        const saved = loadLocalMatch(localStorage).record
+        expect(saved.viewMode).toBe('2d')
+        expect(saved.nodes).toHaveLength(2)
+        fireEvent.click(screen.getByRole('button', { name: /History/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Match started/ }))
+        expect(screen.getByTestId('state')).toHaveTextContent(initial)
+        expect(loadLocalMatch(localStorage).record).toEqual(saved)
+        first.unmount()
+        const second = render(<LocalPage/>)
+        expect(screen.getByTestId('state')).toHaveTextContent(live)
+        expect(screen.getByTestId('view-mode')).toHaveTextContent('2d')
+        fireEvent.click(screen.getByRole('button', { name: /History/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Match started/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Play from here' }))
+        const forked = loadLocalMatch(localStorage).record
+        expect(forked.activeBranch).toBe(1)
+        expect(localMatchHead(forked).id).toBe(0)
+        expect(forked.nodes).toHaveLength(2)
+        second.unmount()
+        render(<LocalPage/>)
+        expect(screen.getByTestId('state')).toHaveTextContent(initial)
+        fireEvent.click(screen.getByRole('button', { name: /History/ }))
+        expect(screen.getByLabelText('Timeline')).toHaveValue('1')
+        fireEvent.click(screen.getByRole('button', { name: 'Leave room' }))
+        expect(loadLocalMatch(localStorage).status).toBe('ok')
+        confirm.mockReturnValue(true)
+        fireEvent.click(screen.getByRole('button', { name: 'Leave room' }))
+        expect(loadLocalMatch(localStorage).status).toBe('empty')
+        expect(screen.getByText('Choose saved match')).toBeInTheDocument()
+    } finally {
+        confirm.mockRestore()
+        localStorage.removeItem(LOCAL_MATCH_KEY)
+    }
 })

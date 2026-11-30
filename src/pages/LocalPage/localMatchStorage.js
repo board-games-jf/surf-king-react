@@ -45,6 +45,7 @@ export function validateLocalMatch(record) {
     if (!object(record)) return 'corrupt'
     if (record.schemaVersion !== LOCAL_MATCH_SCHEMA || record.rulesVersion !== LOCAL_MATCH_RULES) return 'incompatible'
     if (!id(record.sessionId) || !integer(record.generation) || !validSetup(record.match) ||
+        (record.viewerPlayerId != null && !seat(record.viewerPlayerId, record.match.numPlayers)) ||
         !['2d', '3d'].includes(record.viewMode) || !Array.isArray(record.nodes) || !record.nodes.length ||
         !Array.isArray(record.branches) || !record.branches.length || !integer(record.activeBranch)) return 'corrupt'
     const nodeIds = new Set()
@@ -113,6 +114,17 @@ export function clearLocalMatch(storage, expected) {
     const current = loadLocalMatch(storage)
     if (current.status === 'unavailable') return current
     if (current.status !== 'ok' || !matchesExpected(current, expected)) return { status: 'conflict' }
+    try { storage.removeItem(LOCAL_MATCH_KEY) } catch { return { status: 'write-failed' } }
+    return { status: 'ok' }
+}
+
+// Explicit recovery only. Never remove a compatible record even if another
+// tab replaced the unreadable save while the recovery screen was open.
+export function discardUnreadableMatch(storage, expectedStatus) {
+    if (!['corrupt', 'incompatible'].includes(expectedStatus)) return { status: 'conflict' }
+    const current = loadLocalMatch(storage)
+    if (current.status === 'unavailable') return current
+    if (current.status !== expectedStatus) return { status: 'conflict' }
     try { storage.removeItem(LOCAL_MATCH_KEY) } catch { return { status: 'write-failed' } }
     return { status: 'ok' }
 }
