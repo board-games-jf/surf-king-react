@@ -145,3 +145,9 @@
 .sk-controller-choices button[aria-pressed=true]::after { content:'✓'; position:absolute; right:2px; top:1px; font-size:9px; font-weight:900; }
 .sk-controller-choices button:hover { border-color:#087b77; }
 .sk-controller-choices button:focus-visible { outline:3px solid #1569a2; outline-offset:1px; }
+
+/* Optional shared setup navigation; local layout remains unchanged. */
+.sk-setup-footer .sk-setup-back { flex-shrink:0; border:1px solid #d4d7cd; border-radius:9px; background:#fffdfa; color:#075956; padding:8px; font-weight:700; }
+.sk-match-setup .sk-setup-footer .sk-setup-play:disabled { opacity:.5; cursor:not-allowed; }
+.sk-match-setup .sk-controller-seat:disabled { cursor:default; }
+.sk-match-setup .sk-setup-footer .sk-setup-play { overflow-wrap:anywhere; }

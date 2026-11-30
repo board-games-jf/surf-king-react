@@ -6,6 +6,8 @@ import IconPeople from '../../../src/components/Icons/People'
 import IconOnline from '../../../src/components/Icons/Online'
 import { BOT_LEVELS, botLabel } from '../../../src/game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../../src/constants/playerBoardColors'
+import MatchSetup from '../../../src/pages/LocalPage/MatchSetup'
+import { adaptiveMatchInfo } from '../../../src/game/r1/matchSetup'
 import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import '../../../src/pages/LocalPage/MatchSetup.css'
 
@@ -90,7 +92,7 @@ function Entry({ onNavigate, identity, hasMatches }) {
     </Shell>
 }
 
-function Friends({ onBack, onLobby }) {
+function Friends({ onBack, onSetup }) {
     return <Shell title="Play with Friends" onBack={onBack} context={<>
         <h2>Invite only</h2>
         <div className="sk-setup-summary-title"><strong>Private room</strong><span>Invisible to unrelated players.</span></div>
@@ -104,7 +106,7 @@ function Friends({ onBack, onLobby }) {
         <p>Room commands require the future authenticated room service.</p>
         <TextField fullWidth size="small" label="Invitation" placeholder="Invitation from a friend" disabled/>
         <p>Never use a real invitation in this preview.</p>
-        <Fab variant="extended" size="medium" onClick={onLobby}>Preview lobby layout</Fab>
+        <Fab variant="extended" size="medium" onClick={onSetup}>Preview match setup</Fab>
     </Shell>
 }
 
@@ -115,22 +117,6 @@ function BotDifficulty({ label, value, onChange }) {
     </TextField>
 }
 
-function Bots({ onBack }) {
-    const [levels, setLevels] = useState(['medium', 'easy', 'hard'])
-    return <Shell title="Play vs Bots" onBack={onBack} context={<>
-        <h2>Solo online</h2>
-        <div className="sk-setup-summary-title"><strong>One human + bots</strong><span>Example: four-player private match</span></div>
-        <p>No separate lobby management is needed for solo play.</p>
-        <p>Edition, player counts and starting positions will use existing match setup rules. This preview reviews bot difficulty only.</p>
-    </>}>
-        <h2>Choose bot difficulty</h2>
-        <p>Player 1 · You (Human)</p>
-        {levels.map((level, index) => <div className="sk-setup-bots" key={index}><BotDifficulty label={'Player ' + (index + 2) + ' difficulty'} value={level}
-            onChange={next => setLevels(current => current.map((item, i) => i === index ? next : item))}/></div>)}
-        <ServiceAction>Start private match</ServiceAction>
-    </Shell>
-}
-
 function Seat({ index, name, detail }) {
     return <div className="sk-controller-seat" style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[index] }}>
         <span className="sk-controller-number" aria-hidden="true">{index + 1}</span>
@@ -138,12 +124,15 @@ function Seat({ index, name, detail }) {
     </div>
 }
 
-function Lobby({ role, onBack }) {
+function Lobby({ role, onBack, setup, onEdit }) {
     const [difficulty, setDifficulty] = useState('easy')
     const host = role === 'host'
+    const format = setup?.ruleset === 'adaptive' ? 'Dynamic Board · ' + adaptiveMatchInfo(setup.numPlayers).format : setup?.ruleset === 'R1' ? 'Fixed Board' : 'Classic'
+    const starts = setup?.ruleset === 'legacy' ? 'Fixed starts' : setup?.positions === 'draft' ? 'Strategic Draft' : 'Random'
     return <Shell title="Private Lobby" onBack={onBack} context={<>
         <h2>Room information</h2>
         <div className="sk-setup-summary-title"><strong>Invite only</strong><span>Illustrative room — no real invite or room ID.</span></div>
+        {setup && <div className="sk-setup-summary-title" aria-label="Selected match setup"><strong>{format}</strong><span>{setup.numPlayers} players · {starts}</span></div>}
         <p>{host ? 'Only the host can configure bots and start a valid match.' : 'Only the host can configure bots or start the match.'}</p>
         <p>When a host explicitly leaves, administration passes only to another human, never a bot. Exact succession policy is not implemented.</p>
         {host && <ServiceAction>Share invitation</ServiceAction>}
@@ -151,15 +140,19 @@ function Lobby({ role, onBack }) {
         <h2>{role === 'successor' ? 'Host changed' : host ? 'You are the host' : 'You are a member'}</h2>
         {role === 'successor' && <p role="status">Illustrative state: the previous host left and another human is now the host.</p>}
         <div className="sk-setup-controller-grid" aria-label="Lobby participants" role="group">
+            {setup ? setup.controllers.map((value, index) => <Seat key={index} index={index} name={index === 0 ? 'You' : value === 'human' ? 'Open seat' : botLabel(value)} detail={index === 0 ? 'Human · Host' : value === 'human' ? 'Reserved for invited friend' : 'Bot'}/>) : <>
             <Seat index={0} name="You" detail={host ? 'Human · Host' : 'Human · Member'}/>
             <Seat index={1} name="Kai" detail={host ? 'Human · Member' : 'Human · Host'}/>
             <Seat index={2} name={botLabel(difficulty)} detail="Bot"/>
             <Seat index={3} name="Open seat" detail="Not occupied"/>
+            </>}
         </div>
         {host ? <>
             <h2>Bot configuration</h2>
-            <BotDifficulty label="Bot difficulty" value={difficulty} onChange={setDifficulty}/>
-            <p><ServiceAction>Add bot</ServiceAction> <ServiceAction>Remove bot</ServiceAction></p>
+            {setup ? <Fab variant="extended" size="medium" onClick={onEdit}>Edit match setup</Fab> : <>
+                <BotDifficulty label="Bot difficulty" value={difficulty} onChange={setDifficulty}/>
+                <p><ServiceAction>Add bot</ServiceAction> <ServiceAction>Remove bot</ServiceAction></p>
+            </>}
             <ServiceAction>Start match</ServiceAction>
         </> : <p role="status">Waiting for the host to start.</p>}
         <p><ServiceAction>Leave room</ServiceAction></p>
@@ -202,12 +195,14 @@ function Reconnect({ identity, status, onBack }) {
 // Navigation changes only the preview panel; it never creates an identity or room.
 function Preview({ screen, identity, count, role, status }) {
     const [current, setCurrent] = useState(screen)
+    const [setup, setSetup] = useState(null)
     const back = () => setCurrent('entry')
     if (current === 'login') return <Login onGuest={() => setCurrent('guest')}/>
     if (current === 'guest') return <Guest onBack={() => setCurrent('login')}/>
-    if (current === 'friends') return <Friends onBack={back} onLobby={() => setCurrent('lobby')}/>
-    if (current === 'bots') return <Bots onBack={back}/>
-    if (current === 'lobby') return <Lobby role={role} onBack={back}/>
+    if (current === 'friends') return <Friends onBack={back} onSetup={() => setCurrent('friends-setup')}/>
+    if (current === 'friends-setup') return <MatchSetup participantMode="friends" preview initialSetup={setup} onBack={() => setCurrent('friends')} onPlay={value => { setSetup(value); setCurrent('lobby') }}/>
+    if (current === 'bots') return <MatchSetup participantMode="bots" preview onBack={back}/>
+    if (current === 'lobby') return <Lobby role={role} setup={setup} onBack={back} onEdit={() => setCurrent('friends-setup')}/>
     if (current === 'resume') return <Resume identity={identity} count={count} onBack={back}/>
     if (current === 'reconnect') return <Reconnect identity={identity} status={status} onBack={back}/>
     return <Entry identity={identity} hasMatches={count > 0} onNavigate={setCurrent}/>
@@ -230,6 +225,7 @@ export const GuestNickname = { name: 'Guest nickname', args: { screen: 'guest' }
 export const PlayOnline = { name: 'Play Online' }
 export const NoMatches = { name: 'Play Online / no matches', args: { count: 0 } }
 export const PlayWithFriends = { name: 'Play with Friends', args: { screen: 'friends' } }
+export const FriendsMatchSetup = { name: 'Friends match setup', args: { screen: 'friends-setup' } }
 export const PlayVsBots = { name: 'Play vs Bots', args: { screen: 'bots' } }
 export const LobbyHost = { name: 'Private lobby / host', args: { screen: 'lobby' } }
 export const LobbyMember = { name: 'Private lobby / member', args: { screen: 'lobby', role: 'member' } }
