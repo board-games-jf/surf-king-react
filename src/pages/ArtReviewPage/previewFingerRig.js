@@ -60,17 +60,18 @@ function handGraph(THREE, meshes, skeleton, handIndex) {
   return { points, neighbors: adjacent.map(set => [...set]), refs }
 }
 
-function planHand(THREE, meshes, skeleton, side, nextIndex) {
+function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
   const handIndex = skeleton.bones.findIndex(bone => bone.name === side + 'Hand')
-  if (handIndex < 0) return null
+  const fail = reason => { diagnostic.reason = reason; return null }
+  if (handIndex < 0) return fail('missing wrist')
   const hand = skeleton.bones[handIndex]
   const graph = handGraph(THREE, meshes, skeleton, handIndex)
-  if (!graph) return null
-  const branches = inferFingerBranches(graph.points, graph.neighbors)
+  if (!graph) return fail('invalid hand surface')
+  const branches = inferFingerBranches(graph.points, graph.neighbors, diagnostic)
   if (!branches) return null
   const lateral = new THREE.Vector3().fromArray(branches[4].centers[3])
     .sub(new THREE.Vector3().fromArray(branches[1].centers[3])).normalize()
-  if (lateral.lengthSq() < .5) return null
+  if (lateral.lengthSq() < .5) return fail('invalid palm axis')
   const bones = [], inverses = [], assignments = new Map()
   for (const branch of branches) {
     let parent = hand
@@ -80,7 +81,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex) {
       const origin = new THREE.Vector3().fromArray(branch.centers[j])
       const y = new THREE.Vector3().fromArray(branch.centers[j + 1]).sub(origin).normalize()
       const x = lateral.clone().addScaledVector(y, -lateral.dot(y)).normalize()
-      if (x.lengthSq() < .5 || y.lengthSq() < .5) return null
+      if (x.lengthSq() < .5 || y.lengthSq() < .5) return fail('invalid digit axis')
       const z = x.clone().cross(y).normalize()
       const handLocal = new THREE.Matrix4().makeBasis(x, y, z).setPosition(origin)
       const local = parentLocal.clone().invert().multiply(handLocal)
@@ -97,6 +98,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex) {
     }
     for (const { id, t } of branch.vertices) assignments.set(id, { indices, t })
   }
+  diagnostic.joints = bones.length
   return { handIndex, bones, inverses, assignments, refs: graph.refs }
 }
 
@@ -119,6 +121,7 @@ export function extendPreviewFingerRig(THREE, root) {
         skinWeight.itemSize !== 4 || skinIndex.count !== position.count || skinWeight.count !== position.count
     })) return { available: [], unsupported: SIDES.slice() }
   const available = [], unsupported = [], plans = []
+  const diagnostics = {}
   let nextIndex = skeleton.bones.length
   for (const side of SIDES) {
     if (hasFullHand(skeleton.bones, side)) { available.push(side); continue }
@@ -127,26 +130,43 @@ export function extendPreviewFingerRig(THREE, root) {
       unsupported.push(side)
       continue
     }
-    const plan = planHand(THREE, meshes, skeleton, side, nextIndex)
+    const diagnostic = diagnostics[side] = {}
+    const plan = planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic)
     if (!plan) { unsupported.push(side); continue }
     plans.push(plan)
     nextIndex += plan.bones.length
     available.push(side)
   }
-  if (!plans.length) return { available, unsupported }
+  if (!plans.length) return { available, unsupported, diagnostics }
 
   // Prepare every replacement attribute before mutating the live rig.
+  if (nextIndex > 65535) return { available: [], unsupported: SIDES.slice(), diagnostics: { reason: 'skin index overflow' } }
   const replacements = []
+  const expected = new Set(plans.flatMap(plan => plan.bones.map((_, i) => skeleton.bones.length + plans.slice(0, plans.indexOf(plan)).reduce((n, p) => n + p.bones.length, 0) + i)))
+  const weighted = new Set()
+  root.updateWorldMatrix(true, true)
   for (const mesh of meshes) {
-    const { skinIndex, skinWeight } = mesh.geometry.attributes
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes
+    const samples = []
+    const refs = plans.map(plan => ({ plan, ref: plan.refs.find(entry => entry.mesh === mesh) }))
     const indices = new Uint16Array(skinIndex.count * 4)
     const weights = new Float32Array(skinWeight.count * 4)
     for (let i = 0; i < skinIndex.count; i++) {
       const ids = tuple(skinIndex, i), ws = tuple(skinWeight, i)
-      for (const plan of plans) {
-        const ref = plan.refs.find(entry => entry.mesh === mesh)
+      let affected = false
+      for (const { plan, ref } of refs) {
         const assignment = plan.assignments.get(ref.map[i])
-        if (assignment) redistributeHandInfluence(ids, ws, plan.handIndex, assignment.indices, assignment.t)
+        if (assignment) {
+          affected = true
+          redistributeHandInfluence(ids, ws, plan.handIndex, assignment.indices, assignment.t)
+        }
+      }
+      ids.forEach((id, j) => { if (ws[j] > 0 && expected.has(id)) weighted.add(id) })
+      // Sample each affected mesh across its original vertex order to check
+      // that the current rendered surface stays unchanged at zero rotation.
+      if (affected && (samples.length < 32 || i % 97 === 0)) {
+        const vertex = new THREE.Vector3().fromBufferAttribute(position, i)
+        samples.push({ i, vertex: mesh.applyBoneTransform(i, vertex), tolerance: Math.max(1e-5, vertex.length() * 1e-5) })
       }
       indices.set(ids, i * 4)
       weights.set(ws, i * 4)
@@ -154,17 +174,41 @@ export function extendPreviewFingerRig(THREE, root) {
     const geometry = mesh.geometry.clone()
     geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(indices, 4))
     geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4))
-    replacements.push({ mesh, geometry, original: mesh.geometry })
+    replacements.push({ mesh, geometry, original: mesh.geometry, samples })
   }
-  for (const plan of plans) for (const { bone, parent } of plan.bones) parent.add(bone)
-  root.updateMatrixWorld(true)
+  const reject = reason => {
+    replacements.forEach(entry => entry.geometry.dispose())
+    return { available: available.filter(side => hasFullHand(skeleton.bones, side)), unsupported: SIDES.filter(side => !hasFullHand(skeleton.bones, side)), diagnostics: { ...diagnostics, reason } }
+  }
+  if (weighted.size !== expected.size) return reject('unweighted finger joint')
   const extended = new THREE.Skeleton(
     skeleton.bones.concat(plans.flatMap(plan => plan.bones.map(entry => entry.bone))),
     skeleton.boneInverses.concat(plans.flatMap(plan => plan.inverses))
   )
-  for (const { mesh, geometry } of replacements) {
-    mesh.geometry = geometry
-    mesh.bind(extended, mesh.bindMatrix)
+  try {
+    for (const plan of plans) for (const { bone, parent } of plan.bones) parent.add(bone)
+    root.updateWorldMatrix(true, true)
+    for (const { mesh, geometry } of replacements) {
+      mesh.geometry = geometry
+      mesh.bind(extended, mesh.bindMatrix)
+    }
+    root.updateWorldMatrix(true, true)
+    for (const { mesh, samples } of replacements) {
+      const p = mesh.geometry.attributes.position
+      for (const sample of samples) {
+        const actual = mesh.applyBoneTransform(sample.i, new THREE.Vector3().fromBufferAttribute(p, sample.i))
+        if (!Number.isFinite(actual.lengthSq()) || actual.distanceTo(sample.vertex) > sample.tolerance) throw new Error('neutral surface changed')
+      }
+    }
+  } catch (error) {
+    for (const { mesh, original } of replacements) {
+      mesh.geometry = original
+      mesh.bind(skeleton, mesh.bindMatrix)
+    }
+    for (const plan of plans) for (const { bone } of plan.bones) bone.removeFromParent()
+    extended.dispose()
+    root.updateWorldMatrix(true, true)
+    return reject(error.message)
   }
   const retained = new Set()
   root.traverse(node => { if (node.geometry) retained.add(node.geometry) })
@@ -172,5 +216,5 @@ export function extendPreviewFingerRig(THREE, root) {
     if (!retained.has(original)) original.dispose()
   }
   skeleton.dispose()
-  return { available, unsupported }
+  return { available, unsupported, diagnostics }
 }
