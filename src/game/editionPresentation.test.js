@@ -8,6 +8,8 @@ import {
     setupAdaptiveR1,
     setupStrategicDraftR1,
     beginR1Turn,
+    r1CardPlayable,
+    useR1Card,
     r1MoveTargets,
 } from './r1/SurfKingR1'
 import {
@@ -119,4 +121,29 @@ test.each([
     beginR1Turn(G, ctx)
     expect(player.cards).toHaveLength(before + 1)
     expect(G.currentMove).toBe('recover')
+})
+
+
+test.each([
+    ['Fixed', setupR1],
+    ['Dynamic', setupAdaptiveR1],
+    ['Draft', setupStrategicDraftR1],
+])('%s can immediately use a drawn recovery card when fallen', (_, setupGame) => {
+    const ctx = context(2)
+    const G = setupGame(ctx)
+    const player = G.players[ctx.currentPlayer]
+    const floatIndex = G.deck.findIndex(card => card.Name === 'Lifeguard float')
+    G.deck.push(...G.deck.splice(floatIndex, 1))
+    G.currentMove = 'use_card'
+    G.turn = 2
+    player.energy = 0
+    player.fellOffTheBoard = 1
+    beginR1Turn(G, ctx)
+    const index = player.cards.length - 1
+    expect(player.cards[index].Name).toBe('Lifeguard float')
+    expect(r1CardPlayable(G, ctx, index)).toBe(true)
+    expect(useR1Card(G, ctx, index)).toBeUndefined()
+    expect(player.energy).toBe(3)
+    expect(player.fellOffTheBoard).toBe(-1)
+    expect(G.currentMove).toBe('maneuver')
 })
