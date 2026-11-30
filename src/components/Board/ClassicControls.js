@@ -69,7 +69,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     {viewerHand.canAct && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
                         winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
                 </div>
-                {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
+                {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</div>}
             </PlayerControlDock>
         </section>
     </>

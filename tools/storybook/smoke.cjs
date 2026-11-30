@@ -100,6 +100,32 @@ async function main() {
                 })
             }
         }
+        for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
+            for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+                await open('Components/Turn Dock', name, viewport, async page => {
+                    const result = page.getByLabel('Drop In dice results')
+                    await result.waitFor()
+                    assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
+                    assert.equal(await result.locator('[data-role="defender"] .r1-dice-role').innerText(), 'Defender')
+                    await page.getByRole('button', { name: 'Close dice result' }).click()
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const row = dock.locator('.r1-turn-summary')
+                    await row.getByRole('button', { name: 'End turn' }).waitFor()
+                    await row.getByRole('button', { name: 'Reopen dice result' }).waitFor()
+                    const boxes = await row.locator(':scope > button').evaluateAll(buttons =>
+                        buttons.filter(b => b.getClientRects().length).map(b => {
+                            const r = b.getBoundingClientRect()
+                            return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+                        }))
+                    assert.equal(boxes.length, 4)
+                    assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
+                        b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
+                    if (viewport.width >= 1280)
+                        assert.ok(Math.max(...boxes.map(b => b.top)) - Math.min(...boxes.map(b => b.top)) < 2,
+                            'Cards, Drop In, dice and End turn must share a desktop row')
+                })
+            }
+        }
         await open('Components/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
             await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()

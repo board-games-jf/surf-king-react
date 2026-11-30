@@ -121,3 +121,13 @@ test('Classic discard inspection uses Classic effects without calling a move', (
     fireEvent.click(screen.getByRole('button', { name: 'Close discarded cards' }))
     expect(screen.queryByLabelText('Discarded cards')).not.toBeInTheDocument()
 })
+
+
+test('Classic dice label the combat roles and preserve zero-valued dice', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.atkDices = [5, 0]
+    G.defDices = [2, 0]
+    render(<ClassicControls G={G} ctx={ctx} moves={{}}/>)
+    expect(screen.getByText('Attacker 5 · 0 / Defender 2 · 0')).toBeInTheDocument()
+})

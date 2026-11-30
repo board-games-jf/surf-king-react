@@ -1011,11 +1011,11 @@ test('does not announce a transferred card that was discarded immediately', () =
 
 test.each([
     [0, 1, 0, [6], [3], 'Knockdown!'],
-    [0, 1, 1, [6], [3], 'Opponent hit!'],
-    [1, 0, 2, [2], [4], 'You took a hit!'],
+    [0, 1, 1, [6], [3], 'Defender hit!'],
+    [1, 0, 2, [2], [4], 'Attacker hit!'],
     [1, 1, 1, [6, 2], [5, 4], 'Trading blows!'],
     [0, 0, 2, [4], [4], 'Stand-off!'], // Legacy snapshot
-    [1, 0, 2, [4], [4], 'You took a hit!'],
+    [1, 0, 2, [4], [4], 'Attacker hit!'],
 ])('dice result reports actual losses (%i, %i) with an outcome-first title', (attackerLoss, defenderLoss, energy, attack, defense, title) => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
     const G = setupR1(ctx)
@@ -1029,6 +1029,8 @@ test.each([
     render(<R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />)
     const panel = screen.getByLabelText('Drop In dice results').closest('.r1-dice-event')
     expect(within(panel).getByText(title)).toBeInTheDocument()
+    expect(panel.querySelector('[data-role="attacker"] .r1-dice-role')).toHaveTextContent(/^Attacker$/)
+    expect(panel.querySelector('[data-role="defender"] .r1-dice-role')).toHaveTextContent(/^Defender$/)
     expect(within(panel).queryByText('Drop In result')).not.toBeInTheDocument()
     if (energy === 0) {
         expect(within(panel).getByText('Fell!')).toBeInTheDocument()

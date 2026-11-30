@@ -90,16 +90,15 @@ function DiceFace({ value, lost }) {
     )
 }
 
-function getDropResultPresentation(result, players, currentPlayer) {
+function getDropResultPresentation(result, players) {
     if (!result || !Number.isInteger(result.attackerLoss) || !Number.isInteger(result.defenderLoss))
         return { title: 'Roll result', tone: 'neutral' }
-    const { attackerId, defenderId, attackerLoss, defenderLoss } = result
-    const isAttacker = Number(currentPlayer) === attackerId
+    const { defenderId, attackerLoss, defenderLoss } = result
     if (defenderLoss > 0 && players[defenderId]?.energy === 0)
         return { title: 'Knockdown!', tone: 'win' }
     if (attackerLoss && defenderLoss) return { title: 'Trading blows!', tone: 'neutral' }
-    if (attackerLoss) return { title: isAttacker ? 'You took a hit!' : 'Attacker hit!', tone: 'loss' }
-    if (defenderLoss) return { title: isAttacker ? 'Opponent hit!' : 'Defender hit!', tone: 'win' }
+    if (attackerLoss) return { title: 'Attacker hit!', tone: 'loss' }
+    if (defenderLoss) return { title: 'Defender hit!', tone: 'win' }
     return { title: 'Stand-off!', tone: 'neutral' }
 }
 
@@ -167,7 +166,7 @@ function DiceChoices({ attackerEnergy, defenderEnergy, maxDice, selected, onSele
     )
 }
 
-function DropResultDice({ result, players, currentPlayer, attackDice, defenseDice, revealFall }) {
+function DropResultDice({ result, players, attackDice, defenseDice, revealFall }) {
     const pairs = getDicePairs(attackDice, defenseDice, result)
     const hasLoss = Boolean(result && (result.attackerLoss || result.defenderLoss))
     return (
@@ -191,9 +190,7 @@ function DropResultDice({ result, players, currentPlayer, attackDice, defenseDic
                                 <div className="r1-result-identity">
                                     <PlayerIcon playerId={id} />
                                     <span className="r1-dice-role" aria-hidden="true">
-                                        {Number(currentPlayer) === result.attackerId
-                                            ? isAttack ? 'You' : 'Opponent'
-                                            : role}
+                                        {role}
                                     </span>
                                     <EnergyMeter energy={energy} lost={loss} />
                                 </div>
@@ -730,7 +727,7 @@ export default function R1Controls({
             </div>
         </div>
     )
-    const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers, ctx.currentPlayer)
+    const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers)
     const showVictory = winner && !victoryPending
     const resultPanel = !rollingDrop &&
         (showVictory ||
@@ -778,7 +775,6 @@ export default function R1Controls({
                         key={diceKey}
                         result={G.dropResult}
                         players={resultPlayers}
-                        currentPlayer={ctx.currentPlayer}
                         attackDice={G.atkDices}
                         defenseDice={G.defDices}
                         revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
