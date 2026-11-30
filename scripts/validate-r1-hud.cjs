@@ -100,12 +100,19 @@ async function verifyStableViewport(page, name) {
     assert.ok(bounds.width <= Math.min(620, page.viewportSize().width) + 1, 'Dock must respect its responsive width cap')
     assert.ok(await personal.evaluate(el => getComputedStyle(el).display === 'grid' || getComputedStyle(el).flexWrap === 'wrap'), 'Ordinary dock must fit its rows instead of forcing a wide bar')
     assert.ok(await personal.evaluate(el => {
-        const summary = el.querySelector('.r1-turn-summary')
-        if (!summary || getComputedStyle(el).display !== 'grid') return true
-        const rows = [...el.children].filter(child => getComputedStyle(child).position !== 'absolute')
-        const widest = Math.max(...rows.map(row => row.getBoundingClientRect().width))
+        const progress = el.querySelector('.r1-turn-progress')
+        const resource = el.querySelector('.sk-personal-resources')
+        if (!progress || !resource || getComputedStyle(el).display !== 'grid') return true
+        const outer = el.getBoundingClientRect()
+        const actions = progress.getBoundingClientRect()
+        const identity = resource.getBoundingClientRect()
+        if (innerWidth > 570) {
+            return actions.left >= identity.right - 1 && actions.right <= outer.right + 1
+        }
+        const widest = Math.max(...[...el.children].filter(child => getComputedStyle(child).position !== 'absolute')
+            .map(row => row.getBoundingClientRect().width))
         return el.clientWidth <= widest + parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight) + 2
-    }), 'Dock must fit its widest actual row')
+    }), 'Wide docks place actions beside identity; compact docks fit their widest row')
     const resource = await personal.locator('.sk-personal-resources').boundingBox()
     assert.ok(resource.width < bounds.width, 'Identity row must not stretch to full panel width')
     assert.ok(bounds.x >= -1 && bounds.y >= -1)
