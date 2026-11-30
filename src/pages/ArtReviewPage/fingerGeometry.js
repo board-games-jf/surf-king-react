@@ -71,7 +71,7 @@ function sweep(order, neighbors, d, onMerge) {
       if (parent[j] < 0) continue
       let a = find(i), b = find(j)
       if (a === b) continue
-      if (d[peak[b]] > d[peak[a]]) [a, b] = [b, a]
+      if (d[peak[b]] > d[peak[a]] || (d[peak[b]] === d[peak[a]] && peak[b] < peak[a])) [a, b] = [b, a]
       onMerge(a, b, peak[a], peak[b], d[i])
       parent[b] = a
     }
@@ -150,8 +150,17 @@ export function inferFingerBranches(points, neighbors) {
   })).sort((a, b) => b.isolation - a.isolation)
   if (ranked[0].isolation < ranked[1].isolation * 1.12) return null
   const thumb = branches[ranked[0].i]
-  const others = branches.filter(b => b !== thumb).sort((a, b) =>
-    distance(a.centers[0], thumb.centers[0]) - distance(b.centers[0], thumb.centers[0]))
+  const others = branches.filter(b => b !== thumb)
+  const along = average(others.map(b => b.centers[3].map((x, i) => x - b.centers[0][i])))
+  const alongLength = Math.hypot(...along)
+  if (!(alongLength > 0)) return null
+  const unit = along.map(x => x / alongLength)
+  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
+  const across = average(others.map(b => b.centers[3])).map((x, i) => x - thumb.centers[3][i])
+  const parallel = dot(across, unit)
+  const lateral = across.map((x, i) => x - parallel * unit[i])
+  if (Math.hypot(...lateral) < alongLength * .15) return null
+  others.sort((a, b) => dot(a.centers[3], lateral) - dot(b.centers[3], lateral))
   return [thumb, ...others].map((branch, i) => ({ ...branch, name: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'][i] }))
 }
 
@@ -168,4 +177,22 @@ export function fingerBlend(t) {
     return [[labels[i - 1], 1 - f], [labels[i], f]].filter(([, weight]) => weight > 0)
   }
   return [[2, 1]]
+}
+
+// Replace only the original hand influence; preserve other indices and weights.
+export function redistributeHandInfluence(indices, weights, handIndex, digitIndices, t) {
+  const slot = indices.findIndex((index, i) => index === handIndex && weights[i] > 0)
+  if (slot < 0 || !Number.isFinite(t)) return
+  const blend = fingerBlend(t).map(([joint, weight]) => [joint < 0 ? handIndex : digitIndices[joint], weight])
+  const original = weights[slot]
+  const spare = weights.findIndex((weight, i) => i !== slot && weight === 0)
+  if (blend.length === 1 || spare < 0) {
+    const strongest = blend.reduce((a, b) => a[1] >= b[1] ? a : b)
+    indices[slot] = strongest[0]
+    return
+  }
+  indices[slot] = blend[0][0]
+  weights[slot] = original * blend[0][1]
+  indices[spare] = blend[1][0]
+  weights[spare] = original * blend[1][1]
 }
