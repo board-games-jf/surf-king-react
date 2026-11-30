@@ -213,6 +213,8 @@ async function main() {
         const rosterOrder = rosterDesktop.page.getByLabel('Round play order')
         assert.equal(await rosterOrder.locator('.r1-player-badge').count(), 5)
         assert.ok(await rosterOrder.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Five player cards must fit a tall desktop without scrolling')
+        await rosterDesktop.page.getByRole('button', { name: /Minimize players/ }).click()
+        await rosterDesktop.page.getByRole('button', { name: /Restore players/ }).click()
         await rosterDesktop.page.setViewportSize({ width: 1200, height: 300 })
         assert.ok(await rosterOrder.evaluate(el => el.scrollHeight > el.clientHeight), 'Only the list should scroll on short screens')
         assert.ok(await rosterOrder.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'Short roster must remain inside viewport')
