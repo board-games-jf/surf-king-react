@@ -7,6 +7,7 @@ import http from 'http'
 import { Server } from 'boardgame.io/server'
 import { io } from 'socket.io-client'
 import { SurfKingGame } from '../game/SurfKingGame'
+import { CardEnergyX2 } from '../game/Cards'
 import { SurfKingR1, SurfKingR1Adaptive, SurfKingR1StrategicDraft, r1MoveTargets } from '../game/r1/SurfKingR1'
 import { editionMoveTargets } from '../game/editionPresentation'
 
@@ -127,6 +128,41 @@ describe('Phase A: stock boardgame.io network characterization (NOT a secure gat
         socket.emit('sync', matchID, seat, credentials, 2)
         return { socket, info: (await packet)[1] }
     }
+
+    test('stock R1 update exposes a played private hand index to the opponent', async () => {
+        const game = SurfKingR1
+        const { matchID } = await post(origin, '/games/' + game.name + '/create', { numPlayers: 2, unlisted: true })
+        const credentials = []
+        for (const seat of ['0', '1']) {
+            const joined = await post(origin, '/games/' + game.name + '/' + matchID + '/join', {
+                playerID: seat,
+                playerName: 'Test ' + seat,
+            })
+            credentials.push(joined.playerCredentials)
+        }
+        const state = clone(server.db.fetch(matchID, { state: true }).state)
+        const actor = state.ctx.currentPlayer
+        const opponent = actor === '0' ? '1' : '0'
+        state.G.turn = 2
+        state.G.players[actor].energy = 1
+        state.G.players[actor].cards = [CardEnergyX2]
+        server.db.setState(matchID, state)
+        const player = await connect(game, matchID, actor, credentials[Number(actor)])
+        const other = await connect(game, matchID, opponent, credentials[Number(opponent)])
+        const update = nextEvent(other.socket, 'update', (id, next) => id === matchID && next._stateID > state._stateID)
+        player.socket.emit(
+            'update',
+            {
+                type: 'MAKE_MOVE',
+                payload: { type: 'useCard', args: [0], playerID: actor, credentials: credentials[Number(actor)] },
+            },
+            state._stateID,
+            matchID,
+            actor
+        )
+        const [, , log] = await update
+        expect(log[0].action.payload.args).toEqual([0])
+    }, 15000)
 
     test('stock server publishes a candidate even when the state write is dropped', async () => {
         const game = SurfKingR1
