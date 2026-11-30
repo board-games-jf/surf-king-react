@@ -96,6 +96,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-085 | Accepted | On phones up to 480 CSS pixels wide, use compact icon/count controls for personal energy and cards, a short You/Waiting label and icon-only History/Map; retain readable mandatory decisions and accessible names with 44px primary touch targets. Selecting a public discarded card displays its original art and edition-specific effect within the existing scrolling discard panel, read-only, newest first. | Owner approved the 320 × 568 prototype. Reuse the shared dock and card faces; do not alter game rules. Actual small-device visual acceptance remains pending. | [#108](https://github.com/board-games-jf/surf-king-react/issues/108), [#62](https://github.com/board-games-jf/surf-king-react/issues/62) |
 
+| SK-DEC-086 | Accepted | Improve bot-only Strategic Draft selection using active-graph distance and shark-free routes at every difficulty, route diversity and public resource/rival context for Medium, and bounded two-step corridor conflict forecasts for Hard. Use deterministic tie variation without gameplay RNG or hidden opponent cards. Preserve human draft choice, setup compensation, all game rules and non-draft policies. | Owner approved following #66 route and initiative investigation. Heuristic weights remain experimental; balance is not ratified. | [#84](https://github.com/board-games-jf/surf-king-react/issues/84), [#66](https://github.com/board-games-jf/surf-king-react/issues/66) |
+
 ## Safeguards
 
 - A proposal is never an approved technical decision.
