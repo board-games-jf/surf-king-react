@@ -400,7 +400,7 @@ test('local page restores the live branch and renderer, not the historical previ
         fireEvent.click(screen.getByText('Choose saved match'))
         const initial = screen.getByTestId('state').textContent
         fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D view' }))
-        fireEvent.click(screen.getAllByRole('button', { name: /^Move \\d/ })[0])
+        fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
         const live = screen.getByTestId('state').textContent
         expect(live).not.toBe(initial)
         const saved = loadLocalMatch(localStorage).record
