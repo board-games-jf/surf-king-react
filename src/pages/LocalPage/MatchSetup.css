@@ -127,7 +127,8 @@
 .sk-match-setup .sk-controller-header h2 { margin:0; }
 .sk-controller-presets { display:flex; flex-wrap:wrap; gap:5px; }
 .sk-match-setup .sk-controller-presets button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:4px 9px; border:1px solid #9eb6b8; border-radius:9px; background:#fffdfa; font-size:12px; font-weight:750; }
-.sk-match-setup .sk-controller-presets button:last-child { background:#087b77; border-color:#075956; color:#fff; }
+.sk-match-setup .sk-controller-presets button:hover { border-color:#087b77; background:#e0f4ec; }
+.sk-match-setup .sk-controller-presets button:active { background:#c7e9dd; }
 .sk-controller-presets svg { width:22px; height:22px; }
 .sk-setup-controller-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); gap:6px; }
 .sk-match-setup .sk-controller-seat { width:100%; min-width:0; min-height:44px; display:flex; align-items:center; gap:5px; background:#fffdfa; border:1px solid #d4d7cd; border-left:3px solid var(--sk-seat-color); border-radius:9px; padding:5px; text-align:left; color:#075956; }

@@ -13,7 +13,12 @@ async function main() {
     const stories = Object.values(entries).filter(entry => entry.type === 'story' && entry.title === 'Online/UX Preview')
     const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] })
     const sizes = [{ width: 320, height: 568 }, { width: 780, height: 320 }, { width: 1440, height: 900 }]
-    const button = (page, name) => page.getByRole('button', { name })
+    const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' })
+    const countButton = (page, n) => page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: n + ' players', exact: true })
+    const presetStyle = button => button.evaluate(el => {
+        const style = getComputedStyle(el)
+        return [style.backgroundColor, style.borderTopColor, style.color]
+    })
     async function disabled(page, name) {
         assert.ok(await button(page, name).isDisabled(), String(name) + ' must not execute a service action')
     }
@@ -60,8 +65,16 @@ async function main() {
         },
         'Friends match setup': async page => {
             await disabled(page, 'Your seat: Human')
+            const allHuman = button(page, 'All Human')
+            const vsAI = button(page, 'vs AI')
+            assert.deepEqual(await presetStyle(vsAI), await presetStyle(allHuman), 'Preset actions must have the same idle style')
+            assert.equal(await vsAI.getAttribute('aria-pressed'), null)
+            await vsAI.click()
+            await allHuman.click()
+            await page.mouse.move(0, 0)
+            assert.deepEqual(await presetStyle(vsAI), await presetStyle(allHuman), 'Preset actions must not retain selected styling')
             await button(page, /Competition/).click()
-            await button(page, '4 players').click()
+            await countButton(page, 4).click()
             await button(page, /Strategic Draft Experimental/).click()
             await page.getByRole('group', { name: 'Player 3', exact: true }).getByRole('button').click()
             await page.getByRole('dialog').getByRole('button', { name: 'Easy bot' }).click()
@@ -72,12 +85,17 @@ async function main() {
             await disabled(page, 'Start match')
             await button(page, 'Edit match setup').click()
             assert.equal(await button(page, /Strategic Draft Experimental/).getAttribute('aria-pressed'), 'true')
-            assert.equal(await button(page, '4 players').getAttribute('aria-pressed'), 'true')
+            assert.equal(await countButton(page, 4).getAttribute('aria-pressed'), 'true')
         },
         'Play vs Bots': async page => {
             await disabled(page, 'Your seat: Human')
+            const vsAI = button(page, 'vs AI')
+            assert.equal((await presetStyle(vsAI))[0], 'rgb(255, 253, 250)', 'A single preset action must remain neutral')
+            await vsAI.click()
+            await page.mouse.move(0, 0)
+            assert.equal((await presetStyle(vsAI))[0], 'rgb(255, 253, 250)', 'Preset must not retain a filled background')
             await button(page, /Dominion/).click()
-            await button(page, '7 players').click()
+            await countButton(page, 7).click()
             assert.equal(await button(page, 'All Human').count(), 0)
             await page.getByRole('group', { name: 'Player 7', exact: true }).getByRole('button').click()
             assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Human', exact: true }).count(), 0)
