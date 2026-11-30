@@ -25,9 +25,9 @@ export function ViewerHandToggle({ hand, cap }) {
     if (!hand.readOnly) return null
     const count = hand.player.cards.length
     return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" aria-expanded={hand.open}
-        aria-label={hand.open ? 'Hide cards' : 'Show cards'} onClick={hand.toggle}>
+        aria-label={hand.open ? 'Hide cards' : 'Show cards'} title={hand.open ? 'Hide cards' : 'Show cards'} onClick={hand.toggle}>
         <FeedbackIcon kind="cards"/>
-        <strong>Cards</strong>
+        <strong className="sk-compact-control-label">Cards</strong>
         <span className="r1-hand-count">{count}{cap ? '/' + cap : ''}</span>
         <Chevron direction={hand.open ? 'down' : 'up'}/>
     </button>

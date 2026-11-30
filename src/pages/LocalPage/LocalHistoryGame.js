@@ -469,6 +469,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                 <button
                     type="button"
                     className="r1-history-toggle"
+                    aria-label="History" title="History"
                     aria-expanded={open}
                     onClick={() => {
                         setOpen(!open)
@@ -476,7 +477,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                         else setMapOpen(false)
                     }}
                 >
-                    <Chevron direction={open ? 'down' : 'up'}/> <span>History</span>
+                    <FeedbackIcon kind="clock"/> <span className="sk-history-label">History</span> <Chevron direction={open ? 'down' : 'up'}/>
                 </button>
                 <div className="sk-map-tool-host" ref={setMapHost}/>
             </aside>

@@ -5,6 +5,7 @@ import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
 import PlayerControlDock from './PlayerControlDock'
+import DiscardPanel from './DiscardPanel'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
 import Chevron from '../Icons/Chevron'
 import {
@@ -863,27 +864,8 @@ export default function R1Controls({
                     </span>
                 </button>
                 {reshuffling && <img className="r1-shuffle-card" src={cardBack} alt="" />}
-                {discardOpen && (
-                    <div className="r1-discard-list r1-glass" aria-label="Discarded cards">
-                        <div className="r1-discard-list-header">
-                            <strong>Discarded cards</strong>
-                            <CloseButton label="Close discarded cards" onClick={() => setDiscardOpen(false)} />
-                        </div>
-                        <div className="r1-discard-cards">
-                            {G.discardedCards.length ? (
-                                G.discardedCards
-                                    .slice()
-                                    .reverse()
-                                    .map((card) => (
-                                        <R1Card className="r1-discard-card" name={card.Name} key={card.id} />
-                                    ))
-                            ) : (
-                                <span>No discarded cards</span>
-                            )}
-                        </div>
-                        <small>When the deck is empty, the discard is shuffled on the next draw.</small>
-                    </div>
-                )}
+                {discardOpen && <DiscardPanel cards={G.discardedCards} describe={name => describeCard(G, name)}
+                    onClose={() => setDiscardOpen(false)}/>}
             </div>
             <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
                 players={<PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
@@ -1209,6 +1191,7 @@ export default function R1Controls({
                                     <button
                                         type="button"
                                         className="r1-drop-shortcut"
+                                        aria-label="Drop In"
                                         disabled={!!dropReason || (!!selection && selection.kind !== 'drop')}
                                         aria-pressed={selection?.kind === 'drop'}
                                         aria-describedby="r1-drop-status"
@@ -1228,7 +1211,7 @@ export default function R1Controls({
                                         }}
                                     >
                                         <FeedbackIcon kind="dropIn" />
-                                        Drop In
+                                        <span className="sk-compact-control-label">Drop In</span>
                                     </button>
                                     {reopenDiceButton}
                                     {finishButton}
