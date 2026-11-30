@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail'
+    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'feat/137-online-runtime-spike'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
