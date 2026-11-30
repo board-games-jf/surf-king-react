@@ -138,3 +138,23 @@
   .free-pose-panel { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .free-pose-axes { gap: 8px; }
 }
+
+.art-review-settings { grid-area: settings; min-width: 0; }
+.art-review-pose-tools { grid-area: pose; min-width: 0; }
+.art-review-stage { grid-area: stage; }
+.art-review-grid { grid-template-areas: "settings" "pose" "stage"; }
+.art-review-grid.is-posing {
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  grid-template-areas: "settings settings" "pose stage";
+  align-items: start;
+}
+.is-posing .free-pose-panel { grid-template-columns: minmax(0, 1fr); }
+.is-posing .free-pose-axes { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+@media (max-width: 800px) {
+  .art-review-grid.is-posing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "settings" "stage" "pose";
+  }
+  .is-posing .art-review-stage { min-height: clamp(260px, 48vh, 430px); }
+  .is-posing .free-pose-axes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+}
