@@ -1409,6 +1409,11 @@ test('one control dock survives normal, conquest, recovery and blocked action mo
     G.players[0].energy = 0
     rerender(<R1Controls {...props}/>)
     expect(dock).toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
+    const recovery = within(dock).getByRole('group', { name: 'Recovery options' })
+    expect(within(recovery).getByRole('button', { name: /^(Show|Hide) cards$/ })).toBeInTheDocument()
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    expect(dock.querySelector('.r1-action-bar')).toBeNull()
+    expect(within(recovery).getByRole('button', { name: 'Recover free (1 energy)' })).toBeEnabled()
     expect(screen.getByRole('group', { name: 'Player control dock' })).toBe(dock)
     expect(within(dock).getByRole('group', { name: /Your resources: Player 1/ })).toBe(identity)
     rerender(<R1Controls {...props} actionsLocked/>)
