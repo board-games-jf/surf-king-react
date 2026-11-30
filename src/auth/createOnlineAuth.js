@@ -1,4 +1,4 @@
-import { normalizeNickname, profileMetadata, readProfile } from './onlineProfile'
+import { PROFILE_KEY, normalizeNickname, profileMetadata, readProfile } from './onlineProfile'
 
 const ATTEMPT = 'surf-king-online-auth-attempt-v1'
 
@@ -62,10 +62,11 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             return { status: 'blocked', message: 'Unexpected identity after linking. No account conversion confirmed.' }
         }
         if (pending?.kind === 'login') {
-            clear()
             if (user && (user.is_anonymous || !hasGoogle(user) || rejected)) {
                 return { status: 'blocked', message: 'Google login could not be confirmed.' }
             }
+            if (!user && !rejected && !abandoned) return { status: 'login-pending', message: 'Complete Google consent or close it before cancelling.' }
+            clear()
         }
         return user
             ? { status: 'ready', identity: identity(user) }
@@ -82,7 +83,7 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
     return {
         async restore(callback = {}) {
             const pending = attempt()
-            if (callback.code) {
+            if (callback.code && !callback.rejected) {
                 if (!pending) return { status: 'blocked', message: 'Unexpected OAuth callback. Restart sign-in only after reviewing the session.' }
                 const result = await auth.exchangeCodeForSession(callback.code)
                 return inspect({ rejected: Boolean(result.error) || Boolean(callback.rejected) })
@@ -93,7 +94,7 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             if (attempt() || await verifiedUser()) throw new Error('session_exists')
             const name = normalizeNickname(nickname)
             if (!name) throw new Error('nickname_required')
-            unwrap(await auth.signInAnonymously({ options: { data: { surf_king_profile: { nickname: name, avatar: 'default' } } } }))
+            unwrap(await auth.signInAnonymously({ options: { data: { [PROFILE_KEY]: { nickname: name, avatar: 'default' } } } }))
             const user = await verifiedUser()
             if (!user?.is_anonymous) throw new Error('guest_unverified')
             return { status: 'ready', identity: identity(user) }
@@ -106,6 +107,11 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
                 clear()
                 throw result.error
             }
+            return { status: 'login-pending', message: 'Complete Google consent.' }
+        },
+        cancelGoogle() {
+            if (attempt()?.kind !== 'login') throw new Error('no_login_attempt')
+            return inspect({ abandoned: true })
         },
         async linkGoogle(subject) {
             if (!allowLinking) throw new Error('linking_disabled')
