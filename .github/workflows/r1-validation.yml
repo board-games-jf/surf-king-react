@@ -1,52 +1,52 @@
 name: R1 local pilot validation
 on:
-  pull_request:
-    branches: [main, 'feat/60-hud-state-clarity']
-    types: [opened, synchronize, reopened]
+    pull_request:
+        branches: [main, 'feat/60-hud-state-clarity']
+        types: [opened, synchronize, reopened]
 permissions:
-  contents: read
+    contents: read
 concurrency:
-  group: r1-validation-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+    group: r1-validation-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
 jobs:
-  test:
-    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'feat/137-online-runtime-spike'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      CI: 'true'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Install locked dependencies
-        id: install
-        run: npx --yes yarn@1.22.22 install --frozen-lockfile
-      - name: Verify approved card artwork
-        run: node scripts/validate-r1-card-art.cjs
-        if: github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback'
-      - name: Run all tests
-        run: npm test -- --watchAll=false --runInBand
-      - name: Build (strict)
-        id: build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run build
-      - name: Check responsive HUD in Chromium
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          npm install --prefix "$RUNNER_TEMP/surf-browser" --no-save --ignore-scripts playwright-core@1.51.1
-          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core"
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory build &
-          server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          node scripts/validate-r1-hud.cjs
-      - name: HUD review screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: r1-hud-review
-          path: artifacts/r1-hud-review/
-          if-no-files-found: warn
-          retention-days: 3
+    test:
+        if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'feat/137-online-runtime-spike' || github.head_ref == 'fix/126-hex-inspection-smoke'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        env:
+            CI: 'true'
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '20'
+            - name: Install locked dependencies
+              id: install
+              run: npx --yes yarn@1.22.22 install --frozen-lockfile
+            - name: Verify approved card artwork
+              run: node scripts/validate-r1-card-art.cjs
+              if: github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback'
+            - name: Run all tests
+              run: npm test -- --watchAll=false --runInBand
+            - name: Build (strict)
+              id: build
+              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+              run: npm run build
+            - name: Check responsive HUD in Chromium
+              if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+              run: |
+                  npm install --prefix "$RUNNER_TEMP/surf-browser" --no-save --ignore-scripts playwright-core@1.51.1
+                  export PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core"
+                  python3 -m http.server 4173 --bind 127.0.0.1 --directory build &
+                  server_pid=$!
+                  trap 'kill "$server_pid"' EXIT
+                  for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+                  node scripts/validate-r1-hud.cjs
+            - name: HUD review screenshots
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: r1-hud-review
+                  path: artifacts/r1-hud-review/
+                  if-no-files-found: warn
+                  retention-days: 3
