@@ -1185,8 +1185,8 @@ export default function R1Controls({
                             </div>
                         )}
                         {showTurnSteps && (
-                            <div className="r1-turn-progress">
-                                <div className="r1-turn-summary" aria-label="Turn progress">
+                            <div className="r1-turn-progress" aria-label="Turn progress">
+                                <div className="r1-turn-summary">
                                     {handCard}
                                     <button
                                         type="button"
