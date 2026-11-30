@@ -1,6 +1,10 @@
 /** @jest-environment node */
 
 import { Client } from 'boardgame.io/client'
+import { spawnSync } from 'child_process'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
 import { SurfKingGame, setup as setupClassic, createCell, MOVE_DROP_IN } from '../game/SurfKingGame'
 import { SurfKingR1, setupR1 } from '../game/r1/SurfKingR1'
 
@@ -68,5 +72,51 @@ test.each([
     } finally {
         original.stop()
         restored.stop()
+    }
+})
+
+test.each([
+    ['Classic', classic, (client) => client.moves.dropIn(11)],
+    ['R1', r1, (client) => client.moves.dropIn(5, 2, 1)],
+])('%s restores RNG after separate file writer and reader processes', (_, game, move) => {
+    const directory = mkdtempSync(join(tmpdir(), 'surf-king-runtime-'))
+    const writer = Client({ game, numPlayers: 2 })
+    const reader = Client({ game, numPlayers: 2 })
+    writer.start()
+    reader.start()
+    const script = `
+        const fs = require('fs');
+        const path = require('path').join(process.argv[1], 'snapshot.json');
+        if (process.argv[2] === 'write') fs.writeFileSync(path, fs.readFileSync(0));
+        else process.stdout.write(fs.readFileSync(path));
+    `
+    try {
+        const snapshot = serialized(writer.store.getState())
+        const write = spawnSync(process.execPath, ['-e', script, directory, 'write'], {
+            input: JSON.stringify(snapshot),
+            encoding: 'utf8',
+            timeout: 10000,
+        })
+        if (write.status !== 0) throw new Error(write.stderr || String(write.error))
+        const read = spawnSync(process.execPath, ['-e', script, directory, 'read'], {
+            encoding: 'utf8',
+            timeout: 10000,
+        })
+        if (read.status !== 0) throw new Error(read.stderr || String(read.error))
+        const recovered = JSON.parse(read.stdout)
+        expect(recovered).toEqual(snapshot)
+        reader.store.dispatch({ type: 'RESET', state: recovered, clientOnly: true })
+        move(writer)
+        move(reader)
+        const expected = serialized(writer.store.getState())
+        const actual = serialized(reader.store.getState())
+        expect(expected._stateID).toBeGreaterThan(snapshot._stateID)
+        expect(expected.plugins.random.data).not.toEqual(snapshot.plugins.random.data)
+        expect(actual.G).toEqual(expected.G)
+        expect(actual.plugins.random.data).toEqual(expected.plugins.random.data)
+    } finally {
+        writer.stop()
+        reader.stop()
+        rmSync(directory, { recursive: true, force: true })
     }
 })
