@@ -11,10 +11,9 @@ import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { Client } from 'boardgame.io/client'
 import { normalizeHistoryArgs, isClassicState, editionWinner } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
-import Board from '../../components/Board/Board'
+import SessionBoard from '../../components/MatchSession/SessionBoard'
 import MatchVictory from '../../components/Board/MatchVictory'
 import { localVictoryResult } from '../../game/victoryPresentation'
-import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
 import { FeedbackIcon, HexBadge, EffectChip } from '../../components/Board/r1FeedbackVisuals'
@@ -425,9 +424,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         <BotHudContext.Provider value={botHud}>
         <div ref={matchRoot} className="bgio-client r1-local-history-game" data-edition={boardState.G.ruleset === 'R1' ? 'r1' : 'classic'}>
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} preview={!!selected} controllers={controllers} /> :
-                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
-                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={changeViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />}
+                <SessionBoard state={boardState} moves={boardMoves} preview={!!selected} botTurn={botTurn}
+                    controllers={controllers} botAction={botAction} terrainPlayback={terrainPlayback} viewMode={viewMode}
+                    onViewModeChange={changeViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (

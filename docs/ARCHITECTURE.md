@@ -25,6 +25,8 @@ flowchart TD
 
 Current implementation: edition-aware public queries, shared local session/history, shared HUD and inspection, and the queued public presentation contract are available in the playtest branch after #92. Classic retains edition-specific action controls; the remaining action rail, 3D strategic draft, shared-cell visual offsets and real edition/view regression coverage are pending. See #82 for the acceptance matrix. Do not use R1 queries to reinterpret Classic rules.
 
+Phase B (#149) begins by extracting `SessionBoard`, which selects the existing draft or gameplay board and receives state, moves, viewer seat and presentation controls from its caller. The local caller still owns client lifecycle, full private state, history, persistence and bots. This component does not sanitize state or authorize moves: a future online caller must provide server-authorized viewer-scoped data and commands. No online session adapter or network integration is implemented by this extraction.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid
