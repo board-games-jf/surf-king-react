@@ -34,6 +34,35 @@ async function verifyBoardMotion(page, board, id, label) {
   await state('riding')
   await capture(page, board, 'catalog-' + label + '-remounted')
 }
+async function verifyFingers(page, canvas, label) {
+  await page.getByRole('button', { name: 'Editar pose livre' }).click()
+  await page.waitForFunction(() => !!document.querySelector('.art-review-canvas canvas')?.dataset.fingerRig)
+  const status = await canvas.getAttribute('data-finger-rig')
+  const diagnostic = await canvas.getAttribute('data-finger-diagnostics')
+  console.log('Finger rig ' + label + ': ' + status + ' ' + diagnostic)
+  const select = page.getByRole('combobox', { name: 'Articulação' })
+  const joints = await select.locator('option').allTextContents()
+  const fingers = joints.filter(name => /\((Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)0?[123]\)/.test(name))
+  assert.equal(status, 'Left,Right', label + ' did not produce two complete hands: ' + diagnostic)
+  assert.equal(fingers.length, 30, label + ' must expose 30 weighted finger joints')
+  for (const side of ['Left', 'Right']) {
+    const option = joints.find(name => name.includes('(' + side + 'HandIndex1)') || name.includes('(' + side + 'HandIndex01)'))
+    assert.ok(option)
+    await select.selectOption({ label: option })
+    await page.getByRole('button', { name: 'Aproximar articulação' }).click()
+    await capture(page, canvas, label + '-' + side + '-open')
+    await page.getByRole('button', { name: 'Fechar mão' }).click()
+    assert.equal(await page.getByRole('slider', { name: 'Rotação X' }).inputValue(), '55')
+    await capture(page, canvas, label + '-' + side + '-fist')
+    await page.getByRole('button', { name: 'Shaka' }).click()
+    await capture(page, canvas, label + '-' + side + '-shaka')
+    await page.getByRole('button', { name: 'Abrir mão' }).click()
+    assert.equal(await page.getByRole('slider', { name: 'Rotação X' }).inputValue(), '0')
+    await page.getByRole('button', { name: 'Corpo inteiro' }).click()
+  }
+  await page.getByRole('button', { name: 'Sair da pose livre' }).click()
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
@@ -57,6 +86,7 @@ async function main() {
     await standing.click()
     assert.equal(await standing.getAttribute('aria-pressed'), 'true')
     await capture(page, canvas, 'desktop-standing')
+    if (process.env.VERIFY_FINGER_RIG === 'true') await verifyFingers(page, canvas, candidate ? 'male' : 'female')
     const relaxed = page.getByRole('button', { name: /^(Relaxed|Relaxado|Relaxada)$/ }).first()
     await relaxed.click()
     assert.equal(await relaxed.getAttribute('aria-pressed'), 'true')
