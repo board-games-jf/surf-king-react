@@ -62,6 +62,20 @@ export function AthleteControls({ ready, pose, style, onPose, onStyle }) {
 
 const AXES = ['X', 'Y', 'Z']
 const AXIS_COLORS = ['#b12a33', '#157245', '#1d5aa8']
+const JOINT_LABELS = {
+  Hips: 'Anca', Head: 'Cabeça', Neck: 'Pescoço', Spine: 'Coluna',
+  Spine01: 'Coluna 2', Spine02: 'Coluna 3', Spine1: 'Coluna 2', Spine2: 'Coluna 3'
+}
+const SIDE_JOINT_LABELS = {
+  Shoulder: 'Ombro', Arm: 'Braço', ForeArm: 'Antebraço', Hand: 'Mão',
+  UpLeg: 'Coxa', Leg: 'Perna', Foot: 'Pé', ToeBase: 'Dedos do pé', Toe: 'Dedos do pé'
+}
+function jointLabel(name) {
+  if (JOINT_LABELS[name]) return JOINT_LABELS[name]
+  const match = /^(Left|Right)(.+)$/.exec(name)
+  if (!match || !SIDE_JOINT_LABELS[match[2]]) return name
+  return SIDE_JOINT_LABELS[match[2]] + (match[1] === 'Left' ? ' · Esq.' : ' · Dir.')
+}
 
 export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll }) {
   return <fieldset className="art-review-controls free-pose-controls">
@@ -72,7 +86,7 @@ export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, on
     {pose && <div className="free-pose-panel">
       <label>Articulação
         <select value={pose.selectedId ?? ''} onChange={event => onSelect(Number(event.target.value))}>
-          {pose.joints.map(joint => <option key={joint.id} value={joint.id}>{joint.name}</option>)}
+          {pose.joints.map(joint => <option key={joint.id} value={joint.id}>{jointLabel(joint.name)} ({joint.name})</option>)}
         </select>
       </label>
       <div className="free-pose-axes">
@@ -339,8 +353,8 @@ export default function ArtReviewPage() {
           <p>Modelos selecionados · Personalização visual · Câmara livre</p>
         </div>
       </header>
-      <div className="art-review-grid">
-        <div>
+      <div className={freePose ? "art-review-grid is-posing" : "art-review-grid"}>
+        <div className="art-review-settings">
           <LocalPlayerControls playerId={playerId} onPlayerChange={choosePlayer} />
           <AthleteCharacterControls character={characterType} onCharacter={chooseCharacter} />
           <AthleteControls ready={ready} pose={selectedPose} style={style}
@@ -349,6 +363,8 @@ export default function ArtReviewPage() {
               if (active.current?.selectPose(pose)) setSelectedPose(pose)
               else setSelectedPose('base')
             }} onStyle={changeStyle} />
+        </div>
+        <div className="art-review-pose-tools">
           <FreePoseControls ready={ready} pose={freePose}
             onToggle={() => {
               if (freePose) { active.current?.endFreePose(); setFreePose(null) }
