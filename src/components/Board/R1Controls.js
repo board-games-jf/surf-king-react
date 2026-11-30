@@ -1146,7 +1146,8 @@ export default function R1Controls({
                     {!humanActionsBlocked && <>
                         {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
                         {G.currentMove === 'recover' && (
-                            <div className="r1-action-row r1-recovery-actions" role="group" aria-label="Recovery options">
+                            <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
+                                {handToggle}
                                 <button
                                     type="button"
                                     className="r1-recover-button"
@@ -1172,13 +1173,14 @@ export default function R1Controls({
                                         Use Lifeguard float (3 energy)
                                     </button>
                                 )}
+                                {reopenDiceButton}
                             </div>
                         )}
                         {conquered && !selection && (
                             <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
                         )}
                         {compactSwap && swapPanel}
-                        {!compactSwap && !showTurnSteps && (
+                        {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (
                             <div className="r1-action-bar">
                                 {handToggle}
                                 {reopenDiceButton}

@@ -262,7 +262,6 @@
 }
 /* Expanded decisions need their own row; the ordinary dock stays intrinsic. */
 .sk-personal-dock > .r1-swap-choice,
-.sk-personal-dock > .r1-recovery-actions,
 .sk-personal-dock > .sk-personal-dock-guidance {flex-basis:100%;}
 .r1-floating-hud .sk-personal-dock > .r1-action-bar,
 .r1-floating-hud .sk-personal-dock > .r1-turn-progress,
@@ -280,19 +279,35 @@
     width:min(100%, 360px);border:0;background:transparent;box-shadow:none;
     padding:4px 2px;position:static;transform:none;
 }
-/* Normal turn rows must not add their intrinsic widths together. A single
-   content-sized grid column fits the widest actual row and wraps its actions. */
-.sk-personal-dock:has(> .r1-turn-progress):not(:has(> .sk-personal-dock-detail)) {
-    display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;
+/* Keep resources and actions adjacent when there is room. The content-sized
+   action column can wrap without forcing a full-width recovery or turn bar.
+   Expanded dice and conquest decisions retain the existing stacked layout. */
+.sk-personal-dock:has(> .r1-turn-progress, > .r1-recovery-actions):not(:has(> .sk-personal-dock-detail)) {
+    display:grid;grid-template-columns:max-content minmax(0,max-content);align-items:center;justify-items:center;
 }
-.sk-personal-dock:has(> .r1-turn-progress) > .sk-personal-dock-guidance {order:1;}
-.r1-floating-hud .sk-personal-dock > .r1-turn-progress {display:flex;flex-direction:column;align-items:center;gap:3px;}
+.sk-personal-dock:has(> .r1-turn-progress) > .sk-personal-dock-guidance {grid-column:1 / -1;order:1;}
+.r1-floating-hud .sk-personal-dock > .r1-turn-progress {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 8px;
+}
 .sk-personal-dock .r1-turn-guidance:empty {display:none;}
-.sk-personal-dock .r1-turn-summary {justify-content:center;gap:5px;}
-.sk-personal-dock .r1-turn-guidance {flex:0 1 auto;max-width:100%;}
+.sk-personal-dock .r1-turn-summary {justify-content:center;gap:5px;min-width:0;max-width:100%;}
+.sk-personal-dock .r1-turn-guidance {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 6px;
+    flex:0 1 auto;max-width:100%;text-align:center;
+}
 .sk-personal-dock .r1-turn-guidance .r1-select-hex {white-space:normal;}
 .sk-personal-dock-guidance {font-size:12px;color:var(--hud-mute);text-align:center;}
-.sk-personal-dock > .r1-recovery-actions {flex:0 1 100%;max-width:100%;flex-wrap:wrap;}
+.sk-personal-dock > .r1-recovery-actions {width:max-content;min-width:0;max-width:100%;flex:0 1 auto;}
+.sk-personal-dock .r1-recovery-actions > button {min-height:40px;white-space:normal;}
+@media (max-width:570px) {
+    .sk-personal-dock:has(> .r1-turn-progress, > .r1-recovery-actions):not(:has(> .sk-personal-dock-detail)) {
+        grid-template-columns:minmax(0,1fr);
+    }
+    .r1-floating-hud .sk-personal-dock > .r1-turn-progress {flex-direction:column;}
+}
+@media (max-width:480px), (max-height:520px) {
+    .surf-match .sk-personal-dock .r1-recovery-actions > button {min-height:44px;}
+}
 .sk-personal-dock > .surf-turn {flex-wrap:wrap;justify-content:center;gap:6px;}
 .surf-match-classic .sk-classic-controls {background:transparent;}
 .surf-match-classic .sk-personal-dock > .surf-turn {min-width:0;max-width:100%;}
