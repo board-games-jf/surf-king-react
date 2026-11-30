@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ATHLETE_ASSET_PATHS, ATHLETE_POSES, createAthleteSurferArt } from '../../map/views/Board3D/athleteSurferArt'
 import { BOARD_TYPES, BOARD_COLORS, PRESET_SURFERS, normalizeSurferStyle } from '../../map/views/Board3D/surferStyle'
 import { LOCAL_PLAYER_COUNT, readLastLocalSurferPlayer, readLocalSurferProfiles, saveLocalSurferProfile } from '../../map/views/Board3D/localSurferProfiles'
+import { createFreePoseEditor } from './freePoseEditor'
 import './ArtReviewPage.css'
 
 export const ATHLETE_SAVE_KEY = 'surf-king-surfer-preview-v1'
@@ -59,6 +60,51 @@ export function AthleteControls({ ready, pose, style, onPose, onStyle }) {
 }
 
 
+const AXES = ['X', 'Y', 'Z']
+const AXIS_COLORS = ['#b12a33', '#157245', '#1d5aa8']
+const JOINT_LABELS = {
+  Hips: 'Anca', Head: 'Cabeça', Neck: 'Pescoço', Spine: 'Coluna',
+  Spine01: 'Coluna 2', Spine02: 'Coluna 3', Spine1: 'Coluna 2', Spine2: 'Coluna 3'
+}
+const SIDE_JOINT_LABELS = {
+  Shoulder: 'Ombro', Arm: 'Braço', ForeArm: 'Antebraço', Hand: 'Mão',
+  UpLeg: 'Coxa', Leg: 'Perna', Foot: 'Pé', ToeBase: 'Dedos do pé', Toe: 'Dedos do pé'
+}
+function jointLabel(name) {
+  if (JOINT_LABELS[name]) return JOINT_LABELS[name]
+  const match = /^(Left|Right)(.+)$/.exec(name)
+  if (!match || !SIDE_JOINT_LABELS[match[2]]) return name
+  return SIDE_JOINT_LABELS[match[2]] + (match[1] === 'Left' ? ' · Esq.' : ' · Dir.')
+}
+
+export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll }) {
+  return <fieldset className="art-review-controls free-pose-controls">
+    <legend>Articulação livre</legend>
+    <button type="button" disabled={!ready} aria-pressed={!!pose} onClick={onToggle}>
+      {pose ? 'Sair da pose livre' : 'Editar pose livre'}
+    </button>
+    {pose && <div className="free-pose-panel">
+      <label>Articulação
+        <select value={pose.selectedId ?? ''} onChange={event => onSelect(Number(event.target.value))}>
+          {pose.joints.map(joint => <option key={joint.id} value={joint.id}>{jointLabel(joint.name)} ({joint.name})</option>)}
+        </select>
+      </label>
+      <div className="free-pose-axes">
+        {AXES.map((axis, index) => <label key={axis} style={{ '--axis-color': AXIS_COLORS[index] }}>
+          <span>{axis} <output>{pose.angles[index]}°</output></span>
+          <input type="range" aria-label={'Rotação ' + axis} min="-180" max="180" step="1"
+            value={pose.angles[index]} onChange={event => onRotate(index, Number(event.target.value))} />
+        </label>)}
+      </div>
+      <div className="free-pose-actions">
+        <button type="button" onClick={onResetJoint}>Repor articulação</button>
+        <button type="button" onClick={onResetAll}>Repor pose</button>
+      </div>
+      <small>Os eixos são locais à articulação. A pose é temporária e não altera o visual guardado.</small>
+    </div>}
+  </fieldset>
+}
+
 // Free an imported asset's GPU resources when switching files or leaving the page.
 function disposeImported(root) {
   if (!root) return
@@ -89,6 +135,7 @@ export default function ArtReviewPage() {
   const [status, setStatus] = useState('A carregar a surfista...')
   const [ready, setReady] = useState(false)
   const [selectedPose, setSelectedPose] = useState('surf')
+  const [freePose, setFreePose] = useState(null)
   const [style, setStyle] = useState(readAthleteStyle)
   const [playerId, setPlayerId] = useState(readLastLocalSurferPlayer)
   const characterType = style.character
@@ -96,12 +143,16 @@ export default function ArtReviewPage() {
   initialStyle.current = style
   const chooseCharacter = character => {
     if (character === characterType) return
+    active.current?.endFreePose()
+    setFreePose(null)
     active.current = null
     setReady(false)
     setSaved(false)
     setStyle(current => normalizeSurferStyle({ ...current, character }))
   }
   const choosePlayer = id => {
+    active.current?.endFreePose()
+    setFreePose(null)
     setPlayerId(id)
     const profile = readLocalSurferProfiles()[id]
     const preset = PRESET_SURFERS[Number(id) % PRESET_SURFERS.length]
@@ -132,6 +183,7 @@ export default function ArtReviewPage() {
     active.current = null
     setReady(false)
     setSelectedPose('surf')
+    setFreePose(null)
 
     setStatus('A preparar a visualização 3D...')
     async function start() {
@@ -192,12 +244,24 @@ export default function ArtReviewPage() {
 
       const loadedRoots = []
       let art = null
+      let poseEditor = null
+      const jointAxes = new THREE.AxesHelper(.22)
+      jointAxes.visible = false
+      jointAxes.material.depthTest = false
+      jointAxes.renderOrder = 20
+      scene.add(jointAxes)
       let frameId = 0
       const clock = new THREE.Clock()
       const reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       const render = () => {
         frameId = requestAnimationFrame(render)
-        art?.animate(clock.getElapsedTime(), reduceMotion)
+        if (!poseEditor) art?.animate(clock.getElapsedTime(), reduceMotion)
+        const selectedBone = poseEditor?.selectedBone()
+        jointAxes.visible = !!selectedBone
+        if (selectedBone) {
+          selectedBone.getWorldPosition(jointAxes.position)
+          selectedBone.getWorldQuaternion(jointAxes.quaternion)
+        }
         controls.update()
         renderer.render(scene, camera)
       }
@@ -208,6 +272,7 @@ export default function ArtReviewPage() {
         if (observer) observer.disconnect()
         else window.removeEventListener('resize', resize)
         controls.dispose()
+        jointAxes.dispose()
         loadedRoots.forEach(root => {
           root.removeFromParent()
           disposeImported(root)
@@ -229,10 +294,32 @@ export default function ArtReviewPage() {
         boardType: initialStyle.current.boardType, color: BOARD_COLORS[initialStyle.current.boardColor]
       })
       scene.add(art.display)
-      active.current = { setBoardStyle: art.setBoardStyle, selectPose: pose => {
-        try { art.setPose(pose); setStatus(''); return true }
-        catch (error) { art.setPose('base'); setStatus(error.message); return false }
-      } }
+      const endFreePose = () => {
+        poseEditor?.resetAll()
+        poseEditor = null
+        jointAxes.visible = false
+      }
+      active.current = {
+        setBoardStyle: art.setBoardStyle,
+        selectPose: pose => {
+          endFreePose()
+          try { art.setPose(pose); setStatus(''); return true }
+          catch (error) { art.setPose('base'); setStatus(error.message); return false }
+        },
+        startFreePose: () => {
+          art.animate(0, true)
+          const editor = createFreePoseEditor(THREE, root)
+          const state = editor.snapshot()
+          if (!state.joints.length) return null
+          poseEditor = editor
+          return state
+        },
+        endFreePose,
+        selectJoint: id => poseEditor?.select(id),
+        rotateJoint: (axis, degrees) => poseEditor?.setAxis(axis, degrees),
+        resetJoint: () => poseEditor?.resetJoint(),
+        resetPose: () => poseEditor?.resetAll()
+      }
       renderer.domElement.dataset.athleteCharacter = characterType
       setStatus('')
       setReady(true)
@@ -266,15 +353,27 @@ export default function ArtReviewPage() {
           <p>Modelos selecionados · Personalização visual · Câmara livre</p>
         </div>
       </header>
-      <div className="art-review-grid">
-        <div>
+      <div className={freePose ? "art-review-grid is-posing" : "art-review-grid"}>
+        <div className="art-review-settings">
           <LocalPlayerControls playerId={playerId} onPlayerChange={choosePlayer} />
           <AthleteCharacterControls character={characterType} onCharacter={chooseCharacter} />
           <AthleteControls ready={ready} pose={selectedPose} style={style}
             onPose={pose => {
+              setFreePose(null)
               if (active.current?.selectPose(pose)) setSelectedPose(pose)
               else setSelectedPose('base')
             }} onStyle={changeStyle} />
+        </div>
+        <div className="art-review-pose-tools">
+          <FreePoseControls ready={ready} pose={freePose}
+            onToggle={() => {
+              if (freePose) { active.current?.endFreePose(); setFreePose(null) }
+              else setFreePose(active.current?.startFreePose() || null)
+            }}
+            onSelect={id => setFreePose(active.current?.selectJoint(id) || null)}
+            onRotate={(axis, degrees) => setFreePose(active.current?.rotateJoint(axis, degrees) || null)}
+            onResetJoint={() => setFreePose(active.current?.resetJoint() || null)}
+            onResetAll={() => setFreePose(active.current?.resetPose() || null)} />
         </div>
         <section className="art-review-stage" aria-label="Pré-visualização 3D real">
           <div className="art-review-canvas" ref={holder} />

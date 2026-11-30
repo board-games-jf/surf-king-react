@@ -352,3 +352,7 @@ Local match result (#93): the finite victory cue still drains normally. Once pri
 
 
 Chained conquest (#97 / SK-DEC-074): R1 uses existing `swap_card` (unused card) and new `swap_attack` (spent card) phases after normal movement is consumed. Both use the existing authoritative Drop In target query; optional repeated swaps preserve the prior card allowance and resolve actual terrain. The shared HUD, highlights, contextual actions and bots consume those queries; movement cards/normal maneuvers stay unavailable. Classic is unchanged. Existing terminal outcomes and automatic completion when no choices remain are preserved.
+
+## Free joint posing in the surfer creator (#118)
+
+The `/#/customize` viewer owns a temporary `freePoseEditor` instance over the actual imported skin joints. Each joint stores its entry quaternion and three absolute local-space rotation offsets; reset restores entry rotations. The viewer pauses preset gestures while editing, displays the selected joint's local axes, and discards edits on exit, preset, player or character changes. Camera and board styling remain available. The editor does not change `athleteSurferArt`, the shared match/Studio renderer, local profile format, or game state. It exposes only existing joints, not simulated finger articulation, IK or collision constraints. Desktop/mobile actual-asset validation is pending.

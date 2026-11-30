@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { AthleteControls, AthleteCharacterControls, LocalPlayerControls, ATHLETE_SAVE_KEY, readAthleteStyle } from '../ArtReviewPage'
+import { AthleteControls, AthleteCharacterControls, LocalPlayerControls, FreePoseControls, ATHLETE_SAVE_KEY, readAthleteStyle } from '../ArtReviewPage'
 
 beforeEach(() => window.localStorage.clear())
 
@@ -57,5 +57,32 @@ describe('local player selection', () => {
     expect(picker.options).toHaveLength(7)
     fireEvent.change(picker, { target: { value: '4' } })
     expect(change).toHaveBeenCalledWith('4')
+  })
+})
+
+describe('free pose controls', () => {
+  test('exposes actual joints and sends independent axis updates and resets', () => {
+    const onToggle = jest.fn(), onSelect = jest.fn(), onRotate = jest.fn()
+    const onResetJoint = jest.fn(), onResetAll = jest.fn()
+    const props = { onToggle, onSelect, onRotate, onResetJoint, onResetAll }
+    const { rerender } = render(<FreePoseControls ready={false} pose={null} {...props} />)
+    expect(screen.getByRole('button', { name: 'Editar pose livre' })).toBeDisabled()
+    rerender(<FreePoseControls ready pose={null} {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar pose livre' }))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    rerender(<FreePoseControls ready pose={{
+      joints: [{ id: 0, name: 'Hips' }, { id: 1, name: 'RightHand' }],
+      selectedId: 0, angles: [10, 0, -30]
+    }} {...props} />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Articulação' }), { target: { value: '1' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Rotação Y' }), { target: { value: '75' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Repor articulação' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Repor pose' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da pose livre' }))
+    expect(onSelect).toHaveBeenCalledWith(1)
+    expect(onRotate).toHaveBeenCalledWith(1, 75)
+    expect(onResetJoint).toHaveBeenCalledTimes(1)
+    expect(onResetAll).toHaveBeenCalledTimes(1)
+    expect(onToggle).toHaveBeenCalledTimes(2)
   })
 })

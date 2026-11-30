@@ -103,3 +103,58 @@
   background: #fffdf5;
   padding: 8px;
 }
+
+.free-pose-controls { display: block; }
+.free-pose-panel {
+  display: grid;
+  grid-template-columns: minmax(130px, .8fr) minmax(0, 2fr) auto;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #aacdc6;
+  border-radius: 12px;
+  background: #fffdf5;
+}
+.free-pose-panel label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; min-width: 0; }
+.free-pose-panel select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #aacdc6;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.free-pose-axes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.free-pose-axes label { color: var(--axis-color); }
+.free-pose-axes span { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.free-pose-axes input { width: 100%; min-width: 0; margin: 0; height: 36px; accent-color: var(--axis-color); cursor: pointer; }
+.free-pose-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.free-pose-actions button { padding: 8px 10px; font-size: 13px; }
+.free-pose-panel small { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+  .free-pose-panel { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .free-pose-axes { gap: 8px; }
+}
+
+.art-review-settings { grid-area: settings; min-width: 0; }
+.art-review-pose-tools { grid-area: pose; min-width: 0; }
+.art-review-stage { grid-area: stage; }
+.art-review-grid { grid-template-areas: "settings" "pose" "stage"; }
+.art-review-grid.is-posing {
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  grid-template-areas: "settings settings" "pose stage";
+  align-items: start;
+}
+.is-posing .free-pose-panel { grid-template-columns: minmax(0, 1fr); }
+.is-posing .free-pose-axes { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+@media (max-width: 800px) {
+  .art-review-grid.is-posing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "settings" "stage" "pose";
+  }
+  .is-posing .art-review-stage { min-height: clamp(260px, 48vh, 430px); }
+  .is-posing .free-pose-axes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+}
