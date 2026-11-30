@@ -7,6 +7,7 @@ import PlayerHud from './PlayerHud'
 import PlayerControlDock from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
+import useNewCards from './useNewCards'
 import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
@@ -344,6 +345,7 @@ export default function R1Controls({
     viewerPlayerId,
 }) {
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked)
+    const newCards = useNewCards(G.players)
     const humanActionsBlocked = !viewerHand.canAct
     const player = G.players[ctx.currentPlayer]
     const hand = player
@@ -908,7 +910,7 @@ export default function R1Controls({
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
-                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} describe={name => describeCard(G, name)}/></div>}
+                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
                 {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
@@ -1105,9 +1107,7 @@ export default function R1Controls({
                                             name={card.Name}
                                             description={describeCard(G, card.Name) + (card.Name === 'Jumping' ? ' Playing this card ends your turn.' : '') + ' ' + (reason || '')}
                                             key={card.id}
-                                            data-new-card={
-                                                (!!receivedThisRoll && card.id === receivedCard.id) || undefined
-                                            }
+                                            data-new-card={newCards.isNew(ctx.currentPlayer, hand.cards, index) || undefined}
                                             aria-disabled={!playable}
                                             aria-pressed={selection?.kind === 'card' && selection.index === index}
                                             style={{
@@ -1121,9 +1121,9 @@ export default function R1Controls({
                                             onBlur={() => {
                                                 if (!inspection?.pinned) inspectCard(null)
                                             }}
-                                            onClick={() => playCard(index)}
+                                            onClick={() => { newCards.acknowledge(ctx.currentPlayer, hand.cards, index); playCard(index) }}
                                         >
-                                            {!!receivedThisRoll && card.id === receivedCard.id && (
+                                            {newCards.isNew(ctx.currentPlayer, hand.cards, index) && (
                                                 <span className="r1-new-card-badge">New</span>
                                             )}
                                             {!playable && (

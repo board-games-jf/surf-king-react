@@ -162,7 +162,12 @@ async function verifyStableViewport(page, name) {
     assert.equal(await personal.locator('.sk-personal-cards').count(), 0, 'Active hand count appears only in Cards')
     assert.equal(await personal.locator('.r1-hand-toggle').count(), 1)
     const bounds = await personal.boundingBox()
-    assert.ok(bounds.width <= Math.min(620, page.viewportSize().width) + 1, 'Dock must respect its responsive width cap')
+    assert.ok(bounds.width <= Math.min(1000, page.viewportSize().width) + 1, 'Dock must respect its responsive width cap')
+    if (page.viewportSize().width >= 1280) {
+        const row = await personal.locator('.r1-turn-summary').first().locator(':scope > button').evaluateAll(buttons =>
+            buttons.filter(button => button.getClientRects().length).map(button => button.getBoundingClientRect().top))
+        if (row.length > 1) assert.ok(Math.max(...row) - Math.min(...row) < 2, 'Wide-screen turn actions should share a row')
+    }
     assert.ok(await personal.evaluate(el => getComputedStyle(el).display === 'grid' || getComputedStyle(el).flexWrap === 'wrap'), 'Ordinary dock must fit its rows instead of forcing a wide bar')
     assert.ok(await personal.evaluate(el => {
         const progress = el.querySelector('.r1-turn-progress')
