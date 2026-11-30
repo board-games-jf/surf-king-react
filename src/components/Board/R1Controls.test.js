@@ -844,7 +844,14 @@ test('dice chooser shows target-specific qualitative advantage for each legal ch
     }
     const { rerender } = render(<R1Controls {...props} />)
     expect(screen.getByRole('button', { name: '1 die' })).toHaveAttribute('data-advantage', 'unfavorable')
-    expect(screen.getByRole('button', { name: '2 dice' })).toHaveAttribute('data-advantage', 'unfavorable')
+    const amber = screen.getByRole('button', { name: '2 dice' })
+    expect(amber).toHaveAttribute('data-advantage', 'balanced')
+    expect(within(amber).getByRole('img', { name: /Balanced: chance to knock down/ })).toHaveAttribute('data-advantage', 'balanced')
+    G.players[0].energy = 4
+    rerender(<R1Controls {...props} />)
+    expect(screen.getByRole('button', { name: '1 die' })).toHaveAttribute('data-advantage', 'balanced')
+    expect(screen.getByRole('button', { name: '2 dice' })).toHaveAttribute('data-advantage', 'balanced')
+    G.players[0].energy = 3
     G.players[1].energy = 1
     rerender(<R1Controls {...props} />)
     expect(screen.getByRole('button', { name: '2 dice' })).toHaveAttribute('data-advantage', 'favorable')
@@ -1030,6 +1037,9 @@ test('repeat dice use the accessible compact advantage scale and Stop only dismi
     expect(option.querySelector('.r1-combat-marker')).toBeInTheDocument()
     expect(option.querySelector('.r1-combat-caption')).toBeNull()
     expect(within(option).getByRole('img', { name: /Favorable: chance to knock down/ })).toBeInTheDocument()
+    const amber = within(group).getByRole('button', { name: '1 die' })
+    expect(amber).toHaveAttribute('data-advantage', 'balanced')
+    expect(within(amber).getByRole('img', { name: /Balanced: chance to knock down/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(onRepeatDrop).not.toHaveBeenCalled()

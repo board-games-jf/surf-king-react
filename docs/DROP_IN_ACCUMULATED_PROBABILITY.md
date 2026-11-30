@@ -1,4 +1,6 @@
-# R1 Drop In: cumulative knockdown probability
+# R1 Drop In: cumulative knockdown probability (historical pre-SK-DEC-081 model)
+
+> Historical reference only: the calculations and UI description below describe the free-tie rules at the cited 2026-11-27 commit. The current engine awards matched ties to defense (SK-DEC-081), and the live UI uses cumulative odds with three equal presentation zones (SK-DEC-051). See `src/game/r1/r1DropInOdds.js` and its tests for current probabilities; do not use the historical table for current balance or UI validation.
 
 ## Question and scope
 
