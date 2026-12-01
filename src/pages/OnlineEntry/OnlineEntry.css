@@ -5,5 +5,4 @@
 .sk-online-avatar img { width:100%; height:100%; object-fit:cover; }
 .sk-online-avatar svg { width:40px; height:40px; }
 .sk-online-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-.sk-online-subject { overflow-wrap:anywhere; display:block; }
 .sk-online-entry .sk-setup-positions button:disabled { opacity:.6; cursor:not-allowed; }
