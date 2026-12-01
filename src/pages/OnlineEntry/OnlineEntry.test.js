@@ -69,3 +69,21 @@ test('link rejection remains visible after a session notification', async () => 
     await waitFor(() => expect(adapter.restore).toHaveBeenCalledTimes(2))
     expect(screen.getByText('Google could not be linked.')).toBeInTheDocument()
 })
+
+test('guest profile never displays the technical subject, even when linking is enabled', async () => {
+    const guest = { ...initial, isGuest: true, profile: { ...initial.profile, saved: true } }
+    mount({ status: 'ready', identity: guest }, { allowLinking: true })
+    expect(await screen.findByRole('button', { name: 'Link Google' })).toBeInTheDocument()
+    expect(screen.queryByText(/verified-subject/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Development identity/)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Play with Friends/ })).toBeDisabled()
+})
+test('hosted guest can edit profile but cannot link before provider validation', async () => {
+    const guest = { ...initial, isGuest: true, profile: { ...initial.profile, saved: true } }
+    mount({ status: 'ready', identity: guest })
+    expect(await screen.findByRole('heading', { name: 'Guest profile' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Link Google' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/verified-subject/)).not.toBeInTheDocument()
+})
