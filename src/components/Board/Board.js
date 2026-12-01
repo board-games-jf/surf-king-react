@@ -153,7 +153,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const hexFeedback =
         isR1 && contextualHexId == null ? getR1HexFeedback(G, ctx, inspectedHexId, r1Selection, targetHighlight) : null
     const inspection = getEditionHexInspection(G, ctx, contextualHexId, classicSelection, targetHighlight)
-    const inspectorInfo = inspection?.info
+    const inspectorInfo = sessionLocked && inspection?.info ? { ...inspection.info,
+        action: 'Read only · No available action.', status: 'blocked', risk: null,
+        occupantText: inspection.info.occupantText?.replace('Your surfer', 'Current surfer'),
+    } : inspection?.info
     const inspectorOptions = sessionLocked ? [] : inspection?.options || []
     const inspectorBlocks = sessionLocked ? [] : inspection?.blocks || []
     const confirmHexAction = (key) => {
@@ -428,7 +431,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     }
 
     const onHexClickedHandle = (cell, corners) => {
-        if (sessionLocked || botTurn || rollingDrop || cycloneResolving) { setHoveredHex(cell.position); return }
+        if (botTurn || rollingDrop || cycloneResolving) { setHoveredHex(cell.position); return }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
         if (!isR1 || !r1Selection) {

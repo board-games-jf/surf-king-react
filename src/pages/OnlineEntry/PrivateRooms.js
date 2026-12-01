@@ -65,13 +65,20 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
     const [loaded, setLoaded] = useState(false)
     const [error, setError] = useState('')
     const active = useRef(false)
-    const inFlight = useRef(false)
+    const inFlight = useRef(null)
     const pendingCommand = useRef(null)
 
     const request = useCallback(async (action, data = {}) => {
-        if (inFlight.current) return false
-        inFlight.current = true
-        setBusy(true)
+        // Keep polling and commands serialized. A command waits for an
+        // in-flight poll; the server still rejects a stale expected revision.
+        while (inFlight.current) {
+            if (action === 'mine') return false
+            await inFlight.current
+            if (!active.current) return false
+        }
+        let release
+        inFlight.current = new Promise(resolve => { release = resolve })
+        if (action !== 'mine') setBusy(true)
         if (action !== 'mine') setError('')
         try {
             const result = await adapter.roomRequest(subject, { action, ...data })
@@ -98,7 +105,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
             }
             return false
         } finally {
-            inFlight.current = false
+            inFlight.current = null
+            release()
             if (active.current) setBusy(false)
         }
     }, [adapter, subject])
