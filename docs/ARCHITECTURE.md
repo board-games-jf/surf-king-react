@@ -53,6 +53,10 @@ Dynamic Random admits human and bot controllers using the same real engine. The 
 
 The server authority exports a versioned private checkpoint (setup, seed, full engine state including RNG, receipts, events and paused bot status). The room service exports server-only room membership and invite digests plus match checkpoints, validates compatible stored envelopes before scheduling any restored bot work, and can invalidate its old tickets. Checkpoints are trusted server-storage inputs only, never player-facing commands or projections. Explicit Resume Game uses the existing verified member lookup; no nickname or invite-based recovery. The current development server is still memory-only. A future transactional repository must commit changes before publication/acknowledgement; restore capability by itself does not satisfy this requirement.
 
+## Transactional checkpoint storage candidate (#173)
+
+A server-only repository loads a versioned aggregate and conditionally replaces it with a parameterized PostgreSQL generation CAS. The asynchronous room coordinator creates a detached room/match service from the committed checkpoint, captures bot callbacks rather than executing real timers inside candidates, executes the existing command and commits the entire private checkpoint before releasing an authorized response. A stale/unknown write fails closed; the next request reloads storage, so original command receipts survive an uncertain acknowledgement. Both bot and human work use this path; one external timer is armed from committed eligible work. The existing loopback gateway awaits either the synchronous development service or asynchronous coordinator. Default development wiring remains memory-only. The SQL fixture is a bounded single-row alpha prototype, not a selected production schema; dedicated role, private schema and RLS tested only in isolated CI. A production driver/connection strategy, live schema approval, capacity/retention, ordered event replay and actual database restart verification remain separate gates.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid
