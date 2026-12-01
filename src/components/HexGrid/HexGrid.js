@@ -105,10 +105,22 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                             {renderCell(id)}
                         </svg>
                         {hasFinishGate(id, activeCellIds) && <g pointerEvents="none" aria-hidden="true" data-finish-gate={id}>
-                            {FINISH_POST_OFFSETS.map(({ x, z }) => <g key={x} transform={`translate(${x} ${z})`}>
-                                <ellipse rx=".16" ry=".10" fill="#79591f" opacity=".36"/>
-                                <rect x="-.078" y="-.34" width=".156" height=".36" rx=".078" fill="#e1ae3b" stroke="#ffe8a4" strokeWidth=".025"/>
-                                <path d="M-.034 -.25 V-.07" stroke="#fff0b0" strokeWidth=".035" strokeLinecap="round"/>
+                            {FINISH_POST_OFFSETS.map(({ x, z }, i) => <g key={x} transform={`translate(${x} ${z})`}
+                                style={{ '--finish-phase': `${-(id * .37 + i * .8)}s` }}>
+                                <ellipse className="finish-water-reflection" cy=".13" rx=".10" ry=".22" fill="#e1ae3b"/>
+                                <g className="finish-water-foam" data-finish-water="foam">
+                                    <ellipse rx=".19" ry=".105" fill="none" stroke="#d9fff1" strokeWidth=".028" strokeDasharray=".22 .09"/>
+                                    <ellipse className="finish-foam-outer" rx=".27" ry=".16" fill="none" stroke="#effff6" strokeWidth=".024" strokeDasharray=".12 .12"/>
+                                </g>
+                                <g className="finish-post-sway">
+                                    <rect x="-.078" y="-.34" width=".156" height=".36" rx=".078" fill="#e1ae3b" stroke="#ffe8a4" strokeWidth=".025"/>
+                                    <path d="M-.034 -.25 V-.07" stroke="#fff0b0" strokeWidth=".035" strokeLinecap="round"/>
+                                </g>
+                                <g className="finish-water-splash" data-finish-water="splash" fill="#e8fff5">
+                                    <circle cx="-.13" cy="-.055" r=".024"/>
+                                    <circle cx=".13" cy="-.035" r=".027"/>
+                                    <circle cx=".07" cy="-.10" r=".019"/>
+                                </g>
                             </g>)}
                         </g>}
                         {activeCellIds && <g pointerEvents="none" aria-hidden="true">

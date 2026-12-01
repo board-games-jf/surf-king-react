@@ -163,6 +163,8 @@ test.each([[2, 22], [4, 34], [6, 50]])('narrow course hides removed row and rend
     const { container, rerender } = render(<HexGrid {...props} activeCellIds={ids}/>)
     expect(container.querySelectorAll('[data-cell-id]')).toHaveLength(count)
     expect(container.querySelectorAll('[data-finish-gate]')).toHaveLength(cut === 6 ? 4 : 2)
+    expect(container.querySelectorAll('[data-finish-water="foam"]')).toHaveLength(cut === 6 ? 8 : 4)
+    expect(container.querySelectorAll('[data-finish-water="splash"]')).toHaveLength(cut === 6 ? 8 : 4)
     for (const id of [46, 47, 48]) expect(container.querySelector('[data-cell-id="' + id + '"]')).toBeNull()
     expect(Array.from(container.querySelectorAll('[data-hex-number]'), node => Number(node.textContent))).toEqual(ids.map((_, i) => i + 1))
     expect(container.querySelector('[data-finish-gate]')).toHaveAttribute('pointer-events', 'none')
