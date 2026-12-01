@@ -2,23 +2,8 @@ import { readProfile, profileMetadata } from './onlineProfile'
 import { createOnlineAuth } from './createOnlineAuth'
 import { isOnlineAuthPreviewEnabled, takeOnlineCallback, createConfiguredOnlineAuth } from './onlineAuthPreview'
 
-const guest = {
-    id: 'guest-a',
-    is_anonymous: true,
-    identities: [],
-    user_metadata: { surf_king_profile: { nickname: 'Surfer', avatar: 'default' } },
-}
-const google = {
-    id: 'google-b',
-    is_anonymous: false,
-    identities: [
-        {
-            provider: 'google',
-            identity_data: { name: 'Google Name', picture: 'https://lh3.googleusercontent.com/photo' },
-        },
-    ],
-    user_metadata: {},
-}
+const guest = { id: 'guest-a', is_anonymous: true, identities: [], user_metadata: { surf_king_profile: { nickname: 'Surfer', avatar: 'default' } } }
+const google = { id: 'google-b', is_anonymous: false, identities: [{ provider: 'google', identity_data: { name: 'Google Name', picture: 'https://lh3.googleusercontent.com/photo' } }], user_metadata: {} }
 const linked = { ...google, id: guest.id, user_metadata: guest.user_metadata }
 
 function fixture(startUser = null, allowLinking = true) {
@@ -28,28 +13,22 @@ function fixture(startUser = null, allowLinking = true) {
     const values = new Map()
     const calls = []
     const storage = {
-        getItem: (key) => values.get(key) || null,
+        getItem: key => values.get(key) || null,
         setItem: (key, value) => values.set(key, value),
-        removeItem: (key) => values.delete(key),
+        removeItem: key => values.delete(key),
     }
-    const ok = (data) => ({ data, error: null })
+    const ok = data => ({ data, error: null })
     const auth = {
         getSession: async () => ok({ session: user ? { access_token: 'not-for-ui' } : null }),
         getUser: async () => ok({ user }),
-        signInAnonymously: async (options) => {
+        signInAnonymously: async options => {
             calls.push(['guest', options])
             user = { ...guest, user_metadata: options.options.data }
             return ok({})
         },
-        signInWithOAuth: async (options) => {
-            calls.push(['google', options])
-            return ok({})
-        },
-        linkIdentity: async (options) => {
-            calls.push(['link', options])
-            return ok({})
-        },
-        exchangeCodeForSession: async (code) => {
+        signInWithOAuth: async options => { calls.push(['google', options]); return ok({}) },
+        linkIdentity: async options => { calls.push(['link', options]); return ok({}) },
+        exchangeCodeForSession: async code => {
             calls.push(['exchange', code])
             if (callbackError) return { error: callbackError }
             user = callbackUser
@@ -60,63 +39,25 @@ function fixture(startUser = null, allowLinking = true) {
             return ok({ user })
         },
         refreshSession: async () => ok({}),
-        signOut: async () => {
-            user = null
-            return ok({})
-        },
+        signOut: async () => { user = null; return ok({}) },
     }
     const adapter = createOnlineAuth({ auth, storage, redirectTo: 'http://localhost:3002/', allowLinking })
-    return {
-        adapter,
-        auth,
-        storage,
-        calls,
-        setCallback: (next, error = null) => {
-            callbackUser = next
-            callbackError = error
-        },
-        setUser: (next) => {
-            user = next
-        },
-    }
+    return { adapter, auth, storage, calls, setCallback: (next, error = null) => { callbackUser = next; callbackError = error }, setUser: next => { user = next } }
 }
 
 test('Google defaults use name and photo; user customization wins', () => {
-    expect(readProfile(google)).toEqual({
-        nickname: 'Google Name',
-        avatar: 'google',
-        photo: 'https://lh3.googleusercontent.com/photo',
-        saved: false,
-    })
-    expect(
-        readProfile({
-            ...google,
-            user_metadata: { surf_king_profile: { nickname: '  My   Nick  ', avatar: 'default' } },
-        })
-    ).toEqual({
-        nickname: 'My Nick',
-        avatar: 'default',
-        photo: 'https://lh3.googleusercontent.com/photo',
-        saved: true,
+    expect(readProfile(google)).toEqual({ nickname: 'Google Name', avatar: 'google', photo: 'https://lh3.googleusercontent.com/photo', saved: false })
+    expect(readProfile({ ...google, user_metadata: { surf_king_profile: { nickname: '  My   Nick  ', avatar: 'default' } } })).toEqual({
+        nickname: 'My Nick', avatar: 'default', photo: 'https://lh3.googleusercontent.com/photo', saved: true,
     })
 })
 
 test('missing provider data falls back to empty nickname and default avatar', () => {
-    expect(readProfile({ ...google, identities: [{ provider: 'google' }] })).toEqual({
-        nickname: '',
-        avatar: 'default',
-        photo: null,
-        saved: false,
-    })
+    expect(readProfile({ ...google, identities: [{ provider: 'google' }] })).toEqual({ nickname: '', avatar: 'default', photo: null, saved: false })
 })
 
 test('avatar cannot fetch arbitrary or misleading URLs', () => {
-    for (const picture of [
-        'https://googleusercontent.com.evil.test/photo',
-        'http://lh3.googleusercontent.com/a',
-        'https://attacker@lh3.googleusercontent.com/a',
-        'javascript:alert(1)',
-    ]) {
+    for (const picture of ['https://googleusercontent.com.evil.test/photo', 'http://lh3.googleusercontent.com/a', 'https://attacker@lh3.googleusercontent.com/a', 'javascript:alert(1)']) {
         const profile = readProfile({ ...google, identities: [{ provider: 'google', identity_data: { picture } }] })
         expect(profile.photo).toBe(null)
         expect(profile.avatar).toBe('default')
@@ -153,9 +94,7 @@ test('profile updates and refresh retain verified subject and customization', as
     expect(result.identity.subject).toBe(google.id)
     expect(result.identity.profile.nickname).toBe('Wave')
     expect(result.identity.profile.avatar).toBe('default')
-    await expect(adapter.saveProfile(guest.id, { nickname: 'Other', avatar: 'default' })).rejects.toThrow(
-        'subject_changed'
-    )
+    await expect(adapter.saveProfile(guest.id, { nickname: 'Other', avatar: 'default' })).rejects.toThrow('subject_changed')
     expect((await adapter.signOut(google.id)).status).toBe('signed-out')
 })
 
@@ -206,27 +145,17 @@ test('server verification failure is not mistaken for a ready identity', async (
 
 test('preview configuration is development-only, on the authorized localhost origin, with publishable key', () => {
     const env = {
-        NODE_ENV: 'development',
-        REACT_APP_ONLINE_AUTH_PREVIEW: 'true',
+        NODE_ENV: 'development', REACT_APP_ONLINE_AUTH_PREVIEW: 'true',
         REACT_APP_SUPABASE_URL: 'https://eamxnvgmdnxsafpnqaiz.supabase.co',
         REACT_APP_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
     }
     const browser = { location: { origin: 'http://localhost:3002' }, localStorage: fixture().storage }
     expect(isOnlineAuthPreviewEnabled(env, browser.location)).toBe(true)
     expect(isOnlineAuthPreviewEnabled({ ...env, NODE_ENV: 'production' }, browser.location)).toBe(false)
-    expect(
-        isOnlineAuthPreviewEnabled({ ...env, REACT_APP_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_test' }, browser.location)
-    ).toBe(false)
+    expect(isOnlineAuthPreviewEnabled({ ...env, REACT_APP_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_test' }, browser.location)).toBe(false)
     expect(isOnlineAuthPreviewEnabled(env, { origin: 'https://example.test' })).toBe(false)
     let options
-    const adapter = createConfiguredOnlineAuth({
-        env,
-        browser,
-        createClient: (_url, _key, value) => {
-            options = value
-            return { auth: fixture().auth }
-        },
-    })
+    const adapter = createConfiguredOnlineAuth({ env, browser, createClient: (_url, _key, value) => { options = value; return { auth: fixture().auth } } })
     expect(adapter.allowLinking).toBe(false)
     expect(options.auth.flowType).toBe('pkce')
     expect(options.auth.detectSessionInUrl).toBe(false)
@@ -235,14 +164,7 @@ test('preview configuration is development-only, on the authorized localhost ori
 test('callback removes query or implicit token fragments before HashRouter starts', () => {
     for (const href of ['http://localhost:3002/?code=test', 'http://localhost:3002/#access_token=secret']) {
         let replacement
-        const result = takeOnlineCallback({
-            location: { href },
-            history: {
-                replaceState: (_state, _title, url) => {
-                    replacement = url
-                },
-            },
-        })
+        const result = takeOnlineCallback({ location: { href }, history: { replaceState: (_state, _title, url) => { replacement = url } } })
         expect(replacement).toBe('/#/online')
         expect(result.rejected).toBe(href.includes('access_token'))
         expect(result.code).toBe(href.includes('access_token') ? null : 'test')
@@ -252,16 +174,7 @@ test('callback removes query or implicit token fragments before HashRouter start
 test('ordinary HashRouter navigation and non-root paths are not consumed as OAuth callbacks', () => {
     for (const href of ['http://localhost:3002/?code=test#/local', 'http://localhost:3002/other?code=test']) {
         let replaced = false
-        expect(
-            takeOnlineCallback({
-                location: { href },
-                history: {
-                    replaceState: () => {
-                        replaced = true
-                    },
-                },
-            })
-        ).toEqual({})
+        expect(takeOnlineCallback({ location: { href }, history: { replaceState: () => { replaced = true } } })).toEqual({})
         expect(replaced).toBe(false)
     }
 })

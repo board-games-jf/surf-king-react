@@ -4,14 +4,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import OnlineEntry from './index'
 
 const initial = {
-    subject: 'verified-subject',
-    isGuest: false,
-    profile: {
-        nickname: 'Google Name',
-        avatar: 'google',
-        photo: 'https://lh3.googleusercontent.com/photo',
-        saved: false,
-    },
+    subject: 'verified-subject', isGuest: false,
+    profile: { nickname: 'Google Name', avatar: 'google', photo: 'https://lh3.googleusercontent.com/photo', saved: false },
 }
 
 function mount(result, overrides = {}) {
@@ -24,11 +18,7 @@ function mount(result, overrides = {}) {
         saveProfile: jest.fn(),
         ...overrides,
     }
-    render(
-        <MemoryRouter>
-            <OnlineEntry adapter={adapter} />
-        </MemoryRouter>
-    )
+    render(<MemoryRouter><OnlineEntry adapter={adapter}/></MemoryRouter>)
     return adapter
 }
 
@@ -37,14 +27,7 @@ test('online entry offers Google and Guest without an implicit sign-in', async (
     fireEvent.click(await screen.findByRole('button', { name: /Continue as Guest/ }))
     expect(screen.getByRole('button', { name: 'Play as Guest' })).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Surfer' } })
-    adapter.guest.mockResolvedValue({
-        status: 'ready',
-        identity: {
-            ...initial,
-            isGuest: true,
-            profile: { nickname: 'Surfer', avatar: 'default', photo: null, saved: true },
-        },
-    })
+    adapter.guest.mockResolvedValue({ status: 'ready', identity: { ...initial, isGuest: true, profile: { nickname: 'Surfer', avatar: 'default', photo: null, saved: true } } })
     fireEvent.click(screen.getByRole('button', { name: 'Play as Guest' }))
     await waitFor(() => expect(adapter.guest).toHaveBeenCalledWith('Surfer'))
     expect(await screen.findByRole('heading', { name: 'Guest profile' })).toBeInTheDocument()
@@ -58,17 +41,9 @@ test('verified Google profile prefills name and avatar and saves an edited nickn
     expect(screen.getByRole('img', { name: 'Your profile avatar' })).toHaveAttribute('src', initial.profile.photo)
     fireEvent.change(nickname, { target: { value: 'Wave Rider' } })
     fireEvent.click(screen.getByLabelText('Default'))
-    adapter.saveProfile.mockResolvedValue({
-        status: 'ready',
-        identity: {
-            ...initial,
-            profile: { ...initial.profile, nickname: 'Wave Rider', avatar: 'default', saved: true },
-        },
-    })
+    adapter.saveProfile.mockResolvedValue({ status: 'ready', identity: { ...initial, profile: { ...initial.profile, nickname: 'Wave Rider', avatar: 'default', saved: true } } })
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
-    await waitFor(() =>
-        expect(adapter.saveProfile).toHaveBeenCalledWith(initial.subject, { nickname: 'Wave Rider', avatar: 'default' })
-    )
+    await waitFor(() => expect(adapter.saveProfile).toHaveBeenCalledWith(initial.subject, { nickname: 'Wave Rider', avatar: 'default' }))
     expect(await screen.findByRole('button', { name: /Play with Friends/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: /Quick Play/ })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Link Google' })).not.toBeInTheDocument()
@@ -81,18 +56,13 @@ test('blocked identity offers session verification, not a new account', async ()
     expect(screen.queryByRole('button', { name: /Continue as Guest/ })).not.toBeInTheDocument()
 })
 
+
 test('link rejection remains visible after a session notification', async () => {
     const guest = { ...initial, isGuest: true, profile: { ...initial.profile, saved: true } }
     let notify
-    const adapter = mount(
-        { status: 'ready', identity: guest, message: 'Google could not be linked.' },
-        {
-            subscribe: (callback) => {
-                notify = callback
-                return () => {}
-            },
-        }
-    )
+    const adapter = mount({ status: 'ready', identity: guest, message: 'Google could not be linked.' }, {
+        subscribe: callback => { notify = callback; return () => {} },
+    })
     expect(await screen.findByText('Google could not be linked.')).toBeInTheDocument()
     adapter.restore.mockResolvedValue({ status: 'ready', identity: guest })
     notify()
