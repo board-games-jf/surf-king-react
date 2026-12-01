@@ -13,7 +13,7 @@ function hasGoogle(user) {
 
 // Only the verified subject is identity. No credentials leave this adapter.
 // The SDK instance must use PKCE and detectSessionInUrl:false.
-export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = false, attemptKey = ATTEMPT }) {
+export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = false, attemptKey = ATTEMPT, roomFetch }) {
     function attempt() {
         const raw = storage.getItem(attemptKey)
         if (!raw) return null
@@ -146,6 +146,25 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             // Supabase auth event callbacks must not await another auth call.
             const { data: { subscription } } = auth.onAuthStateChange(() => callback())
             return () => subscription.unsubscribe()
+        },
+        // Token stays inside the adapter and is sent only to the same-origin room API.
+        roomsAvailable: typeof roomFetch === 'function',
+        async roomRequest(subject, input) {
+            if (!roomFetch || attempt()) throw new Error('FORBIDDEN')
+            const { session } = unwrap(await auth.getSession())
+            const token = session?.access_token
+            if (!token) throw new Error('UNAUTHENTICATED')
+            const { user } = unwrap(await auth.getUser(token))
+            if (!user || user.id !== subject || attempt()) throw new Error('UNAUTHENTICATED')
+            const response = await roomFetch('/api/private-rooms', {
+                method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                body: JSON.stringify(input),
+            })
+            const data = await response.json()
+            if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'TEMPORARY_UNAVAILABLE')
+            if (!data || !Object.hasOwn(data, 'room')) throw new Error('TEMPORARY_UNAVAILABLE')
+            return data
         },
         allowLinking,
     }

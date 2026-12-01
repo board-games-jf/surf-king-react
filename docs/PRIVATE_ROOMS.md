@@ -1,0 +1,30 @@
+# Private rooms — local functional increment
+
+Issue #160; parent #138. Development-only first C2 slice, following the accepted Phase B #150 and owner-accepted development identity #158/#157.
+
+## Run locally
+
+Reuse the existing ignored `.env.development.local` and working Google/Guest development identity configuration. Add:
+
+```dotenv
+REACT_APP_ONLINE_ROOMS_PREVIEW=true
+```
+
+Restart the normal development app at `http://localhost:3002` (use the existing `HOST=localhost PORT=3002 BROWSER=none npm start` command). No second process, database, schema, credentials, dependency or provider configuration is introduced. Do not run the legacy stock server or a tunnel for this increment. The CRA development middleware registers the candidate same-origin endpoint only when the explicit flag and existing authorized local Auth configuration are present. Hosted builds never enable it.
+
+1. Sign in, save a nickname, choose **Play with Friends → Create private room**, and configure the existing edition/count/controllers using MatchSetup.
+2. Select the invitation field to copy its link, or replace it. Open a separate browser profile on this computer, sign in with a different development identity and save its nickname, then open the invitation link (or paste the link/code in Join room). This release does not retain an invite across a Google OAuth redirect; reopen the link after sign-in.
+3. See actual member seats, select Ready/Not ready, change only unoccupied bot/human seats as host and leave explicitly. Back/refresh is not leaving; the member can return through Play with Friends while this process is alive. If the host leaves, another existing human becomes host and the old invite is revoked. The successor can create a new invite.
+4. Match start is explicitly disabled. No mock match is generated. Solo online bots, Resume Game and Quick Play are not connected.
+
+## Boundaries and authorization
+
+- `src/server/privateRooms.cjs` owns the room state in process memory; synchronous mutation after authentication prevents interleaved local joins/seat mutations. The gateway derives a subject from `getUser(accessToken)` of the pinned SDK against the configured project (https://supabase.com/docs/reference/javascript/auth-getuser). Only the provider-verified subject owns membership; the saved nickname is untrusted cosmetic input.
+- Every command is authenticated; only members see snapshots, host-only commands check current host subject, revision checks apply to mutations, and invite-only admission checks an opaque random 256-bit secret stored as SHA-256 digest. The token is returned only on creation/replacement and not in snapshots. No directory, raw subjects, provider data, private engine state or secrets are in projections. The browser Auth adapter sends the bearer only to the fixed same-origin API, with redirects disallowed. The invite is in the fragment, never a request URL.
+- Single-process, explicit local preview: exact localhost origin/host, loopback socket, no forwarding headers or CORS, bounded body/room count and coarse global/subject throttles. These checks are defense in depth, not approval to expose CRA through a proxy. No JWT or invite logging. Test identities in HTTP tests are fixtures; actual provider/browser integration is still to be verified.
+- Development defaults for review: one lobby per subject, 64 rooms, one-hour invite expiry, case-insensitive normalized room nickname uniqueness including numbered bot labels, oldest remaining human succession on explicit leave without presence tracking. Occupied human seats cannot be converted to bots; changing a vacant seat resets human readiness. A full or unauthorized room is never revealed by a public listing. Room setup is fixed after creation except vacant seat controllers.
+- Process restart loses rooms, no background presence/disconnect grace, no room durability, no host transfer on network loss, no start/engine commands, no rematch or durable recovery. Production transport and storage are not selected by this preview. C2/D/E/F/G acceptance remains open and hosted linking remains gated under SK-DEC-094/095.
+
+## Tests
+
+`node --test scripts/private-rooms.test.cjs` exercises the service and real loopback HTTP gateway with injected test identity verification. Jest covers adapter credential confinement, disabled/hosted config and actual React create/ready/host/member presentation using an injected room API; existing local and Storybook CI must pass. None of these fixtures establish real provider acceptance or public deployment readiness. Record exact CI and actual manual multi-profile results in #160.
