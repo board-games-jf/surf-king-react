@@ -7,7 +7,10 @@ export function normalizeNickname(value) {
 }
 
 function googleIdentity(user) {
-    return user.identities?.find(identity => identity.provider === 'google')?.identity_data || {}
+    const identity = user.identities?.find(item => item.provider === 'google')
+    if (!identity) return {}
+    // Provider data is preferred; Supabase may also expose initial fields in user metadata.
+    return { ...user.user_metadata, ...identity.identity_data }
 }
 
 export function googlePhoto(user) {
