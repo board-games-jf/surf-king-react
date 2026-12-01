@@ -8,7 +8,7 @@ function unwrap(result) {
 }
 
 function hasGoogle(user) {
-    return user.identities?.some(identity => identity.provider === 'google') === true
+    return user.identities?.some((identity) => identity.provider === 'google') === true
 }
 
 // Only the verified subject is identity. No credentials leave this adapter.
@@ -47,7 +47,11 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
         const pending = attempt()
         const user = await verifiedUser()
         if (pending?.kind === 'link') {
-            if (!user || user.id !== pending.subject) return { status: 'blocked', message: 'Original Guest identity could not be verified. Do not retry or create another account.' }
+            if (!user || user.id !== pending.subject)
+                return {
+                    status: 'blocked',
+                    message: 'Original Guest identity could not be verified. Do not retry or create another account.',
+                }
             if (!user.is_anonymous && hasGoogle(user) && !rejected) {
                 clear()
                 return { status: 'ready', identity: identity(user), message: 'Google linked to the original identity.' }
@@ -55,9 +59,19 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             if (user.is_anonymous && !hasGoogle(user)) {
                 if (rejected || abandoned) {
                     clear()
-                    return { status: 'ready', identity: identity(user), message: 'Google not linked. Original Guest retained.' }
+                    return {
+                        status: 'ready',
+                        identity: identity(user),
+                        message: rejected
+                            ? 'Google could not be linked. It may already be associated with another account. Your Guest profile was retained.'
+                            : 'Google not linked. Original Guest retained.',
+                    }
                 }
-                return { status: 'link-pending', identity: identity(user), message: 'Linking has not been confirmed. Close any outstanding consent page before cancelling.' }
+                return {
+                    status: 'link-pending',
+                    identity: identity(user),
+                    message: 'Linking has not been confirmed. Close any outstanding consent page before cancelling.',
+                }
             }
             return { status: 'blocked', message: 'Unexpected identity after linking. No account conversion confirmed.' }
         }
@@ -65,7 +79,8 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             if (user && (user.is_anonymous || !hasGoogle(user) || rejected)) {
                 return { status: 'blocked', message: 'Google login could not be confirmed.' }
             }
-            if (!user && !rejected && !abandoned) return { status: 'login-pending', message: 'Complete Google consent or close it before cancelling.' }
+            if (!user && !rejected && !abandoned)
+                return { status: 'login-pending', message: 'Complete Google consent or close it before cancelling.' }
             clear()
         }
         return user
@@ -84,23 +99,31 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
         async restore(callback = {}) {
             const pending = attempt()
             if (callback.code && !callback.rejected) {
-                if (!pending) return { status: 'blocked', message: 'Unexpected OAuth callback. Restart sign-in only after reviewing the session.' }
+                if (!pending)
+                    return {
+                        status: 'blocked',
+                        message: 'Unexpected OAuth callback. Restart sign-in only after reviewing the session.',
+                    }
                 const result = await auth.exchangeCodeForSession(callback.code)
                 return inspect({ rejected: Boolean(result.error) || Boolean(callback.rejected) })
             }
             return inspect({ rejected: Boolean(callback.rejected) })
         },
         async guest(nickname) {
-            if (attempt() || await verifiedUser()) throw new Error('session_exists')
+            if (attempt() || (await verifiedUser())) throw new Error('session_exists')
             const name = normalizeNickname(nickname)
             if (!name) throw new Error('nickname_required')
-            unwrap(await auth.signInAnonymously({ options: { data: { [PROFILE_KEY]: { nickname: name, avatar: 'default' } } } }))
+            unwrap(
+                await auth.signInAnonymously({
+                    options: { data: { [PROFILE_KEY]: { nickname: name, avatar: 'default' } } },
+                })
+            )
             const user = await verifiedUser()
             if (!user?.is_anonymous) throw new Error('guest_unverified')
             return { status: 'ready', identity: identity(user) }
         },
         async google() {
-            if (attempt() || await verifiedUser()) throw new Error('session_exists')
+            if (attempt() || (await verifiedUser())) throw new Error('session_exists')
             remember({ kind: 'login' })
             const result = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
             if (result.error) {
@@ -118,7 +141,10 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             const user = await requireUser(subject)
             if (!user.is_anonymous || hasGoogle(user)) throw new Error('guest_required')
             remember({ kind: 'link', subject })
-            const result = await auth.linkIdentity({ provider: 'google', options: { redirectTo } })
+            const result = await auth.linkIdentity({
+                provider: 'google',
+                options: { redirectTo, queryParams: { prompt: 'select_account' } },
+            })
             if (result.error) return inspect({ rejected: true })
             return { status: 'link-pending', identity: identity(user), message: 'Complete Google consent.' }
         },
@@ -144,7 +170,9 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
         },
         subscribe(callback) {
             // Supabase auth event callbacks must not await another auth call.
-            const { data: { subscription } } = auth.onAuthStateChange(() => callback())
+            const {
+                data: { subscription },
+            } = auth.onAuthStateChange(() => callback())
             return () => subscription.unsubscribe()
         },
         allowLinking,
