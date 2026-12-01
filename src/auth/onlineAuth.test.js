@@ -265,3 +265,14 @@ test('ordinary navigation, disabled environments and unconfigured paths cannot c
         expect(replaced).toBe(false)
     }
 })
+
+test('an explicitly configured local production build supports sign-in but not linking', () => {
+    const env = {
+        ...devEnv, NODE_ENV: 'production', REACT_APP_ONLINE_AUTH_ENABLED: 'true',
+        REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'http://localhost:3002/',
+    }
+    const config = getOnlineAuthConfig(env, devLocation)
+    expect(config.redirectTo).toBe('http://localhost:3002/')
+    expect(config.allowLinking).toBe(false)
+    expect(config.storageKey === getOnlineAuthConfig(devEnv, devLocation).storageKey).toBe(false)
+})
