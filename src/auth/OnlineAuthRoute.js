@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { createConfiguredOnlineAuth, isOnlineAuthPreviewEnabled, takeOnlineCallback } from './onlineAuthPreview'
+import { createConfiguredOnlineAuth, isOnlineAuthEnabled, takeOnlineCallback } from './onlineAuthPreview'
 import OnlineEntry from '../pages/OnlineEntry'
 
 // Keep the callback code in memory, never in the router, logs or another storage key.
@@ -9,8 +9,8 @@ let adapterPromise
 let callbackConsumed = false
 
 export function prepareOnlineAuthCallback(env = process.env, browser = window) {
-    if (isOnlineAuthPreviewEnabled(env, browser.location)) {
-        callback = takeOnlineCallback(browser)
+    if (isOnlineAuthEnabled(env, browser.location)) {
+        callback = takeOnlineCallback(browser, env)
     }
 }
 
@@ -35,7 +35,7 @@ function loadAdapter() {
 }
 
 export default function OnlineAuthRoute() {
-    const enabled = isOnlineAuthPreviewEnabled(process.env, window.location)
+    const enabled = isOnlineAuthEnabled(process.env, window.location)
     const [adapter, setAdapter] = useState(null)
     const [error, setError] = useState(false)
     const [retry, setRetry] = useState(0)
