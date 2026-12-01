@@ -7,7 +7,7 @@ const { createPrivateRoomGateway } = require('../src/server/privateRoomGateway.c
 const host = { subject: 'verified-host', nickname: 'Wave' }
 const guest = { subject: 'verified-guest', nickname: 'Foam' }
 const stranger = { subject: 'verified-stranger', nickname: 'Other' }
-const setup = { ruleset: 'adaptive', positions: 'draft', numPlayers: 3, controllers: ['human', 'human', 'easy'] }
+const setup = { ruleset: 'adaptive', positions: 'random', numPlayers: 3, controllers: ['human', 'human', 'easy'] }
 const reject = (fn, roomCode) => assert.throws(fn, { roomCode })
 const command = (room, action, values = {}) => ({ action, roomId: room.id, revision: room.revision, ...values })
 
@@ -46,7 +46,7 @@ test('authenticated private rooms, ready, stale revisions, host succession and e
 test('setup validation, nickname collisions, host bot configuration and invite expiry/rotation', () => {
     let time = 0
     const service = createPrivateRooms({ now: () => time })
-    for (const invalid of [{ ...setup, numPlayers: 8 }, { ...setup, ruleset: 'R1' }, { ...setup, controllers: ['easy','human','easy'] }]) {
+    for (const invalid of [{ ...setup, numPlayers: 8 }, { ...setup, ruleset: 'R1' }, { ...setup, ruleset: 'legacy' }, { ...setup, positions: 'draft' }, { ...setup, controllers: ['easy','human','easy'] }]) {
         reject(() => service.handle(host, { action: 'create', setup: invalid }), 'INVALID_SETUP')
     }
     const created = service.handle(host, { action: 'create', setup })

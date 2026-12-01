@@ -5,7 +5,7 @@ const authority = require('../node_modules/.cache/surf-king-online-engine/author
 const { createPrivateRooms } = require('../src/server/privateRooms.cjs')
 const { createPrivateRoomGateway } = require('../src/server/privateRoomGateway.cjs')
 
-test('two authenticated HTTP clients start and complete the actual Strategic Draft engine', async t => {
+test('two authenticated HTTP clients start and play Dynamic Random', async t => {
     const users = [
         { subject: 'internal-host-subject', nickname: 'Wave' },
         { subject: 'internal-friend-subject', nickname: 'Foam' },
@@ -36,7 +36,10 @@ test('two authenticated HTTP clients start and complete the actual Strategic Dra
         req.on('error', reject)
         req.end(payload)
     })
-    const setup = { ruleset: 'adaptive', positions: 'draft', numPlayers: 2, controllers: ['human','human'] }
+    const setup = { ruleset: 'adaptive', positions: 'random', numPlayers: 2, controllers: ['human','human'] }
+    for (const invalid of [{ ...setup, ruleset: 'legacy' }, { ...setup, ruleset: 'R1' }, { ...setup, positions: 'draft' }]) {
+        assert.equal((await request(0, { action: 'create', setup: invalid })).status, 400)
+    }
     const created = await request(0, { action: 'create', setup })
     assert.equal(created.status, 200)
     const { room, invite } = created.body
@@ -63,29 +66,38 @@ test('two authenticated HTTP clients start and complete the actual Strategic Dra
     const guestMatch = friend.match
     assert.equal(hostMatch.id, guestMatch.id)
     assert.equal(hostMatch.revision, guestMatch.revision)
-    assert.deepEqual(hostMatch.state, guestMatch.state)
+    assert.equal(hostMatch.stage, 'gameplay')
+    assert.deepEqual(hostMatch.state.G.cells, guestMatch.state.G.cells)
+    assert.equal(hostMatch.state.G.players[1].hand, undefined)
+    assert.equal(guestMatch.state.G.players[0].hand, undefined)
     for (const result of [started.body, friend]) {
         assert.doesNotMatch(JSON.stringify(result), /"deck"|"cards"|"plugins"|"log"|"subject"|internal-.*-subject/)
     }
-    const actor = hostMatch.currentPlayer
-    const target = hostMatch.state.G.draft.available[0]
+    const active = hostMatch.currentPlayer
+    const activeView = (await request(active, { action: 'mine' })).body.room.match
+    const inactiveView = (await request(1 - active, { action: 'mine' })).body.room.match
+    assert.deepEqual(inactiveView.legalIntents, [])
+    assert.equal(inactiveView.state.G.players[active].hand, undefined)
+    assert.equal(activeView.state.G.deck, undefined)
+    assert.equal(activeView.state.G.deckCount, inactiveView.state.G.deckCount)
+    const intent = activeView.legalIntents.find(choice => choice.type === 'quickManeuver')
+    assert.ok(intent)
     const move = {
-        action: 'matchCommand', roomId: room.id, matchId: hostMatch.id,
-        commandId: 'draft-command-00001', expectedRevision: hostMatch.revision,
-        intent: { type: 'chooseStart', args: [target] },
+        action: 'matchCommand', roomId: room.id, matchId: activeView.id, protocolVersion: 1,
+        commandId: 'normal-command-00001', expectedRevision: activeView.revision, intent,
     }
-    assert.equal((await request(1 - actor, { ...move, playerID: actor })).status, 403)
-    assert.equal((await request(actor, { ...move, intent: { type: 'chooseStart', args: [-1] } })).status, 400)
-    assert.equal((await request(actor, { ...move, expectedRevision: hostMatch.revision + 1 })).status, 409)
-    const accepted = await request(actor, move)
-    assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.room.match.stage, 'gameplay-pending')
-    assert.equal(accepted.body.room.match.state, null)
-    assert.ok(accepted.body.room.match.revision > hostMatch.revision)
-    assert.deepEqual((await request(actor, move)).body, accepted.body)
-    assert.equal((await request(actor, { ...move, intent: { type: 'chooseStart', args: [target + 1] } })).status, 409)
-    const observed = (await request(1 - actor, { action: 'mine' })).body.room.match
-    assert.equal(observed.revision, accepted.body.room.match.revision)
-    assert.equal(observed.stage, 'gameplay-pending')
-    assert.deepEqual(observed.moveNames, [])
+    assert.equal((await request(1 - active, { ...move, playerID: active })).status, 403)
+    assert.equal((await request(active, { ...move, intent: { type: 'chooseStart', args: [1] } })).status, 400)
+    assert.equal((await request(active, { ...move, expectedRevision: activeView.revision + 1 })).status, 409)
+    const played = await request(active, move)
+    assert.equal(played.status, 200)
+    assert.deepEqual((await request(active, move)).body, played.body)
+    assert.equal((await request(active, { ...move, intent: { type: 'pass', args: [] } })).status, 409)
+    const next = (await request(1 - active, { action: 'mine' })).body.room.match
+    assert.equal(next.revision, played.body.room.match.revision)
+    assert.ok(next.revision > activeView.revision)
+    assert.equal(next.currentPlayer, 1 - active)
+    assert.equal(next.state.G.players[active].cellPosition, played.body.room.match.state.G.players[active].cellPosition)
+    assert.equal(next.state.G.players[active].hand, undefined)
+    assert.ok(next.state.G.players[1 - active].hand)
 })

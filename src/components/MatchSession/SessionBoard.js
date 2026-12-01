@@ -14,5 +14,5 @@ export default function SessionBoard({ session, state, expected, viewerState, lo
     return <Board key={preview ? 'preview' : 'live'} {...state} moves={moves} botTurn={botTurn}
         controllers={controllers} botAction={preview ? null : botAction} terrainPlayback={terrainPlayback}
         viewMode={viewMode} onViewModeChange={onViewModeChange} viewerPlayerId={viewerPlayerId}
-        mapTools={mapTools} fastBots={fastBots} />
+        mapTools={mapTools} fastBots={fastBots} sessionLocked={session.canAct ? readOnly : false} />
 }

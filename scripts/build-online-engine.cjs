@@ -7,7 +7,7 @@ const output = path.join(root, 'node_modules/.cache/surf-king-online-engine')
 webpack({
     mode: 'production',
     target: 'node22',
-    entry: path.join(root, 'src/server/createDraftMatch.js'),
+    entry: path.join(root, 'src/server/createOnlineMatch.js'),
     output: { path: output, filename: 'authority.cjs', library: { type: 'commonjs2' } },
     externals: {
         'boardgame.io/client': 'commonjs boardgame.io/client',

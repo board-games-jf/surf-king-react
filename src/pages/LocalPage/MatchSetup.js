@@ -29,8 +29,10 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
     const solo = participantMode === 'bots'
     const [numPlayers, setNumPlayers] = useState(initialSetup?.numPlayers ?? 2)
     const [controllers, setControllers] = useState(() => initialSetup?.controllers ?? (solo ? SOLO_EXAMPLE.slice() : []))
-    const [positions, setPositions] = useState(initialSetup?.positions ?? 'random')
-    const [ruleset, setRuleset] = useState(initialSetup?.ruleset ?? 'adaptive')
+    const [localPositions, setPositions] = useState(initialSetup?.positions ?? 'random')
+    const [localRuleset, setRuleset] = useState(initialSetup?.ruleset ?? 'adaptive')
+    const positions = online ? 'random' : localPositions
+    const ruleset = online ? 'adaptive' : localRuleset
     const info = adaptiveMatchInfo(numPlayers)
     const mode = MATCH_FORMATS.find(m => m.id === info.format)
     const adaptive = ruleset === 'adaptive'
@@ -55,11 +57,11 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
                 {preview && <p className="sk-setup-caption"><strong>Design review only</strong> · No online service is connected.</p>}
                 <h2>Game Edition</h2>
                 <div className="sk-setup-editions" role="group" aria-label="Game Edition">
-                    {editions.map(item => <button key={item.id} type="button" aria-pressed={ruleset === item.id} onClick={() => setRuleset(item.id)}>
+                    {editions.filter(item => !online || item.id === 'adaptive').map(item => <button key={item.id} type="button" aria-pressed={ruleset === item.id} disabled={online} onClick={() => setRuleset(item.id)}>
                         <strong>{item.title}</strong><small>{item.subtitle}</small>
                     </button>)}
                 </div>
-                <p className="sk-edition-description" role="status">{edition.description}</p>
+                <p className="sk-edition-description" role="status">{online ? 'Dynamic board with randomly assigned starting positions.' : edition.description}</p>
                 {adaptive && <><h2><span>1</span> Choose game mode</h2>
                 <div className="sk-setup-modes">
                     {MATCH_FORMATS.map((m, i) => <button type="button" key={m.id} aria-pressed={adaptive && mode.id === m.id}
@@ -83,7 +85,7 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
                     next[id] = value
                     return next
                 })}/>
-                {adaptive && <>
+                {adaptive && !online && <>
                     <h2><span>3</span> Starting positions</h2>
                     <div className="sk-setup-positions" role="group" aria-label="Starting positions">
                         <button type="button" aria-pressed={positions === 'random'} onClick={() => setPositions('random')}>
@@ -110,7 +112,7 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
                     <div className="sk-setup-stats">
                         <span><strong>{adaptive ? info.hexes : 53}</strong> Hexagons</span><span><strong>{adaptive ? info.sharks : 4}</strong> Sharks</span><span><strong>{deckSize}</strong> Deck cards</span>
                     </div>
-                    <p className="sk-setup-caption">{dealtCards} cards dealt · {deckSize - dealtCards} in the draw pile.{adaptive && ' Same deck in Random and Strategic Draft.'}</p>
+                    <p className="sk-setup-caption">{dealtCards} cards dealt · {deckSize - dealtCards} in the draw pile.{adaptive && !online && ' Same deck in Random and Strategic Draft.'}</p>
                     <h3>Starting resources</h3>
                     <p className="sk-setup-caption">{adaptive ? 'Later turns may receive extra energy or cards to balance initiative. Gold highlights and +1 show the bonus.' : 'All players start with the same resources. No initiative bonuses.'}</p>
                     <table className="sk-setup-resources"><thead><tr><th scope="col">Turn order</th><th scope="col">ϟ Energy</th><th scope="col">▰ Cards</th></tr></thead><tbody>

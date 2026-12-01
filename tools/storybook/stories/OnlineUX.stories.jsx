@@ -128,8 +128,8 @@ function Lobby({ role, onBack, setup, onEdit }) {
     const [difficulty, setDifficulty] = useState('easy')
     const host = role === 'host'
     const displayedSetup = setup ?? { ruleset: 'adaptive', numPlayers: 4, positions: 'random' }
-    const format = displayedSetup.ruleset === 'adaptive' ? 'Dynamic Board · ' + adaptiveMatchInfo(displayedSetup.numPlayers).format : displayedSetup.ruleset === 'R1' ? 'Fixed Board' : 'Classic'
-    const starts = displayedSetup.ruleset === 'legacy' ? 'Fixed starts' : displayedSetup.positions === 'draft' ? 'Strategic Draft' : 'Random'
+    const format = 'Dynamic Board · ' + adaptiveMatchInfo(displayedSetup.numPlayers).format
+    const starts = 'Random'
     return <Shell title="Private Lobby" onBack={onBack} context={<>
         <h2>Room information</h2>
         <div className="sk-setup-summary-title"><strong>Invite only</strong><span>Illustrative room — no real invite or room ID.</span></div>
@@ -171,7 +171,7 @@ function Resume({ identity, count, onBack }) {
         <p>Illustrative authorized matches only. No live match data.</p>
         {count === 0 ? <p role="status">No unfinished matches.</p> : <Choices label="Resume options">
             <Choice title="Dynamic Board · Competition" detail="Example private match · Your reserved seat" disabled/>
-            {count > 1 && <Choice title="Classic" detail="Example private match · Your reserved seat" disabled/>}
+            {count > 1 && <Choice title="Dynamic Board · Duel" detail="Example private match · Your reserved seat" disabled/>}
         </Choices>}
     </Shell>
 }

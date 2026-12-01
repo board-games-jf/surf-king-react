@@ -44,3 +44,34 @@ test('reports submission errors without retrying or changing the snapshot', asyn
     expect(source.submit).toHaveBeenCalledTimes(1)
     session.stop()
 })
+
+
+test('versioned gameplay materializes counts, preserves same-revision state and sends only allowed intents', async () => {
+    const initial = {
+        id: 'match', viewerSeat: 0, revision: 1, connected: true, stage: 'gameplay', protocolVersion: 1,
+        moveNames: ['quickManeuver'], legalIntents: [{ type: 'quickManeuver', args: [7] }],
+        state: { G: { ruleset: 'R1', deckCount: 2, players: {
+            0: { handCount: 1, hand: [{ Name: 'Amulet', id: 8 }] },
+            1: { handCount: 2 },
+        } }, ctx: { currentPlayer: '0' } },
+    }
+    let publish
+    const source = { getView: () => initial, subscribe: listener => { publish = listener; return () => {} }, submit: jest.fn().mockResolvedValue(null) }
+    const session = createOnlineSession(source)
+    session.start()
+    const before = session.getPresentation()
+    expect(before.G.players[0].cards).toEqual(initial.state.G.players[0].hand)
+    expect(before.G.players[1].cards).toEqual([{ hidden: true }, { hidden: true }])
+    expect(before.G.deck).toEqual([null, null])
+    publish({ ...initial, state: JSON.parse(JSON.stringify(initial.state)) })
+    expect(session.getPresentation()).toBe(before)
+    session.movesFor(initial).quickManeuver(8)
+    expect(source.submit).not.toHaveBeenCalled()
+    session.movesFor(initial).quickManeuver(7)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(source.submit).toHaveBeenCalledWith({ expectedRevision: 1, action: { type: 'quickManeuver', args: [7] } })
+    publish({ ...initial, revision: 2, connected: false })
+    session.movesFor(initial).quickManeuver(7)
+    expect(source.submit).toHaveBeenCalledTimes(1)
+    session.stop()
+})

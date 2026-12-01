@@ -60,7 +60,7 @@ const useKeyPress = function (targetKey) {
     return keyPressed
 }
 
-const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback, viewerPlayerId, mapTools, fastBots = false }) => {
+const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, botTurn = false, controllers, botAction, terrainPlayback: sessionTerrainPlayback, viewerPlayerId, mapTools, fastBots = false, sessionLocked = false }) => {
     const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
     const reducedTerrainMotion = terrainPlayback.reducedMotion
@@ -83,7 +83,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         }
     }, [G])
     const startDrop = (cell, dice, target) => {
-        if (dropTimer.current !== null) return
+        if (sessionLocked || dropTimer.current !== null) return
         dropStartingState.current = G
         setRollingDrop([cell, dice, target])
         if (r1Selection?.kind === 'drop') setLastDropOrigin(r1Selection.returnTo || { kind: 'opponents' })
@@ -100,9 +100,9 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         r1CardPreview?.playerId === ctx.currentPlayer && r1CardPreview?.turn === G.turn ? r1CardPreview.cardId : null
     const previewCard = (cardId) =>
         setR1CardPreview(cardId == null ? null : { cardId, playerId: ctx.currentPlayer, turn: G.turn })
-    const r1Targets = isR1 ? r1SelectionTargets(G, ctx, r1Selection) : []
-    const r1PlayerTargets = isR1 ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
-    const targetHighlight = isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
+    const r1Targets = isR1 && !sessionLocked ? r1SelectionTargets(G, ctx, r1Selection) : []
+    const r1PlayerTargets = isR1 && !sessionLocked ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
+    const targetHighlight = sessionLocked ? { kind: 'move', cellIds: [], preview: false } : isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
         classicTargetHighlight(G, ctx, classicSelection)
     const hexStatuses = isR1
         ? G.cells.map((cell, id) =>
@@ -153,11 +153,14 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const hexFeedback =
         isR1 && contextualHexId == null ? getR1HexFeedback(G, ctx, inspectedHexId, r1Selection, targetHighlight) : null
     const inspection = getEditionHexInspection(G, ctx, contextualHexId, classicSelection, targetHighlight)
-    const inspectorInfo = inspection?.info
-    const inspectorOptions = inspection?.options || []
-    const inspectorBlocks = inspection?.blocks || []
+    const inspectorInfo = sessionLocked && inspection?.info ? { ...inspection.info,
+        action: 'Read only · No available action.', status: 'blocked', risk: null,
+        occupantText: inspection.info.occupantText?.replace('Your surfer', 'Current surfer'),
+    } : inspection?.info
+    const inspectorOptions = sessionLocked ? [] : inspection?.options || []
+    const inspectorBlocks = sessionLocked ? [] : inspection?.blocks || []
     const confirmHexAction = (key) => {
-        if (contextualHexId == null || botTurn || rollingDrop || cycloneResolving) return
+        if (sessionLocked || contextualHexId == null || botTurn || rollingDrop || cycloneResolving) return
         if (!isR1) {
             const command = getClassicHexCommand(G, ctx, contextualHexId, classicSelection, key)
             if (!command || typeof moves[command.move] !== 'function') return
@@ -185,7 +188,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         if (previous?.boardAction) setBoardAction(previous.boardAction)
     }
     const onR1Target = (id, playerId) => {
-        if (cycloneResolving) return
+        if (sessionLocked || cycloneResolving) return
         const candidates = r1PlayerTargets.filter((pid) => G.players[pid].cellPosition === id)
         // Multiple legal occupants require an explicit named player choice.
         if (candidates.length > 1 && playerId === undefined) {
@@ -456,12 +459,12 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     }
 
     const onSkipHandle = useCallback(() => {
-        if (ctx.phase !== 'phaseA' && winner == null && !rollingDrop && !botTurn) { setClassicSelection(null); setBoardAction(null); moves.pass?.() }
-    }, [moves, ctx.phase, winner, rollingDrop, botTurn])
+        if (ctx.phase !== 'phaseA' && winner == null && !rollingDrop && !botTurn && !sessionLocked) { setClassicSelection(null); setBoardAction(null); moves.pass?.() }
+    }, [moves, ctx.phase, winner, rollingDrop, botTurn, sessionLocked])
 
     const onCardClickHandle = (card, cardPos) => {
         const option = classicCardOptions(G, ctx, cardPos)
-        if (!option.available || winner != null || botTurn || rollingDrop) return
+        if (sessionLocked || !option.available || winner != null || botTurn || rollingDrop) return
         clearHexInspection()
         if (option.targeted) setClassicSelection({ card, cardPos })
         else moves.useCard(cardPos, [])
@@ -643,7 +646,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     ctx={ctx}
                     moves={moves}
                     botTurn={botTurn}
-                    actionsLocked={cycloneResolving}
+                    actionsLocked={cycloneResolving || sessionLocked}
                     controllers={controllers}
                     mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId}
                     selection={r1Selection}

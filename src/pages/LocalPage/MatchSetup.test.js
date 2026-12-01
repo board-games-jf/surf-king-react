@@ -194,14 +194,26 @@ test('online solo preview locks the human seat and allows only bots across playe
     expect(play).not.toHaveBeenCalled()
 })
 
-test('friends preview reuses real mode, positions and controller selections without starting a match', async () => {
+test('friends preview locks Dynamic Random while retaining formats and controllers', async () => {
     const review = jest.fn()
     render(<MatchSetup participantMode="friends" preview onPlay={review}/>)
     expect(trigger(1)).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: /Competition/ }))
     fireEvent.click(screen.getByRole('button', { name: '4 players' }))
-    fireEvent.click(screen.getByRole('button', { name: /Strategic Draft Experimental/ }))
+    expect(screen.queryByRole('button', { name: /Strategic Draft/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Fixed Board/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Classic/ })).not.toBeInTheDocument()
     await choose(3, 'Easy bot')
     fireEvent.click(screen.getByRole('button', { name: 'Preview lobby' }))
-    expect(review).toHaveBeenCalledWith({ numPlayers: 4, ruleset: 'adaptive', positions: 'draft', controllers: ['human', 'human', 'easy', 'human'] })
+    expect(review).toHaveBeenCalledWith({ numPlayers: 4, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'human', 'easy', 'human'] })
+})
+
+
+test('online setup ignores unsupported initial editions and starting positions', () => {
+    const play = jest.fn()
+    render(<MatchSetup participantMode="friends" initialSetup={{ ruleset: 'legacy', positions: 'draft', numPlayers: 2 }} onPlay={play}/>)
+    expect(screen.getByRole('button', { name: /Dynamic Board/ })).toBeDisabled()
+    expect(screen.queryByRole('group', { name: 'Starting positions' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+    expect(play).toHaveBeenCalledWith({ numPlayers: 2, ruleset: 'adaptive', positions: 'random', controllers: ['human','human'] })
 })
