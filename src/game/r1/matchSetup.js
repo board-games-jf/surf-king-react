@@ -13,10 +13,17 @@ export const MATCH_FORMATS = [
     { id: 'Dominion', players: [6, 7], description: 'A crowded ocean. Reach the beach first or become the last surfer standing.' },
 ]
 
+// The legacy sizes remain valid topology keys for existing snapshots.
+export const ADAPTIVE_BOARD_LAYOUTS = [
+    { size: 22, legacySize: 23, cut: 2 },
+    { size: 34, legacySize: 37, cut: 4 },
+    { size: 50, legacySize: 53, cut: 6 },
+]
+
 export function adaptiveMatchInfo(numPlayers) {
     return {
         format: MATCH_FORMATS.find(mode => mode.players.includes(numPlayers))?.id,
-        hexes: numPlayers <= 3 ? 23 : numPlayers <= 5 ? 37 : 53,
+        hexes: ADAPTIVE_BOARD_LAYOUTS[numPlayers <= 3 ? 0 : numPlayers <= 5 ? 1 : 2].size,
         sharks: numPlayers <= 5 ? 2 : 4,
         lastStanding: numPlayers >= 6,
     }

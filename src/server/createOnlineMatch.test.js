@@ -179,3 +179,21 @@ test('bot scheduler failure pauses without committing another action', () => {
     match.startBots()
     expect(record.state._stateID).toBe(revision)
 })
+
+test.each([2, 3, 4, 5, 6, 7])('online Dynamic Random exposes the same narrow mask (%i)', numPlayers => {
+    let record
+    const match = createOnlineMatch({ setup: { ...setup, numPlayers, controllers: Array(numPlayers).fill('human') },
+        id: 'narrow', seed: 'narrow-' + numPlayers, commit: next => { record = next } })
+    const actor = match.view(0).currentPlayer
+    const view = match.view(actor)
+    const G = record.state.G
+    expect(G.boardSize).toBe(numPlayers <= 3 ? 22 : numPlayers <= 5 ? 34 : 50)
+    expect(view.state.G.activeCellIds).toEqual(G.activeCellIds)
+    expect(view.state.G.activeCellIds).toHaveLength(G.boardSize)
+    expect(view.state.G.activeCellIds.filter(id => id >= 46 && id <= 48)).toEqual([])
+    expect(view.state.G.deck).toBeUndefined()
+    const other = (actor + 1) % numPlayers
+    expect(view.state.G.players[other].hand).toBeUndefined()
+    expect(match.view(other).legalIntents).toEqual([])
+    match.dispose?.()
+})

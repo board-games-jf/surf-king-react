@@ -8,7 +8,7 @@ import { controllerFor, isBot, SOLO_EXAMPLE } from '../../game/bots/controllers'
 import PlayerControllerPicker from './PlayerControllerPicker'
 
 const editions = [
-    { id: 'adaptive', title: 'Dynamic Board', subtitle: 'Current playtest', description: 'Board size adjusts to the number of players (23, 37 or 53 hexes). Choose Random or Strategic Draft.' },
+    { id: 'adaptive', title: 'Dynamic Board', subtitle: 'Current playtest', description: 'Board size adjusts to the number of players (22, 34 or 50 hexes). Choose Random or Strategic Draft.' },
     { id: 'R1', title: 'Fixed Board', subtitle: 'R1 reference', description: 'Full 53-hex board regardless of player count. Previous R1 balance and random starts.' },
     { id: 'legacy', title: 'Classic', subtitle: 'Original rules', description: 'Original cards, starting order and movement rules.' },
 ]
