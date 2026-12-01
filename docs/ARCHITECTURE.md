@@ -6,7 +6,7 @@
 
 ### Development identity entry (#157)
 
-The development-only `/online` route now loads the official pinned Supabase JS adapter on demand, while local play does not initialize Auth. The bootstrap strips the allowed root PKCE callback before HashRouter starts and retains its code once in memory. The adapter verifies the subject with `getUser()`, keeps credentials inside the SDK, and exposes only the verified subject, guest status and cosmetic profile to the entry screen. Nickname/avatar metadata is user-editable and is never authorization; room/match buttons stay disabled. Google/Guest, profile persistence and guarded linking still need actual provider/browser validation. Linking requires a separate development flag; no production seat, room, transport or match recovery contract is implemented. See [ONLINE_AUTH_ENTRY.md](ONLINE_AUTH_ENTRY.md).
+The development-only `/online` route now loads the official pinned Supabase JS adapter on demand, while local play does not initialize Auth. The bootstrap strips the allowed root PKCE callback before HashRouter starts and retains its code once in memory. The adapter verifies the subject with `getUser()`, keeps credentials inside the SDK, and exposes only the verified subject, guest status and cosmetic profile to the entry screen. Nickname/avatar metadata is user-editable and is never authorization; room/match buttons stay disabled. Google/Guest, profile persistence and guarded linking still need actual provider/browser validation. Guest-to-Google linking is available by default in the development entry; no production seat, room, transport or match recovery contract is implemented. See [ONLINE_AUTH_ENTRY.md](ONLINE_AUTH_ENTRY.md).
 
 ## Local gameplay Storybook (#129)
 

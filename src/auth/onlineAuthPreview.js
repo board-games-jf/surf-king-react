@@ -43,6 +43,6 @@ export function createConfiguredOnlineAuth({ createClient, env, browser }) {
         auth: client.auth,
         storage: browser.localStorage,
         redirectTo: browser.location.origin + '/',
-        allowLinking: env.REACT_APP_ONLINE_LINKING_PREVIEW === 'true',
+        allowLinking: true,
     })
 }

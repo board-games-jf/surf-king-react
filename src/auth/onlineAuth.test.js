@@ -156,7 +156,7 @@ test('preview configuration is development-only, on the authorized localhost ori
     expect(isOnlineAuthPreviewEnabled(env, { origin: 'https://example.test' })).toBe(false)
     let options
     const adapter = createConfiguredOnlineAuth({ env, browser, createClient: (_url, _key, value) => { options = value; return { auth: fixture().auth } } })
-    expect(adapter.allowLinking).toBe(false)
+    expect(adapter.allowLinking).toBe(true)
     expect(options.auth.flowType).toBe('pkce')
     expect(options.auth.detectSessionInUrl).toBe(false)
 })
