@@ -45,6 +45,10 @@ The development room service can accept a server-owned authority factory. The lo
 
 The authority factory accepts only the owner-approved Dynamic Random configuration (SK-DEC-098); room admission and shared setup enforce the same restriction. `r1OnlineContract` enumerates versioned legal intents from existing edition queries and emits an explicit public projection plus the authenticated viewer's own hand; non-viewer hand and deck contents are never sent. Public counts are materialized as inert placeholders only in the browser presentation adapter. Both views use the original shared Board, R1 controls and card/terrain feedback. Off-turn and disconnected actions are locked; same-revision polls retain presentation identity. All local editions and setup options remain unchanged. The earlier online Draft increment is historical, not an available setup in this candidate. Server bots, complete ordered event catch-up, persistence and hosted transport remain separate gates.
 
+## Online bot execution (#169 candidate)
+
+Dynamic Random admits human and bot controllers using the same real engine. The server-owned match closure schedules one work item for the committed revision and acting bot seat, rechecks it, passes the existing actor-scoped decision view into `chooseR1BotAction`, and applies the resulting intent through the same revision/receipt boundary as a human. No public bot command entry, raw policy input or client scheduler. Start solo via an authenticated implicit private room without an invite; mixed rooms retain normal readiness. The viewer receives only public bot status and their own hand. Process-local timer, provisional pacing and safe failure pause; durable scheduling/restart and ordered missed events remain pending.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid

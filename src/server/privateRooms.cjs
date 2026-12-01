@@ -41,7 +41,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
             value.positions !== 'random' ||
             !Array.isArray(value.controllers) || value.controllers.length !== value.numPlayers ||
             value.controllers[0] !== 'human' || value.controllers.some(c => c !== 'human' && !levels.includes(c))) fail('INVALID_SETUP')
-        return { ruleset: value.ruleset, positions: value.positions, controllers: value.controllers.slice() }
+        return { ruleset: value.ruleset, positions: value.positions, numPlayers: value.numPlayers, controllers: value.controllers.slice() }
     }
     function rotate(room) {
         const invite = random(32)
@@ -62,11 +62,14 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
             const room = mine(actor.subject)
             return { room: room ? project(room, actor) : null }
         }
-        if (action === 'create') {
+        if (action === 'create' || action === 'createSolo') {
             const existing = mine(actor.subject)
             if (existing) return { room: project(existing, actor) }
             if (rooms.size >= 64) fail('ROOM_LIMIT')
             const config = setup(input.setup)
+            const solo = action === 'createSolo'
+            if (solo && (config.controllers.slice(1).some(controller => !levels.includes(controller)) ||
+                !authority?.supportsOnlineMatch(config))) fail('INVALID_SETUP')
             const name = nickname(actor.nickname)
             const room = {
                 id: random(16), host: actor.subject, revision: 1, setup: config, sequence: 1,
@@ -74,6 +77,15 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
             }
             uniqueName(room, name, 0)
             Object.assign(room.seats[0], { subject: actor.subject, nickname: name, joined: 1 })
+            if (solo) {
+                room.match = authority.createOnlineMatch({ setup: config, id: random(16), seed: random(32) })
+                room.seats[0].ready = true
+                room.inviteDigest = null
+                room.inviteExpiresAt = 0
+                rooms.set(room.id, room)
+                room.match.startBots()
+                return { room: project(room, actor) }
+            }
             const invite = rotate(room)
             rooms.set(room.id, room)
             return { room: project(room, actor), invite }
@@ -123,6 +135,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
             room.inviteDigest = null
             room.inviteExpiresAt = 0
             room.revision++
+            match.startBots()
             return { room: project(room, actor) }
         }
         if (action === 'ready') {

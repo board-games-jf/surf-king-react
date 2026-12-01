@@ -97,9 +97,85 @@ test.each([
     expect(match.view(0).state.G.winner).toBe(record.state.G.winner)
 }, 30000)
 
-test('Classic, Fixed, Draft and bot starts remain explicitly unsupported', () => {
-    for (const value of [{ ...setup, controllers: ['human','easy','human'] }, { ...setup, ruleset: 'legacy' }, { ...setup, ruleset: 'R1' }, { ...setup, positions: 'draft' }]) {
+test('Classic, Fixed, Draft and all-bot starts remain explicitly unsupported', () => {
+    for (const value of [{ ...setup, controllers: ['easy','medium','hard'] }, { ...setup, controllers: ['human','unknown','human'] }, { ...setup, ruleset: 'legacy' }, { ...setup, ruleset: 'R1' }, { ...setup, positions: 'draft' }]) {
         expect(supportsOnlineMatch(value)).toBe(false)
         reject(() => createOnlineMatch({ setup: value, id: 'match', seed: 'test' }), 'MATCH_UNAVAILABLE')
     }
+})
+
+
+test.each([
+    ['solo Easy', ['human', 'easy']],
+    ['solo Medium', ['human', 'medium']],
+    ['solo Hard', ['human', 'hard']],
+    ['mixed difficulties', ['human', 'easy', 'human', 'medium', 'hard']],
+])('%s: real bot policy progresses through the same authoritative match', (label, controllers) => {
+    const queue = []
+    let record
+    const config = { ...setup, numPlayers: controllers.length, controllers }
+    const match = createOnlineMatch({
+        setup: config, id: 'bots', seed: 'online-bots-' + label,
+        commit: next => { record = next },
+        schedule: callback => { queue.push(callback) },
+    })
+    expect(supportsOnlineMatch(config)).toBe(true)
+    match.startBots()
+    match.startBots()
+    let steps = 0, botSteps = 0
+    while (record.state.G.winner == null && steps < 1000) {
+        const seat = Number(record.state.ctx.currentPlayer)
+        const revision = record.state._stateID
+        if (controllers[seat] === 'human') {
+            expect(queue).toHaveLength(0)
+            const view = match.view(seat)
+            const presentation = onlinePresentation(view)
+            const policy = r1DecisionView(presentation.G, presentation.ctx)
+            const chosen = chooseR1BotAction(policy.G, policy.ctx, 'hard')
+            expect(chosen).not.toBeNull()
+            match.submit(seat, input(view, { type: chosen.move, args: chosen.args }, 'human-test-' + String(steps).padStart(8, '0')))
+        } else {
+            const spectator = match.view(0)
+            expect(spectator.legalIntents).toEqual([])
+            expect(spectator.state.G.players[seat].hand).toBeUndefined()
+            expect(spectator.botStatus).toBe('thinking')
+            reject(() => match.view(seat), 'FORBIDDEN')
+            reject(() => match.submit(seat, input(spectator, { type: 'pass', args: [] })), 'FORBIDDEN')
+            expect(queue).toHaveLength(1)
+            const callback = queue.shift()
+            callback()
+            const committed = record.state._stateID
+            callback() // A stale timer must never execute twice.
+            expect(record.state._stateID).toBe(committed)
+            botSteps++
+        }
+        expect(record.state._stateID).toBeGreaterThan(revision)
+        steps++
+    }
+    expect(botSteps).toBeGreaterThan(0)
+    expect(record.state.G.winner).not.toBeNull()
+    expect(queue).toHaveLength(0)
+    expect(match.view(0).botStatus).toBeNull()
+    expect(record.receipts).toHaveLength(steps)
+    expect(record.receipts.filter(r => r.commandId.startsWith('server-bot-'))).toHaveLength(botSteps)
+}, 30000)
+
+test('bot scheduler failure pauses without committing another action', () => {
+    let record
+    const config = { ...setup, numPlayers: 2, controllers: ['human','easy'] }
+    const match = createOnlineMatch({
+        setup: config, id: 'bots', seed: 'bot-failure',
+        commit: next => { record = next },
+        schedule: () => { throw Error('unavailable') },
+    })
+    match.startBots()
+    if (record.state.ctx.currentPlayer === '0') {
+        const view = match.view(0)
+        match.submit(0, input(view, view.legalIntents.find(choice => choice.type === 'quickManeuver')))
+    }
+    const revision = record.state._stateID
+    expect(match.view(0).botStatus).toBe('paused')
+    expect(match.view(0).legalIntents).toEqual([])
+    match.startBots()
+    expect(record.state._stateID).toBe(revision)
 })
