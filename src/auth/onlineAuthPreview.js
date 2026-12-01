@@ -14,6 +14,7 @@ export function isOnlineAuthPreviewEnabled(env, location) {
 
 export function takeOnlineCallback(browser) {
     const url = new URL(browser.location.href)
+    if (url.pathname !== '/' || url.hash.startsWith('#/')) return {}
     const params = url.searchParams
     const code = params.get('code')
     const rejected = params.has('error') || params.has('error_code')
@@ -23,7 +24,7 @@ export function takeOnlineCallback(browser) {
     const implicit = fragment.has('access_token') || fragment.has('refresh_token')
     if (!code && !rejected && !fragmentError && !implicit) return {}
     // Only the root callback is allowlisted for this localhost preview.
-    browser.history.replaceState(null, '', url.pathname + '#/online')
+    browser.history.replaceState(null, '', '/#/online')
     return { code: rejected || fragmentError || implicit ? null : code, rejected: rejected || fragmentError || implicit }
 }
 
