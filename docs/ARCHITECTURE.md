@@ -37,6 +37,10 @@ Phase B (#149) extracts `SessionBoard`, which selects the existing draft or game
 
 The branch adds a process-local room service in `src/server/privateRooms.cjs` with synchronous membership/revision checks, digest-only expiring invitations, explicit seat projections and human-only host transfer. A loopback-only candidate HTTP gateway in `src/server/privateRoomGateway.cjs` uses the existing Supabase SDK's server-verified token identity through the opt-in CRA middleware. The browser Auth adapter sends the bearer token only to the fixed same-origin API; no subject, role, credentials or raw room state cross into player-facing views. `PrivateRooms` consumes snapshots and commands, reuses `MatchSetup`, and polls only authenticated room membership. No engine execution or production storage/transport, hosted room activation or durable presence/recovery. See [PRIVATE_ROOMS.md](PRIVATE_ROOMS.md).
 
+## Live private draft start (#165)
+
+The development room service can accept a server-owned authority factory. The locked Webpack shipped with react-scripts compiles the existing edition engine and `createDraftMatch` into an ignored Node cache artifact; no new game implementation or package. Ready human-only Dynamic Strategic Draft lobbies start exactly one match; membership stays frozen. The authority initializes and executes private candidate states with the existing boardgame.io engine, commits state/events/receipts together in process memory, and sends only draft placements and authorized move names. `SessionLiveBoard` consumes those scoped views through the existing session adapter. Match commands identify their actor through the authenticated room membership, not a client-provided seat. Normal gameplay, other edition starts, bots, durable transactions, active-match exit and deployment are not implemented by this slice.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid

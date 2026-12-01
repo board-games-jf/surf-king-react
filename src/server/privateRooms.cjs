@@ -1,6 +1,6 @@
 const { randomBytes, createHash } = require('node:crypto')
 
-function createPrivateRooms({ now = Date.now, random, digest }) {
+function createPrivateRooms({ now = Date.now, random, digest, authority }) {
     const rooms = new Map()
     const levels = ['easy', 'medium', 'hard']
     const fail = code => { throw Object.assign(new Error(code), { roomCode: code }) }
@@ -14,6 +14,12 @@ function createPrivateRooms({ now = Date.now, random, digest }) {
     const botName = (seat, controller) => `Player ${seat + 1} · ${controller[0].toUpperCase() + controller.slice(1)} bot`
     const findMember = (room, subject) => room.seats.find(seat => seat.subject === subject)
     const mine = subject => [...rooms.values()].find(room => findMember(room, subject))
+    const frozenSetup = room => ({
+        ruleset: room.setup.ruleset, positions: room.setup.positions, numPlayers: room.seats.length,
+        controllers: room.seats.map(seat => seat.controller),
+    })
+    const supported = room => Boolean(authority?.supportsDraftMatch(frozenSetup(room)))
+    const readyToStart = room => room.seats.every(seat => seat.controller !== 'human' || (seat.subject && seat.ready))
     const project = (room, actor) => ({
         id: room.id, revision: room.revision,
         setup: { ruleset: room.setup.ruleset, positions: room.setup.positions, numPlayers: room.seats.length },
@@ -25,7 +31,9 @@ function createPrivateRooms({ now = Date.now, random, digest }) {
             ready: seat.controller !== 'human' || Boolean(seat.ready),
         })),
         inviteExpiresAt: room.inviteExpiresAt,
-        canStart: false,
+        canStart: !room.match && room.host === actor.subject && supported(room) && readyToStart(room),
+        startSupported: !room.match && supported(room),
+        match: room.match ? room.match.view(findMember(room, actor.subject).id) : null,
     })
     function setup(value) {
         if (!value || !['adaptive', 'R1', 'legacy'].includes(value.ruleset) ||
@@ -89,7 +97,31 @@ function createPrivateRooms({ now = Date.now, random, digest }) {
         const member = room && findMember(room, actor.subject)
         if (!member) fail('ROOM_NOT_FOUND')
         if (action === 'get') return { room: project(room, actor) }
+        if (action === 'matchCommand') {
+            if (!room.match) fail('MATCH_UNAVAILABLE')
+            room.match.submit(member.id, input)
+            return { room: project(room, actor) }
+        }
+        // A repeated start from the original host cannot create or reset another match.
+        if (action === 'startMatch' && room.match && room.host === actor.subject &&
+            input.revision === room.startedFromRevision) return { room: project(room, actor) }
+        if (room.match) fail('MATCH_UNAVAILABLE')
         if (input.revision !== room.revision) fail('STALE_REVISION')
+        if (action === 'startMatch') {
+            if (room.host !== actor.subject) fail('FORBIDDEN')
+            if (!supported(room)) fail('MATCH_UNAVAILABLE')
+            if (!readyToStart(room)) fail('NOT_READY')
+            // Initialize the real engine before publishing any lobby mutation.
+            const match = authority.createDraftMatch({
+                setup: frozenSetup(room), id: random(16), seed: random(32),
+            })
+            room.match = match
+            room.startedFromRevision = room.revision
+            room.inviteDigest = null
+            room.inviteExpiresAt = 0
+            room.revision++
+            return { room: project(room, actor) }
+        }
         if (action === 'ready') {
             if (typeof input.ready !== 'boolean') fail('INVALID_REQUEST')
             member.ready = input.ready
