@@ -8,6 +8,7 @@ import LocalPage from './pages/LocalPage'
 import ObstacleGalleryPage from './pages/ObstacleGalleryPage'
 import BoardCatalogPage from './pages/BoardCatalogPage'
 import SurferStudioPage from './pages/SurferStudioPage'
+import OnlineAuthRoute from './auth/OnlineAuthRoute'
 
 const AppRoutes = () => (
     // Hash router is used because of github-pages issues with browser router
@@ -22,7 +23,7 @@ const AppRoutes = () => (
             <Route path="/surfers" element={<Navigate to="/customize" replace />} />
             <Route path="/customize" element={<SurferStudioPage />} />
             <Route path="/art-review" element={<Navigate to="/customize" replace />} />
-            {/* <Route path="/online" element={LoadableOnlinePage} /> */}
+            <Route path="/online" element={<OnlineAuthRoute />} />
             <Route path="*" element={ErrorPage} />
         </Routes>
     </Router>
