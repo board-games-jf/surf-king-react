@@ -4,27 +4,30 @@ import { onlinePresentation } from '../components/MatchSession/createOnlineSessi
 import { r1DecisionView } from '../game/bots/controllers'
 import { chooseR1BotAction } from '../game/bots/r1Policy'
 
-const setup = { ruleset: 'adaptive', positions: 'draft', numPlayers: 3, controllers: ['human','human','human'] }
+const setup = { ruleset: 'adaptive', positions: 'random', numPlayers: 3, controllers: ['human','human','human'] }
 const input = (view, intent, commandId = 'command-000000000001') => ({
     matchId: view.id, protocolVersion: 1, commandId, expectedRevision: view.revision, intent,
 })
 const reject = (fn, roomCode) => expect(fn).toThrow(expect.objectContaining({ roomCode }))
 
-test('draft views are private, stale and wrong-seat commands fail, receipts deduplicate', () => {
+test('Dynamic Random views are private, stale and wrong-seat commands fail, receipts deduplicate', () => {
     const commits = []
-    const match = createOnlineMatch({ setup, id: 'match', seed: 'draft-test-seed', commit: record => commits.push(record) })
+    const match = createOnlineMatch({ setup, id: 'match', seed: 'random-test-seed', commit: record => commits.push(record) })
     const actor = match.view(0).currentPlayer
     const other = (actor + 1) % 3
     const view = match.view(actor)
-    const intent = view.legalIntents[0]
+    const intent = view.legalIntents.find(choice => choice.type === 'quickManeuver')
     const command = input(view, intent)
+    expect(view.stage).toBe('gameplay')
     expect(match.view(other).legalIntents).toEqual([])
-    expect(view.moveNames).toEqual(['chooseStart'])
-    expect(Object.keys(view.state.G).sort()).toEqual(['activeCellIds','cells','draft','order','players'])
-    expect(JSON.stringify(view)).not.toContain('draft-test-seed')
+    expect(view.moveNames).not.toContain('chooseStart')
+    expect(view.state.G.players[actor].hand).toEqual(commits[0].state.G.players[actor].cards)
+    expect(view.state.G.players[other].hand).toBeUndefined()
+    expect(view.state.G.deck).toBeUndefined()
+    expect(JSON.stringify(view)).not.toContain('random-test-seed')
     expect(JSON.stringify(view)).not.toMatch(/"deck"|"cards"|"plugins"|"log"|"subject"/)
     reject(() => match.submit(other, command), 'FORBIDDEN')
-    reject(() => match.submit(actor, input(view, { type: 'chooseStart', args: [-1] })), 'INVALID_ACTION')
+    reject(() => match.submit(actor, input(view, { type: 'chooseStart', args: [1] })), 'INVALID_ACTION')
     reject(() => match.submit(actor, { ...command, expectedRevision: 999 }), 'STALE_REVISION')
     reject(() => match.submit(actor, { ...command, protocolVersion: 2 }), 'INVALID_ACTION')
     expect(commits).toHaveLength(1)
@@ -32,19 +35,10 @@ test('draft views are private, stale and wrong-seat commands fail, receipts dedu
     expect(accepted.revision).toBeGreaterThan(view.revision)
     expect(match.view(other).revision).toBe(accepted.revision)
     expect(match.submit(actor, command)).toEqual(accepted)
-    reject(() => match.submit(actor, input(view, view.legalIntents[1])), 'COMMAND_CONFLICT')
+    reject(() => match.submit(actor, input(view, { type: 'pass', args: [] })), 'COMMAND_CONFLICT')
     expect(commits).toHaveLength(2)
-    const next = match.view(accepted.currentPlayer)
-    const complete = match.submit(next.viewerSeat, input(next, next.legalIntents[0], 'command-000000000002'))
-    expect(complete.stage).toBe('gameplay')
-    expect(complete.state.G.players[next.viewerSeat].hand).toEqual(commits[2].state.G.players[next.viewerSeat].cards)
-    expect(complete.state.G.players[other === next.viewerSeat ? actor : other].hand).toBeUndefined()
-    expect(commits[2].state.G.draft).toBeNull()
-    expect(commits[2].receipts).toHaveLength(2)
-    expect(commits[2].events).toEqual([
-        { revision: accepted.revision, seat: actor, type: 'chooseStart' },
-        { revision: complete.revision, seat: next.viewerSeat, type: 'chooseStart' },
-    ])
+    expect(commits[1].receipts).toHaveLength(1)
+    expect(commits[1].events).toEqual([{ revision: accepted.revision, seat: actor, type: 'quickManeuver' }])
 })
 
 test('commit failure retains the old revision and permits original command retry', () => {
@@ -61,9 +55,9 @@ test('commit failure retains the old revision and permits original command retry
 })
 
 test.each([
-    ['Fixed Board', { ...setup, ruleset: 'R1', positions: 'random' }],
-    ['Dynamic Random', { ...setup, positions: 'random' }],
-    ['Dynamic Draft', setup],
+    ['Dynamic Random', setup],
+    ['Dynamic Random Duel', { ...setup, numPlayers: 2, controllers: Array(2).fill('human') }],
+    ['Dynamic Random Dominion', { ...setup, numPlayers: 7, controllers: Array(7).fill('human') }],
 ])('%s: full match with independently scoped human-seat commands', (label, config) => {
     let record
     const match = createOnlineMatch({ setup: config, id: 'match', seed: 'phase-d-' + label, commit: next => { record = next } })
@@ -103,8 +97,8 @@ test.each([
     expect(match.view(0).state.G.winner).toBe(record.state.G.winner)
 }, 30000)
 
-test('Classic and bot starts remain explicitly unsupported', () => {
-    for (const value of [{ ...setup, controllers: ['human','easy','human'] }, { ...setup, ruleset: 'legacy' }]) {
+test('Classic, Fixed, Draft and bot starts remain explicitly unsupported', () => {
+    for (const value of [{ ...setup, controllers: ['human','easy','human'] }, { ...setup, ruleset: 'legacy' }, { ...setup, ruleset: 'R1' }, { ...setup, positions: 'draft' }]) {
         expect(supportsOnlineMatch(value)).toBe(false)
         reject(() => createOnlineMatch({ setup: value, id: 'match', seed: 'test' }), 'MATCH_UNAVAILABLE')
     }

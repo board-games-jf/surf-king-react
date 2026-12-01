@@ -5,11 +5,10 @@ import { legalR1Intents, projectR1Gameplay } from './r1OnlineContract'
 const clone = value => JSON.parse(JSON.stringify(value))
 const fail = code => { throw Object.assign(new Error(code), { roomCode: code }) }
 
-// R1 variants share the same engine contract. Classic and bots stay gated
-// until their respective server presentation and execution adapters exist.
+// Dynamic Random is the only approved online setup. Local editions remain unchanged.
+// Bot starts stay gated until the server scheduler is connected.
 export function supportsOnlineMatch(setup) {
-    return ((setup.ruleset === 'adaptive' && ['random', 'draft'].includes(setup.positions)) ||
-        (setup.ruleset === 'R1' && setup.positions === 'random')) &&
+    return (setup?.ruleset === 'adaptive' && setup.positions === 'random') &&
         Number.isInteger(setup.numPlayers) && setup.numPlayers >= 2 && setup.numPlayers <= 7 &&
         setup.controllers?.length === setup.numPlayers &&
         setup.controllers.every(controller => controller === 'human')
@@ -29,31 +28,20 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {} }) {
     }
 
     let record = { state: run(), receipts: [], events: [] }
-    if (!Number.isInteger(record.state._stateID)) fail('MATCH_UNAVAILABLE')
+    if (record.state.G.draft || !Number.isInteger(record.state._stateID)) fail('MATCH_UNAVAILABLE')
     commit(record)
 
     const view = seat => {
         const { state } = record
         const { G, ctx } = state
-        const draft = G.draft
         const legalIntents = legalR1Intents(G, ctx, seat)
         return {
             id, revision: state._stateID, viewerSeat: seat, protocolVersion: 1,
-            stage: draft ? 'draft' : 'gameplay',
+            stage: 'gameplay',
             currentPlayer: Number(ctx.currentPlayer),
             moveNames: [...new Set(legalIntents.map(intent => intent.type))],
             legalIntents,
-            state: draft ? {
-                G: {
-                    draft: { available: draft.available.slice(), remainingPlayers: draft.remainingPlayers.slice() },
-                    order: G.order.slice(), activeCellIds: G.activeCellIds.slice(),
-                    cells: G.cells.map(cell => ({ obstacle: cell.obstacle ? { Name: cell.obstacle.Name } : null })),
-                    players: Object.fromEntries(Object.entries(G.players).map(([key, p]) => [key, {
-                        position: p.position, cellPosition: p.cellPosition,
-                    }])),
-                },
-                ctx: { currentPlayer: ctx.currentPlayer },
-            } : projectR1Gameplay(state, seat),
+            state: projectR1Gameplay(state, seat),
         }
     }
 

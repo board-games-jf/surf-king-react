@@ -131,7 +131,7 @@ test('enabled development entry creates a real room through the authenticated ad
 test('invited member cannot configure another player or start a match', async () => {
     const identity = { ...initial, profile: { ...initial.profile, saved: true } }
     const room = {
-        id: 'opaque-room', revision: 2, setup: { ruleset: 'adaptive', positions: 'draft', numPlayers: 3 },
+        id: 'opaque-room', revision: 2, setup: { ruleset: 'adaptive', positions: 'random', numPlayers: 3 },
         viewerSeat: 1, hostSeat: 0, inviteExpiresAt: Date.now() + 3600000, canStart: false,
         seats: [
             { id: 0, controller: 'human', occupied: true, nickname: 'Host', ready: false },

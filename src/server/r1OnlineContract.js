@@ -8,7 +8,7 @@ import {
 export function legalR1Intents(G, ctx, seat) {
     if (G.winner != null || ctx.gameover || String(ctx.currentPlayer) !== String(seat)) return []
     const intent = (type, args = []) => ({ type, args })
-    if (G.draft) return G.draft.available.map(id => intent('chooseStart', [id]))
+    if (G.draft) return []
     const player = G.players[seat]
     const phase = G.currentMove
     const legal = []

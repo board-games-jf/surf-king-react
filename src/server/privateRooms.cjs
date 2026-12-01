@@ -36,9 +36,9 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
         match: room.match ? room.match.view(findMember(room, actor.subject).id) : null,
     })
     function setup(value) {
-        if (!value || !['adaptive', 'R1', 'legacy'].includes(value.ruleset) ||
+        if (!value || value.ruleset !== 'adaptive' ||
             !Number.isInteger(value.numPlayers) || value.numPlayers < 2 || value.numPlayers > 7 ||
-            !['random', 'draft'].includes(value.positions) || (value.ruleset !== 'adaptive' && value.positions !== 'random') ||
+            value.positions !== 'random' ||
             !Array.isArray(value.controllers) || value.controllers.length !== value.numPlayers ||
             value.controllers[0] !== 'human' || value.controllers.some(c => c !== 'human' && !levels.includes(c))) fail('INVALID_SETUP')
         return { ruleset: value.ruleset, positions: value.positions, controllers: value.controllers.slice() }

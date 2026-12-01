@@ -33,7 +33,7 @@ jobs:
         if: github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay'
         run: |
           node scripts/build-online-engine.cjs
-          node --test scripts/live-draft-start.test.cjs
+          node --test scripts/live-random-start.test.cjs
       - name: Run all tests
         run: npm test -- --watchAll=false --runInBand
       - name: Build (strict)

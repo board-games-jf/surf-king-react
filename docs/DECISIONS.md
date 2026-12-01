@@ -116,6 +116,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-097 | Accepted | Use one Render Free Node.js web service for the compiled SPA and authoritative same-origin API, with Supabase Auth and PostgreSQL for identity and durable storage. Keep the existing game engines and free-tier-first approach; do not split the frontend onto Vercel for the initial alpha. | Owner approved the target on 2026-12-01; replaces SK-DEC-006 and resolves provider selection in SK-DEC-092/093. Free service cold starts and ephemeral disks require durable external persistence. Transport, schema, credentials, connection strategy and release gates remain subject to implementation and review. No provisioning, auto-deploy or deployment authorized. | [#163](https://github.com/board-games-jf/surf-king-react/issues/163) / [#138](https://github.com/board-games-jf/surf-king-react/issues/138) |
 
+| SK-DEC-098 | Accepted | Restrict online play to Dynamic Board with Random starting positions (`adaptive` / `random`), including Duel, Competition and Dominion (2–7 players), private friends, solo and mixed bots and both gameplay views. Do not offer or accept Classic, Fixed Board or Strategic Draft online. Preserve all existing local editions, setups, bot options and views. | Owner explicitly selected Dynamic Random only on 2026-12-01. Narrows online edition scope in SK-DEC-089–093 without changing shared presentation, authoritative engine, recovery, security or hosting requirements. | [#167](https://github.com/board-games-jf/surf-king-react/issues/167) / [#138](https://github.com/board-games-jf/surf-king-react/issues/138) |
+
 ## Safeguards
 
 -   A proposal is never an approved technical decision.

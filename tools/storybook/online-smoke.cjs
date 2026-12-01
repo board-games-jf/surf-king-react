@@ -75,16 +75,16 @@ async function main() {
             assert.deepEqual(await presetStyle(vsAI), await presetStyle(allHuman), 'Preset actions must not retain selected styling')
             await button(page, /Competition/).click()
             await countButton(page, 4).click()
-            await button(page, /Strategic Draft Experimental/).click()
+            assert.equal(await button(page, /Strategic Draft/).count(), 0)
             await page.getByRole('group', { name: 'Player 3', exact: true }).getByRole('button').click()
             await page.getByRole('dialog').getByRole('button', { name: 'Easy bot' }).click()
             await button(page, 'Preview lobby').click()
             await page.getByRole('heading', { name: 'You are the host' }).waitFor()
-            assert.match(await page.getByRole('group', { name: 'Selected match setup' }).innerText(), /Dynamic Board · Competition.*4 players · Strategic Draft/s)
+            assert.match(await page.getByRole('group', { name: 'Selected match setup' }).innerText(), /Dynamic Board · Competition.*4 players · Random/s)
             assert.match(await page.getByRole('group', { name: 'Lobby participants' }).innerText(), /Easy bot/)
             await disabled(page, 'Start match')
             await button(page, 'Edit match setup').click()
-            assert.equal(await button(page, /Strategic Draft Experimental/).getAttribute('aria-pressed'), 'true')
+            assert.equal(await button(page, /Strategic Draft/).count(), 0)
             assert.equal(await countButton(page, 4).getAttribute('aria-pressed'), 'true')
         },
         'Play vs Bots': async page => {
@@ -100,12 +100,11 @@ async function main() {
             await page.getByRole('group', { name: 'Player 7', exact: true }).getByRole('button').click()
             assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Human', exact: true }).count(), 0)
             await page.getByRole('dialog').getByRole('button', { name: 'Hard bot' }).click()
-            await button(page, /Fixed Board R1 reference/).click()
+            assert.equal(await button(page, /Fixed Board/).count(), 0)
+            assert.equal(await button(page, /Classic/).count(), 0)
             assert.equal(await page.getByRole('group', { name: 'Starting positions' }).count(), 0)
-            await button(page, /Classic Original rules/).click()
-            assert.equal(await page.getByRole('group', { name: 'Starting positions' }).count(), 0)
-            await button(page, /Dynamic Board Current playtest/).click()
-            await button(page, /Strategic Draft Experimental/).click()
+            await disabled(page, /Dynamic Board Current playtest/)
+            assert.equal(await button(page, /Strategic Draft/).count(), 0)
             await disabled(page, 'Start private match')
         },
         'Private lobby / host': async page => {
@@ -131,7 +130,7 @@ async function main() {
         },
         'Resume Game / multiple matches': async page => {
             await disabled(page, /Dynamic Board · Competition/)
-            await disabled(page, /Classic/)
+            await disabled(page, /Dynamic Board · Duel/)
         },
         'Resume Game / no matches': async page => {
             await page.getByText('No unfinished matches.', { exact: true }).waitFor()

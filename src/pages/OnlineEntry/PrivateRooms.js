@@ -135,7 +135,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
         return <div className="sk-live-private-match">
             <header className="sk-online-match-status">
                 <h1>Private match</h1>
-                <p>You are Player {room.viewerSeat + 1} · {match.stage === 'draft' ? 'Strategic Draft' : match.currentPlayer === room.viewerSeat ? 'Your turn' : 'Waiting for Player ' + (match.currentPlayer + 1)}</p>
+                <p>You are Player {room.viewerSeat + 1} · {match.currentPlayer === room.viewerSeat ? 'Your turn' : 'Waiting for Player ' + (match.currentPlayer + 1)}</p>
                 {!connected && <p role="status">Reconnecting — actions are unavailable.</p>}
                 {error && <p role="alert">{error}</p>}
             </header>
@@ -190,7 +190,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                 </>}
                 {room && <>
                     <h2>{isHost ? 'You are the host' : 'Waiting for the host'}</h2>
-                    <p>{room.setup.ruleset === 'adaptive' ? 'Dynamic Board' : room.setup.ruleset === 'R1' ? 'Fixed Board' : 'Classic'} · {room.setup.numPlayers} players · {room.setup.positions === 'draft' ? 'Strategic Draft' : 'Standard setup'}</p>
+                    <p>Dynamic Board · {room.setup.numPlayers} players · Random</p>
                     <table className="sk-setup-resources">
                         <thead><tr><th>Seat</th><th>Player</th><th>Controller</th><th>Status</th></tr></thead>
                         <tbody>{room.seats.map(seat => <tr key={seat.id}>
@@ -218,7 +218,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                         </Fab>
                         <p>{allReady ? 'Everyone is ready. ' : 'Waiting for players. '}{room.startSupported
                             ? 'The match starts when all humans are ready.'
-                            : 'Live start is available for human-only Fixed and Dynamic Board rooms.'}</p>
+                            : 'Live start is available for human-only Dynamic Random rooms.'}</p>
                         <button type="button" disabled={busy || !connected || !room.canStart}
                             onClick={() => mutate('startMatch')}>Start match</button>
                     </>}
