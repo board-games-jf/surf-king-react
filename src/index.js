@@ -5,7 +5,7 @@ import App from './App'
 import reportWebVitals from './reportWebVitals'
 import { prepareOnlineAuthCallback } from './auth/OnlineAuthRoute'
 
-// Consume the development PKCE callback before HashRouter reads the URL.
+// Consume the configured PKCE callback before HashRouter reads the URL.
 prepareOnlineAuthCallback()
 
 const root = ReactDOM.createRoot(document.getElementById('root'))
