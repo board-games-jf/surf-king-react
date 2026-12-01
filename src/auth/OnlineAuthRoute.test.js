@@ -2,19 +2,19 @@ import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { render, screen, waitFor } from '@testing-library/react'
 import OnlineAuthRoute, { prepareOnlineAuthCallback } from './OnlineAuthRoute'
-import { createConfiguredOnlineAuth, isOnlineAuthPreviewEnabled, takeOnlineCallback } from './onlineAuthPreview'
+import { createConfiguredOnlineAuth, isOnlineAuthEnabled, takeOnlineCallback } from './onlineAuthPreview'
 
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn() }))
 jest.mock('./onlineAuthPreview', () => ({
     createConfiguredOnlineAuth: jest.fn(),
-    isOnlineAuthPreviewEnabled: jest.fn(),
+    isOnlineAuthEnabled: jest.fn(),
     takeOnlineCallback: jest.fn(),
 }))
 
 const showRoute = () => render(<MemoryRouter><OnlineAuthRoute/></MemoryRouter>)
 
-test('disabled preview leaves local play available and never initializes Auth', () => {
-    isOnlineAuthPreviewEnabled.mockReturnValue(false)
+test('disabled configuration leaves local play available and never initializes Auth', () => {
+    isOnlineAuthEnabled.mockReturnValue(false)
     prepareOnlineAuthCallback()
     showRoute()
     expect(screen.getByText('Online identity is not available in this environment.')).toBeInTheDocument()
@@ -24,7 +24,7 @@ test('disabled preview leaves local play available and never initializes Auth', 
 })
 
 test('enabled entry consumes callback once and reuses a single SDK adapter across navigation', async () => {
-    isOnlineAuthPreviewEnabled.mockReturnValue(true)
+    isOnlineAuthEnabled.mockReturnValue(true)
     takeOnlineCallback.mockReturnValue({ code: 'fixture-code' })
     const adapter = {
         allowLinking: false,
