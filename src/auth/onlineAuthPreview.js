@@ -24,14 +24,14 @@ export function getOnlineAuthConfig(env, location) {
     try {
         const redirect = new URL(redirectTo)
         const validProtocol = redirect.protocol === 'https:' ||
-            (localDevelopment && redirect.origin === DEVELOPMENT_ORIGIN)
+            (redirect.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(redirect.hostname))
         // Canonical application base path only, without credentials, query, hash,
         // wildcards, encoded separators or a cross-origin redirect.
         if (!validProtocol || redirect.origin !== location.origin ||
             redirect.username || redirect.password || redirectTo.includes('?') || redirectTo.includes('#') ||
             !/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(redirect.pathname) ||
             redirect.href !== redirectTo ||
-            (location.pathname && location.pathname !== redirect.pathname)) return null
+            location.pathname !== redirect.pathname) return null
         const local = localDevelopment && redirect.pathname === '/'
         const namespace = local ? '' : ':' + projectUrl + ':' + redirect.pathname
         return {
