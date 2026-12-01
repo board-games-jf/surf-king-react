@@ -6,6 +6,10 @@ import { chooseR1BotAction } from '../game/bots/r1Policy'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const fail = code => { throw Object.assign(new Error(code), { roomCode: code }) }
+// Bump the rules version on any incompatible engine/state change. Checkpoints
+// are trusted server storage only, never HTTP request bodies or browser state.
+const CHECKPOINT_VERSION = 1
+const RULES_VERSION = 'dynamic-random-v1'
 
 // Dynamic Random is the only approved online setup. Local editions remain unchanged.
 // Both human and bot seats use the same authoritative command execution.
@@ -18,7 +22,7 @@ export function supportsOnlineMatch(setup) {
 }
 
 export function createOnlineMatch({ setup, id, seed, commit = () => {},
-    schedule = (callback, delay) => setTimeout(callback, delay), botDelay = 1200 }) {
+    schedule = (callback, delay) => setTimeout(callback, delay), botDelay = 1200, restoredRecord, restoredBotFailure = false }) {
     if (!supportsOnlineMatch(setup)) fail('MATCH_UNAVAILABLE')
     const controllers = setup.controllers.slice()
     const game = { ...resolveGameDefinition(setup), seed }
@@ -32,13 +36,13 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         } finally { client.stop() }
     }
 
-    let record = { state: run(), receipts: [], events: [] }
+    let record = restoredRecord ? clone(restoredRecord) : { state: run(), receipts: [], events: [] }
     if (record.state.G.draft || !Number.isInteger(record.state._stateID)) fail('MATCH_UNAVAILABLE')
-    commit(record)
+    if (!restoredRecord) commit(record)
 
     let botsStarted = false
     let pendingBot = null
-    let botFailed = false
+    let botFailed = restoredBotFailure
 
     const view = seat => {
         if (controllers[seat] !== 'human') fail('FORBIDDEN')
@@ -140,5 +144,53 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         botsStarted = true
         scheduleBot()
     }
-    return { id, view, submit, startBots }
+    const checkpoint = () => clone({
+        schemaVersion: CHECKPOINT_VERSION, rulesVersion: RULES_VERSION,
+        id, seed, setup, record, botFailed,
+    })
+    // Stop old tickets when a room service shuts down or hands ownership over.
+    function stopBots() {
+        botsStarted = false
+        pendingBot = null
+    }
+    return { id, view, submit, startBots, stopBots, checkpoint }
+}
+
+
+export function restoreOnlineMatch(saved, options = {}) {
+    const invalid = () => fail('INVALID_CHECKPOINT')
+    if (!saved || saved.schemaVersion !== CHECKPOINT_VERSION || saved.rulesVersion !== RULES_VERSION ||
+        typeof saved.id !== 'string' || !saved.id || typeof saved.seed !== 'string' || !saved.seed ||
+        !supportsOnlineMatch(saved.setup) || typeof saved.botFailed !== 'boolean') invalid()
+    const { state, receipts, events } = saved.record || {}
+    const count = saved.setup.numPlayers
+    if (!state || !Number.isSafeInteger(state._stateID) || state._stateID < 0 ||
+        state.G?.ruleset !== 'R1' || state.G.draft || !Array.isArray(state.G.activeCellIds) ||
+        !Array.isArray(state.G.deck) || !Array.isArray(state.G.cells) || !Array.isArray(state.G.discardedCards) ||
+        !state.plugins?.random?.data || state.ctx?.numPlayers !== count ||
+        !/^[0-6]$/.test(String(state.ctx.currentPlayer)) || Number(state.ctx.currentPlayer) >= count ||
+        Object.keys(state.G.players || {}).length !== count ||
+        Array.from({ length: count }, (_, seat) => state.G.players[seat]).some(player =>
+            !player || !Array.isArray(player.cards) || !Array.isArray(player.activeCard)) ||
+        !Array.isArray(receipts) || !Array.isArray(events) || receipts.length !== events.length || receipts.length > 10000) invalid()
+    const keys = new Set()
+    let last = -1
+    for (let i = 0; i < receipts.length; i++) {
+        const receipt = receipts[i], event = events[i]
+        if (!receipt || !event || !Number.isInteger(receipt.seat) || receipt.seat < 0 || receipt.seat >= count ||
+            typeof receipt.commandId !== 'string' || typeof receipt.key !== 'string' ||
+            !Number.isSafeInteger(receipt.expectedRevision) || !Number.isSafeInteger(event.revision) ||
+            receipt.expectedRevision < 0 || event.revision <= receipt.expectedRevision ||
+            (i > 0 && receipt.expectedRevision !== last) || event.seat !== receipt.seat ||
+            event.revision > state._stateID || typeof event.type !== 'string') invalid()
+        const key = receipt.seat + ':' + receipt.commandId
+        if (keys.has(key)) invalid()
+        keys.add(key)
+        last = event.revision
+    }
+    if (events.length && last !== state._stateID) invalid()
+    // A persisted paused bot must not be silently restarted. Its recovery policy
+    // remains an operator decision. No provider data is exposed in the error.
+    return createOnlineMatch({ ...options, setup: clone(saved.setup), id: saved.id, seed: saved.seed,
+        restoredRecord: saved.record, restoredBotFailure: saved.botFailed })
 }

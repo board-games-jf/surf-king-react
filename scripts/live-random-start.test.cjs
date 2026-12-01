@@ -142,3 +142,39 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
     assert.equal(advanced.state.G.players[1].hand, undefined)
     assert.equal((await request(0, { action: 'get', roomId: solo.body.room.id })).status, 404)
 })
+
+
+test('room checkpoint restores membership, invitations and active engine after service reconstruction', () => {
+    const host = { subject: 'internal-restart-host', nickname: 'Wave' }
+    const guest = { subject: 'internal-restart-guest', nickname: 'Foam' }
+    const stranger = { subject: 'internal-restart-outsider', nickname: 'Other' }
+    const service = createPrivateRooms({ authority })
+    const config = { ruleset: 'adaptive', positions: 'random', numPlayers: 2, controllers: ['human','human'] }
+    const created = service.handle(host, { action: 'create', setup: config })
+    const storedLobby = service.checkpoint()
+    assert.ok(!JSON.stringify(storedLobby).includes(created.invite))
+    service.stop()
+    const restored = createPrivateRooms({ authority, restoredCheckpoint: storedLobby })
+    assert.deepEqual(restored.handle(host, { action: 'mine' }).room, created.room)
+    const joined = restored.handle(guest, { action: 'join', invite: created.invite }).room
+    const first = restored.handle(host, { action: 'ready', roomId: joined.id, revision: joined.revision, ready: true }).room
+    const ready = restored.handle(guest, { action: 'ready', roomId: joined.id, revision: first.revision, ready: true }).room
+    const started = restored.handle(host, { action: 'startMatch', roomId: joined.id, revision: ready.revision }).room
+    const active = started.match.currentPlayer === 0 ? host : guest
+    const view = restored.handle(active, { action: 'mine' }).room.match
+    const move = { action: 'matchCommand', roomId: joined.id, matchId: view.id, protocolVersion: 1,
+        commandId: 'restart-http-command01', expectedRevision: view.revision,
+        intent: view.legalIntents.find(choice => choice.type === 'quickManeuver') }
+    const accepted = restored.handle(active, move)
+    const saved = JSON.parse(JSON.stringify(restored.checkpoint()))
+    restored.stop()
+    const restarted = createPrivateRooms({ authority, restoredCheckpoint: saved })
+    assert.deepEqual(restarted.handle(host, { action: 'mine' }), restored.handle(host, { action: 'mine' }))
+    assert.deepEqual(restarted.handle(guest, { action: 'mine' }), restored.handle(guest, { action: 'mine' }))
+    assert.deepEqual(restarted.handle(active, move), accepted)
+    assert.deepEqual(restarted.handle(stranger, { action: 'mine' }), { room: null })
+    assert.throws(() => restarted.handle(stranger, { action: 'get', roomId: joined.id }), { roomCode: 'ROOM_NOT_FOUND' })
+    assert.throws(() => restarted.handle(host, { action: 'checkpoint' }), { roomCode: 'ROOM_NOT_FOUND' })
+    assert.throws(() => createPrivateRooms({ authority, restoredCheckpoint: { ...saved, schemaVersion: 999 } }), { roomCode: 'INVALID_CHECKPOINT' })
+    restarted.stop()
+})

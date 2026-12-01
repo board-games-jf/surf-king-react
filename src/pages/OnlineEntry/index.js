@@ -129,7 +129,7 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     const initialInvite = /^[A-Za-z0-9_-]{43}$/.test(rawInvite) ? rawInvite : ''
     const roomsAvailable = adapter.roomsAvailable === true
     if (profileSaved && roomsAvailable && (roomMode || initialInvite)) return <PrivateRooms key={identity.subject}
-        adapter={adapter} subject={identity.subject} initialInvite={initialInvite} solo={!initialInvite && roomMode === 'bots'}
+        adapter={adapter} subject={identity.subject} initialInvite={initialInvite} solo={!initialInvite && roomMode === 'bots'} resumeOnly={!initialInvite && roomMode === 'resume'}
         onBack={() => { setRoomMode(false); navigate('/online', { replace: true }) }}/>
     return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
@@ -165,7 +165,8 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                                 Icon={IconPeople} disabled={disabled || !roomsAvailable} onClick={() => setRoomMode('friends')}/>
                             <Choice title="Play vs Bots" detail={roomsAvailable ? 'Start a private match against bots.' : 'Online matches — not connected yet.'}
                                 Icon={IconBot} disabled={disabled || !roomsAvailable} onClick={() => setRoomMode('bots')}/>
-                            <Choice title="Resume Game" detail="Match recovery is not available yet." disabled/>
+                            <Choice title="Resume Game" detail={roomsAvailable ? 'Return to your authorized private match.' : 'Match recovery is not available yet.'}
+                                disabled={disabled || !roomsAvailable} onClick={() => setRoomMode('resume')}/>
                             <Choice title="Quick Play · Coming Soon" detail="Automatic matchmaking is deferred." Icon={IconOnline} disabled/>
                         </div>
                     </>}
