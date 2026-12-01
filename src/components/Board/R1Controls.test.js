@@ -77,6 +77,7 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     expect(screen.getByText('Drop In requires at least 2 energy.', { selector: '#r1-drop-status' })).toBeInTheDocument()
     G.players[0].energy = 2
     G.currentMove = 'current_second'
+    G.message = 'Surf Current: choose your mandatory second step.'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
@@ -875,7 +876,7 @@ test('temporary match messages disappear while dice results remain open', () => 
     G.message = 'Recovered with Lifeguard Float.'
     const props = { G, ctx, moves: {}, selection: null, setSelection: () => {}, onTarget: () => {} }
     const { rerender } = render(<R1Controls {...props} />)
-    expect(screen.getByText(G.message)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Player control dock' })).toContainElement(screen.getByText(G.message))
     act(() => jest.advanceTimersByTime(3500))
     expect(screen.queryByText(G.message)).not.toBeInTheDocument()
     G.message = 'Player 2 loses 1 energy.'
@@ -1306,9 +1307,11 @@ test('Surf Current shows mandatory step progress and no voluntary finish control
     G.turn = 2
     G.players[1].cellPosition = 4
     G.currentMove = 'current_first'
+    G.message = 'Surf Current: choose your first mandatory step.'
     const moves = { pass: jest.fn(), quickManeuver: jest.fn() }
     const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
     const { rerender } = render(<R1Controls {...props} />)
+    expect(screen.queryByText(G.message)).not.toBeInTheDocument()
     expect(screen.getByText('Step 1/2 · Select a hex', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
     expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
@@ -1318,6 +1321,7 @@ test('Surf Current shows mandatory step progress and no voluntary finish control
     G.currentMove = 'current_second'
     G.moved = true
     rerender(<R1Controls {...props} />)
+    expect(screen.queryByText(G.message)).not.toBeInTheDocument()
     expect(screen.getByText('Step 2/2 · Required', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
