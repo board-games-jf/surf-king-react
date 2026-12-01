@@ -40,7 +40,7 @@ function ProfileEditor({ identity, busy, onSave }) {
         <Avatar profile={{ ...profile, avatar }}/>
         <TextField fullWidth size="small" label="Nickname" value={nickname}
             inputProps={{ maxLength: 40 }} disabled={busy}
-            onChange={event => setNickname(event.target.value)} helperText="Display name only. It does not own your seat."/>
+            onChange={event => setNickname(event.target.value)} helperText="Choose how other players see your name."/>
         <fieldset disabled={busy}>
             <legend>Avatar</legend>
             <label><input type="radio" name="avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>Default</label>
@@ -159,7 +159,7 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                     </>}
                     {identity.isGuest && adapter.allowLinking && profileSaved &&
                         <Fab size="medium" variant="extended" disabled={disabled} onClick={() => {
-                            if (window.confirm('Link this development Guest to a Google account you control?')) run(() => adapter.linkGoogle(identity.subject))
+                            if (window.confirm('Link your Guest profile to a Google account you control?')) run(() => adapter.linkGoogle(identity.subject))
                         }}>Link Google</Fab>}
                     <div className="sk-online-actions">
                         <Fab size="medium" variant="extended" disabled={disabled} onClick={() => run(() => adapter.refresh())}>Refresh session</Fab>
@@ -178,16 +178,15 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                     <Fab size="medium" variant="extended" disabled={busy} onClick={() => run(() => adapter.restore())}>Check session</Fab>}
             </section>
             <section className="sk-setup-panel sk-setup-summary" aria-label="Identity information">
-                <h2>Your identity</h2>
-                <p>Nickname and avatar are cosmetic. Identity is verified separately.</p>
+                <h2>Your account</h2>
+                <p>Choose the nickname and avatar other players will see.</p>
                 <p>{guestLimit}</p>
                 <p>Local play does not require an account.</p>
                 {identity && <p>Signed in as {identity.isGuest ? 'Guest' : 'Google account'}.</p>}
-                {identity && adapter.allowLinking && <small className="sk-online-subject">Development identity: {identity.subject}</small>}
             </section>
         </div>
         <footer className="sk-setup-footer">
-            <div><strong>Online identity preview</strong><small>Multiplayer rooms are not connected.</small></div>
+            <div><strong>Online profile</strong><small>Multiplayer coming soon.</small></div>
             <Fab size="medium" variant="extended" component={Link} to="/">Back</Fab>
         </footer>
     </main>
