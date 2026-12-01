@@ -57,6 +57,10 @@ The server authority exports a versioned private checkpoint (setup, seed, full e
 
 A server-only repository loads a versioned aggregate and conditionally replaces it with a parameterized PostgreSQL generation CAS. The asynchronous room coordinator creates a detached room/match service from the committed checkpoint, captures bot callbacks rather than executing real timers inside candidates, executes the existing command and commits the entire private checkpoint before releasing an authorized response. A stale/unknown write fails closed; the next request reloads storage, so original command receipts survive an uncertain acknowledgement. Both bot and human work use this path; one external timer is armed from committed eligible work. The existing loopback gateway awaits either the synchronous development service or asynchronous coordinator. Default development wiring remains memory-only. The SQL fixture is a bounded single-row alpha prototype, not a selected production schema; dedicated role, private schema and RLS tested only in isolated CI. A production driver/connection strategy, live schema approval, capacity/retention, ordered event replay and actual database restart verification remain separate gates.
 
+## Supabase development connection candidate (#177)
+
+The explicit server-only PostgreSQL mode wires the pinned Postgres.js driver to the existing transactional coordinator. The development project host and dedicated login are checked; a copied session-pooler host or exact direct host, port 5432, trusted CA and strict hostname verification are required. No connection secrets in React environment values, no privileged admin login, no silent fallback on database startup failure. The default development path is still in-memory. CI exercises the real driver against a separate PostgreSQL 17 container; the Supabase project has not received a schema or credentials. See PRIVATE_ROOMS.md.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid

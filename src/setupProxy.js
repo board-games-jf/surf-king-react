@@ -20,8 +20,17 @@ module.exports = function setupProxy(app) {
     const provider = createClient(project, env.REACT_APP_SUPABASE_PUBLISHABLE_KEY, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     })
+    const mode = env.SURF_KING_ONLINE_STORAGE || 'memory'
+    if (!['memory', 'postgres'].includes(mode)) throw new Error('Invalid online storage mode')
+    let service = createPrivateRooms({ authority })
+    if (mode === 'postgres') {
+        const { createSupabaseRoomService } = require('./server/supabaseRoomService.cjs')
+        service = createSupabaseRoomService({ env, authority, projectUrl: project })
+        // A failed DB preflight leaves online requests unavailable; no memory fallback.
+        service.start().catch(() => console.error('Online storage unavailable; check the private server configuration.'))
+    }
     const gateway = createPrivateRoomGateway({
-        service: createPrivateRooms({ authority }),
+        service,
         async verify(token) {
             const { data, error } = await provider.auth.getUser(token)
             if (error) {

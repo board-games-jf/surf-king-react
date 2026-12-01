@@ -64,6 +64,7 @@ test('SQL adapter uses parameterized revision CAS; absent row and uncertain erro
     rows = [{ generation: '1' }]
     assert.equal(await repository.compareAndSwap(0, empty()), true)
     assert.match(calls[1].sql, /WHERE singleton = true AND generation = \$1::bigint RETURNING generation/)
+    assert.match(calls[1].sql, /checkpoint = \$2::text::jsonb/)
     assert.deepEqual(calls[1].params, [0, JSON.stringify(empty())])
     rows = []
     assert.equal(await repository.compareAndSwap(0, empty()), false)
