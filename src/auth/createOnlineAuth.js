@@ -13,9 +13,9 @@ function hasGoogle(user) {
 
 // Only the verified subject is identity. No credentials leave this adapter.
 // The SDK instance must use PKCE and detectSessionInUrl:false.
-export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = false }) {
+export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = false, attemptKey = ATTEMPT }) {
     function attempt() {
-        const raw = storage.getItem(ATTEMPT)
+        const raw = storage.getItem(attemptKey)
         if (!raw) return null
         const value = JSON.parse(raw)
         if (value.kind === 'login') return value
@@ -24,11 +24,11 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
     }
 
     function remember(value) {
-        storage.setItem(ATTEMPT, JSON.stringify(value))
+        storage.setItem(attemptKey, JSON.stringify(value))
     }
 
     function clear() {
-        storage.removeItem(ATTEMPT)
+        storage.removeItem(attemptKey)
     }
 
     async function verifiedUser() {
