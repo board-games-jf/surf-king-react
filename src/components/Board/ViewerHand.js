@@ -34,12 +34,12 @@ export function ViewerHandToggle({ hand, cap }) {
     </button>
 }
 
-export function ViewerHand({ hand, describe }) {
+export function ViewerHand({ hand, describe, newCards }) {
     if (!hand.open) return null
-    return <InspectableViewerHand key={hand.id} hand={hand} describe={describe}/>
+    return <InspectableViewerHand key={hand.id} hand={hand} describe={describe} newCards={newCards}/>
 }
 
-function InspectableViewerHand({ hand, describe }) {
+function InspectableViewerHand({ hand, describe, newCards }) {
     const inspection = useHandCardInspection(hand.player.cards, hand.id)
     return <div className="sk-viewer-hand" role="group" aria-label={'Player ' + (hand.id + 1) + ' hand'}
         onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
@@ -47,8 +47,11 @@ function InspectableViewerHand({ hand, describe }) {
         <div className="sk-viewer-hand-cards">
             {hand.player.cards.map((card, index) => <R1Card key={card.id ?? index} name={card.Name} interactive
                 className="sk-readonly-card" aria-label={'Inspect ' + card.Name} aria-pressed={inspection.isSelected(card, index)}
+                data-new-card={newCards?.isNew(hand.id, hand.player.cards, index) || undefined}
                 description={describe?.(card.Name)} onMouseEnter={() => inspection.inspect(card, index)}
-                onFocus={() => inspection.inspect(card, index)} onClick={() => inspection.inspect(card, index)}/>)}
+                onFocus={() => inspection.inspect(card, index)} onClick={() => { newCards?.acknowledge(hand.id, hand.player.cards, index); inspection.inspect(card, index) }}>
+                {newCards?.isNew(hand.id, hand.player.cards, index) && <span className="r1-new-card-badge">New</span>}
+            </R1Card>)}
             {!hand.player.cards.length && <span>No cards in hand</span>}
         </div>
         <small>Read only · You can play cards on your turn.</small>

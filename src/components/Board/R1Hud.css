@@ -362,7 +362,7 @@
     bottom: var(--hud-dock-bottom);
     left: 50%;
     transform: translateX(-50%);
-    width: min(680px, calc(100% - 2 * var(--hud-inset)));
+    width: min(1000px, calc(100% - 2 * var(--hud-inset)));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1627,6 +1627,11 @@
 }
 
 .r1-terrain-loss {
+    position: static;
+    inset: auto;
+    transform: none;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 7px 11px;
     color: #ffd4bd;
     font-weight: 800;

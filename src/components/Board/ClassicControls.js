@@ -5,6 +5,7 @@ import PlayerControlDock from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { describeClassicCard } from './classicCardDescriptions'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
+import useNewCards from './useNewCards'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
@@ -15,6 +16,7 @@ import { editionWinner, classicCardOptions } from '../../game/editionPresentatio
 export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId }) {
     const [discardOpen, setDiscardOpen] = useState(false)
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, rollingDrop)
+    const newCards = useNewCards(G.players)
     const player = G.players[ctx.currentPlayer]
     const inspection = useHandCardInspection(viewerHand.canAct ? player.cards : [], viewerHand.id)
     const winner = editionWinner(G)
@@ -27,7 +29,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
-            {winner == null && <ViewerHand hand={viewerHand} describe={describeClassicCard}/>}
+            {winner == null && <ViewerHand hand={viewerHand} newCards={newCards} describe={describeClassicCard}/>}
             {viewerHand.canAct && winner == null && !selection && <>
                 <HandCardInformation card={inspection.card} describe={describeClassicCard} onClose={inspection.clear}/>
                 <div className="sk-classic-hand" aria-label="Current player's hand"
@@ -38,12 +40,14 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     return <div className="sk-classic-card-entry" key={index} onMouseEnter={() => inspection.inspect(card, index)}>
                         <R1Card name={card.Name} interactive disabled={!available}
                         aria-label={card.Name} onFocus={() => inspection.inspect(card, index)}
-                        onClick={() => { inspection.clear(); onCard(card, index) }} className="sk-classic-card">
+                        data-new-card={newCards.isNew(ctx.currentPlayer, player.cards, index) || undefined}
+                        onClick={() => { newCards.acknowledge(ctx.currentPlayer, player.cards, index); inspection.clear(); onCard(card, index) }} className="sk-classic-card">
+                        {newCards.isNew(ctx.currentPlayer, player.cards, index) && <span className="r1-new-card-badge">New</span>}
                         {active?.RemaningTurn > 0 && <small className="sk-classic-card-duration">{active.RemaningTurn}</small>}
                         </R1Card>
                         <button type="button" className="sk-classic-card-info" aria-label={'Inspect ' + card.Name}
                             aria-pressed={inspection.isSelected(card, index)} onFocus={() => inspection.inspect(card, index)}
-                            onClick={() => inspection.inspect(card, index)}>Info</button>
+                            onClick={() => { newCards.acknowledge(ctx.currentPlayer, player.cards, index); inspection.inspect(card, index) }}>Info</button>
                     </div>
                 })}
             </div></>}
@@ -65,7 +69,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     {viewerHand.canAct && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
                         winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
                 </div>
-                {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attack {G.atkDices.join(' · ')} / Defense {G.defDices.join(' · ')}</div>}
+                {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</div>}
             </PlayerControlDock>
         </section>
     </>

@@ -251,7 +251,7 @@
 /* The single player dock owns the chrome. Action modes are internal rows,
    never independent floating bars. The card hand remains above it. */
 .sk-personal-dock {
-    width:max-content;max-width:min(620px,100%);min-width:0;box-sizing:border-box;
+    width:max-content;max-width:min(1000px,100%);min-width:0;box-sizing:border-box;
     display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;
     padding:5px 7px;pointer-events:auto;flex:0 1 auto;min-height:0;
     color:var(--hud-ink);align-self:center;justify-self:center;
@@ -288,6 +288,12 @@
 .sk-personal-dock:has(> .r1-turn-progress) > .sk-personal-dock-guidance {grid-column:1 / -1;order:1;}
 .r1-floating-hud .sk-personal-dock > .r1-turn-progress {
     display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 8px;
+}
+/* Size the wide action row from its controls, not from wrapping guidance.
+   Keep wrapping available if content genuinely exceeds the available width. */
+@media (min-width:1000px) {
+    .r1-floating-hud .sk-personal-dock > .r1-turn-progress {flex-direction:column;}
+    .sk-personal-dock .r1-turn-summary {width:max-content;max-width:100%;}
 }
 .sk-personal-dock .r1-turn-guidance:empty {display:none;}
 .sk-personal-dock .r1-turn-summary {justify-content:center;gap:5px;min-width:0;max-width:100%;}

@@ -7,6 +7,7 @@ import PlayerHud from './PlayerHud'
 import PlayerControlDock from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
+import useNewCards from './useNewCards'
 import Chevron from '../Icons/Chevron'
 import {
     r1PlayerCard,
@@ -89,16 +90,15 @@ function DiceFace({ value, lost }) {
     )
 }
 
-function getDropResultPresentation(result, players, currentPlayer) {
+function getDropResultPresentation(result, players) {
     if (!result || !Number.isInteger(result.attackerLoss) || !Number.isInteger(result.defenderLoss))
         return { title: 'Roll result', tone: 'neutral' }
-    const { attackerId, defenderId, attackerLoss, defenderLoss } = result
-    const isAttacker = Number(currentPlayer) === attackerId
+    const { defenderId, attackerLoss, defenderLoss } = result
     if (defenderLoss > 0 && players[defenderId]?.energy === 0)
         return { title: 'Knockdown!', tone: 'win' }
     if (attackerLoss && defenderLoss) return { title: 'Trading blows!', tone: 'neutral' }
-    if (attackerLoss) return { title: isAttacker ? 'You took a hit!' : 'Attacker hit!', tone: 'loss' }
-    if (defenderLoss) return { title: isAttacker ? 'Opponent hit!' : 'Defender hit!', tone: 'win' }
+    if (attackerLoss) return { title: 'Attacker hit!', tone: 'loss' }
+    if (defenderLoss) return { title: 'Defender hit!', tone: 'win' }
     return { title: 'Stand-off!', tone: 'neutral' }
 }
 
@@ -166,7 +166,7 @@ function DiceChoices({ attackerEnergy, defenderEnergy, maxDice, selected, onSele
     )
 }
 
-function DropResultDice({ result, players, currentPlayer, attackDice, defenseDice, revealFall }) {
+function DropResultDice({ result, players, attackDice, defenseDice, revealFall }) {
     const pairs = getDicePairs(attackDice, defenseDice, result)
     const hasLoss = Boolean(result && (result.attackerLoss || result.defenderLoss))
     return (
@@ -190,9 +190,7 @@ function DropResultDice({ result, players, currentPlayer, attackDice, defenseDic
                                 <div className="r1-result-identity">
                                     <PlayerIcon playerId={id} />
                                     <span className="r1-dice-role" aria-hidden="true">
-                                        {Number(currentPlayer) === result.attackerId
-                                            ? isAttack ? 'You' : 'Opponent'
-                                            : role}
+                                        {role}
                                     </span>
                                     <EnergyMeter energy={energy} lost={loss} />
                                 </div>
@@ -344,6 +342,7 @@ export default function R1Controls({
     viewerPlayerId,
 }) {
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked)
+    const newCards = useNewCards(G.players)
     const humanActionsBlocked = !viewerHand.canAct
     const player = G.players[ctx.currentPlayer]
     const hand = player
@@ -728,7 +727,7 @@ export default function R1Controls({
             </div>
         </div>
     )
-    const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers, ctx.currentPlayer)
+    const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers)
     const showVictory = winner && !victoryPending
     const resultPanel = !rollingDrop &&
         (showVictory ||
@@ -776,7 +775,6 @@ export default function R1Controls({
                         key={diceKey}
                         result={G.dropResult}
                         players={resultPlayers}
-                        currentPlayer={ctx.currentPlayer}
                         attackDice={G.atkDices}
                         defenseDice={G.defDices}
                         revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
@@ -908,7 +906,7 @@ export default function R1Controls({
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
-                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} describe={name => describeCard(G, name)}/></div>}
+                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
                 {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
@@ -1105,9 +1103,7 @@ export default function R1Controls({
                                             name={card.Name}
                                             description={describeCard(G, card.Name) + (card.Name === 'Jumping' ? ' Playing this card ends your turn.' : '') + ' ' + (reason || '')}
                                             key={card.id}
-                                            data-new-card={
-                                                (!!receivedThisRoll && card.id === receivedCard.id) || undefined
-                                            }
+                                            data-new-card={newCards.isNew(ctx.currentPlayer, hand.cards, index) || undefined}
                                             aria-disabled={!playable}
                                             aria-pressed={selection?.kind === 'card' && selection.index === index}
                                             style={{
@@ -1121,9 +1117,9 @@ export default function R1Controls({
                                             onBlur={() => {
                                                 if (!inspection?.pinned) inspectCard(null)
                                             }}
-                                            onClick={() => playCard(index)}
+                                            onClick={() => { newCards.acknowledge(ctx.currentPlayer, hand.cards, index); playCard(index) }}
                                         >
-                                            {!!receivedThisRoll && card.id === receivedCard.id && (
+                                            {newCards.isNew(ctx.currentPlayer, hand.cards, index) && (
                                                 <span className="r1-new-card-badge">New</span>
                                             )}
                                             {!playable && (
