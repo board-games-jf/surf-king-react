@@ -118,6 +118,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-098 | Accepted | Restrict online play to Dynamic Board with Random starting positions (`adaptive` / `random`), including Duel, Competition and Dominion (2–7 players), private friends, solo and mixed bots and both gameplay views. Do not offer or accept Classic, Fixed Board or Strategic Draft online. Preserve all existing local editions, setups, bot options and views. | Owner explicitly selected Dynamic Random only on 2026-12-01. Narrows online edition scope in SK-DEC-089–093 without changing shared presentation, authoritative engine, recovery, security or hosting requirements. | [#167](https://github.com/board-games-jf/surf-king-react/issues/167) / [#138](https://github.com/board-games-jf/surf-king-react/issues/138) |
 
+| SK-DEC-099 | Accepted | Use the bounded private aggregate checkpoint schema (64 rooms, 8 MiB) in the existing surf-king-dev database for development persistence validation only. Dedicated least-privilege server identity, RLS and no direct browser access. | Owner authorized creation on 2026-12-01; migration `20261201231858_surf_king_private_alpha_checkpoint` applied. Does not approve a final relational model, retention, production credential, hosted release or deploy. | [#177](https://github.com/board-games-jf/surf-king-react/issues/177) / [#138](https://github.com/board-games-jf/surf-king-react/issues/138) |
+
 ## Safeguards
 
 -   A proposal is never an approved technical decision.
