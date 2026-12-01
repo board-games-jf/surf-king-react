@@ -24,3 +24,20 @@
     .hex-danger-ripple { animation: none; opacity: .16; transform: scale(.92); }
     .hex-status-badges > g { animation: none; }
 }
+
+/* Finish gates use lightweight local decorative motion, never a gameplay cue. */
+.finish-post-sway { transform-origin: 0 0; animation: finish-post-sway 5.6s ease-in-out infinite; animation-delay: var(--finish-phase, 0s); }
+.finish-water-foam { transform-origin: 0 0; animation: finish-foam 2.8s ease-out infinite; animation-delay: var(--finish-phase, 0s); }
+.finish-foam-outer { opacity: .55; }
+.finish-water-reflection { transform-origin: 0 0; animation: finish-reflection 5.6s ease-in-out infinite; animation-delay: var(--finish-phase, 0s); }
+.finish-water-splash { transform-origin: 0 0; animation: finish-splash 5.6s ease-out infinite; animation-delay: var(--finish-phase, 0s); }
+@keyframes finish-post-sway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes finish-foam { 0% { transform: scale(.78); opacity: .2; } 35% { opacity: .72; } 100% { transform: scale(1.42); opacity: 0; } }
+@keyframes finish-reflection { 0%, 100% { transform: scaleY(.85); opacity: .12; } 50% { transform: scaleY(1.25); opacity: .25; } }
+@keyframes finish-splash { 0%, 73%, 92%, 100% { opacity: 0; transform: scale(.8); } 79% { opacity: .8; transform: scale(1.1) translateY(-.05px); } 88% { opacity: .2; transform: scale(1.38); } }
+@media (prefers-reduced-motion: reduce) {
+    .finish-post-sway, .finish-water-foam, .finish-water-reflection, .finish-water-splash { animation: none; transform: none; }
+    .finish-water-foam { opacity: .4; }
+    .finish-water-reflection { opacity: .18; }
+    .finish-water-splash { display: none; }
+}

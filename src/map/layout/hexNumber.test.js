@@ -15,3 +15,10 @@ test('preserves reference numbering and rejects invalid IDs', () => {
     expect(BOARD_LAYOUT.map(c => hexNumber(c.id))).toEqual(Array.from({ length: 53 }, (_, i) => i + 1))
     for (const id of [null, undefined, -1, 53, 1.5, '1']) expect(hexNumber(id)).toBeNull()
 })
+
+test.each([[2, 22], [4, 34], [6, 50]])('numbers narrow courses continuously for width %i', (cut, count) => {
+    const ids = BOARD_LAYOUT.filter(c => Math.abs(c.x) <= cut && c.row !== 13).map(c => c.id)
+    expect(ids).toHaveLength(count)
+    expect(ids.map(id => hexNumber(id, ids))).toEqual(Array.from({ length: count }, (_, i) => i + 1))
+    for (const id of [46, 47, 48]) expect(hexNumber(id, ids)).toBeNull()
+})

@@ -20,8 +20,8 @@ test('five-player start distances conceal different safe route counts', () => {
     const routes = draftRouteMetrics(G)
     const ids = [1, 2, 4, 5, 6]
     expect(ids.map(routes.distance)).toEqual([7, 7, 7, 7, 7])
-    expect(ids.map(routes.shortestPaths)).toEqual([1, 1, 7, 14, 7])
-    expect(ids.map(routes.safeShortestPaths)).toEqual([0, 0, 3, 6, 3])
+    expect(ids.map(routes.shortestPaths)).toEqual([1, 1, 6, 12, 6])
+    expect(ids.map(routes.safeShortestPaths)).toEqual([0, 0, 2, 4, 2])
     expect(routes.safeDistance(1)).toBeGreaterThan(7)
     expect(routes.safeDistance(5)).toBe(7)
 })

@@ -1,5 +1,5 @@
 import { captureCombat, resolvedCombat } from '../combatPresentation'
-import { adaptiveStartingResources, adaptiveMatchInfo } from './matchSetup'
+import { ADAPTIVE_BOARD_LAYOUTS, adaptiveStartingResources, adaptiveMatchInfo } from './matchSetup'
 import { INVALID_MOVE } from 'boardgame.io/core'
 import layout from '../../map/layout/board-layout.json'
 import {
@@ -70,13 +70,17 @@ const graphDistances = (adjacency) =>
     })
 const DIST = graphDistances(ADJ)
 const adaptiveGraphs = Object.fromEntries(
-    [23, 37, 53].map((size) => {
-        const cut = size === 23 ? 2 : size === 37 ? 4 : 6
-        const ids = layout.cells.filter((c) => Math.abs(c.x) <= cut).map((c) => c.id)
-        const active = new Set(ids)
-        const adjacency = ADJ.map((neighbors, id) => (active.has(id) ? neighbors.filter((to) => active.has(to)) : []))
-        return [size, { ids, adjacency, distances: graphDistances(adjacency) }]
-    })
+    ADAPTIVE_BOARD_LAYOUTS.flatMap(({ size, legacySize, cut }) =>
+        [legacySize, size].map((key) => {
+            // New Dynamic games omit the penultimate row. Old boardSize keys
+            // still resolve their original graph for saved games and history.
+            const ids = layout.cells.filter(c => Math.abs(c.x) <= cut &&
+                (key === legacySize || c.row !== 13)).map(c => c.id)
+            const active = new Set(ids)
+            const adjacency = ADJ.map((neighbors, id) => (active.has(id) ? neighbors.filter(to => active.has(to)) : []))
+            return [key, { ids, adjacency, distances: graphDistances(adjacency) }]
+        })
+    )
 )
 const graphFor = (G) => adaptiveGraphs[G.boardSize] || { adjacency: ADJ, distances: DIST }
 const distance = (G, from, to) => graphFor(G).distances[from][to]
