@@ -85,9 +85,11 @@ export function createConfiguredOnlineAuth({ createClient, env, browser }) {
         redirectTo: config.redirectTo,
         attemptKey: config.attemptKey,
         allowLinking: config.allowLinking,
-        // Existing development origin only. Hosted builds never activate this
-        // ephemeral room adapter, even when Auth is configured.
-        roomFetch: config.allowLinking && env.REACT_APP_ONLINE_ROOMS_PREVIEW === 'true' && typeof browser.fetch === 'function'
+        // Hosted rooms require a separate explicit build flag and canonical
+        // Render HTTPS root. Hosted linking remains disabled.
+        roomFetch: ((config.allowLinking && env.REACT_APP_ONLINE_ROOMS_PREVIEW === 'true') ||
+            (env.NODE_ENV === 'production' && env.REACT_APP_ONLINE_ROOMS_HOSTED === 'true' &&
+                /^https:\/\/[a-z0-9][a-z0-9-]*\.onrender\.com\/$/.test(config.redirectTo))) && typeof browser.fetch === 'function'
             ? browser.fetch.bind(browser) : undefined,
     })
 }

@@ -215,7 +215,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                         <h3>Invite friends</h3>
                         {inviteLink && <><label htmlFor="room-invite-link">Private invitation</label>
                             <input id="room-invite-link" readOnly value={inviteLink} onFocus={event => event.target.select()}/>
-                            <small>Copy this link to another browser profile on this computer. Sign in first, then open the link.</small></>}
+                            <small>Copy this invitation to an invited player. Sign in first, then open the link.</small></>}
                         <Fab variant="extended" size="medium" disabled={busy || !connected} onClick={() => mutate('rotateInvite')}>
                             {inviteLink ? 'Replace invite' : 'Create invite'}
                         </Fab>
@@ -231,7 +231,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             <section className="sk-setup-panel sk-setup-summary">
                 <h2>Invite-only</h2>
                 <p>Only invited players can enter. Returning to this screen preserves membership while the development server is running.</p>
-                <p>Local development only. Rooms and preview matches are lost when the server restarts.</p>
+                <p>Private preview. Recovery depends on the server storage configuration.</p>
             </section>
         </div>
         <footer className="sk-setup-footer">
