@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MatchSetup from '../LocalPage/MatchSetup'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { Fab } from '../../components/Fab'
+import { createOnlineSession } from '../../components/MatchSession/createOnlineSession'
+import SessionLiveBoard from '../../components/MatchSession/SessionLiveBoard'
 
 const errors = {
     ROOM_NOT_FOUND: 'This invitation or room is unavailable. Ask the host for a new invite.',
@@ -13,6 +15,10 @@ const errors = {
     FORBIDDEN: 'This action is not available to your account.',
     UNAUTHENTICATED: 'Your identity could not be verified. Return to your profile.',
     RATE_LIMITED: 'Too many requests. Try again shortly.',
+    NOT_READY: 'Every human seat must be occupied and ready before starting.',
+    MATCH_UNAVAILABLE: 'This match action is not available in the current preview.',
+    INVALID_ACTION: 'This starting position is unavailable.',
+    COMMAND_CONFLICT: 'This command has already been used with a different choice.',
 }
 
 function readInvite(value) {
@@ -24,6 +30,28 @@ function readInvite(value) {
         const code = new URLSearchParams(url.hash.slice('#/online?'.length)).get('invite')
         return /^[A-Za-z0-9_-]{43}$/.test(code || '') ? code : ''
     } catch { return '' }
+}
+
+// The existing shared session consumes only the server's scoped draft view.
+function LivePrivateDraft({ match, controllers, connected, submit }) {
+    const current = useMemo(() => ({ ...match, connected }), [match, connected])
+    const viewRef = useRef(current)
+    const submitRef = useRef(submit)
+    const listeners = useRef(new Set())
+    submitRef.current = submit
+    const session = useMemo(() => createOnlineSession({
+        getView: () => viewRef.current,
+        subscribe: listener => {
+            listeners.current.add(listener)
+            return () => listeners.current.delete(listener)
+        },
+        submit: intent => submitRef.current(intent),
+    }), [])
+    useEffect(() => {
+        viewRef.current = current
+        listeners.current.forEach(listener => listener(current))
+    }, [current])
+    return <SessionLiveBoard session={session} controllers={controllers} locked={!connected} preview={false}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -93,6 +121,35 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
             onPlay={busy || !connected ? undefined : setup => request('create', { setup })}/>
     </>
 
+    if (room?.match) {
+        const match = room.match
+        return <>
+            <header className="sk-setup-panel">
+                <h1>Private match</h1>
+                <p>You are Player {room.viewerSeat + 1} · {match.stage === 'draft' ? 'Strategic Draft' : 'Starting positions confirmed'}</p>
+                {!connected && <p role="status">Reconnecting — actions are unavailable.</p>}
+                {error && <p role="alert">{error}</p>}
+            </header>
+            {match.stage === 'draft' && match.state
+                ? <LivePrivateDraft key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
+                    connected={connected && !busy} submit={async ({ expectedRevision, action }) => {
+                        const accepted = await request('matchCommand', {
+                            roomId: room.id, matchId: match.id, expectedRevision,
+                            commandId: window.crypto.randomUUID(), intent: action,
+                        })
+                        if (!accepted) throw new Error('Match command not confirmed')
+                    }}/>
+                : <section className="sk-setup-panel" role="status">
+                    <h2>Draft complete</h2>
+                    <p>The real match is initialized. Normal gameplay controls are not connected in this preview yet.</p>
+                </section>}
+            <footer className="sk-setup-footer">
+                <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
+                <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
+            </footer>
+        </>
+    }
+
     const isHost = room && room.hostSeat === room.viewerSeat
     const ownSeat = room?.seats.find(seat => seat.id === room.viewerSeat)
     const allReady = room?.seats.every(seat => seat.occupied && seat.ready)
@@ -145,8 +202,11 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                         <Fab variant="extended" size="medium" disabled={busy || !connected} onClick={() => mutate('rotateInvite')}>
                             {inviteLink ? 'Replace invite' : 'Create invite'}
                         </Fab>
-                        <p>{allReady ? 'Everyone is ready. ' : 'Waiting for players. '}Match start is not connected yet.</p>
-                        <button type="button" disabled>Start match</button>
+                        <p>{allReady ? 'Everyone is ready. ' : 'Waiting for players. '}{room.startSupported
+                            ? 'The live draft starts when all humans are ready.'
+                            : 'Live start is currently available only for human-only Dynamic Strategic Draft rooms.'}</p>
+                        <button type="button" disabled={busy || !connected || !room.canStart}
+                            onClick={() => mutate('startMatch')}>Start match</button>
                     </>}
                     <button type="button" disabled={busy || !connected} onClick={() => mutate('leave')}>Leave room</button>
                 </>}
@@ -154,7 +214,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
             <section className="sk-setup-panel sk-setup-summary">
                 <h2>Invite-only</h2>
                 <p>Only invited players can enter. Returning to this screen preserves membership while the development server is running.</p>
-                <p>Local development only. Rooms are lost when the server restarts. No actual match can start yet.</p>
+                <p>Local development only. Rooms and preview matches are lost when the server restarts.</p>
             </section>
         </div>
         <footer className="sk-setup-footer">

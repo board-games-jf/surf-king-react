@@ -12,10 +12,16 @@ module.exports = function setupProxy(app) {
 
     const { createClient } = require('@supabase/supabase-js')
     const { createPrivateRoomGateway } = require('./server/privateRoomGateway.cjs')
+    const { createPrivateRooms } = require('./server/privateRooms.cjs')
+    const path = require('node:path')
+    const { execFileSync } = require('node:child_process')
+    execFileSync(process.execPath, [path.join(__dirname, '../scripts/build-online-engine.cjs')], { stdio: 'inherit' })
+    const authority = require(path.join(__dirname, '../node_modules/.cache/surf-king-online-engine/authority.cjs'))
     const provider = createClient(project, env.REACT_APP_SUPABASE_PUBLISHABLE_KEY, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     })
     const gateway = createPrivateRoomGateway({
+        service: createPrivateRooms({ authority }),
         async verify(token) {
             const { data, error } = await provider.auth.getUser(token)
             if (error) {

@@ -28,3 +28,7 @@ Restart the normal development app at `http://localhost:3002` (use the existing 
 ## Tests
 
 `node --test scripts/private-rooms.test.cjs` exercises the service and real loopback HTTP gateway with injected test identity verification. Jest covers adapter credential confinement, disabled/hosted config and actual React create/ready/host/member presentation using an injected room API; existing local and Storybook CI must pass. None of these fixtures establish real provider acceptance or public deployment readiness. Record exact CI and actual manual multi-profile results in #160.
+
+## Live draft increment (#165)
+
+When enabled through the same localhost configuration, the development middleware compiles the existing game engine into an ignored cache with the locked Webpack. Create a Dynamic Board / Strategic Draft room with human seats only. All humans mark Ready; the host clicks Start match. The real server-owned engine creates positions and the shared DraftBoard accepts only the active player's choices. Other profiles see committed choices on polling. When setup completes, normal gameplay remains explicitly unavailable; do not treat this as a complete playable match. Other editions and bots cannot start yet. Return to the online profile without changing frozen membership. A restart loses this local test match; no active-match leave or rematch is implemented. No deployment authorized.
