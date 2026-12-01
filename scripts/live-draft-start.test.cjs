@@ -71,7 +71,7 @@ test('two authenticated HTTP clients start and complete the actual Strategic Dra
     const target = hostMatch.state.G.draft.available[0]
     const move = {
         action: 'matchCommand', roomId: room.id, matchId: hostMatch.id,
-        commandId: 'draft-command-00001', expectedRevision: hostMatch.revision,
+        protocolVersion: 1, commandId: 'draft-command-00001', expectedRevision: hostMatch.revision,
         intent: { type: 'chooseStart', args: [target] },
     }
     assert.equal((await request(1 - actor, { ...move, playerID: actor })).status, 403)
@@ -79,13 +79,34 @@ test('two authenticated HTTP clients start and complete the actual Strategic Dra
     assert.equal((await request(actor, { ...move, expectedRevision: hostMatch.revision + 1 })).status, 409)
     const accepted = await request(actor, move)
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.room.match.stage, 'gameplay-pending')
-    assert.equal(accepted.body.room.match.state, null)
+    assert.equal(accepted.body.room.match.stage, 'gameplay')
+    assert.ok(accepted.body.room.match.state.G.players[actor].hand)
+    assert.equal(accepted.body.room.match.state.G.players[1 - actor].hand, undefined)
     assert.ok(accepted.body.room.match.revision > hostMatch.revision)
     assert.deepEqual((await request(actor, move)).body, accepted.body)
     assert.equal((await request(actor, { ...move, intent: { type: 'chooseStart', args: [target + 1] } })).status, 409)
     const observed = (await request(1 - actor, { action: 'mine' })).body.room.match
     assert.equal(observed.revision, accepted.body.room.match.revision)
-    assert.equal(observed.stage, 'gameplay-pending')
-    assert.deepEqual(observed.moveNames, [])
+    assert.equal(observed.stage, 'gameplay')
+    const active = observed.currentPlayer
+    const activeView = (await request(active, { action: 'mine' })).body.room.match
+    const inactiveView = (await request(1 - active, { action: 'mine' })).body.room.match
+    assert.deepEqual(inactiveView.legalIntents, [])
+    assert.equal(inactiveView.state.G.players[active].hand, undefined)
+    assert.equal(activeView.state.G.deck, undefined)
+    assert.equal(activeView.state.G.deckCount, inactiveView.state.G.deckCount)
+    const intent = activeView.legalIntents.find(choice => choice.type === 'quickManeuver')
+    assert.ok(intent)
+    const played = await request(active, {
+        action: 'matchCommand', roomId: room.id, matchId: activeView.id, protocolVersion: 1,
+        commandId: 'normal-command-00001', expectedRevision: activeView.revision, intent,
+    })
+    assert.equal(played.status, 200)
+    const next = (await request(1 - active, { action: 'mine' })).body.room.match
+    assert.equal(next.revision, played.body.room.match.revision)
+    assert.ok(next.revision > activeView.revision)
+    assert.equal(next.currentPlayer, 1 - active)
+    assert.equal(next.state.G.players[active].cellPosition, played.body.room.match.state.G.players[active].cellPosition)
+    assert.equal(next.state.G.players[active].hand, undefined)
+    assert.ok(next.state.G.players[1 - active].hand)
 })

@@ -12,9 +12,10 @@ export default function SessionLiveBoard({ session, ...presentation }) {
     }, [session])
     const state = session.getPresentation()
     if (!state) return null
-    // Gameplay controls still query full engine state locally; Phase D must supply
-    // authoritative legal queries before a scoped online view can be rendered safely.
-    if (!state.G?.draft) throw new Error('Online gameplay presentation requires authoritative legal queries')
+    const view = session.getSnapshot()
+    // Normal gameplay is enabled only with the versioned R1 scoped contract.
+    if (!state.G?.draft && !(view?.stage === 'gameplay' && view.protocolVersion === 1 &&
+        state.G?.ruleset === 'R1' && Array.isArray(view.legalIntents))) throw new Error('Online gameplay presentation requires authoritative legal queries')
     return <SessionBoard {...presentation} session={session} state={state}
         expected={session.getSnapshot()} viewerState={state} />
 }

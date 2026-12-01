@@ -17,7 +17,7 @@ const errors = {
     RATE_LIMITED: 'Too many requests. Try again shortly.',
     NOT_READY: 'Every human seat must be occupied and ready before starting.',
     MATCH_UNAVAILABLE: 'This match action is not available in the current preview.',
-    INVALID_ACTION: 'This starting position is unavailable.',
+    INVALID_ACTION: 'This action is unavailable.',
     COMMAND_CONFLICT: 'This command has already been used with a different choice.',
 }
 
@@ -32,8 +32,8 @@ function readInvite(value) {
     } catch { return '' }
 }
 
-// The existing shared session consumes only the server's scoped draft view.
-function LivePrivateDraft({ match, controllers, connected, submit }) {
+// The existing shared session consumes only the server's scoped match view.
+function LivePrivateMatch({ match, controllers, connected, submit }) {
     const current = useMemo(() => ({ ...match, connected }), [match, connected])
     const viewRef = useRef(current)
     const submitRef = useRef(submit)
@@ -66,6 +66,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
     const [error, setError] = useState('')
     const active = useRef(false)
     const inFlight = useRef(false)
+    const pendingCommand = useRef(null)
 
     const request = useCallback(async (action, data = {}) => {
         if (inFlight.current) return false
@@ -123,31 +124,36 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
 
     if (room?.match) {
         const match = room.match
-        return <>
-            <header className="sk-setup-panel">
+        return <div className="sk-live-private-match">
+            <header className="sk-online-match-status">
                 <h1>Private match</h1>
-                <p>You are Player {room.viewerSeat + 1} · {match.stage === 'draft' ? 'Strategic Draft' : 'Starting positions confirmed'}</p>
+                <p>You are Player {room.viewerSeat + 1} · {match.stage === 'draft' ? 'Strategic Draft' : match.currentPlayer === room.viewerSeat ? 'Your turn' : 'Waiting for Player ' + (match.currentPlayer + 1)}</p>
                 {!connected && <p role="status">Reconnecting — actions are unavailable.</p>}
                 {error && <p role="alert">{error}</p>}
             </header>
-            {match.stage === 'draft' && match.state
-                ? <LivePrivateDraft key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
+            {match.state
+                ? <LivePrivateMatch key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
                     connected={connected && !busy} submit={async ({ expectedRevision, action }) => {
+                        const key = JSON.stringify([match.id, expectedRevision, action])
+                        const previous = pendingCommand.current
+                        const commandId = previous?.key === key ? previous.commandId : window.crypto.randomUUID()
+                        pendingCommand.current = { key, commandId }
                         const accepted = await request('matchCommand', {
                             roomId: room.id, matchId: match.id, expectedRevision,
-                            commandId: window.crypto.randomUUID(), intent: action,
+                            commandId, protocolVersion: match.protocolVersion, intent: action,
                         })
                         if (!accepted) throw new Error('Match command not confirmed')
+                        pendingCommand.current = null
                     }}/>
                 : <section className="sk-setup-panel" role="status">
-                    <h2>Draft complete</h2>
-                    <p>The real match is initialized. Normal gameplay controls are not connected in this preview yet.</p>
+                    <h2>Match unavailable</h2>
+                    <p>Reconnect to receive the authorized match view.</p>
                 </section>}
-            <footer className="sk-setup-footer">
+            <footer className="sk-online-match-navigation">
                 <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
                 <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
             </footer>
-        </>
+        </div>
     }
 
     const isHost = room && room.hostSeat === room.viewerSeat
@@ -203,8 +209,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                             {inviteLink ? 'Replace invite' : 'Create invite'}
                         </Fab>
                         <p>{allReady ? 'Everyone is ready. ' : 'Waiting for players. '}{room.startSupported
-                            ? 'The live draft starts when all humans are ready.'
-                            : 'Live start is currently available only for human-only Dynamic Strategic Draft rooms.'}</p>
+                            ? 'The match starts when all humans are ready.'
+                            : 'Live start is available for human-only Fixed and Dynamic Board rooms.'}</p>
                         <button type="button" disabled={busy || !connected || !room.canStart}
                             onClick={() => mutate('startMatch')}>Start match</button>
                     </>}

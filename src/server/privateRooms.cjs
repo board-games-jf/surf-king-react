@@ -18,7 +18,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
         ruleset: room.setup.ruleset, positions: room.setup.positions, numPlayers: room.seats.length,
         controllers: room.seats.map(seat => seat.controller),
     })
-    const supported = room => Boolean(authority?.supportsDraftMatch(frozenSetup(room)))
+    const supported = room => Boolean(authority?.supportsOnlineMatch(frozenSetup(room)))
     const readyToStart = room => room.seats.every(seat => seat.controller !== 'human' || (seat.subject && seat.ready))
     const project = (room, actor) => ({
         id: room.id, revision: room.revision,
@@ -99,7 +99,10 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
         if (action === 'get') return { room: project(room, actor) }
         if (action === 'matchCommand') {
             if (!room.match) fail('MATCH_UNAVAILABLE')
-            room.match.submit(member.id, input)
+            if (Object.hasOwn(input, 'playerID') || Object.hasOwn(input, 'seat') || Object.hasOwn(input, 'subject')) fail('FORBIDDEN')
+            if (Object.keys(input).sort().join(',') !== 'action,commandId,expectedRevision,intent,matchId,protocolVersion,roomId') fail('INVALID_ACTION')
+            const { commandId, expectedRevision, intent, matchId, protocolVersion } = input
+            room.match.submit(member.id, { commandId, expectedRevision, intent, matchId, protocolVersion })
             return { room: project(room, actor) }
         }
         // A repeated start from the original host cannot create or reset another match.
@@ -112,7 +115,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
             if (!supported(room)) fail('MATCH_UNAVAILABLE')
             if (!readyToStart(room)) fail('NOT_READY')
             // Initialize the real engine before publishing any lobby mutation.
-            const match = authority.createDraftMatch({
+            const match = authority.createOnlineMatch({
                 setup: frozenSetup(room), id: random(16), seed: random(32),
             })
             room.match = match

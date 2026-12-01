@@ -1,12 +1,18 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import PrivateRooms from './PrivateRooms'
-import { createDraftMatch, supportsDraftMatch } from '../../server/createDraftMatch'
+import { createOnlineMatch, supportsOnlineMatch } from '../../server/createOnlineMatch'
 import { hexNumber } from '../../map/layout/hexNumber'
+// The real 2D board and controls are exercised; WebGL is not available in Jest.
+jest.mock('../../map/views/Board3D/Board3D', () => function MockBoard3D({ onUnavailable }) {
+    const React = require('react')
+    React.useEffect(() => { onUnavailable('WebGL unavailable in tests') }, [onUnavailable])
+    return null
+})
 const { createPrivateRooms } = require('../../server/privateRooms.cjs')
 
 test('ready host starts the real engine; a shared draft choice advances both member views', async () => {
-    const service = createPrivateRooms({ authority: { createDraftMatch, supportsDraftMatch } })
+    const service = createPrivateRooms({ authority: { createOnlineMatch, supportsOnlineMatch } })
     const host = { subject: 'internal-host', nickname: 'Wave' }
     const friend = { subject: 'internal-friend', nickname: 'Foam' }
     const created = service.handle(host, { action: 'create', setup: {
@@ -35,12 +41,12 @@ test('ready host starts the real engine; a shared draft choice advances both mem
         const view = service.handle(actor, { action: 'mine' }).room.match
         const button = await screen.findByRole('button', { name: 'Hex ' + hexNumber(view.state.G.draft.available[0], view.state.G.activeCellIds) })
         fireEvent.click(button)
-        expect(await screen.findByRole('heading', { name: 'Draft complete' })).toBeInTheDocument()
+        expect(await screen.findByRole('group', { name: 'Player control dock' })).toBeInTheDocument()
         await waitFor(() => expect(actorAdapter.roomRequest).toHaveBeenCalledWith(actor.subject, expect.objectContaining({
             action: 'matchCommand', expectedRevision: view.revision, matchId: view.id,
             intent: { type: 'chooseStart', args: [view.state.G.draft.available[0]] },
         })))
-        expect(service.handle(other, { action: 'mine' }).room.match.stage).toBe('gameplay-pending')
+        expect(service.handle(other, { action: 'mine' }).room.match.stage).toBe('gameplay')
         expect(screen.queryByText(actor.subject)).not.toBeInTheDocument()
     } finally {
         if (original) Object.defineProperty(window, 'crypto', original)
