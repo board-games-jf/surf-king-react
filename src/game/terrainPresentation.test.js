@@ -1,3 +1,4 @@
+import { stampCueQueue, catchUpCueQueue } from './cueQueueClock'
 import { isR1CycloneResolving, collectTerrainCues, createTerrainPlayback, updateTerrainPlayback, actionPresentationPlan,
     advanceTerrainPlayback, projectTerrainSnapshot, terrainPresentationDuration,
     TERRAIN_MOVE_MS, CYCLONE_TRAVEL_MS, TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from './terrainPresentation'
@@ -99,7 +100,7 @@ test('rejects a mismatched R1 route and retains real zero-gain feedback', () => 
     expect(collectTerrainCues(after, { ...after })).toEqual([])
 })
 
-test('card and terrain share one queue; a subsequent route remains eligible after a card notice', () => {
+test('a subsequent route starts immediately instead of waiting for an unrelated card notice', () => {
     const before = { ruleset: 'R1', turn: 2, players: players() }
     const card = { ...before, cardVisualEvent: { id: 1, name: 'Amulet', playerId: 0, origin: 8 } }
     const next = { ...card, players: players(22, 9), cycloneTravelEvent: { id: 1, playerId: 0, from: 8, via: 15, to: 22 } }
@@ -107,10 +108,9 @@ test('card and terrain share one queue; a subsequent route remains eligible afte
     expect(playback.queue.map(c => c.kind)).toEqual(['card'])
     expect(projectTerrainSnapshot(snapshot, playback).cardVisualEvent.name).toBe('Amulet')
     playback = updateTerrainPlayback(playback, next)
-    expect(playback.queue.map(c => c.kind)).toEqual(['card', 'route'])
+    expect(playback.queue.map(c => c.kind)).toEqual(['route'])
     expect(projectTerrainSnapshot(snapshot, playback).cardVisualEvent).toBeUndefined()
-    expect(projectTerrainSnapshot(snapshot, playback).players[0].cellId).toBe(8)
-    playback = advanceTerrainPlayback(playback, 'card:1')
+    expect(advanceTerrainPlayback(playback, 'card:1')).toBe(playback)
     expect(projectTerrainSnapshot(snapshot, playback).cycloneTravelEvent.to).toBe(22)
     expect(projectTerrainSnapshot(snapshot, playback, true).cycloneTravelEvent).toBeUndefined()
 })
@@ -306,4 +306,41 @@ test('R1 queues all segments before the final terrain effect and never repeats s
     expect(projectTerrainSnapshot(snapshot, playback).motions[0]).toMatchObject({ from: 22, via: 22, to: 29 })
     playback = advanceTerrainPlayback(playback, 'r1-route:2')
     expect(isR1CycloneResolving(playback)).toBe(false)
+})
+
+test.each([undefined, 'R1'])('accepted movement replaces an unrelated card or energy notice (%s)', ruleset => {
+    const start = { ruleset, turn: 2, players: players() }
+    const card = { ...start, cardVisualEvent: { id: 1, name: 'Amulet', playerId: 0 } }
+    const moved = { ...card, players: players(15, 9) }
+    const visual = { players: [{ id: '0', cellId: 15, fallen: false }, { id: '1', cellId: 9, fallen: false }] }
+    const old = stampCueQueue(null, updateTerrainPlayback(createTerrainPlayback(start), card), 1000)
+    const next = stampCueQueue(old, updateTerrainPlayback(old, moved), 1100)
+    expect(next.queue.map(c => c.kind)).toEqual(['wait'])
+    expect(next.cueStartedAt).toBe(1100)
+    expect(projectTerrainSnapshot(visual, next, false, 1100).motions[0]).toMatchObject({ from: 8, to: 15, durationMs: 600, startedAt: 1100 })
+    expect(catchUpCueQueue(next, old.queue[0], 1000, 5000, c => c.durationMs)).toBe(next)
+})
+
+test.each([false, true])('Surf Current steps start on acceptance and overlap the original effect (adaptive=%s)', adaptive => {
+    const start = { ruleset: 'R1', turn: 2, players: players(),
+        ...(adaptive ? { activeCellIds: [8, 9, 15, 22] } : {}) }
+    const card = { ...start, currentMove: 'current_first', cardVisualEvent: { id: 1, name: 'Surf Current', playerId: 0, origin: 8 } }
+    const first = { ...card, currentMove: 'current_second', players: players(15, 9) }
+    const second = { ...first, currentMove: 'use_card', players: players(22, 9) }
+    const visual = cellId => ({ players: [{ id: '0', cellId, fallen: false }, { id: '1', cellId: 9, fallen: false }] })
+    let playback = stampCueQueue(null, updateTerrainPlayback(createTerrainPlayback(start), card), 1000)
+    playback = stampCueQueue(playback, updateTerrainPlayback(playback, first), 1200)
+    let projected = projectTerrainSnapshot(visual(15), playback, false, 1200)
+    expect(projected.motions[0]).toMatchObject({ from: 8, to: 15, startedAt: 1200, durationMs: 600 })
+    expect(projected.activeEffect).toMatchObject({ name: 'Surf Current', startedAt: 1000 })
+    const prior = playback
+    playback = stampCueQueue(prior, updateTerrainPlayback(prior, second), 1500)
+    projected = projectTerrainSnapshot(visual(22), playback, false, 1500)
+    expect(projected.motions[0]).toMatchObject({ from: 15, to: 22, startedAt: 1500 })
+    expect(projected.activeEffect.startedAt).toBe(1000)
+    expect(playback.queue).toHaveLength(1)
+    expect(catchUpCueQueue(playback, prior.queue[0], 1200, 1800, c => c.durationMs)).toBe(playback)
+    expect(projectTerrainSnapshot(visual(22), playback, true, 1500).activeEffect).toBe(null)
+    expect(updateTerrainPlayback(playback, second, true).parallelEffect).toBe(null)
+    expect(updateTerrainPlayback(playback, first, false, 'history').parallelEffect).toBe(null)
 })
