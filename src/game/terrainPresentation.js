@@ -4,7 +4,7 @@ import { collectVictoryCue, projectVictory } from './victoryPresentation'
 import { editionWinner } from './editionPresentation'
 
 // Presentation-only action timeline. Never dispatch moves, choose exits or consume RNG.
-export const TERRAIN_MOVE_MS = 950
+export const TERRAIN_MOVE_MS = 600
 export const CYCLONE_TRAVEL_MS = 1750
 export const TERRAIN_GAIN_MS = 3000
 export const TERRAIN_LOSS_MS = 1800
@@ -140,7 +140,7 @@ export function isR1CycloneResolving(playback) {
 }
 
 export function createTerrainPlayback(source, fast = false, resetKey = null) {
-    return { source, fast, resetKey, queue: [], stage: false, stageKeys: [], sequence: 0 }
+    return { source, fast, resetKey, queue: [], stage: false, stageKeys: [], sequence: 0, parallelEffect: null }
 }
 
 export function updateTerrainPlayback(playback, source, fast = false, resetKey = null) {
@@ -156,27 +156,40 @@ export function updateTerrainPlayback(playback, source, fast = false, resetKey =
     }
     const sequence = playback.sequence + 1
     const added = actionPresentationPlan(playback.source, source, sequence)
-    // Preserve notices in FIFO order even when a human acts quickly, but never
-    // move a rider back to a historical position after a newer engine state.
+    // Never replay an obsolete rider position after a newer engine state.
     const changed = added.length > 0 || Object.entries(source.players || {}).some(([id, p]) => {
         const prior = playback.source.players?.[id]
         return !prior || p.cellPosition !== prior.cellPosition || p.energy !== prior.energy ||
             p.fellOffTheBoard !== prior.fellOffTheBoard
     })
 
-    // Only the latest action may stage positions. Older notices remain in FIFO
-    // order, but must never replay a rider's obsolete position or card clip.
-    // The latest route can still animate after an earlier card notice.
+    // A later accepted move must not wait behind unrelated cosmetic cues.
+    // Keep causal sequences (routes, lifecycle, combat and victory) intact.
+    // Superseded ordinary glides settle at their authoritative endpoint.
+    const travel = added.some(cue => cue.kind === 'route' || cue.motions?.length)
+    const causal = playback.queue.some(cue => ['route', 'fall', 'recover', 'combat', 'victory'].includes(cue.kind))
+    const prioritize = travel && !causal
+    const head = playback.queue[0]
+    // Surf Current's existing rider-following effect can safely overlap travel.
+    // Only an already started effect may continue, with its original timestamp.
+    const parallelEffect = prioritize && head?.kind === 'card' && head.name === 'Surf Current' &&
+        !head.motions?.length && playback.stageKeys.includes(head.key) && Number.isFinite(playback.cueStartedAt)
+        ? { ...head, startedAt: playback.cueStartedAt }
+        : playback.parallelEffect
+    const queue = [...(prioritize ? [] : playback.queue), ...added]
     const stageKeys = changed ? added.map(cue => cue.key) : playback.stageKeys
-    return { source, fast, resetKey, queue: [...playback.queue, ...added],
-        stage: stageKeys.length > 0, stageKeys, sequence }
+    const nextEffect = queue[0]?.kind
+    return { source, fast, resetKey, queue, stage: stageKeys.length > 0, stageKeys, sequence,
+        parallelEffect: ['card', 'energy', 'fall', 'recover', 'combat', 'victory'].includes(nextEffect) ? null : parallelEffect }
 }
 
 export function advanceTerrainPlayback(playback, key) {
     if (playback.queue[0]?.key !== key) return playback
     const queue = playback.queue.slice(1)
     const stageKeys = playback.stageKeys.filter(stageKey => stageKey !== key)
-    return { ...playback, queue, stage: stageKeys.length > 0, stageKeys }
+    return { ...playback, queue, stage: stageKeys.length > 0, stageKeys,
+        parallelEffect: ['card', 'energy', 'fall', 'recover', 'combat', 'victory'].includes(queue[0]?.kind)
+            ? null : playback.parallelEffect }
 }
 
 // Stage only public visual positions; legal actions and engine state remain live.
@@ -210,7 +223,8 @@ export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false
         playerId: rider.playerId, kind: cue.kind, key: cue.key + ':' + rider.playerId,
         durationMs: cue.durationMs, startedAt
     })) : []
-    const activeEffect = activeStage && ['energy', 'card'].includes(cue.kind) ? { ...cue, startedAt } : null
+    const activeEffect = activeStage && ['energy', 'card'].includes(cue.kind) ? { ...cue, startedAt }
+        : !reducedMotion ? playback.parallelEffect ?? null : null
     return { ...projectVictory(snapshot, playback), players, motions, lifecycleMotions, activeEffect,
         cycloneTravelEvent: activeStage && cue?.kind === 'route' ? cue : undefined,
         cardVisualEvent: activeEffect?.kind === 'card' ? activeEffect : undefined,
