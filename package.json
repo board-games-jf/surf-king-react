@@ -37,6 +37,8 @@
         "storybook": "npm run prepare:surfer-assets && npm --prefix tools/storybook run dev",
         "build:storybook": "npm run prepare:surfer-assets && npm --prefix tools/storybook run build",
         "build": "react-scripts build",
+        "build:hosted": "npm run build && node scripts/build-online-engine.cjs",
+        "serve:hosted": "node src/server/hostedServer.cjs",
         "test": "react-scripts test",
         "eject": "react-scripts eject",
         "format": "prettier --write .",

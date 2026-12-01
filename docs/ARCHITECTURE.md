@@ -61,6 +61,10 @@ A server-only repository loads a versioned aggregate and conditionally replaces 
 
 The explicit server-only PostgreSQL mode wires the pinned Postgres.js driver to the existing transactional coordinator. The development project host and dedicated login are checked; a copied session-pooler host or exact direct host, port 5432, trusted CA and strict hostname verification are required. No connection secrets in React environment values, no privileged admin login, no silent fallback on database startup failure. The default development path is still in-memory. CI exercises the real driver against a separate PostgreSQL 17 container; the Supabase project has not received a schema or credentials. See PRIVATE_ROOMS.md.
 
+## Production Node entry candidate (#179)
+
+One Node HTTP process serves the compiled HashRouter SPA and static assets, with health/startup readiness and graceful shutdown. Hosted room commands reuse the same authenticated gateway and provider verification as localhost, with an explicit Render HTTPS origin/proxy policy rather than loopback admission. Both server and browser flags must be enabled and the durable service initialized; default builds serve only the local game and do not expose the room API. No source maps, dotfiles, stock engine routes or filesystem paths outside the built app are served. No new engine, rule implementation, data service or transport. Real Render proxy behavior, hosted auth/security, durable database configuration, missed-event recovery and release acceptance remain open.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid
