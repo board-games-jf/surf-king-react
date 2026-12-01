@@ -2,7 +2,7 @@ name: Local Storybook validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js']
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/auth/**']
 permissions:
   contents: read
 jobs:

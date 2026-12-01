@@ -85,5 +85,9 @@ export function createConfiguredOnlineAuth({ createClient, env, browser }) {
         redirectTo: config.redirectTo,
         attemptKey: config.attemptKey,
         allowLinking: config.allowLinking,
+        // Existing development origin only. Hosted builds never activate this
+        // ephemeral room adapter, even when Auth is configured.
+        roomFetch: config.allowLinking && env.REACT_APP_ONLINE_ROOMS_PREVIEW === 'true' && typeof browser.fetch === 'function'
+            ? browser.fetch.bind(browser) : undefined,
     })
 }
