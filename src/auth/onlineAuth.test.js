@@ -305,3 +305,19 @@ test('room preview is opt-in and never enabled for hosted auth', () => {
     expect(createConfiguredOnlineAuth({ createClient, env: { ...devEnv, REACT_APP_ONLINE_ROOMS_PREVIEW: 'true' }, browser: localBrowser }).roomsAvailable).toBe(true)
     expect(createConfiguredOnlineAuth({ createClient, env: { ...hostedEnv, REACT_APP_ONLINE_ROOMS_PREVIEW: 'true' }, browser: hostedBrowser }).roomsAvailable).toBe(false)
 })
+
+
+test('hosted room transport is explicit and limited to the configured Render HTTPS root', () => {
+    const f = fixture()
+    const env = { ...hostedEnv, NODE_ENV: 'production', REACT_APP_ONLINE_ROOMS_HOSTED: 'true',
+        REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'https://surf-king-fixture.onrender.com/' }
+    const browser = { location: { origin: 'https://surf-king-fixture.onrender.com', pathname: '/' },
+        localStorage: f.storage, fetch: jest.fn() }
+    const createClient = () => ({ auth: f.auth })
+    const adapter = createConfiguredOnlineAuth({ createClient, env, browser })
+    expect(adapter.roomsAvailable).toBe(true)
+    expect(getOnlineAuthConfig(env, browser.location).allowLinking).toBe(false)
+    expect(createConfiguredOnlineAuth({ createClient, env: { ...env, REACT_APP_ONLINE_ROOMS_HOSTED: 'false' }, browser }).roomsAvailable).toBe(false)
+    expect(createConfiguredOnlineAuth({ createClient, env: { ...hostedEnv, REACT_APP_ONLINE_ROOMS_HOSTED: 'true' },
+        browser: { ...browser, location: hostedLocation } }).roomsAvailable).toBe(false)
+})

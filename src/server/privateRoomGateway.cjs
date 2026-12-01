@@ -29,18 +29,22 @@ async function body(req) {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-// Development adapter only. No stock engine/lobby endpoints and no CORS.
+// Shared authenticated gateway. Local policy remains the default; an explicit
+// hosting adapter supplies its own exact-origin/proxy boundary. No CORS.
 // Every request verifies the presented access token with the configured provider.
 // Identity comes only from the provider result; cosmetics never grant authority.
-function createPrivateRoomGateway({ verify, service = createPrivateRooms(), now = Date.now }) {
+function localRequestAllowed(req) {
+    return req.headers.host === 'localhost:3002' && req.headers.origin === origin &&
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
+        !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'] && !req.headers['x-forwarded-proto'] && !req.headers.forwarded
+}
+function createPrivateRoomGateway({ verify, service = createPrivateRooms(), now = Date.now, requestAllowed = localRequestAllowed }) {
     let minute = -1
     let requests = 0
     const subjects = new Map()
     return async function privateRoomGateway(req, res) {
         const error = code => send(res, statuses[code] || 500, { error: code })
-        if (req.method !== 'POST' || req.headers.host !== 'localhost:3002' ||
-            req.headers.origin !== origin || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
-            req.headers['x-forwarded-for'] || req.headers['x-forwarded-host'] || req.headers['x-forwarded-proto'] || req.headers.forwarded) {
+        if (req.method !== 'POST' || !requestAllowed(req)) {
             return error('FORBIDDEN')
         }
         if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || '')) return error('INVALID_REQUEST')
@@ -58,7 +62,7 @@ function createPrivateRoomGateway({ verify, service = createPrivateRooms(), now 
         subjects.set(actor.subject, count)
         if (count > 60) return error('RATE_LIMITED')
         try {
-            return send(res, 200, service.handle(actor, input))
+            return send(res, 200, await service.handle(actor, input))
         } catch (reason) {
             return error(Object.hasOwn(statuses, reason.roomCode) ? reason.roomCode : 'TEMPORARY_UNAVAILABLE')
         }

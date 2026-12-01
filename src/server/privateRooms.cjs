@@ -1,6 +1,6 @@
 const { randomBytes, createHash } = require('node:crypto')
 
-function createPrivateRooms({ now = Date.now, random, digest, authority }) {
+function createPrivateRooms({ now = Date.now, random, digest, authority, restoredCheckpoint }) {
     const rooms = new Map()
     const levels = ['easy', 'medium', 'hard']
     const fail = code => { throw Object.assign(new Error(code), { roomCode: code }) }
@@ -170,9 +170,60 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
         room.revision++
         return { room: project(room, actor) }
     }
-    // A single event-loop owner mutates rooms synchronously after authentication.
-    // Persistence, presence/grace and cross-process transactions are later gates.
-    return { handle }
+    // Private storage seam. Deliberately not reachable through handle().
+    const checkpoint = () => JSON.parse(JSON.stringify({
+        schemaVersion: 1,
+        rooms: [...rooms.values()].map(({ match, ...room }) => ({
+            ...room, match: match ? match.checkpoint() : null,
+        })),
+    }))
+    function stop() {
+        for (const room of rooms.values()) room.match?.stopBots()
+    }
+    if (restoredCheckpoint !== undefined) {
+        const invalid = () => fail('INVALID_CHECKPOINT')
+        if (restoredCheckpoint?.schemaVersion !== 1 || !Array.isArray(restoredCheckpoint.rooms) ||
+            restoredCheckpoint.rooms.length > 64) invalid()
+        const subjects = new Set(), matches = new Set()
+        for (const raw of JSON.parse(JSON.stringify(restoredCheckpoint.rooms))) {
+            if (!raw || typeof raw.id !== 'string' || !raw.id || rooms.has(raw.id) ||
+                !Number.isSafeInteger(raw.revision) || raw.revision < 1 ||
+                !Number.isSafeInteger(raw.sequence) || raw.sequence < 1 ||
+                !Array.isArray(raw.seats) || raw.seats.length < 2 || raw.seats.length > 7 ||
+                !Number.isFinite(raw.inviteExpiresAt) || raw.inviteExpiresAt < 0 ||
+                (raw.inviteDigest !== null && !/^[0-9a-f]{64}$/.test(raw.inviteDigest))) invalid()
+            const config = raw.setup
+            if (config?.ruleset !== 'adaptive' || config.positions !== 'random' ||
+                !Array.isArray(config.controllers) || config.controllers.length !== raw.seats.length ||
+                raw.seats.some((seat, id) => !seat || seat.id !== id ||
+                    (seat.controller !== 'human' && !levels.includes(seat.controller)) ||
+                    (seat.subject !== null && (seat.controller !== 'human' || typeof seat.subject !== 'string' || !seat.subject ||
+                        typeof seat.nickname !== 'string' || !Number.isSafeInteger(seat.joined) || seat.joined < 1 ||
+                        subjects.has(seat.subject))) ||
+                    typeof seat.ready !== 'boolean')) invalid()
+            const members = raw.seats.filter(s => s.subject)
+            if (!members.some(s => s.subject === raw.host) ||
+                new Set(members.map(s => s.subject)).size !== members.length) invalid()
+            for (const member of members) subjects.add(member.subject)
+            const { match, ...room } = raw
+            if (match) {
+                if (!authority?.restoreOnlineMatch || matches.has(match.id) ||
+                    raw.inviteDigest !== null || raw.inviteExpiresAt !== 0 ||
+                    raw.seats.some(s => s.controller === 'human' && !s.subject) ||
+                    match.setup?.ruleset !== config.ruleset || match.setup?.positions !== config.positions ||
+                    match.setup?.numPlayers !== raw.seats.length ||
+                    JSON.stringify(match.setup?.controllers) !== JSON.stringify(raw.seats.map(s => s.controller))) invalid()
+                room.match = authority.restoreOnlineMatch(match)
+                matches.add(match.id)
+            }
+            rooms.set(room.id, room)
+        }
+        // Start timers only after *all* stored rooms validate.
+        for (const room of rooms.values()) room.match?.startBots()
+    }
+    // Process-local owner only. A durable repository still needs a transaction
+    // boundary before publication; checkpoints alone do not provide durability.
+    return { handle, checkpoint, stop }
 }
 
 module.exports = {

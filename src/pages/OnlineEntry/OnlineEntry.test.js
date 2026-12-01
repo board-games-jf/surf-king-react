@@ -172,3 +172,20 @@ test('Play vs Bots configures an implicit private solo match without a lobby or 
     expect(screen.queryByLabelText('Private invitation')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ready' })).not.toBeInTheDocument()
 })
+
+
+test('Resume Game finds only the existing authorized match and never creates one', async () => {
+    const identity = { ...initial, profile: { ...initial.profile, saved: true } }
+    const roomRequest = jest.fn(async (_subject, command) => {
+        if (command.action !== 'mine') throw Error('unexpected command')
+        return { room: null }
+    })
+    mount({ status: 'ready', identity }, { roomsAvailable: true, roomRequest })
+    fireEvent.click(await screen.findByRole('button', { name: /Resume Game/ }))
+    expect(await screen.findByText('No active private match for this account.')).toBeInTheDocument()
+    expect(roomRequest).toHaveBeenCalledWith(identity.subject, { action: 'mine' })
+    expect(screen.queryByRole('button', { name: 'Create private room' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Join room' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to online profile' }))
+    expect(await screen.findByRole('button', { name: /Play with Friends/ })).toBeInTheDocument()
+})

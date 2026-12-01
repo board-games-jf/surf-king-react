@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { createOnlineMatch, supportsOnlineMatch } from './createOnlineMatch'
+import { createOnlineMatch, supportsOnlineMatch, restoreOnlineMatch } from './createOnlineMatch'
 import { onlinePresentation } from '../components/MatchSession/createOnlineSession'
 import { r1DecisionView } from '../game/bots/controllers'
 import { chooseR1BotAction } from '../game/bots/r1Policy'
@@ -180,6 +180,63 @@ test('bot scheduler failure pauses without committing another action', () => {
     expect(record.state._stateID).toBe(revision)
 })
 
+
+test('restart preserves private engine state, RNG and actor-keyed receipts', () => {
+    const original = createOnlineMatch({ setup, id: 'restart-test', seed: 'restart-test-seed' })
+    const actor = original.view(0).currentPlayer
+    const before = original.view(actor)
+    const intent = before.legalIntents.find(choice => choice.type === 'quickManeuver')
+    const command = input(before, intent)
+    const accepted = original.submit(actor, command)
+    const checkpoint = JSON.parse(JSON.stringify(original.checkpoint()))
+    const restored = restoreOnlineMatch(checkpoint)
+    for (let seat = 0; seat < setup.numPlayers; seat++) {
+        expect(restored.view(seat)).toEqual(original.view(seat))
+    }
+    expect(restored.submit(actor, command)).toEqual(accepted)
+    const nextActor = accepted.currentPlayer
+    const next = original.view(nextActor)
+    const nextCommand = input(next, next.legalIntents.find(choice => choice.type === 'quickManeuver'), 'restart-command-00001')
+    expect(restored.submit(nextActor, nextCommand)).toEqual(original.submit(nextActor, nextCommand))
+    expect(restored.checkpoint()).toEqual(original.checkpoint())
+    reject(() => restoreOnlineMatch({ ...checkpoint, schemaVersion: 999 }), 'INVALID_CHECKPOINT')
+    reject(() => restoreOnlineMatch({ ...checkpoint, rulesVersion: 'incompatible' }), 'INVALID_CHECKPOINT')
+    const invalid = JSON.parse(JSON.stringify(checkpoint))
+    delete invalid.record.state.plugins.random
+    reject(() => restoreOnlineMatch(invalid), 'INVALID_CHECKPOINT')
+    const corrupted = JSON.parse(JSON.stringify(checkpoint))
+    corrupted.record.receipts = []
+    reject(() => restoreOnlineMatch(corrupted), 'INVALID_CHECKPOINT')
+})
+
+test('restored bot work advances the same revision once and invalidates the stopped instance ticket', () => {
+    const config = { ...setup, numPlayers: 2, controllers: ['human','hard'] }
+    const originalQueue = []
+    const original = createOnlineMatch({ setup: config, id: 'restart-bot', seed: 'restart-bot-seed',
+        schedule: callback => { originalQueue.push(callback) } })
+    original.startBots()
+    const before = original.view(0)
+    if (before.currentPlayer === 0) original.submit(0, input(before, before.legalIntents.find(choice => choice.type === 'quickManeuver')))
+    expect(originalQueue).toHaveLength(1)
+    const saved = original.checkpoint()
+    original.stopBots()
+    originalQueue.shift()()
+    expect(original.checkpoint()).toEqual(saved)
+    const restoredQueue = []
+    const restored = restoreOnlineMatch(saved, { schedule: callback => { restoredQueue.push(callback) } })
+    expect(restored.view(0)).toEqual(original.view(0))
+    restored.startBots()
+    restored.startBots()
+    expect(restoredQueue).toHaveLength(1)
+    const ticket = restoredQueue.shift()
+    ticket()
+    const after = restored.checkpoint()
+    expect(after.record.state._stateID).toBeGreaterThan(saved.record.state._stateID)
+    ticket()
+    expect(restored.checkpoint()).toEqual(after)
+    restored.stopBots()
+})
+
 test.each([2, 3, 4, 5, 6, 7])('online Dynamic Random exposes the same narrow mask (%i)', numPlayers => {
     let record
     const match = createOnlineMatch({ setup: { ...setup, numPlayers, controllers: Array(numPlayers).fill('human') },
@@ -195,5 +252,37 @@ test.each([2, 3, 4, 5, 6, 7])('online Dynamic Random exposes the same narrow mas
     const other = (actor + 1) % numPlayers
     expect(view.state.G.players[other].hand).toBeUndefined()
     expect(match.view(other).legalIntents).toEqual([])
-    match.dispose?.()
+    match.stopBots()
 })
+
+
+test.each([[2, 23, 22, 2], [4, 37, 34, 4], [6, 53, 50, 6]])(
+    'checkpoint restore preserves old and new finish access (%i players)', (numPlayers, legacySize, narrowSize, cut) => {
+        const original = createOnlineMatch({ setup: { ...setup, numPlayers, controllers: Array(numPlayers).fill('human') },
+            id: 'restore-topology', seed: 'restore-topology-' + numPlayers })
+        const narrow = original.checkpoint()
+        const actor = Number(narrow.record.state.ctx.currentPlayer)
+        narrow.record.state.G.players[actor].cellPosition = 43
+        const legacy = JSON.parse(JSON.stringify(narrow))
+        // Restore a constructed trusted fixture with the old canonical mask.
+        // Row 13 was the only difference from the new setup.
+        const removed = cut === 2 ? [47] : [46, 47, 48]
+        legacy.record.state.G.boardSize = legacySize
+        legacy.record.state.G.activeCellIds = [...narrow.record.state.G.activeCellIds, ...removed].sort((a, b) => a - b)
+        const restoredOld = restoreOnlineMatch(legacy)
+        const restoredNew = restoreOnlineMatch(narrow)
+        expect(restoredOld.view(actor).state.G.activeCellIds).toHaveLength(legacySize)
+        expect(restoredNew.view(actor).state.G.activeCellIds).toHaveLength(narrowSize)
+        const toRemoved = choice => choice.type === 'quickManeuver' && choice.args[0] === 47
+        expect(restoredOld.view(actor).legalIntents.some(toRemoved)).toBe(true)
+        expect(restoredNew.view(actor).legalIntents.some(toRemoved)).toBe(false)
+        expect(restoredOld.checkpoint()).toEqual(legacy)
+        expect(restoredNew.checkpoint()).toEqual(narrow)
+        const beach = choice => choice.type === 'quickManeuver' && choice.args[0] === 50
+        for (const match of [restoredOld, restoredNew]) {
+            const view = match.view(actor)
+            expect(view.legalIntents.some(beach)).toBe(true)
+            match.submit(actor, input(view, view.legalIntents.find(beach)))
+            expect(match.checkpoint().record.state.G.winner).toBe(actor)
+        }
+    })
