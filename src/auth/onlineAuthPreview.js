@@ -28,7 +28,7 @@ export function getOnlineAuthConfig(env, location) {
         // Canonical application base path only, without credentials, query, hash,
         // wildcards, encoded separators or a cross-origin redirect.
         if (!validProtocol || redirect.origin !== location.origin ||
-            redirect.username || redirect.password || redirect.search || redirect.hash ||
+            redirect.username || redirect.password || redirectTo.includes('?') || redirectTo.includes('#') ||
             !/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(redirect.pathname) ||
             redirect.href !== redirectTo ||
             (location.pathname && location.pathname !== redirect.pathname)) return null
