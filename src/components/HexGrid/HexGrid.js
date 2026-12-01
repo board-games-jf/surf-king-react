@@ -1,4 +1,5 @@
 import { hexNumber } from '../../map/layout/hexNumber'
+import { FINISH_POST_OFFSETS, hasFinishGate } from '../../map/layout/finishGate'
 import React, { useId } from 'react'
 import { BOARD_LAYOUT } from '../../map/layout/boardLayout'
 import manifest from '../../map/layout/board-layout.json'
@@ -103,6 +104,13 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                             viewBox="0 0 400 340" style={{ pointerEvents: 'none' }}>
                             {renderCell(id)}
                         </svg>
+                        {hasFinishGate(id, activeCellIds) && <g pointerEvents="none" aria-hidden="true" data-finish-gate={id}>
+                            {FINISH_POST_OFFSETS.map(({ x, z }) => <g key={x} transform={`translate(${x} ${z})`}>
+                                <ellipse rx=".16" ry=".10" fill="#79591f" opacity=".36"/>
+                                <rect x="-.078" y="-.34" width=".156" height=".36" rx=".078" fill="#e1ae3b" stroke="#ffe8a4" strokeWidth=".025"/>
+                                <path d="M-.034 -.25 V-.07" stroke="#fff0b0" strokeWidth=".035" strokeLinecap="round"/>
+                            </g>)}
+                        </g>}
                         {activeCellIds && <g pointerEvents="none" aria-hidden="true">
                             <rect x="-.29" y=".69" width=".58" height=".29" rx=".13" fill="#11544e" fillOpacity=".9"/>
                             <text x="0" y=".905" textAnchor="middle" fontSize=".22" fontWeight="bold" fill={id >= 49 ? '#ffe2a0' : '#fff'} data-hex-number={hexNumber(id, activeCellIds)}>{hexNumber(id, activeCellIds)}</text>

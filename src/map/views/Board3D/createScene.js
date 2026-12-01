@@ -1,6 +1,7 @@
 import { rendererCueStart, timedCueReady } from '../../../game/cueTime'
 import { TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from '../../../game/terrainPresentation'
 import { hexNumber } from '../../layout/hexNumber'
+import { FINISH_POST_OFFSETS, hasFinishGate } from '../../layout/finishGate'
 import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
 import { createVictoryWave } from './createVictoryWave'
@@ -605,6 +606,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   const lines=new THREE.LineBasicMaterial({color:'#b9ffec',transparent:true,opacity:.77})
   const targets = []
   const cellGroups = new Map()
+  const finishPostGroups = new Map()
   let activeCellIds = null
   const active = id => !activeCellIds || activeCellIds.has(id)
   const hexDepth = createHexDepth(BOARD_LAYOUT, R)
@@ -617,6 +619,10 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     color: '#ffd574', transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide
   })
   const finishEdgeMaterial = new THREE.LineBasicMaterial({ color: '#ffdb80', transparent: true, opacity: .95, depthTest: false })
+  const postMaterial = new THREE.MeshStandardMaterial({ color: '#e1ae3b', metalness: .28, roughness: .4 })
+  const postGeometry = new THREE.CylinderGeometry(.085, .105, .58, 16)
+  const postCapGeometry = new THREE.SphereGeometry(.085, 16, 8)
+  const postBaseGeometry = new THREE.CylinderGeometry(.15, .16, .055, 20)
   const cellLabels = new THREE.Group()
   const cellLabelGeometry = new THREE.PlaneGeometry(.84, .525)
   scene.add(cellLabels)
@@ -642,6 +648,20 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     cellGroup.add(edge)
     edge.visible = !studioVictory
     if (cell.id >= 49) {
+      // Decorative only: never added to the raycast target list.
+      const posts = new THREE.Group()
+      for (const { x, z } of FINISH_POST_OFFSETS) {
+        const base = new THREE.Mesh(postBaseGeometry, postMaterial)
+        const post = new THREE.Mesh(postGeometry, postMaterial)
+        const cap = new THREE.Mesh(postCapGeometry, postMaterial)
+        base.position.set(cell.x + x, .15, cell.z + z)
+        post.position.set(cell.x + x, .46, cell.z + z)
+        cap.position.set(cell.x + x, .75, cell.z + z)
+        posts.add(base, post, cap)
+      }
+      posts.visible = false
+      finishPostGroups.set(cell.id, posts)
+      cellGroup.add(posts)
       const finishFill = new THREE.Mesh(shapeGeo, finishFillMaterial)
       finishFill.rotation.x = -Math.PI / 2
       finishFill.position.set(cell.x, .19, cell.z)
@@ -907,6 +927,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function update(snapshot){
     activeCellIds = snapshot.activeCellIds ? new Set(snapshot.activeCellIds) : null
     cellGroups.forEach((group, id) => { group.visible = active(id) })
+    finishPostGroups.forEach((group, id) => { group.visible = !studioVictory && hasFinishGate(id, snapshot.activeCellIds) })
     cellLabels.children.forEach(label => {
       const id = label.userData.cellId
       label.visible = active(id) && !studioVictory
