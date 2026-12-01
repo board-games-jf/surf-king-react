@@ -75,7 +75,7 @@ export default function OnlineEntry({ adapter, callback = {} }) {
         } catch {
             if (mounted.current) {
                 setView({ status: 'error' })
-                setError('Authentication could not be verified. Retry the session check; no new account has been created automatically.')
+                setError('Authentication could not be verified. Retry the session check; no replacement account will be created automatically.')
             }
         } finally {
             inFlight.current = false
@@ -117,7 +117,7 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     const ready = view.status === 'ready'
     const profileSaved = ready && identity.profile.saved
     const disabled = busy || !ready
-    return <main className="sk-match-setup">
+    return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
         <div className="sk-setup-layout">
