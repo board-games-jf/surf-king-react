@@ -77,7 +77,6 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     expect(screen.getByText('Drop In requires at least 2 energy.', { selector: '#r1-drop-status' })).toBeInTheDocument()
     G.players[0].energy = 2
     G.currentMove = 'current_second'
-    G.message = 'Surf Current: choose your mandatory second step.'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
@@ -1319,6 +1318,7 @@ test('Surf Current shows mandatory step progress and no voluntary finish control
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     G.players[0].cellPosition = 7
     G.currentMove = 'current_second'
+    G.message = 'Surf Current: choose your mandatory second step.'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByText(G.message)).not.toBeInTheDocument()
