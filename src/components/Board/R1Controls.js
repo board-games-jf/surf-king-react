@@ -729,14 +729,13 @@ export default function R1Controls({
     )
     const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers)
     const showVictory = winner && !victoryPending
-    const resultPanel = !rollingDrop &&
-        (showVictory ||
-            showDice ||
-            (!winner && G.message &&
-                G.message !== dismissedMessage &&
-                !G.message.startsWith('Drop In:') &&
-                !['Round 1: no attacks.', 'Choose a card, attack or move.'].includes(G.message) &&
-                /fell|lost|loses|recover|swap|redirect|jumped|surf current|kept/i.test(G.message))) && (
+    const showMatchMessage = !rollingDrop && !winner && G.message &&
+        G.message !== dismissedMessage &&
+        !G.message.startsWith('Drop In:') &&
+        !['Round 1: no attacks.', 'Choose a card, attack or move.'].includes(G.message) &&
+        !/^Surf Current: choose your .*mandatory.*step\.$/i.test(G.message) &&
+        /fell|lost|loses|recover|swap|redirect|jumped|surf current|kept/i.test(G.message)
+    const resultPanel = !rollingDrop && (showVictory || showDice) && (
             <div
                 className={'r1-match-event' + (showDice ? ' r1-dice-event' : '') + (showDice && !humanActionsBlocked ? '' : ' r1-glass')}
                 data-outcome={showDice ? dropPresentation.tone : undefined}
@@ -750,8 +749,7 @@ export default function R1Controls({
                         <span>{G.winnerReason === 'dominion' ? 'Last surfer standing.' : 'First to the beach.'}</span>
                     </>
                 ) : (
-                    !winner && G.message !== dismissedMessage &&
-                    !(G.dropResult && G.message?.startsWith('Drop In:')) && <span>{G.message}</span>
+                    showMatchMessage && <span>{G.message}</span>
                 )}
                 {showDice && (
                     <PanelHeader
@@ -1138,6 +1136,7 @@ export default function R1Controls({
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                     showCardCount={false}>
                     {viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
+                    {!showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
 
                     {!humanActionsBlocked && <>
                         {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}

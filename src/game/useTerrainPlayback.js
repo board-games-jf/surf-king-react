@@ -14,7 +14,10 @@ export function useTerrainPlayback(source, fast = false, resetKey = null) {
     // Settle elapsed stages before accepting a new snapshot, so newly
     // appended outcomes never inherit time from before their arrival.
     const now = Date.now()
-    const settled = catchUpCueQueue(stored, stored.queue[0], stored.cueStartedAt, now, durationFor)
+    const caughtUp = catchUpCueQueue(stored, stored.queue[0], stored.cueStartedAt, now, durationFor)
+    const effect = caughtUp.parallelEffect
+    const settled = effect && now >= effect.startedAt + effect.durationMs
+        ? { ...caughtUp, parallelEffect: null } : caughtUp
     const playback = stampCueQueue(settled, updateTerrainPlayback(settled, source, fast, resetKey), now)
     if (playback !== stored) setStored(playback)
     const cue = playback.queue[0]
@@ -22,6 +25,10 @@ export function useTerrainPlayback(source, fast = false, resetKey = null) {
     const advance = useCallback((expected, startedAt, wakeAt) =>
         setStored(current => catchUpCueQueue(current, expected, startedAt, wakeAt, durationFor)), [durationFor])
     useCueClock(cue, cueStartedAt, durationFor(cue), advance)
+    const parallel = playback.parallelEffect
+    const expireParallel = useCallback((expected) => setStored(current =>
+        current.parallelEffect === expected ? { ...current, parallelEffect: null } : current), [])
+    useCueClock(parallel, parallel?.startedAt, parallel?.durationMs, expireParallel)
     const skipVictory = () => {
         if (cue?.kind === 'victory') setStored(current => skipCueQueue(current, cue, Date.now()))
     }
