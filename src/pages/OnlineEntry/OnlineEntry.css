@@ -6,4 +6,4 @@
 .sk-online-avatar svg { width:40px; height:40px; }
 .sk-online-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 .sk-online-subject { overflow-wrap:anywhere; display:block; }
-.sk-match-setup .sk-setup-positions button:disabled { opacity:.6; cursor:not-allowed; }
+.sk-online-entry .sk-setup-positions button:disabled { opacity:.6; cursor:not-allowed; }
