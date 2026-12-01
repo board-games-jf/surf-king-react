@@ -89,7 +89,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             setLoaded(true)
             setInvite(previous => next && next.hostSeat === next.viewerSeat
                 ? result.invite ? { code: result.invite, expires: next.inviteExpiresAt }
-                    : previous?.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
+                    : previous && previous.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
                 : null)
             if (action === 'create' || action === 'createSolo' || action === 'join') {
                 setSettingUp(false)
