@@ -28,8 +28,8 @@ test('ready host starts the real engine; a shared draft choice advances both mem
     const other = active === 0 ? friend : host
     mounted.unmount()
     const actorAdapter = adapterFor(actor)
-    const original = Object.getOwnPropertyDescriptor(window.crypto, 'randomUUID')
-    Object.defineProperty(window.crypto, 'randomUUID', { configurable: true, value: () => 'draft-ui-command-00001' })
+    const original = Object.getOwnPropertyDescriptor(window, 'crypto')
+    Object.defineProperty(window, 'crypto', { configurable: true, value: { randomUUID: () => 'draft-ui-command-00001' } })
     try {
         render(<PrivateRooms adapter={actorAdapter} subject={actor.subject} onBack={() => {}}/>)
         const view = service.handle(actor, { action: 'mine' }).room.match
@@ -43,7 +43,7 @@ test('ready host starts the real engine; a shared draft choice advances both mem
         expect(service.handle(other, { action: 'mine' }).room.match.stage).toBe('gameplay-pending')
         expect(screen.queryByText(actor.subject)).not.toBeInTheDocument()
     } finally {
-        if (original) Object.defineProperty(window.crypto, 'randomUUID', original)
-        else delete window.crypto.randomUUID
+        if (original) Object.defineProperty(window, 'crypto', original)
+        else delete window.crypto
     }
 })
