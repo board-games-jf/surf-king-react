@@ -55,7 +55,7 @@ function LivePrivateMatch({ match, controllers, connected, submit }) {
 }
 
 // Actual room UI; the server supplies all membership and revision state.
-export default function PrivateRooms({ adapter, subject, initialInvite = '', solo = false, onBack }) {
+export default function PrivateRooms({ adapter, subject, initialInvite = '', solo = false, resumeOnly = false, onBack }) {
     const [room, setRoom] = useState(null)
     const [invite, setInvite] = useState(null)
     const [joinValue, setJoinValue] = useState(initialInvite)
@@ -123,7 +123,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         return request(action, { roomId: room.id, revision: room.revision, ...data })
     }
 
-    if ((settingUp || (solo && loaded)) && !room) return <>
+    if (!resumeOnly && (settingUp || (solo && loaded)) && !room) return <>
         {error && <p role="alert">{error}</p>}
         <MatchSetup participantMode={solo ? 'bots' : 'friends'} submitLabel={solo ? 'Start private match' : 'Create private room'}
             onBack={solo ? onBack : () => setSettingUp(false)}
@@ -176,7 +176,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             <section className="sk-setup-panel sk-setup-options" aria-label="Private room">
                 {error && <p role="alert">{error}</p>}
                 {!connected && <p role="status">{loaded ? 'Reconnecting — actions are unavailable.' : 'Checking private rooms…'}</p>}
-                {!room && loaded && <>
+                {resumeOnly && connected && loaded && !room?.match && <p role="status">No active private match for this account.</p>}
+                {!resumeOnly && !room && loaded && <>
                     <h2>Play with Friends</h2>
                     <Fab size="medium" variant="extended" disabled={!connected || busy} onClick={() => setSettingUp(true)}>Create private room</Fab>
                     <form onSubmit={event => {
@@ -190,7 +191,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                         <Fab type="submit" size="medium" variant="extended" disabled={!connected || busy || !readInvite(joinValue)}>Join room</Fab>
                     </form>
                 </>}
-                {room && <>
+                {!resumeOnly && room && <>
                     <h2>{isHost ? 'You are the host' : 'Waiting for the host'}</h2>
                     <p>Dynamic Board · {room.setup.numPlayers} players · Random</p>
                     <table className="sk-setup-resources">

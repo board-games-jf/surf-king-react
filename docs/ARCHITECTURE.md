@@ -49,6 +49,10 @@ The authority factory accepts only the owner-approved Dynamic Random configurati
 
 Dynamic Random admits human and bot controllers using the same real engine. The server-owned match closure schedules one work item for the committed revision and acting bot seat, rechecks it, passes the existing actor-scoped decision view into `chooseR1BotAction`, and applies the resulting intent through the same revision/receipt boundary as a human. No public bot command entry, raw policy input or client scheduler. Start solo via an authenticated implicit private room without an invite; mixed rooms retain normal readiness. The viewer receives only public bot status and their own hand. Process-local timer, provisional pacing and safe failure pause; durable scheduling/restart and ordered missed events remain pending.
 
+## Private restart checkpoints (#171 candidate)
+
+The server authority exports a versioned private checkpoint (setup, seed, full engine state including RNG, receipts, events and paused bot status). The room service exports server-only room membership and invite digests plus match checkpoints, validates compatible stored envelopes before scheduling any restored bot work, and can invalidate its old tickets. Checkpoints are trusted server-storage inputs only, never player-facing commands or projections. Explicit Resume Game uses the existing verified member lookup; no nickname or invite-based recovery. The current development server is still memory-only. A future transactional repository must commit changes before publication/acknowledgement; restore capability by itself does not satisfy this requirement.
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid

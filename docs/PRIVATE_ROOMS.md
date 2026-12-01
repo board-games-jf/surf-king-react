@@ -40,3 +40,7 @@ SK-DEC-098 limits online creation and execution to Dynamic Board / Random. Selec
 ## Online bots candidate (#169)
 
 Play vs Bots configures Dynamic Random, then starts an implicit private solo match with one human and bot seats only. Mixed friends rooms can start with occupied/ready humans and configured bots. The server owns bot timers and uses existing policy/actor decision view; the browser never executes bot moves. Bot failures pause safely and are visible. Process-local, provisional 1200ms pacing with snapshot polling; no durable recovery or complete ordered effect playback. No deployment.
+
+## Resume and restart checkpoints candidate (#171)
+
+Resume Game opens the current authenticated member's match (or reports no active private match). It does not create a room. Server-only checkpoint/export/restore preserves room identity, verified memberships, invite digest, private engine state/RNG, version, revision and receipt/event ledger. A new service instance can rebuild from a trusted stored checkpoint and resume eligible bot work after full validation; invalid/incompatible checkpoints fail closed. No database or automatic checkpoint write is configured yet: the running development server remains memory-only, and restart without externally stored state still loses games. Supabase transaction integration and actual DB recovery tests remain required.

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { createOnlineMatch, supportsOnlineMatch } from './createOnlineMatch'
+import { createOnlineMatch, supportsOnlineMatch, restoreOnlineMatch } from './createOnlineMatch'
 import { onlinePresentation } from '../components/MatchSession/createOnlineSession'
 import { r1DecisionView } from '../game/bots/controllers'
 import { chooseR1BotAction } from '../game/bots/r1Policy'
@@ -178,4 +178,61 @@ test('bot scheduler failure pauses without committing another action', () => {
     expect(match.view(0).legalIntents).toEqual([])
     match.startBots()
     expect(record.state._stateID).toBe(revision)
+})
+
+
+test('restart preserves private engine state, RNG and actor-keyed receipts', () => {
+    const original = createOnlineMatch({ setup, id: 'restart-test', seed: 'restart-test-seed' })
+    const actor = original.view(0).currentPlayer
+    const before = original.view(actor)
+    const intent = before.legalIntents.find(choice => choice.type === 'quickManeuver')
+    const command = input(before, intent)
+    const accepted = original.submit(actor, command)
+    const checkpoint = JSON.parse(JSON.stringify(original.checkpoint()))
+    const restored = restoreOnlineMatch(checkpoint)
+    for (let seat = 0; seat < setup.numPlayers; seat++) {
+        expect(restored.view(seat)).toEqual(original.view(seat))
+    }
+    expect(restored.submit(actor, command)).toEqual(accepted)
+    const nextActor = accepted.currentPlayer
+    const next = original.view(nextActor)
+    const nextCommand = input(next, next.legalIntents.find(choice => choice.type === 'quickManeuver'), 'restart-command-00001')
+    expect(restored.submit(nextActor, nextCommand)).toEqual(original.submit(nextActor, nextCommand))
+    expect(restored.checkpoint()).toEqual(original.checkpoint())
+    reject(() => restoreOnlineMatch({ ...checkpoint, schemaVersion: 999 }), 'INVALID_CHECKPOINT')
+    reject(() => restoreOnlineMatch({ ...checkpoint, rulesVersion: 'incompatible' }), 'INVALID_CHECKPOINT')
+    const invalid = JSON.parse(JSON.stringify(checkpoint))
+    delete invalid.record.state.plugins.random
+    reject(() => restoreOnlineMatch(invalid), 'INVALID_CHECKPOINT')
+    const corrupted = JSON.parse(JSON.stringify(checkpoint))
+    corrupted.record.receipts = []
+    reject(() => restoreOnlineMatch(corrupted), 'INVALID_CHECKPOINT')
+})
+
+test('restored bot work advances the same revision once and invalidates the stopped instance ticket', () => {
+    const config = { ...setup, numPlayers: 2, controllers: ['human','hard'] }
+    const originalQueue = []
+    const original = createOnlineMatch({ setup: config, id: 'restart-bot', seed: 'restart-bot-seed',
+        schedule: callback => { originalQueue.push(callback) } })
+    original.startBots()
+    const before = original.view(0)
+    if (before.currentPlayer === 0) original.submit(0, input(before, before.legalIntents.find(choice => choice.type === 'quickManeuver')))
+    expect(originalQueue).toHaveLength(1)
+    const saved = original.checkpoint()
+    original.stopBots()
+    originalQueue.shift()()
+    expect(original.checkpoint()).toEqual(saved)
+    const restoredQueue = []
+    const restored = restoreOnlineMatch(saved, { schedule: callback => { restoredQueue.push(callback) } })
+    expect(restored.view(0)).toEqual(original.view(0))
+    restored.startBots()
+    restored.startBots()
+    expect(restoredQueue).toHaveLength(1)
+    const ticket = restoredQueue.shift()
+    ticket()
+    const after = restored.checkpoint()
+    expect(after.record.state._stateID).toBeGreaterThan(saved.record.state._stateID)
+    ticket()
+    expect(restored.checkpoint()).toEqual(after)
+    restored.stopBots()
 })
