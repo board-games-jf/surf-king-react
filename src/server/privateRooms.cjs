@@ -41,7 +41,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority }) {
             value.positions !== 'random' ||
             !Array.isArray(value.controllers) || value.controllers.length !== value.numPlayers ||
             value.controllers[0] !== 'human' || value.controllers.some(c => c !== 'human' && !levels.includes(c))) fail('INVALID_SETUP')
-        return { ruleset: value.ruleset, positions: value.positions, controllers: value.controllers.slice() }
+        return { ruleset: value.ruleset, positions: value.positions, numPlayers: value.numPlayers, controllers: value.controllers.slice() }
     }
     function rotate(room) {
         const invite = random(32)
