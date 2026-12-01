@@ -1,20 +1,60 @@
 import { createOnlineAuth } from './createOnlineAuth'
 
 const STORAGE_KEY = 'surf-king-online-auth-v1'
+const DEVELOPMENT_PROJECT = 'https://eamxnvgmdnxsafpnqaiz.supabase.co'
+const DEVELOPMENT_ORIGIN = 'http://localhost:3002'
 
-// This initial entry is only for the already authorized local development project.
-// The caller passes the installed, pinned Supabase createClient function.
-export function isOnlineAuthPreviewEnabled(env, location) {
-    return env.NODE_ENV === 'development' &&
-        env.REACT_APP_ONLINE_AUTH_PREVIEW === 'true' &&
-        location.origin === 'http://localhost:3002' &&
-        env.REACT_APP_SUPABASE_URL === 'https://eamxnvgmdnxsafpnqaiz.supabase.co' &&
-        /^sb_publishable_[A-Za-z0-9_-]+$/.test(env.REACT_APP_SUPABASE_PUBLISHABLE_KEY || '')
+// Local development keeps its existing configuration and browser session.
+// Hosted builds must explicitly supply their exact HTTPS application URL.
+export function getOnlineAuthConfig(env, location) {
+    const projectUrl = env.REACT_APP_SUPABASE_URL || ''
+    const key = env.REACT_APP_SUPABASE_PUBLISHABLE_KEY || ''
+    if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(projectUrl) ||
+        !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return null
+
+    const localDevelopment = env.NODE_ENV === 'development' &&
+        location.origin === DEVELOPMENT_ORIGIN && projectUrl === DEVELOPMENT_PROJECT
+    const enabled = env.REACT_APP_ONLINE_AUTH_ENABLED
+    const legacy = enabled === undefined && localDevelopment &&
+        env.REACT_APP_ONLINE_AUTH_PREVIEW === 'true'
+    if (enabled !== 'true' && !legacy) return null
+
+    const redirectTo = env.REACT_APP_ONLINE_AUTH_REDIRECT_URL ||
+        (localDevelopment ? DEVELOPMENT_ORIGIN + '/' : '')
+    try {
+        const redirect = new URL(redirectTo)
+        const validProtocol = redirect.protocol === 'https:' ||
+            (localDevelopment && redirect.origin === DEVELOPMENT_ORIGIN)
+        // Canonical application base path only, without credentials, query, hash,
+        // wildcards, encoded separators or a cross-origin redirect.
+        if (!validProtocol || redirect.origin !== location.origin ||
+            redirect.username || redirect.password || redirect.search || redirect.hash ||
+            !/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(redirect.pathname) ||
+            redirect.href !== redirectTo ||
+            (location.pathname && location.pathname !== redirect.pathname)) return null
+        const local = localDevelopment && redirect.pathname === '/'
+        const namespace = local ? '' : ':' + projectUrl + ':' + redirect.pathname
+        return {
+            projectUrl, key, redirectTo,
+            callbackPath: redirect.pathname,
+            storageKey: STORAGE_KEY + namespace,
+            attemptKey: 'surf-king-online-auth-attempt-v1' + namespace,
+            // Hosted linking remains gated on actual provider collision tests.
+            allowLinking: local,
+        }
+    } catch {
+        return null
+    }
 }
 
-export function takeOnlineCallback(browser) {
+export function isOnlineAuthEnabled(env, location) {
+    return getOnlineAuthConfig(env, location) !== null
+}
+
+export function takeOnlineCallback(browser, env = process.env) {
     const url = new URL(browser.location.href)
-    if (url.pathname !== '/' || url.hash.startsWith('#/')) return {}
+    const config = getOnlineAuthConfig(env, url)
+    if (!config || url.pathname !== config.callbackPath || url.hash.startsWith('#/')) return {}
     const params = url.searchParams
     const code = params.get('code')
     const rejected = params.has('error') || params.has('error_code')
@@ -23,26 +63,27 @@ export function takeOnlineCallback(browser) {
     // Reject implicit-flow credentials rather than leave them in the URL or router.
     const implicit = fragment.has('access_token') || fragment.has('refresh_token')
     if (!code && !rejected && !fragmentError && !implicit) return {}
-    // Only the root callback is allowlisted for this localhost preview.
-    browser.history.replaceState(null, '', '/#/online')
+    browser.history.replaceState(null, '', config.callbackPath + '#/online')
     return { code: rejected || fragmentError || implicit ? null : code, rejected: rejected || fragmentError || implicit }
 }
 
 export function createConfiguredOnlineAuth({ createClient, env, browser }) {
-    if (!isOnlineAuthPreviewEnabled(env, browser.location)) throw new Error('online_preview_unavailable')
-    const client = createClient(env.REACT_APP_SUPABASE_URL, env.REACT_APP_SUPABASE_PUBLISHABLE_KEY, {
+    const config = getOnlineAuthConfig(env, browser.location)
+    if (!config) throw new Error('online_auth_unavailable')
+    const client = createClient(config.projectUrl, config.key, {
         auth: {
             flowType: 'pkce',
             detectSessionInUrl: false,
             persistSession: true,
             autoRefreshToken: true,
-            storageKey: STORAGE_KEY,
+            storageKey: config.storageKey,
         },
     })
     return createOnlineAuth({
         auth: client.auth,
         storage: browser.localStorage,
-        redirectTo: browser.location.origin + '/',
-        allowLinking: true,
+        redirectTo: config.redirectTo,
+        attemptKey: config.attemptKey,
+        allowLinking: config.allowLinking,
     })
 }
