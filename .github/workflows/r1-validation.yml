@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'fix/126-hex-inspection-smoke' || github.head_ref == 'chore/84-real-client-matches' || github.head_ref == 'fix/108-always-available-card-inspection' || github.head_ref == 'feat/137-online-runtime-spike' || github.head_ref == 'feat/109-local-session-record' || github.head_ref == 'fix/111-combat-roles-and-dock' || github.head_ref == 'feat/157-online-auth-entry'
+    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'fix/126-hex-inspection-smoke' || github.head_ref == 'chore/84-real-client-matches' || github.head_ref == 'fix/108-always-available-card-inspection' || github.head_ref == 'feat/137-online-runtime-spike' || github.head_ref == 'feat/109-local-session-record' || github.head_ref == 'fix/111-combat-roles-and-dock' || github.head_ref == 'feat/157-online-auth-entry' || github.head_ref == 'feat/149-shared-session'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -43,7 +43,7 @@ jobs:
           for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/validate-r1-hud.cjs
       - name: Check local reload in Chromium
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.head_ref == 'feat/109-local-session-record' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (github.head_ref == 'feat/109-local-session-record' || github.head_ref == 'feat/149-shared-session') }}
         run: |
           npm install --prefix "$RUNNER_TEMP/surf-browser" --no-save --ignore-scripts playwright-core@1.51.1
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core"

@@ -3,26 +3,23 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { controllerFor, isBot } from '../../game/bots/controllers'
 import useLocalBots from './useLocalBots'
 import { localMatchHead } from './localMatchStorage'
-import { resolveLocalViewerSeat } from '../../game/viewerSeat'
+import { createLocalSession } from './createLocalSession'
 import { BotHudContext } from '../../components/Board/BotHud'
 import Chevron from '../../components/Icons/Chevron'
 import { collectR1CycloneRoutes, isR1CycloneResolving } from '../../game/terrainPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
-import { Client } from 'boardgame.io/client'
 import { normalizeHistoryArgs, isClassicState, editionWinner } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
-import Board from '../../components/Board/Board'
+import SessionBoard from '../../components/MatchSession/SessionBoard'
 import MatchVictory from '../../components/Board/MatchVictory'
 import { localVictoryResult } from '../../game/victoryPresentation'
-import DraftBoard from './DraftBoard'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
 import { FeedbackIcon, HexBadge, EffectChip } from '../../components/Board/r1FeedbackVisuals'
 import { resolveCardArt, cardTone, terrainArt } from '../../components/Board/r1CardArt'
 import './LocalHistoryGame.css'
 
-// RESET restores the complete local boardgame.io state, including its random plugin.
-export const restoreState = (client, state) => client.store.dispatch({ type: 'RESET', state, clientOnly: true })
+export { restoreState } from './createLocalSession'
 
 // Compare adjacent snapshots, never the last event alone: event metadata persists
 // across turns and is restored with each history branch.
@@ -269,13 +266,9 @@ export function HistoryAction({ action, round, activeCellIds }) {
 
 export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers, initialViewMode = '3d', initialRecord, onPersist, onPlayAgain, onLeave }) {
     // Hydrate the client before any render, subscription or bot timer can see it.
-    const client = useMemo(() => {
-        const local = Client({ game: gameDefinition, numPlayers, debug: false })
-        if (initialRecord) restoreState(local, localMatchHead(initialRecord).state)
-        return local
-    }, [gameDefinition, numPlayers, initialRecord])
-    const initial = useMemo(() => client.store.getState(), [client])
-    const [game, setGame] = useState(() => client.getState())
+    const session = useMemo(() => createLocalSession({ gameDefinition, numPlayers, initialRecord }), [gameDefinition, numPlayers, initialRecord])
+    const initial = useMemo(() => session.getSnapshot(), [session])
+    const [game, setGame] = useState(() => session.getPresentation())
     const [nodes, setNodes] = useState(() => initialRecord?.nodes || [{ id: 0, parent: null, state: initial, action: { playerId: null, move: null, cardName: null, label: initial.G.draft ? 'Draft started' : 'Match started', details: [] } }])
     const [branches, setBranches] = useState(() => initialRecord?.branches || [{ id: 0, name: 'Original', head: 0 }])
     const [activeBranch, setActiveBranch] = useState(initialRecord?.activeBranch ?? 0)
@@ -315,14 +308,12 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const fastTerrain = fastBots && lastAction?.playerId != null && isBot(controllerFor(controllers, lastAction.playerId))
     const terrainPlayback = useTerrainPlayback(selected?.state.G ?? game?.G, fastTerrain,
         activeBranch + ':' + (selected?.id ?? 'live'))
-    const { error: botError, pending: botAction } = useLocalBots(client, game, controllers,
+    const { error: botError, pending: botAction } = useLocalBots(session, game, controllers,
         preview !== null || botsPaused, fastBots, terrainPlayback.queue.length > 0)
-    const noMoves = useMemo(() => Object.fromEntries(Object.keys(client.moves).map((key) => [key, () => {}])), [client])
-
     useEffect(() => {
-        const unsubscribe = client.subscribe(() => {
-            const state = client.store.getState()
-            setGame(client.getState())
+        const unsubscribe = session.subscribe(() => {
+            const state = session.getSnapshot()
+            setGame(session.getPresentation())
             const current = cursor.current
             if (current.restoring || state._stateID === current.stateID) return
             const previous = current.state
@@ -345,12 +336,12 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
             cursor.current.initialSaved = true
             persist()
         }
-        client.start()
+        session.start()
         return () => {
             unsubscribe()
-            client.stop()
+            session.stop()
         }
-    }, [client, persist])
+    }, [session, persist])
 
     const resume = (node) => {
         const current = cursor.current
@@ -360,7 +351,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         current.branch = id
         current.stateID = node.state._stateID
         current.state = node.state
-        restoreState(client, node.state)
+        session.restore(node.state)
         current.restoring = false
         current.branches = [...current.branches, { id, name: 'Branch ' + id, head: node.id }]
         setBranches(current.branches)
@@ -368,7 +359,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         setActiveBranch(id)
         setViewBranch(id)
         setPreview(null)
-        setGame(client.getState())
+        setGame(session.getPresentation())
     }
     const selectedBranch = branches.find((branch) => branch.id === viewBranch) || branches[0]
     const path = []
@@ -395,7 +386,6 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         return () => { observer?.disconnect(); window.removeEventListener('resize', measure) }
     }, [boardState?.G.draft, selected, viewMode, mapHost, boardState?.G.winner])
     if (!boardState) return null
-    const viewerPlayerId = resolveLocalViewerSeat(game.G, game.ctx, controllers)
     const mapTools = { host: mapHost, expanded: mapOpen, onExpandedChange: value => {
         setMapOpen(value)
         if (value) { setOpen(false); setPreview(null) }
@@ -403,11 +393,8 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const level = controllerFor(controllers, boardState.ctx.currentPlayer)
     const botTurn = isBot(level)
     const hasBots = controllers?.some(isBot)
-    const expected = client.store.getState()
-    const humanMoves = !hasBots ? client.moves : Object.fromEntries(Object.entries(client.moves).map(([key, move]) => [key, (...args) => {
-        if (client.store.getState() === expected && !isBot(controllerFor(controllers, expected.ctx.currentPlayer))) move(...args)
-    }]))
-    const boardMoves = selected || botTurn || isR1CycloneResolving(terrainPlayback) ? noMoves : humanMoves
+    const expected = session.getSnapshot()
+    const boardLocked = !!selected || botTurn || isR1CycloneResolving(terrainPlayback)
     const botHud = hasBots ? {
         paused: botsPaused, fast: fastBots,
         togglePaused: () => setBotsPaused(value => !value),
@@ -425,9 +412,9 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         <BotHudContext.Provider value={botHud}>
         <div ref={matchRoot} className="bgio-client r1-local-history-game" data-edition={boardState.G.ruleset === 'R1' ? 'r1' : 'classic'}>
             <div className={selected ? 'r1-history-preview-board' : undefined}>
-                {boardState.G.draft ? <DraftBoard G={boardState.G} moves={boardMoves} readOnly={!!selected || botTurn} preview={!!selected} controllers={controllers} /> :
-                    <Board key={selected ? 'preview' : 'live'} {...boardState} moves={boardMoves} botTurn={botTurn} controllers={controllers} botAction={selected ? null : botAction}
-                        terrainPlayback={terrainPlayback} viewMode={viewMode} onViewModeChange={changeViewMode} viewerPlayerId={viewerPlayerId} mapTools={mapTools} fastBots={fastBots} />}
+                <SessionBoard session={session} state={boardState} expected={expected} viewerState={game} locked={boardLocked} preview={!!selected} botTurn={botTurn}
+                    controllers={controllers} botAction={botAction} terrainPlayback={terrainPlayback} viewMode={viewMode}
+                    onViewModeChange={changeViewMode} mapTools={mapTools} fastBots={fastBots} />
             </div>
             <aside className="r1-history" aria-label="Match history">
                 {open && (

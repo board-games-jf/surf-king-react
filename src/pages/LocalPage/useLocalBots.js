@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { controllerFor, isBot, r1DecisionView, classicDecisionView } from '../../game/bots/controllers'
-import { dispatchBotCommand } from './localBotTransport'
 import { chooseR1BotAction } from '../../game/bots/r1Policy'
 import { chooseClassicBotAction } from '../../game/bots/classicPolicy'
 
 import { DICE_ROLL_MS, botPresentationDelay } from '../../game/actionPresentationTiming'
 
-export default function useLocalBots(client, game, controllers, paused, fast, terrainBusy = false) {
+export default function useLocalBots(session, game, controllers, paused, fast, terrainBusy = false) {
     const [error, setError] = useState(null)
     const [pending, setPending] = useState(null)
     const previous = useRef(null)
-    const current = client.store.getState()
+    const current = session.getSnapshot()
     useEffect(() => {
-        const expected = client.store.getState()
+        const expected = session.getSnapshot()
         const prior = previous.current
         previous.current = expected
         if (paused || (!fast && terrainBusy) || !game || expected.ctx.gameover || expected.G.winner != null) return
@@ -26,18 +25,18 @@ export default function useLocalBots(client, game, controllers, paused, fast, te
         const wait = Math.max(botPresentationDelay(prior, expected, fast), fast ? 180 : 550 + variation)
         let actionTimer
         const timer = setTimeout(() => {
-            if (client.store.getState() !== expected) return
+            if (session.getSnapshot() !== expected) return
             // The same dice overlay as a human is shown before dispatch, not a fake result.
             setPending({ expected, command })
             actionTimer = setTimeout(() => {
-                if (client.store.getState() !== expected) return
+                if (session.getSnapshot() !== expected) return
                 try {
-                    if (!dispatchBotCommand(client, expected, command)) setError(expected)
+                    if (!session.dispatchBot(expected, command)) setError(expected)
                 } catch (e) { setError(expected) }
                 setPending(null)
             }, fast ? 80 : command.move === 'dropIn' ? DICE_ROLL_MS : 350)
         }, wait)
         return () => { clearTimeout(timer); clearTimeout(actionTimer); setPending(null) }
-    }, [client, game, controllers, paused, fast, terrainBusy])
+    }, [session, game, controllers, paused, fast, terrainBusy])
     return { error: error === current, pending: !paused && pending?.expected === current ? pending.command : null }
 }
