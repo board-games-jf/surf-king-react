@@ -24,7 +24,7 @@ function ResourceCount({ value, type, base = 2 }) {
     </span>
 }
 
-export default function MatchSetup({ onPlay, participantMode = 'local', initialSetup, preview = false, onBack }) {
+export default function MatchSetup({ onPlay, participantMode = 'local', initialSetup, preview = false, onBack, submitLabel }) {
     const online = participantMode !== 'local'
     const solo = participantMode === 'bots'
     const [numPlayers, setNumPlayers] = useState(initialSetup?.numPlayers ?? 2)
@@ -130,7 +130,7 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
         <footer className="sk-setup-footer">
             <div><strong>{adaptive ? info.format : edition.title} · {numPlayers} players</strong><small>{startLabel} · {edition.title}</small></div>
             {onBack && <button type="button" className="sk-setup-back" onClick={onBack}>Back</button>}
-            <button type="button" className="sk-setup-play" disabled={!onPlay || (preview && solo)} onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(online || participants.some(isBot) ? { controllers: participants } : {}) })}>{preview ? solo ? 'Start private match' : 'Preview lobby' : '▶ Play'}</button>
+            <button type="button" className="sk-setup-play" disabled={!onPlay || (preview && solo)} onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(online || participants.some(isBot) ? { controllers: participants } : {}) })}>{submitLabel || (preview ? solo ? 'Start private match' : 'Preview lobby' : '▶ Play')}</button>
         </footer>
     </main>
 }

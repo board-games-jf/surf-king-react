@@ -276,3 +276,32 @@ test('an explicitly configured local production build supports sign-in but not l
     expect(config.allowLinking).toBe(false)
     expect(config.storageKey === getOnlineAuthConfig(devEnv, devLocation).storageKey).toBe(false)
 })
+
+
+test('room request binds bearer identity to the expected subject and fixed same-origin API', async () => {
+    const f = fixture(guest)
+    const roomFetch = jest.fn(async () => ({ ok: true, json: async () => ({ room: null }) }))
+    const adapter = createOnlineAuth({ auth: f.auth, storage: f.storage, redirectTo: 'http://localhost:3002/', roomFetch })
+    expect(adapter.roomsAvailable).toBe(true)
+    await expect(adapter.roomRequest(google.id, { action: 'mine' })).rejects.toThrow('UNAUTHENTICATED')
+    expect(roomFetch).not.toHaveBeenCalled()
+    expect(await adapter.roomRequest(guest.id, { action: 'mine' })).toEqual({ room: null })
+    expect(roomFetch).toHaveBeenCalledWith('/api/private-rooms', {
+        method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer not-for-ui' },
+        body: JSON.stringify({ action: 'mine' }),
+    })
+    await expect(f.adapter.roomRequest(guest.id, { action: 'mine' })).rejects.toThrow('FORBIDDEN')
+    expect(f.adapter.roomsAvailable).toBe(false)
+})
+
+test('room preview is opt-in and never enabled for hosted auth', () => {
+    const f = fixture()
+    const createClient = () => ({ auth: f.auth })
+    const fetch = jest.fn()
+    const localBrowser = { location: devLocation, localStorage: f.storage, fetch }
+    const hostedBrowser = { ...localBrowser, location: hostedLocation }
+    expect(createConfiguredOnlineAuth({ createClient, env: devEnv, browser: localBrowser }).roomsAvailable).toBe(false)
+    expect(createConfiguredOnlineAuth({ createClient, env: { ...devEnv, REACT_APP_ONLINE_ROOMS_PREVIEW: 'true' }, browser: localBrowser }).roomsAvailable).toBe(true)
+    expect(createConfiguredOnlineAuth({ createClient, env: { ...hostedEnv, REACT_APP_ONLINE_ROOMS_PREVIEW: 'true' }, browser: hostedBrowser }).roomsAvailable).toBe(false)
+})

@@ -33,6 +33,10 @@ Phase B (#149) extracts `SessionBoard`, which selects the existing draft or game
 
 `SessionBoard` consumes either session's viewer and command boundary. `SessionLiveBoard` subscribes to a live session and currently permits only Strategic Draft: its real draft component is tested with a view that excludes deck and hands. It deliberately rejects normal gameplay because Board and its controls still calculate targets and card legality from `G`; a scoped online gameplay view must use authoritative server-supplied legal queries before this guard can be removed. The test source is not an authenticated gateway or evidence of wire privacy.
 
+## Development private rooms (#160)
+
+The branch adds a process-local room service in `src/server/privateRooms.cjs` with synchronous membership/revision checks, digest-only expiring invitations, explicit seat projections and human-only host transfer. A loopback-only candidate HTTP gateway in `src/server/privateRoomGateway.cjs` uses the existing Supabase SDK's server-verified token identity through the opt-in CRA middleware. The browser Auth adapter sends the bearer token only to the fixed same-origin API; no subject, role, credentials or raw room state cross into player-facing views. `PrivateRooms` consumes snapshots and commands, reuses `MatchSetup`, and polls only authenticated room membership. No engine execution or production storage/transport, hosted room activation or durable presence/recovery. See [PRIVATE_ROOMS.md](PRIVATE_ROOMS.md).
+
 ## Local participant controllers and autonomous commands (#84)
 
 ```mermaid

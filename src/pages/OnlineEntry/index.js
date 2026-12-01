@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import TextField from '@mui/material/TextField'
 import { Fab } from '../../components/Fab'
 import IconBot from '../../components/Icons/Bot'
@@ -8,6 +8,7 @@ import IconOnline from '../../components/Icons/Online'
 import cardBack from '../../assets/cards/r1/cardback.webp'
 import '../LocalPage/MatchSetup.css'
 import './OnlineEntry.css'
+import PrivateRooms from './PrivateRooms'
 
 const guestLimit = 'A Guest can only resume while this browser retains its session. A nickname cannot recover a lost session.'
 
@@ -51,11 +52,14 @@ function ProfileEditor({ identity, busy, onSave }) {
     </form>
 }
 
-// Auth-only app entry; the host supplies a configured SDK adapter and a one-time callback.
-// No local or online match command is reachable from this component.
+// The host supplies a configured Auth adapter and one-time callback. Private
+// lobby actions are available only in the explicitly enabled development entry.
 export default function OnlineEntry({ adapter, callback = {} }) {
     const [view, setView] = useState({ status: 'loading' })
     const [guestEntry, setGuestEntry] = useState(false)
+    const [roomMode, setRoomMode] = useState(false)
+    const location = useLocation()
+    const navigate = useNavigate()
     const [nickname, setNickname] = useState('')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
@@ -121,6 +125,12 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     const ready = view.status === 'ready'
     const profileSaved = ready && identity.profile.saved
     const disabled = busy || !ready
+    const rawInvite = new URLSearchParams(location.search).get('invite') || ''
+    const initialInvite = /^[A-Za-z0-9_-]{43}$/.test(rawInvite) ? rawInvite : ''
+    const roomsAvailable = adapter.roomsAvailable === true
+    if (profileSaved && roomsAvailable && (roomMode || initialInvite)) return <PrivateRooms key={identity.subject}
+        adapter={adapter} subject={identity.subject} initialInvite={initialInvite}
+        onBack={() => { setRoomMode(false); navigate('/online', { replace: true }) }}/>
     return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
@@ -151,7 +161,8 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                     {profileSaved && <>
                         <h2>Choose how to play</h2>
                         <div className="sk-setup-positions" role="group" aria-label="Online play options">
-                            <Choice title="Play with Friends" detail="Private rooms — not connected yet." Icon={IconPeople} disabled/>
+                            <Choice title="Play with Friends" detail={roomsAvailable ? 'Create or join a private room.' : 'Private rooms — not connected yet.'}
+                                Icon={IconPeople} disabled={disabled || !roomsAvailable} onClick={() => setRoomMode(true)}/>
                             <Choice title="Play vs Bots" detail="Online matches — not connected yet." Icon={IconBot} disabled/>
                             <Choice title="Resume Game" detail="Match recovery is not available yet." disabled/>
                             <Choice title="Quick Play · Coming Soon" detail="Automatic matchmaking is deferred." Icon={IconOnline} disabled/>
