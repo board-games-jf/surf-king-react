@@ -37,6 +37,7 @@ test('real driver commits match and receipts; separate connection restores priva
         assert.ok(accepted.room.match.revision > view.match.revision)
         const rows = await sql.unsafe('SELECT generation, checkpoint FROM surf_king_private.online_checkpoint')
         assert.equal(rows.length, 1)
+        assert.equal(typeof rows[0].checkpoint, 'object')
         assert.ok(rows[0].checkpoint.rooms[0].match.record.receipts.length === 1)
         await assert.rejects(sql.unsafe('DELETE FROM surf_king_private.online_checkpoint'), { code: '42501' })
     } finally { await first.stop() }

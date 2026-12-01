@@ -37,8 +37,10 @@ function createPostgresCheckpointRepository({ query }) {
             const previous = generation(expected)
             if (previous === Number.MAX_SAFE_INTEGER) fail()
             const json = encode(checkpoint)
+            // The input is already encoded JSON text. A text parameter prevents
+            // drivers that infer JSONB from the cast from serializing it twice.
             const rows = await execute('UPDATE ' + TABLE +
-                ' SET generation = generation + 1, checkpoint = $2::jsonb' +
+                ' SET generation = generation + 1, checkpoint = $2::text::jsonb' +
                 ' WHERE singleton = true AND generation = $1::bigint RETURNING generation',
             [previous, json])
             if (rows.length === 0) return false
