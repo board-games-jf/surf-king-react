@@ -51,11 +51,11 @@ function LivePrivateMatch({ match, controllers, connected, submit }) {
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <SessionLiveBoard session={session} controllers={controllers} locked={!connected} preview={false}/>
+    return <SessionLiveBoard session={session} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
-export default function PrivateRooms({ adapter, subject, initialInvite = '', onBack }) {
+export default function PrivateRooms({ adapter, subject, initialInvite = '', solo = false, onBack }) {
     const [room, setRoom] = useState(null)
     const [invite, setInvite] = useState(null)
     const [joinValue, setJoinValue] = useState(initialInvite)
@@ -91,7 +91,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                 ? result.invite ? { code: result.invite, expires: next.inviteExpiresAt }
                     : previous?.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
                 : null)
-            if (action === 'create' || action === 'join') {
+            if (action === 'create' || action === 'createSolo' || action === 'join') {
                 setSettingUp(false)
                 setJoinValue('')
             }
@@ -123,11 +123,11 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
         return request(action, { roomId: room.id, revision: room.revision, ...data })
     }
 
-    if (settingUp && !room) return <>
+    if ((settingUp || (solo && loaded)) && !room) return <>
         {error && <p role="alert">{error}</p>}
-        <MatchSetup participantMode="friends" submitLabel="Create private room"
-            onBack={() => setSettingUp(false)}
-            onPlay={busy || !connected ? undefined : setup => request('create', { setup })}/>
+        <MatchSetup participantMode={solo ? 'bots' : 'friends'} submitLabel={solo ? 'Start private match' : 'Create private room'}
+            onBack={solo ? onBack : () => setSettingUp(false)}
+            onPlay={busy || !connected ? undefined : setup => request(solo ? 'createSolo' : 'create', { setup })}/>
     </>
 
     if (room?.match) {
@@ -138,6 +138,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                 <p>You are Player {room.viewerSeat + 1} · {match.currentPlayer === room.viewerSeat ? 'Your turn' : 'Waiting for Player ' + (match.currentPlayer + 1)}</p>
                 {!connected && <p role="status">Reconnecting — actions are unavailable.</p>}
                 {error && <p role="alert">{error}</p>}
+                {match.botStatus === 'paused' && <p role="alert">Bot progression paused. The server could not complete its next legal action.</p>}
+                {match.botStatus === 'thinking' && <p role="status">{botLabel(room.seats[match.currentPlayer]?.controller)} is playing.</p>}
             </header>
             {match.state
                 ? <LivePrivateMatch key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
@@ -218,7 +220,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', onB
                         </Fab>
                         <p>{allReady ? 'Everyone is ready. ' : 'Waiting for players. '}{room.startSupported
                             ? 'The match starts when all humans are ready.'
-                            : 'Live start is available for human-only Dynamic Random rooms.'}</p>
+                            : 'Choose a supported Dynamic Random setup.'}</p>
                         <button type="button" disabled={busy || !connected || !room.canStart}
                             onClick={() => mutate('startMatch')}>Start match</button>
                     </>}

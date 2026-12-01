@@ -147,3 +147,28 @@ test('invited member cannot configure another player or start a match', async ()
     expect(screen.queryByRole('button', { name: 'Replace invite' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Start match' })).not.toBeInTheDocument()
 })
+
+
+test('Play vs Bots configures an implicit private solo match without a lobby or invitation', async () => {
+    const identity = { ...initial, profile: { ...initial.profile, saved: true } }
+    const roomRequest = jest.fn(async (_subject, command) => {
+        if (command.action === 'mine') return { room: null }
+        if (command.action === 'createSolo') return { room: {
+            id: 'solo-room', viewerSeat: 0, hostSeat: 0, revision: 1,
+            seats: [{ id: 0, controller: 'human' }, { id: 1, controller: 'medium' }],
+            match: { id: 'solo-match', currentPlayer: 1, botStatus: 'thinking', state: null },
+        } }
+        throw Error('unexpected command')
+    })
+    mount({ status: 'ready', identity }, { roomsAvailable: true, roomRequest })
+    fireEvent.click(await screen.findByRole('button', { name: /Play vs Bots/ }))
+    const start = await screen.findByRole('button', { name: 'Start private match' })
+    fireEvent.click(start)
+    await waitFor(() => expect(roomRequest).toHaveBeenCalledWith(identity.subject, {
+        action: 'createSolo', setup: { numPlayers: 2, ruleset: 'adaptive', positions: 'random', controllers: ['human','medium'] },
+    }))
+    expect(await screen.findByRole('heading', { name: 'Private match' })).toBeInTheDocument()
+    expect(screen.getByText('Medium bot is playing.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Private invitation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ready' })).not.toBeInTheDocument()
+})

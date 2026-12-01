@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'fix/126-hex-inspection-smoke' || github.head_ref == 'chore/84-real-client-matches' || github.head_ref == 'fix/108-always-available-card-inspection' || github.head_ref == 'feat/137-online-runtime-spike' || github.head_ref == 'feat/109-local-session-record' || github.head_ref == 'fix/111-combat-roles-and-dock' || github.head_ref == 'feat/157-online-auth-entry' || github.head_ref == 'feat/149-shared-session' || github.head_ref == 'fix/159-responsive-movement' || github.head_ref == 'feat/160-private-rooms' || github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay'
+    if: startsWith(github.head_ref, 'feat/42-r1-') || github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/60-hud-state-clarity' || github.head_ref == 'feat/62-visual-combat-feedback' || github.head_ref == 'fix/108-unified-personal-dock' || github.head_ref == 'fix/108-hud-space' || github.head_ref == 'fix/108-responsive-dock-composition' || github.head_ref == 'fix/62-three-zone-combat-scale' || github.head_ref == 'feat/84-strategic-draft-policy' || github.head_ref == 'fix/126-restore-ci-validation' || github.head_ref == 'fix/108-pinned-utility-rail' || github.head_ref == 'fix/126-hex-inspection-smoke' || github.head_ref == 'chore/84-real-client-matches' || github.head_ref == 'fix/108-always-available-card-inspection' || github.head_ref == 'feat/137-online-runtime-spike' || github.head_ref == 'feat/109-local-session-record' || github.head_ref == 'fix/111-combat-roles-and-dock' || github.head_ref == 'feat/157-online-auth-entry' || github.head_ref == 'feat/149-shared-session' || github.head_ref == 'fix/159-responsive-movement' || github.head_ref == 'feat/160-private-rooms' || github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay' || github.head_ref == 'feat/169-online-bots'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -27,10 +27,10 @@ jobs:
         run: node scripts/validate-r1-card-art.cjs
         if: github.head_ref == 'feat/44-r1-card-art' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback'
       - name: Test private room service and loopback gateway
-        if: github.head_ref == 'feat/160-private-rooms' || github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay'
+        if: github.head_ref == 'feat/160-private-rooms' || github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay' || github.head_ref == 'feat/169-online-bots'
         run: node --test scripts/private-rooms.test.cjs
       - name: Compile and exercise real online authority engine
-        if: github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay'
+        if: github.head_ref == 'feat/165-live-draft-start' || github.head_ref == 'feat/167-live-r1-gameplay' || github.head_ref == 'feat/169-online-bots'
         run: |
           node scripts/build-online-engine.cjs
           node --test scripts/live-random-start.test.cjs

@@ -11,8 +11,12 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
         { subject: 'internal-friend-subject', nickname: 'Foam' },
         { subject: 'internal-outsider-subject', nickname: 'Other' },
     ]
+    const queuedBots = []
     const gateway = createPrivateRoomGateway({
-        service: createPrivateRooms({ authority }),
+        service: createPrivateRooms({ authority: {
+            ...authority,
+            createOnlineMatch: options => authority.createOnlineMatch({ ...options, schedule: callback => { queuedBots.push(callback) } }),
+        } }),
         verify: async token => users[Number(token.split('.')[1])],
     })
     const server = http.createServer(gateway)
@@ -100,4 +104,41 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
     assert.equal(next.state.G.players[active].cellPosition, played.body.room.match.state.G.players[active].cellPosition)
     assert.equal(next.state.G.players[active].hand, undefined)
     assert.ok(next.state.G.players[1 - active].hand)
+
+    // The third identity starts a real private solo game. The two existing
+    // humans remain in their separate match, and no invitation is produced.
+    const soloSetup = { ...setup, controllers: ['human','hard'] }
+    assert.equal((await request(2, { action: 'createSolo', setup })).status, 400)
+    const solo = await request(2, { action: 'createSolo', setup: soloSetup })
+    assert.equal(solo.status, 200)
+    assert.equal(solo.body.invite, undefined)
+    assert.equal(solo.body.room.inviteExpiresAt, 0)
+    assert.equal(solo.body.room.seats[1].controller, 'hard')
+    let soloView = solo.body.room.match
+    if (soloView.currentPlayer === 0) {
+        const human = await request(2, {
+            action: 'matchCommand', roomId: solo.body.room.id, matchId: soloView.id, protocolVersion: 1,
+            commandId: 'solo-human-command01', expectedRevision: soloView.revision,
+            intent: soloView.legalIntents.find(choice => choice.type === 'quickManeuver'),
+        })
+        assert.equal(human.status, 200)
+        soloView = human.body.room.match
+    }
+    assert.equal(soloView.currentPlayer, 1)
+    assert.equal(soloView.botStatus, 'thinking')
+    assert.deepEqual(soloView.legalIntents, [])
+    assert.equal(soloView.state.G.players[1].hand, undefined)
+    assert.equal((await request(2, {
+        action: 'matchCommand', roomId: solo.body.room.id, matchId: soloView.id, protocolVersion: 1,
+        commandId: 'spoofed-bot-command01', expectedRevision: soloView.revision, intent: { type: 'pass', args: [] }, seat: 1,
+    })).status, 403)
+    assert.equal(queuedBots.length, 1)
+    // Execute the queued server work with no HTTP request or browser action.
+    const callback = queuedBots.shift()
+    callback()
+    callback()
+    const advanced = (await request(2, { action: 'mine' })).body.room.match
+    assert.ok(advanced.revision > soloView.revision)
+    assert.equal(advanced.state.G.players[1].hand, undefined)
+    assert.equal((await request(0, { action: 'get', roomId: solo.body.room.id })).status, 404)
 })
