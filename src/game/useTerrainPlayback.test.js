@@ -1,6 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useTerrainPlayback } from './useTerrainPlayback'
+import { TERRAIN_MOVE_MS } from './terrainPresentation'
 
 const before = { turn: 1, players: { 0: { cellPosition: 8 } } }
 const after = { ...before, players: { 0: { cellPosition: 22 } }, classicTerrainSequence: 2,
@@ -10,7 +11,7 @@ const after = { ...before, players: { 0: { cellPosition: 22 } }, classicTerrainS
     ] }
 function Harness({ state, mode = '2d', timeline = 'live', fast = false }) {
     const playback = useTerrainPlayback(state, fast, timeline)
-    return <><output data-mode={mode} data-start={playback.cueStartedAt}>{playback.queue[0]?.kind || 'idle'}</output>
+    return <><output data-mode={mode} data-start={playback.cueStartedAt} data-effect={playback.parallelEffect?.name}>{playback.queue[0]?.kind || 'idle'}</output>
         <button type="button" onClick={playback.skipVictory}>Skip victory</button></>
 }
 
@@ -33,7 +34,7 @@ test('one session timer survives renderer changes and cancels on history reset',
     } finally { jest.useRealTimers() }
 })
 
-test('a card notice and a newer route share one timer sequence across view changes', () => {
+test('a newer route replaces an unrelated card timer across view changes', () => {
     jest.useFakeTimers()
     try {
         const start = { ...before, ruleset: 'R1' }
@@ -45,8 +46,8 @@ test('a card notice and a newer route share one timer sequence across view chang
         expect(screen.getByText('card')).toBeInTheDocument()
         act(() => jest.advanceTimersByTime(1000))
         rerender(<Harness state={redirected} mode="3d"/>)
-        expect(screen.getByText('card')).toBeInTheDocument()
-        act(() => jest.advanceTimersByTime(3000))
+        expect(screen.getByText('route')).toBeInTheDocument()
+        act(() => jest.advanceTimersByTime(1000))
         expect(screen.getByText('route')).toBeInTheDocument()
         rerender(<Harness state={redirected} mode="3d" fast/>)
         expect(screen.getByText('idle')).toBeInTheDocument()
@@ -63,7 +64,7 @@ test('victory waits for final travel, survives view switching and never replays 
         expect(screen.getByText('wait')).toBeInTheDocument()
         act(() => jest.advanceTimersByTime(500))
         rerender(<Harness state={finish} mode="3d"/>)
-        act(() => jest.advanceTimersByTime(450))
+        act(() => jest.advanceTimersByTime(TERRAIN_MOVE_MS - 500))
         expect(screen.getByText('victory')).toBeInTheDocument()
         act(() => jest.advanceTimersByTime(8400))
         expect(screen.getByText('idle')).toBeInTheDocument()
@@ -81,7 +82,7 @@ test('skip completes only the active victory; switching views does not reset its
         rerender(<Harness state={finish}/>)
         fireEvent.click(screen.getByRole('button', { name: 'Skip victory' }))
         expect(screen.getByText('wait')).toBeInTheDocument()
-        act(() => jest.advanceTimersByTime(950))
+        act(() => jest.advanceTimersByTime(TERRAIN_MOVE_MS))
         const timestamp = screen.getByText('victory').getAttribute('data-start')
         act(() => jest.advanceTimersByTime(2000))
         rerender(<Harness state={finish} mode="3d"/>)
@@ -104,7 +105,7 @@ test('ordinary move keeps one timestamp when switching renderer, then drains its
         act(() => jest.advanceTimersByTime(400))
         rerender(<Harness state={finish} mode="3d"/>)
         expect(screen.getByText('wait')).toHaveAttribute('data-start', timestamp)
-        act(() => jest.advanceTimersByTime(550))
+        act(() => jest.advanceTimersByTime(TERRAIN_MOVE_MS - 400))
         expect(screen.getByText('idle')).toBeInTheDocument()
     } finally { jest.useRealTimers() }
 })
@@ -136,7 +137,25 @@ test('a newly accepted move after a suspended queue is not retroactively consume
         jest.setSystemTime(initial + 10000)
         rerender(<Harness state={next}/>)
         expect(screen.getByText('wait')).toHaveAttribute('data-start', String(initial + 10000))
-        act(() => jest.advanceTimersByTime(950))
+        act(() => jest.advanceTimersByTime(TERRAIN_MOVE_MS))
         expect(screen.getByText('idle')).toBeInTheDocument()
+    } finally { jest.useRealTimers() }
+})
+
+test('Surf Current travels immediately; its parallel clip expires without delaying playback', () => {
+    jest.useFakeTimers()
+    try {
+        const start = { ...before, ruleset: 'R1' }
+        const card = { ...start, cardVisualEvent: { id: 1, name: 'Surf Current', playerId: 0 } }
+        const step = { ...card, players: { 0: { cellPosition: 15 } } }
+        const { rerender } = render(<Harness state={start}/>)
+        rerender(<Harness state={card}/>)
+        act(() => jest.advanceTimersByTime(100))
+        rerender(<Harness state={step}/>)
+        expect(screen.getByText('wait')).toHaveAttribute('data-effect', 'Surf Current')
+        act(() => jest.advanceTimersByTime(TERRAIN_MOVE_MS))
+        expect(screen.getByText('idle')).toHaveAttribute('data-effect', 'Surf Current')
+        act(() => jest.advanceTimersByTime(2500 - 100 - TERRAIN_MOVE_MS))
+        expect(screen.getByText('idle')).not.toHaveAttribute('data-effect')
     } finally { jest.useRealTimers() }
 })
