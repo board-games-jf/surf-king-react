@@ -167,3 +167,11 @@ test('callback removes query or implicit token fragments before HashRouter start
         expect(result.code).toBe(href.includes('access_token') ? null : 'test')
     }
 })
+
+test('ordinary HashRouter navigation and non-root paths are not consumed as OAuth callbacks', () => {
+    for (const href of ['http://localhost:3002/?code=test#/local', 'http://localhost:3002/other?code=test']) {
+        let replaced = false
+        expect(takeOnlineCallback({ location: { href }, history: { replaceState: () => { replaced = true } } })).toEqual({})
+        expect(replaced).toBe(false)
+    }
+})
