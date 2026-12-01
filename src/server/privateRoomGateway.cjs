@@ -58,7 +58,7 @@ function createPrivateRoomGateway({ verify, service = createPrivateRooms(), now 
         subjects.set(actor.subject, count)
         if (count > 60) return error('RATE_LIMITED')
         try {
-            return send(res, 200, service.handle(actor, input))
+            return send(res, 200, await service.handle(actor, input))
         } catch (reason) {
             return error(Object.hasOwn(statuses, reason.roomCode) ? reason.roomCode : 'TEMPORARY_UNAVAILABLE')
         }

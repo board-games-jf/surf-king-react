@@ -1,0 +1,183 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const http = require('node:http')
+const authority = require('../node_modules/.cache/surf-king-online-engine/authority.cjs')
+const { createPostgresCheckpointRepository } = require('../src/server/postgresCheckpointRepository.cjs')
+const { createTransactionalRooms } = require('../src/server/transactionalRooms.cjs')
+const { createPrivateRoomGateway } = require('../src/server/privateRoomGateway.cjs')
+
+const host = { subject: 'internal-host', nickname: 'Wave' }
+const guest = { subject: 'internal-guest', nickname: 'Foam' }
+const stranger = { subject: 'internal-outsider', nickname: 'Other' }
+const config = { ruleset: 'adaptive', positions: 'random', numPlayers: 2, controllers: ['human','human'] }
+const empty = () => ({ schemaVersion: 1, rooms: [] })
+const unavailable = () => Object.assign(new Error('STORAGE_UNAVAILABLE'), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+const copy = value => JSON.parse(JSON.stringify(value))
+
+function storage() {
+    let row = { generation: 0, checkpoint: empty() }
+    const store = {
+        hook: null, fail: null, writes: 0,
+        async load() { return copy(row) },
+        async compareAndSwap(expected, checkpoint) {
+            if (store.hook) await store.hook()
+            if (store.fail === 'conflict') { store.fail = null; return false }
+            if (store.fail === 'before') { store.fail = null; throw unavailable() }
+            if (expected !== row.generation) return false
+            row = { generation: expected + 1, checkpoint: copy(checkpoint) }
+            store.writes++
+            if (store.fail === 'after') { store.fail = null; throw unavailable() }
+            return true
+        },
+    }
+    return store
+}
+function service(repository) {
+    const timers = []
+    const rooms = createTransactionalRooms({ repository, authority,
+        schedule: callback => { timers.push(callback) }, cancel: () => {} })
+    return { rooms, timers }
+}
+async function match(rooms) {
+    const created = await rooms.handle(host, { action: 'create', setup: config })
+    const joined = (await rooms.handle(guest, { action: 'join', invite: created.invite })).room
+    const ready = (await rooms.handle(host, { action: 'ready', roomId: joined.id, revision: joined.revision, ready: true })).room
+    const both = (await rooms.handle(guest, { action: 'ready', roomId: ready.id, revision: ready.revision, ready: true })).room
+    return (await rooms.handle(host, { action: 'startMatch', roomId: both.id, revision: both.revision })).room
+}
+function move(room, id = 'durable-command-00001') {
+    return { action: 'matchCommand', roomId: room.id, matchId: room.match.id,
+        protocolVersion: 1, commandId: id, expectedRevision: room.match.revision,
+        intent: room.match.legalIntents.find(choice => choice.type === 'quickManeuver') }
+}
+
+test('SQL adapter uses parameterized revision CAS; absent row and uncertain errors fail closed', async () => {
+    const calls = []
+    let rows = [{ generation: '0', checkpoint: empty() }]
+    let error = false
+    const repository = createPostgresCheckpointRepository({ query: async (sql, params) => {
+        calls.push({ sql, params })
+        if (error) throw Error('private connection diagnostic')
+        return { rows }
+    } })
+    assert.deepEqual(await repository.load(), { generation: 0, checkpoint: empty() })
+    rows = [{ generation: '1' }]
+    assert.equal(await repository.compareAndSwap(0, empty()), true)
+    assert.match(calls[1].sql, /WHERE singleton = true AND generation = \$1::bigint RETURNING generation/)
+    assert.deepEqual(calls[1].params, [0, JSON.stringify(empty())])
+    rows = []
+    assert.equal(await repository.compareAndSwap(0, empty()), false)
+    await assert.rejects(repository.load(), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+    error = true
+    await assert.rejects(repository.compareAndSwap(1, empty()), { message: 'STORAGE_UNAVAILABLE', roomCode: 'TEMPORARY_UNAVAILABLE' })
+    const count = calls.length
+    await assert.rejects(repository.compareAndSwap(-1, empty()), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+    await assert.rejects(repository.compareAndSwap(0, { schemaVersion: 99, rooms: [] }), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+    assert.equal(calls.length, count)
+})
+
+test('HTTP waits for committed room state and never acknowledges a failed write', async t => {
+    const repository = storage()
+    const { rooms } = service(repository)
+    const gateway = createPrivateRoomGateway({ service: rooms, verify: async token => token === 'host.token' ? host : null })
+    const server = http.createServer(gateway)
+    await new Promise((resolve, reject) => {
+        server.once('error', reject)
+        server.listen(0, '127.0.0.1', resolve)
+    })
+    t.after(async () => { await rooms.stop(); await new Promise(resolve => server.close(resolve)) })
+    const request = data => new Promise((resolve, reject) => {
+        const payload = JSON.stringify(data)
+        const req = http.request('http://127.0.0.1:' + server.address().port, { method: 'POST', headers: {
+            host: 'localhost:3002', origin: 'http://localhost:3002', authorization: 'Bearer host.token',
+            'content-type': 'application/json', 'content-length': Buffer.byteLength(payload),
+        } }, res => {
+            let raw = ''
+            res.on('data', chunk => { raw += chunk })
+            res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(raw) }))
+        })
+        req.on('error', reject)
+        req.end(payload)
+    })
+    repository.fail = 'before'
+    assert.equal((await request({ action: 'create', setup: config })).status, 503)
+    assert.equal((await repository.load()).generation, 0)
+    assert.equal((await request({ action: 'mine' })).data.room, null)
+    let entered, release
+    const started = new Promise(resolve => { entered = resolve })
+    const gate = new Promise(resolve => { release = resolve })
+    repository.hook = async () => { entered(); await gate }
+    let acknowledged = false
+    const response = request({ action: 'create', setup: config }).then(result => { acknowledged = true; return result })
+    await started
+    try {
+        assert.equal(acknowledged, false)
+        assert.equal((await repository.load()).generation, 0)
+    } finally { release() }
+    const created = await response
+    repository.hook = null
+    assert.equal(created.status, 200)
+    assert.equal((await repository.load()).generation, 1)
+    assert.ok(!JSON.stringify(await repository.load()).includes(created.data.invite))
+    assert.ok(!JSON.stringify(created.data.room).includes(host.subject))
+    const writes = repository.writes
+    assert.equal((await request({ action: 'mine' })).data.room.id, created.data.room.id)
+    assert.equal(repository.writes, writes)
+})
+
+test('actual engine receipt survives uncertain commit and restart; stale writes never publish', async () => {
+    const repository = storage()
+    const { rooms } = service(repository)
+    const initial = await match(rooms)
+    const actor = initial.match.currentPlayer === 0 ? host : guest
+    const view = (await rooms.handle(actor, { action: 'mine' })).room
+    const command = move(view)
+    const before = await repository.load()
+    repository.fail = 'conflict'
+    await assert.rejects(rooms.handle(actor, command), { roomCode: 'STALE_REVISION' })
+    assert.deepEqual(await repository.load(), before)
+    repository.fail = 'after'
+    await assert.rejects(rooms.handle(actor, command), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+    const committed = await repository.load()
+    assert.equal(committed.generation, before.generation + 1)
+    await rooms.stop()
+    const restarted = service(repository).rooms
+    await restarted.start()
+    try {
+        const replay = await restarted.handle(actor, command)
+        assert.ok(replay.room.match.revision > view.match.revision)
+        assert.equal((await repository.load()).generation, committed.generation)
+        assert.deepEqual(await restarted.handle(stranger, { action: 'mine' }), { room: null })
+        await assert.rejects(restarted.handle(stranger, { action: 'get', roomId: view.id }), { roomCode: 'ROOM_NOT_FOUND' })
+        assert.equal(replay.room.match.state.G.players[1 - view.viewerSeat].hand, undefined)
+    } finally { await restarted.stop() }
+})
+
+test('durable candidate bot callback is armed only after commit and re-created after restart', async () => {
+    const repository = storage()
+    const first = service(repository)
+    const solo = (await first.rooms.handle(host, { action: 'createSolo',
+        setup: { ...config, controllers: ['human','hard'] } })).room
+    if (solo.match.currentPlayer === 0) await first.rooms.handle(host, move(solo))
+    assert.equal(first.timers.length, 1)
+    const before = await repository.load()
+    const stale = first.timers.shift()
+    await first.rooms.stop()
+    await stale()
+    assert.deepEqual(await repository.load(), before)
+    const restarted = service(repository)
+    await restarted.rooms.start()
+    assert.equal(restarted.timers.length, 1)
+    const ticket = restarted.timers.shift()
+    try {
+        await ticket()
+        const committed = await repository.load()
+        assert.equal(committed.generation, before.generation + 1)
+        assert.ok(committed.checkpoint.rooms[0].match.record.state._stateID >
+            before.checkpoint.rooms[0].match.record.state._stateID)
+        await ticket()
+        assert.deepEqual(await repository.load(), committed)
+        const observed = (await restarted.rooms.handle(host, { action: 'mine' })).room
+        assert.equal(observed.match.state.G.players[1].hand, undefined)
+    } finally { await restarted.rooms.stop() }
+})
