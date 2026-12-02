@@ -96,15 +96,30 @@ async function main() {
                 await card.locator('img').evaluate(img => img.decode())
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design Proposal/Surf King', '03 - Home screen', viewport, async page => {
+            await open('Design Proposal/Surf King', '03 - Public home', viewport, async page => {
+                assert.equal(await page.getByRole('button', { name: 'Play local' }).count(), 0)
+                assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'light')
+                await page.getByRole('button', { name: /Dark/ }).click()
+                assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'dark')
                 await page.getByRole('button', { name: 'Play online', exact: true }).click()
                 await page.getByRole('heading', { name: 'Play online', exact: true }).waitFor()
+                assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'dark')
                 assert.equal(await page.getByRole('button', { name: /Quick Play/ }).isDisabled(), true)
                 await page.getByRole('button', { name: 'Back home', exact: true }).click()
-                await page.getByRole('button', { name: 'Play local' }).waitFor()
+                await page.getByRole('button', { name: 'Play online' }).waitFor()
+                assert.equal(await page.getByRole('button', { name: 'Play local' }).count(), 0)
+                await page.getByRole('button', { name: /Light/ }).click()
+                assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'light')
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
         }
+        await open('Design Proposal/Surf King', '04 - Development home', { width: 390, height: 844 }, async page => {
+            await page.getByRole('button', { name: 'Play local' }).click()
+            await page.getByRole('heading', { name: 'Play local', exact: true }).waitFor()
+            await page.getByRole('button', { name: 'Back home', exact: true }).click()
+            await page.getByRole('button', { name: 'Play online' }).waitFor()
+            await page.getByRole('button', { name: 'Play local' }).waitFor()
+        })
         await open('Components/Cards', 'Interactive face', { width: 390, height: 844 }, async page => {
             const card = page.getByRole('button', { name: 'Island', exact: true })
             await card.click()
