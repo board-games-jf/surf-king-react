@@ -40,8 +40,8 @@ function Foundations() {
     return <Shell><main className="sk-next-content">
         <p className="sk-next-eyebrow">01 / Visual direction</p>
         <h1>Surf King — Visual direction</h1>
-        <p className="sk-next-lead">The original crown-and-wave artwork is the visual anchor: luminous gold for primary actions, saturated ocean blue, turquoise foam, rounded dimensional surfaces and sunlit sand. Dark changes the surroundings, not the artwork.</p>
-        <Panel className="sk-next-brand-reference"><Mark/><div><h2>Original brand, shared visual language</h2><p>Gold crown → primary action. Turquoise wave → selection and feedback. Deep blue → text and depth. White foam → highlights and edges.</p></div></Panel>
+        <p className="sk-next-lead">A calm, contemporary surf experience. Soft white and sand surfaces, clean typography, ocean-blue actions and carefully placed tropical accents let the original artwork breathe. Dark mode follows the same rhythm.</p>
+        <Panel className="sk-next-brand-reference"><Mark/><div><h2>Original brand, shared visual language</h2><p>The crown supplies a restrained sunny accent; ocean blue and turquoise guide interaction. The original artwork retains its richness, while the surrounding interface stays calm and clear.</p></div></Panel>
         <Panel><h2>Semantic colors</h2><div className="sk-next-grid">{colors.map(([label, variable]) =>
             <div className="sk-next-swatch" key={variable}><span style={{ background: 'var(' + variable + ')' }}/><strong>{label}</strong><small>{variable}</small></div>)}</div></Panel>
         <Panel><h2>Player colors · unchanged</h2><div className="sk-next-grid">{PLAYER_BOARD_COLORS.map((color, i) =>
@@ -90,12 +90,12 @@ function Home({ development = false }) {
     return <Shell heroBrand><main className="sk-next-home">
         <section className="sk-next-hero">
             <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">The surfing board game</p>
-                <h1>Own the<br/>next <em>wave.</em></h1>
-                <p className="sk-next-lead">Ride the ocean. Outsmart your rivals. Race to the beach.</p>
+                <h1>Find your<br/><em>next wave.</em></h1>
+                <p className="sk-next-lead">A board game inspired by the ocean. Ride the waves, play with friends and find your way to the beach.</p>
                 <div className="sk-next-row"><Action onClick={() => setDestination('Play online')}>Play online <span aria-hidden="true">→</span></Action>{development && <Action tone="secondary" onClick={() => setDestination('Play local')}>Play local</Action>}</div>
                 <small>{development ? 'Development only · local play needs no account.' : 'Invite friends or challenge online bots.'}</small>
             </div>
-            <div className="sk-next-hero-art"><div className="sk-next-crest"><Mark/></div></div>
+            <div className="sk-next-hero-art"><div className="sk-next-crest"><Mark/></div><span className="sk-next-art-caption">Ocean energy. Island spirit.</span></div>
         </section>
         {development && <section className="sk-next-home-tools" aria-label="Development tools">
             {[
@@ -104,7 +104,7 @@ function Home({ development = false }) {
                 ['Animation studio', 'Behind the action', 'Explore the existing effects and poses.'],
             ].map(([target, title, copy]) => <Panel key={target}><p className="sk-next-eyebrow">{target}</p><h2>{title}</h2><p>{copy}</p><Action tone="quiet" onClick={() => setDestination(target)}>Explore <span aria-hidden="true">→</span><span className="sk-next-sr"> {target}</span></Action></Panel>)}
         </section>}
-        <footer className="sk-next-footer"><span>Surf King · Play your way.</span><div className="sk-next-row"><Action tone="quiet" onClick={() => setDestination('Privacy Policy')}>Privacy</Action><Action tone="quiet" onClick={() => setDestination('Terms of Service')}>Terms</Action></div></footer>
+        <footer className="sk-next-footer"><span>Surf King</span><div className="sk-next-row"><Action tone="quiet" onClick={() => setDestination('Privacy Policy')}>Privacy</Action><Action tone="quiet" onClick={() => setDestination('Terms of Service')}>Terms</Action></div></footer>
     </main></Shell>
 }
 export default { title: 'Design Proposal/Surf King', parameters: { layout: 'fullscreen' } }
