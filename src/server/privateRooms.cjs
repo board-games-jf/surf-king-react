@@ -55,6 +55,28 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             ((s.subject && nameKey(s.nickname) === nameKey(name)) ||
                 (s.controller !== 'human' && nameKey(botName(s.id, s.controller)) === nameKey(name))))) fail('NICKNAME_IN_USE')
     }
+    // Release only the authenticated subject; preserve the immutable terminal
+    // match for other members. Admission calls this only after validation.
+    function releaseMember(room, subject) {
+        const member = findMember(room, subject)
+        // A finished match retains the frozen seat/controller and display name,
+        // not the departing member's authenticated subject or access rights.
+        Object.assign(member, room.match ? { subject: null, ready: false } :
+            { subject: null, nickname: null, ready: false, joined: 0 })
+        const remaining = room.seats.filter(s => s.subject).sort((a, b) => a.joined - b.joined)
+        if (!remaining.length) {
+            room.match?.stopBots()
+            rooms.delete(room.id)
+        }
+        else {
+            if (room.host === subject) {
+                room.host = remaining[0].subject
+                room.inviteDigest = null
+                room.inviteExpiresAt = 0
+            }
+            room.revision++
+        }
+    }
     function handle(actor, input) {
         if (!actor || typeof actor.subject !== 'string' || !actor.subject) fail('UNAUTHENTICATED')
         if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_REQUEST')
@@ -65,8 +87,9 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         }
         if (action === 'create' || action === 'createSolo') {
             const existing = mine(actor.subject)
-            if (existing) return { room: project(existing, actor) }
-            if (rooms.size >= 64) fail('ROOM_LIMIT')
+            if (existing && !existing.match?.isFinished()) return { room: project(existing, actor) }
+            const freesRoom = existing && existing.seats.filter(s => s.subject).length === 1
+            if (rooms.size >= 64 && !freesRoom) fail('ROOM_LIMIT')
             const config = setup(input.setup)
             const solo = action === 'createSolo'
             if (solo && (config.controllers.slice(1).some(controller => !levels.includes(controller)) ||
@@ -83,11 +106,13 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
                 room.seats[0].ready = true
                 room.inviteDigest = null
                 room.inviteExpiresAt = 0
+                if (existing) releaseMember(existing, actor.subject)
                 rooms.set(room.id, room)
                 room.match.startBots()
                 return { room: project(room, actor) }
             }
             const invite = rotate(room)
+            if (existing) releaseMember(existing, actor.subject)
             rooms.set(room.id, room)
             return { room: project(room, actor), invite }
         }
@@ -97,11 +122,13 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             const room = [...rooms.values()].find(r => r.inviteDigest === key && r.inviteExpiresAt > now())
             if (!room) fail('ROOM_NOT_FOUND')
             if (findMember(room, actor.subject)) return { room: project(room, actor) }
-            if (mine(actor.subject)) fail('ALREADY_IN_ROOM')
+            const existing = mine(actor.subject)
+            if (existing && !existing.match?.isFinished()) fail('ALREADY_IN_ROOM')
             const seat = room.seats.find(s => s.controller === 'human' && !s.subject)
             if (!seat) fail('ROOM_FULL')
             const name = nickname(actor.nickname)
             uniqueName(room, name, seat.id)
+            if (existing) releaseMember(existing, actor.subject)
             Object.assign(seat, { subject: actor.subject, nickname: name, ready: false, joined: ++room.sequence })
             room.revision++
             return { room: project(room, actor) }
@@ -143,23 +170,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             if (typeof input.ready !== 'boolean') fail('INVALID_REQUEST')
             member.ready = input.ready
         } else if (action === 'leave') {
-            // A finished match retains the frozen seat/controller and display name,
-            // not the departing member's authenticated subject or access rights.
-            Object.assign(member, room.match ? { subject: null, ready: false } :
-                { subject: null, nickname: null, ready: false, joined: 0 })
-            const remaining = room.seats.filter(s => s.subject).sort((a, b) => a.joined - b.joined)
-            if (!remaining.length) {
-                room.match?.stopBots()
-                rooms.delete(room.id)
-            }
-            else {
-                if (room.host === actor.subject) {
-                    room.host = remaining[0].subject
-                    room.inviteDigest = null
-                    room.inviteExpiresAt = 0
-                }
-                room.revision++
-            }
+            releaseMember(room, actor.subject)
             return { room: null }
         } else if (action === 'rotateInvite' || action === 'setController') {
             if (room.host !== actor.subject) fail('FORBIDDEN')
