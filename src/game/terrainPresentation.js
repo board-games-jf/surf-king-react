@@ -1,5 +1,5 @@
 import { collectCardCue } from './cardPresentation'
-import { collectCombatCue, collectLifecycleCues } from './combatPresentation'
+import { collectCombatCue, collectLifecycleCues, isPublicFallen } from './combatPresentation'
 import { collectVictoryCue, projectVictory } from './victoryPresentation'
 import { editionWinner } from './editionPresentation'
 
@@ -196,14 +196,28 @@ export function advanceTerrainPlayback(playback, key) {
 // The first pending route for each rider defines their next visual position.
 export function projectTerrainSnapshot(snapshot, playback, reducedMotion = false, startedAt = null) {
     const cue = playback.queue[0] || null
+    const visual = !reducedMotion ? cue?.visualFrame : null
+    // For online catch-up, only the active action's endpoint and stages
+    // drive the renderer. Later public frames must not teleport its riders.
+    const actionQueue = visual ? playback.queue.filter(item => item.frameRevision === cue.frameRevision) : playback.queue
+    const stageKeys = visual ? actionQueue.map(item => item.key) : playback.stageKeys
+    if (visual) snapshot = { ...snapshot, turn: visual.turn,
+        cells: snapshot.cells.map(cell => ({ ...cell, obstacleType: visual.cells[cell.id]?.obstacle?.Name ?? null, remainingTurns: null })),
+        players: snapshot.players.map(player => {
+            const rider = visual.players[player.id]
+            return rider ? { ...player, cellId: rider.cellPosition, energy: rider.energy,
+                fallen: isPublicFallen(rider, visual.turn),
+                activeProtections: rider.activeCard.map(card => card.Name) } : player
+        }),
+    }
     const staged = playback.stage && !reducedMotion
-    const activeStage = staged && playback.stageKeys.includes(cue?.key)
+    const activeStage = staged && stageKeys.includes(cue?.key)
     const players = staged ? snapshot.players.map(player => {
-        const routes = playback.queue.filter(item => item.kind === 'route' && playback.stageKeys.includes(item.key) && String(item.playerId) === player.id)
-        const lifecycle = playback.queue.find(item => ['fall', 'recover'].includes(item.kind) &&
-            playback.stageKeys.includes(item.key) && item.riders.some(rider => String(rider.playerId) === player.id))
+        const routes = actionQueue.filter(item => item.kind === 'route' && stageKeys.includes(item.key) && String(item.playerId) === player.id)
+        const lifecycle = actionQueue.find(item => ['fall', 'recover'].includes(item.kind) &&
+            stageKeys.includes(item.key) && item.riders.some(rider => String(rider.playerId) === player.id))
         const active = routes[0] === cue
-        const moveCue = playback.queue.find(item => playback.stageKeys.includes(item.key) &&
+        const moveCue = actionQueue.find(item => stageKeys.includes(item.key) &&
             item.motions?.some(motion => String(motion.playerId) === player.id))
         const pendingMove = moveCue && moveCue !== cue ? moveCue.motions.find(motion => String(motion.playerId) === player.id) : null
         // A pending lifecycle stage holds the prior pose; the existing 3D
