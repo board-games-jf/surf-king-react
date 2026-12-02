@@ -2,13 +2,9 @@
 // boardgame.io server for private rooms. The local preview is explicitly opt-in.
 module.exports = function setupProxy(app) {
     const env = process.env
-    const project = 'https://eamxnvgmdnxsafpnqaiz.supabase.co'
-    if (env.NODE_ENV !== 'development' || env.REACT_APP_ONLINE_ROOMS_PREVIEW !== 'true' ||
-        env.REACT_APP_SUPABASE_URL !== project ||
-        !/^sb_publishable_[A-Za-z0-9_-]+$/.test(env.REACT_APP_SUPABASE_PUBLISHABLE_KEY || '') ||
-        env.REACT_APP_ONLINE_AUTH_ENABLED === 'false' ||
-        (env.REACT_APP_ONLINE_AUTH_ENABLED !== 'true' && env.REACT_APP_ONLINE_AUTH_PREVIEW !== 'true') ||
-        (env.REACT_APP_ONLINE_AUTH_REDIRECT_URL && env.REACT_APP_ONLINE_AUTH_REDIRECT_URL !== 'http://localhost:3002/')) return
+    const config = require('./server/localRoomConfig.cjs').localRoomConfig(env)
+    if (!config) return
+    const { project, key } = config
 
     const { createIdentityVerifier } = require('./server/identityVerifier.cjs')
     const { createPrivateRoomGateway } = require('./server/privateRoomGateway.cjs')
@@ -28,7 +24,7 @@ module.exports = function setupProxy(app) {
     }
     const gateway = createPrivateRoomGateway({
         service,
-        verify: createIdentityVerifier(project, env.REACT_APP_SUPABASE_PUBLISHABLE_KEY),
+        verify: createIdentityVerifier(project, key),
     })
     app.post('/api/private-rooms', (req, res) => {
         gateway(req, res).catch(() => {

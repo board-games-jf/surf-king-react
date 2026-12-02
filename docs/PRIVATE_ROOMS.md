@@ -100,3 +100,16 @@ While the room is mounted, use one sequential authenticated membership poll: 5 s
 ### Confirmed active-match abandonment (SK-DEC-103)
 
 The active room exposes `canAbandon` only to authorized members. The online match footer's Abandon match action requires confirmation of the consequence (Medium bot takeover or last-human closure). The authenticated action has exact fields `action: abandon`, `roomId`, `matchId`, `revision`, `expectedRevision`, `confirmed: true`; no supplied seat or subject. Verify both revisions and live match membership. For a remaining human, the seat becomes a Medium server bot and the departing subject is removed atomically, including host succession. The authority increments the revision and records an allowlisted public abandonment event/receipt/frame, without changing engine state except revision. The effective controllers are persisted in the match checkpoint. Last-human departure stops bots and removes the room. A lost acknowledgement is resolved by the authenticated membership read; stale retries cannot act on another match. No auto-replacement on navigation, network loss, logout or refresh. Remaining members keep their authorized match; departing members cannot access history or issue commands. A rematch uses the current effective controller layout. No local rules or rendering changes.
+
+
+### One-command durable local playtest
+
+With the existing ignored development environment and locked dependencies already configured, run from the checkout:
+
+```sh
+bash start-online.sh
+```
+
+The launcher uses Node 22+, CRA's existing env-file precedence, localhost:3002 only, and the explicit Auth/room/ PostgreSQL flags. A read-only preflight uses the pinned dedicated TLS connection and existing checkpoint repository to confirm the singleton row; no credentials, checkpoint or player data are printed. It closes the client before starting the existing CRA app, never installs dependencies, falls back to memory, kills other servers, starts a tunnel, deploys or provisions anything. A port conflict or missing/invalid configuration fails before startup. The existing app still independently initializes the real authority; the preflight alone does not establish process restart, write or provider acceptance.
+
+Recovery acceptance: use two signed-in browser contexts with a human-only Dynamic Random match (no bot can advance the state during the check). Play one legal move and inspect history and own hand; stop the launcher with Ctrl+C, rerun it without changing credentials or browser session, reopen Play Online and verify the same room, turn, positions, resources, own hand and history. Submit another legal action, verify the other context converges, and verify an unrelated signed-in account cannot recover the match. Then exercise explicit cancellation and confirmed abandonment: Medium takeover preserves the remaining game; the departing account starts another match; final human departure closes the original room. Record outcomes in #177/#171/#160/#138 without posting tokens, private cards or raw checkpoint data. Keep separate real-device Google cross-device recovery and hosted proxy/provider gates. Do not start a second server against the same checkpoint.
