@@ -161,6 +161,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 </section>}
             <footer className="sk-online-match-navigation">
                 <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
+                {room.canLeave && <button type="button" disabled={busy || !connected} onClick={() => mutate('leave')}>Leave room</button>}
                 <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
             </footer>
         </div>
