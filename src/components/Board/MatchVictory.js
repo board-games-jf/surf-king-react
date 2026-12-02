@@ -7,7 +7,7 @@ import { VICTORY_DURATION } from '../../map/views/Board3D/victoryMotion'
 import { victoryCueTime } from '../../game/victoryPresentation'
 
 // Presentation only. The match is already finished; the queue owns completion.
-export default function MatchVictory({ cue, startedAt, reduced, viewMode, onViewModeChange, onSkip, settled = false, forceStatic = false, onPlayAgain, onLeave, onBackToBoard, claimFireworks }) {
+export default function MatchVictory({ cue, startedAt, reduced, viewMode, onViewModeChange, onSkip, settled = false, forceStatic = false, onPlayAgain, onLeave, onBackToBoard, claimFireworks, leaveDisabled = false, resultError }) {
     const [ready, setReady] = useState(null)
     const [error, setError] = useState(null)
     const playerId = String(cue.playerId)
@@ -40,7 +40,7 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
             <div className="sk-match-victory-actions sk-match-result-actions">
                 {onBackToBoard && <button type="button" onClick={onBackToBoard}>Back to board</button>}
                 {onPlayAgain && <button type="button" onClick={onPlayAgain}>Play again</button>}
-                {onLeave && <button type="button" onClick={onLeave}>Leave room</button>}
+                {onLeave && <button type="button" disabled={leaveDisabled} onClick={onLeave}>Leave room</button>}
             </div>
         </> : <div className="sk-match-victory-actions sk-match-skip-action">
             <button type="button" onClick={onSkip}>Skip celebration</button>
@@ -48,6 +48,7 @@ export default function MatchVictory({ cue, startedAt, reduced, viewMode, onView
             <button type="button" onClick={() => onViewModeChange(viewMode === '3d' ? '2d' : '3d')}>Switch to {viewMode === '3d' ? '2D' : '3D'} view</button>
             <button type="button" onClick={onSkip}>{staticResult ? 'Continue to result' : 'Skip celebration'}</button>
         </div>}
+        {resultError && <p className="sk-match-victory-fallback" role="alert">{resultError}</p>}
         {(error || ready === false) && <p className="sk-match-victory-fallback" role="status">3D celebration unavailable. Showing the match result.</p>}
     </div>
 }
