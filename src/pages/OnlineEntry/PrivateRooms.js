@@ -33,7 +33,7 @@ function readInvite(value) {
 }
 
 // The existing shared session consumes only the server's scoped match view.
-function LivePrivateMatch({ match, controllers, connected, submit }) {
+function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError }) {
     const current = useMemo(() => ({ ...match, connected }), [match, connected])
     const viewRef = useRef(current)
     const submitRef = useRef(submit)
@@ -51,7 +51,7 @@ function LivePrivateMatch({ match, controllers, connected, submit }) {
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <SessionLiveBoard session={session} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false}/>
+    return <SessionLiveBoard session={session} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} resultError={resultError}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -132,6 +132,9 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
 
     if (room?.match) {
         const match = room.match
+        const leaveFinished = room.canLeave ? async () => {
+            if (await mutate('leave')) onBack()
+        } : undefined
         return <div className="sk-live-private-match">
             <header className="sk-online-match-status">
                 <h1>Private match</h1>
@@ -143,7 +146,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             </header>
             {match.state
                 ? <LivePrivateMatch key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
-                    connected={connected && !busy} submit={async ({ expectedRevision, action }) => {
+                    connected={connected && !busy} onLeave={leaveFinished} resultError={error} submit={async ({ expectedRevision, action }) => {
                         const key = JSON.stringify([match.id, expectedRevision, action])
                         const previous = pendingCommand.current
                         const commandId = previous?.key === key ? previous.commandId : window.crypto.randomUUID()
@@ -161,7 +164,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 </section>}
             <footer className="sk-online-match-navigation">
                 <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
-                {room.canLeave && <button type="button" disabled={busy || !connected} onClick={() => mutate('leave')}>Leave room</button>}
+                {leaveFinished && <button type="button" disabled={busy || !connected} onClick={leaveFinished}>Leave room</button>}
                 <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
             </footer>
         </div>
