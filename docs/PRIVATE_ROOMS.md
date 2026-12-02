@@ -90,3 +90,8 @@ An authenticated member can send `{ action: 'rematch', roomId, matchId, revision
 ### Automatic recovery on entering Play Online
 
 After a saved authenticated profile is restored, entry performs one optional authenticated `mine` read. An unfinished match opens the existing Resume Game flow automatically. Finished matches, lobbies, failed discovery and disabled rooms do not redirect. Explicit mode selections and incoming invitations take precedence; returning to the online profile suppresses automatic re-entry for that identity during the mounted visit. Late responses cannot supersede an explicit mode choice. Resume itself still fetches the current authorized server view; no client-side match IDs or player data are stored for recovery. Real server-process restart and cross-device identity verification remain separate acceptance gates.
+
+
+### Bounded reconnection
+
+While the room is mounted, use one sequential authenticated membership poll: 5 seconds after a successful read, doubling after a failed read to a maximum of 30 seconds. A command in flight skips the poll without increasing failure backoff. Explicit refresh remains available. Disconnects retain the last authorized board but disable commands. The room adapter bounds identity verification, same-origin HTTP and response decoding to 30 seconds; it aborts HTTP on timeout and prevents dispatch after late verification. A timed-out write may have committed: do not automatically retry it; use the existing command receipt/revision and fresh membership read. These client timing defaults are provisional and do not change retention, bot authority, identity or rules. Render cold start and live process restart remain acceptance gates.

@@ -1,3 +1,4 @@
+import { withRoomDeadline } from './roomDeadline'
 import { PROFILE_KEY, normalizeNickname, profileMetadata, readProfile } from './onlineProfile'
 
 const ATTEMPT = 'surf-king-online-auth-attempt-v1'
@@ -150,27 +151,31 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
         // Token stays inside the adapter and is sent only to the same-origin room API.
         roomsAvailable: typeof roomFetch === 'function',
         async roomRequest(subject, input) {
-            if (!roomFetch || attempt()) throw new Error('FORBIDDEN')
-            const { session } = unwrap(await auth.getSession())
-            const token = session?.access_token
-            if (!token) throw new Error('UNAUTHENTICATED')
-            const { user } = unwrap(await auth.getUser(token))
-            if (!user || user.id !== subject || attempt()) throw new Error('UNAUTHENTICATED')
-            const response = await roomFetch('/api/private-rooms', {
-                method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit',
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-                body: JSON.stringify(input),
+            return withRoomDeadline(async signal => {
+                if (!roomFetch || attempt()) throw new Error('FORBIDDEN')
+                const { session } = unwrap(await auth.getSession())
+                if (signal.aborted) throw new Error('TEMPORARY_UNAVAILABLE')
+                const token = session?.access_token
+                if (!token) throw new Error('UNAUTHENTICATED')
+                const { user } = unwrap(await auth.getUser(token))
+                if (signal.aborted) throw new Error('TEMPORARY_UNAVAILABLE')
+                if (!user || user.id !== subject || attempt()) throw new Error('UNAUTHENTICATED')
+                const response = await roomFetch('/api/private-rooms', {
+                    method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit', signal,
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                    body: JSON.stringify(input),
+                })
+                const data = await response.json()
+                if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'TEMPORARY_UNAVAILABLE')
+                if (input.action === 'history') {
+                    const history = data?.history
+                    if (!history || history.matchId !== input.matchId || !Number.isSafeInteger(history.revision) ||
+                        history.revision < 0 || !Array.isArray(history.events) || history.events.length > 50 ||
+                        (history.nextBeforeRevision !== null && (!Number.isSafeInteger(history.nextBeforeRevision) || history.nextBeforeRevision < 1)))
+                        throw new Error('TEMPORARY_UNAVAILABLE')
+                } else if (!data || !Object.hasOwn(data, 'room')) throw new Error('TEMPORARY_UNAVAILABLE')
+                return data
             })
-            const data = await response.json()
-            if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'TEMPORARY_UNAVAILABLE')
-            if (input.action === 'history') {
-                const history = data?.history
-                if (!history || history.matchId !== input.matchId || !Number.isSafeInteger(history.revision) ||
-                    history.revision < 0 || !Array.isArray(history.events) || history.events.length > 50 ||
-                    (history.nextBeforeRevision !== null && (!Number.isSafeInteger(history.nextBeforeRevision) || history.nextBeforeRevision < 1)))
-                    throw new Error('TEMPORARY_UNAVAILABLE')
-            } else if (!data || !Object.hasOwn(data, 'room')) throw new Error('TEMPORARY_UNAVAILABLE')
-            return data
         },
         allowLinking,
     }
