@@ -154,6 +154,11 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         const member = room && findMember(room, actor.subject)
         if (!member) fail('ROOM_NOT_FOUND')
         if (action === 'get') return { room: project(room, actor) }
+        if (action === 'history') {
+            if (Object.keys(input).sort().join(',') !== 'action,beforeRevision,matchId,roomId') fail('INVALID_REQUEST')
+            if (!room.match || input.matchId !== room.match.id) fail('MATCH_UNAVAILABLE')
+            return { history: room.match.history(member.id, input.beforeRevision) }
+        }
         if (action === 'matchCommand') {
             if (!room.match) fail('MATCH_UNAVAILABLE')
             if (Object.hasOwn(input, 'playerID') || Object.hasOwn(input, 'seat') || Object.hasOwn(input, 'subject')) fail('FORBIDDEN')

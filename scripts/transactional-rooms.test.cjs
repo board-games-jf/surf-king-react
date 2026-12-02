@@ -357,7 +357,10 @@ test('finished result expires exactly 24 hours after authoritative completion, i
             assert.equal(resumed.id, original.id)
             assert.equal(resumed.resultExpiresAt, completedAt + ttl)
         }
+        const history = { action: 'history', roomId: original.id, matchId: original.match.id, beforeRevision: null }
+        assert.ok((await restarted.handle(host, history)).history.events.length > 0)
         time++
+        await assert.rejects(restarted.handle(host, history), { roomCode: 'ROOM_NOT_FOUND' })
         await assert.rejects(restarted.handle(host, { action: 'get', roomId: original.id }), { roomCode: 'ROOM_NOT_FOUND' })
         assert.deepEqual(await restarted.handle(guest, { action: 'mine' }), { room: null })
         const remaining = (await repository.load()).checkpoint.rooms

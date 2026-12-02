@@ -49,3 +49,25 @@ test('winner and loser receive persistent result and automatic fireworks, and in
     expect(winner.submit).not.toHaveBeenCalled()
     expect(loser.submit).not.toHaveBeenCalled()
 })
+
+test('both terminal viewers can inspect the same read-only history after returning to the board', async () => {
+    const winner = client(1), loser = client(0)
+    const loadPage = jest.fn(async () => ({ matchId: 'terminal-match', revision: 42, nextBeforeRevision: null,
+        events: [{ revision: 42, seat: 1, type: 'quickManeuver', round: 4, details: [] }] }))
+    render(<>
+        <section aria-label="Winner"><SessionLiveBoard session={winner.session} viewMode="2d" history={{ connected: true, loadPage }}/></section>
+        <section aria-label="Loser"><SessionLiveBoard session={loser.session} viewMode="3d" history={{ connected: true, loadPage }}/></section>
+    </>)
+    expect(loadPage).not.toHaveBeenCalled()
+    for (const name of ['Winner', 'Loser']) {
+        const viewer = within(screen.getByRole('region', { name }))
+        fireEvent.click(viewer.getByRole('button', { name: 'Back to board' }))
+        fireEvent.click(viewer.getByRole('button', { name: 'History' }))
+        expect(await viewer.findByText('Round 4 · P2 · Move')).toBeInTheDocument()
+        expect(viewer.queryByRole('button', { name: 'Play from here' })).not.toBeInTheDocument()
+        expect(viewer.getByTestId('final-board')).toHaveTextContent('true:1')
+    }
+    expect(loadPage).toHaveBeenCalledTimes(2)
+    expect(winner.submit).not.toHaveBeenCalled()
+    expect(loser.submit).not.toHaveBeenCalled()
+})

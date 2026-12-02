@@ -163,7 +163,13 @@ export function createOnlineAuth({ auth, storage, redirectTo, allowLinking = fal
             })
             const data = await response.json()
             if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'TEMPORARY_UNAVAILABLE')
-            if (!data || !Object.hasOwn(data, 'room')) throw new Error('TEMPORARY_UNAVAILABLE')
+            if (input.action === 'history') {
+                const history = data?.history
+                if (!history || history.matchId !== input.matchId || !Number.isSafeInteger(history.revision) ||
+                    history.revision < 0 || !Array.isArray(history.events) || history.events.length > 50 ||
+                    (history.nextBeforeRevision !== null && (!Number.isSafeInteger(history.nextBeforeRevision) || history.nextBeforeRevision < 1)))
+                    throw new Error('TEMPORARY_UNAVAILABLE')
+            } else if (!data || !Object.hasOwn(data, 'room')) throw new Error('TEMPORARY_UNAVAILABLE')
             return data
         },
         allowLinking,

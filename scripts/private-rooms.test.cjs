@@ -105,3 +105,29 @@ test('real loopback HTTP gateway authenticates each request and ignores claimed 
     assert.equal(updated.status, 200)
     assert.equal(updated.data.room.seats[0].ready, true)
 })
+
+test('history is scoped to authenticated room membership and exact match identity', () => {
+    const events = [{ revision: 2, seat: 0, type: 'pass' }]
+    const authority = {
+        supportsOnlineMatch: () => true,
+        createOnlineMatch: ({ id }) => ({
+            id, view: seat => ({ id, viewerSeat: seat }), startBots: () => {}, isFinished: () => false, finishedAt: () => null,
+            history: (seat, cursor) => ({ matchId: id, revision: 2, ...require('../src/server/publicHistory.cjs').publicHistoryPage(events, cursor, 3) }),
+        }),
+    }
+    const service = createPrivateRooms({ authority })
+    const created = service.handle(host, { action: 'create', setup })
+    const joined = service.handle(guest, { action: 'join', invite: created.invite }).room
+    const ready = service.handle(host, command(joined, 'ready', { ready: true })).room
+    const allReady = service.handle(guest, command(ready, 'ready', { ready: true })).room
+    const started = service.handle(host, command(allReady, 'startMatch')).room
+    const query = { action: 'history', roomId: started.id, matchId: started.match.id, beforeRevision: null }
+    assert.deepEqual(service.handle(host, query), service.handle(guest, query))
+    assert.deepEqual(service.handle(host, query).history.events, events)
+    reject(() => service.handle(stranger, query), 'ROOM_NOT_FOUND')
+    reject(() => service.handle(host, { ...query, matchId: 'wrong' }), 'MATCH_UNAVAILABLE')
+    reject(() => service.handle(guest, { ...query, seat: 0 }), 'INVALID_REQUEST')
+    reject(() => service.handle(guest, { ...query, beforeRevision: '2' }), 'INVALID_REQUEST')
+    assert.deepEqual(service.handle(guest, { ...query, beforeRevision: 2 }).history.events, [])
+    assert.equal(service.handle(host, { action: 'mine' }).room.revision, started.revision)
+})
