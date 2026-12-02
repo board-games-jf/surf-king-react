@@ -158,3 +158,6 @@
   .is-posing .art-review-stage { min-height: clamp(260px, 48vh, 430px); }
   .is-posing .free-pose-axes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 }
+
+.free-pose-hands { display: grid; gap: 8px; min-width: 0; grid-column: 1 / -1; }
+.free-pose-hands .free-pose-reverse { display: flex; align-items: center; gap: 6px; }
