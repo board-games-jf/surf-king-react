@@ -172,7 +172,7 @@ export function inferFingerBranches(points, neighbors, diagnostics = {}) {
   }
   // Palm corners and mesh seams can also be persistent peaks. Require four
   // elongated, similarly directed distal digits, not just five components.
-  if (lengths[0] < median * .5 || distance(thumb.centers[0], thumb.centers[3]) < median * .35 ||
+  if (distance(thumb.centers[0], thumb.centers[3]) < median * .35 ||
     others.some(b => {
       const direction = b.centers[3].map((x, i) => x - b.centers[0][i])
       return dot(direction, unit) < Math.hypot(...direction) * .65
@@ -182,6 +182,19 @@ export function inferFingerBranches(points, neighbors, diagnostics = {}) {
   const lateral = across.map((x, i) => x - parallel * unit[i])
   if (Math.hypot(...lateral) < alongLength * .15) return fail('invalid lateral direction')
   others.sort((a, b) => dot(a.centers[3], lateral) - dot(b.centers[3], lateral))
+  const orderedLengths = others.map(b => distance(b.centers[0], b.centers[3]) / median)
+  diagnostics.proportions.orderedLengths = orderedLengths
+  // Only the anatomically outermost digit may be shorter than the generic
+  // half-median threshold, and only with strong direction and base separation.
+  // The observed female right ratio is .463; keep all topology checks intact.
+  const pinky = others[3]
+  const pinkyDirection = pinky.centers[3].map((x, i) => x - pinky.centers[0][i])
+  const lateralUnit = lateral.map(x => x / Math.hypot(...lateral))
+  const baseGap = dot(pinky.centers[0], lateralUnit) - dot(others[2].centers[0], lateralUnit)
+  const shortPinky = orderedLengths[3] >= .42 && baseGap > median * .08 &&
+    dot(pinkyDirection, unit) >= Math.hypot(...pinkyDirection) * .95
+  if (orderedLengths.slice(0, 3).some(ratio => ratio < .5) ||
+    (orderedLengths[3] < .5 && !shortPinky)) return fail('implausible finger proportions')
   return [thumb, ...others].map((branch, i) => ({ ...branch, name: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'][i] }))
 }
 

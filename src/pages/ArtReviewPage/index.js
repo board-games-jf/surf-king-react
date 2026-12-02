@@ -376,6 +376,12 @@ export default function ArtReviewPage() {
         if (!originalView) originalView = { minDistance: controls.minDistance, target: controls.target.clone(), position: camera.position.clone() }
         const direction = camera.position.clone().sub(controls.target).normalize()
         bone.getWorldPosition(controls.target)
+        let wrist = bone
+        while (wrist && !wrist.userData.previewPalmNormal) wrist = wrist.parent
+        if (wrist) {
+          direction.fromArray(wrist.userData.previewPalmNormal)
+            .applyQuaternion(wrist.getWorldQuaternion(new THREE.Quaternion())).normalize()
+        }
         controls.minDistance = .045
         camera.position.copy(controls.target).addScaledVector(direction, /Hand/.test(bone.name) ? .35 : .8)
         controls.update()

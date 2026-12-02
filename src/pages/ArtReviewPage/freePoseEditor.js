@@ -1,4 +1,4 @@
-import { HAND_DIGITS, HAND_GESTURES, HAND_SIDES, handGestureCurl } from './handGestures'
+import { HAND_DIGITS, HAND_GESTURES, HAND_SIDES, handGestureAngles } from './handGestures'
 
 // Temporary local-space offsets relative to the pose captured on entry.
 export function createFreePoseEditor(THREE, root) {
@@ -55,7 +55,7 @@ export function createFreePoseEditor(THREE, root) {
       plans.forEach(plan => {
         const sign = (typeof direction === 'object' && direction !== null ? direction[plan.side] : direction) < 0 ? -1 : 1
         plan.chains.forEach((chain, i) => chain.forEach((entry, j) => {
-          entry.angles = [sign * handGestureCurl(gesture, HAND_DIGITS[i], j), 0, 0]
+          entry.angles = handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side, sign)
           apply(entry)
         }))
       })
