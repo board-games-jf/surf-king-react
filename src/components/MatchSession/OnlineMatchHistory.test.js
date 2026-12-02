@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import OnlineMatchHistory, { mergeHistoryPage } from './OnlineMatchHistory'
 
 const event = revision => ({ revision, seat: 0, type: 'pass', round: 1 })
@@ -44,4 +44,19 @@ test('failed authorization clears old entries and retry requests current page', 
     expect(screen.queryByText('Round 1 · P1 · Pass')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
+})
+
+test('refresh on a new observed revision retains older loaded rows without duplicates', async () => {
+    const loadPage = jest.fn().mockResolvedValueOnce(page([event(2), event(3)], 2))
+        .mockResolvedValueOnce(page([event(1)], null, 3))
+        .mockResolvedValueOnce(page([event(3), { ...event(4), type: 'recover' }], 3))
+    const props = { matchId: 'match', revision: 3, connected: true, loadPage, open: true, onOpenChange: jest.fn() }
+    const { rerender } = render(<OnlineMatchHistory {...props}/>)
+    expect(await screen.findAllByText('Round 1 · P1 · Pass')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Load older actions' }))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
+    rerender(<OnlineMatchHistory {...props} revision={4}/>)
+    expect(await screen.findByText('Round 1 · P1 · Recover')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: 'Load older actions' })).not.toBeInTheDocument()
 })

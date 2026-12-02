@@ -105,6 +105,23 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
     assert.equal(next.state.G.players[active].hand, undefined)
     assert.ok(next.state.G.players[1 - active].hand)
 
+    const historyRequest = { action: 'history', roomId: room.id, matchId: activeView.id, beforeRevision: null }
+    const hostHistory = await request(0, historyRequest)
+    assert.equal(hostHistory.status, 200)
+    assert.deepEqual(await request(1, historyRequest), hostHistory)
+    assert.equal((await request(2, historyRequest)).status, 404)
+    assert.equal((await request(0, { ...historyRequest, matchId: 'other' })).status, 409)
+    assert.equal((await request(0, { ...historyRequest, seat: active })).status, 400)
+    assert.equal(hostHistory.body.room, undefined)
+    const event = hostHistory.body.history.events[0]
+    assert.equal(hostHistory.body.history.events.length, 1)
+    assert.equal(event.revision, next.revision)
+    assert.equal(event.seat, active)
+    assert.equal(event.type, 'quickManeuver')
+    assert.ok(event.details.some(detail => detail.kind === 'hex' && detail.id === intent.args[0]))
+    assert.doesNotMatch(JSON.stringify(hostHistory), /"hand"|"cards"|"deck"|"args"|"commandId"|"seed"|"plugins"|"subject"/)
+    assert.deepEqual((await request(1, { ...historyRequest, beforeRevision: next.revision })).body.history.events, [])
+
     // The third identity starts a real private solo game. The two existing
     // humans remain in their separate match, and no invitation is produced.
     const soloSetup = { ...setup, controllers: ['human','hard'] }
@@ -139,6 +156,12 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
     callback()
     const advanced = (await request(2, { action: 'mine' })).body.room.match
     assert.ok(advanced.revision > soloView.revision)
+    const soloHistory = { action: 'history', roomId: solo.body.room.id, matchId: soloView.id, beforeRevision: null }
+    const botHistory = await request(2, soloHistory)
+    assert.equal(botHistory.status, 200)
+    assert.equal(botHistory.body.history.events.at(-1).seat, 1)
+    assert.equal(botHistory.body.history.events.at(-1).revision, advanced.revision)
+    assert.equal((await request(0, soloHistory)).status, 404)
     assert.equal(advanced.state.G.players[1].hand, undefined)
     assert.equal((await request(0, { action: 'get', roomId: solo.body.room.id })).status, 404)
 })
