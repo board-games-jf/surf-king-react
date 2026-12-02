@@ -1,4 +1,5 @@
 const { randomBytes, createHash } = require('node:crypto')
+const FINISHED_ROOM_TTL_MS = 24 * 60 * 60 * 1000
 
 function createPrivateRooms({ now = Date.now, random, digest, authority, restoredCheckpoint }) {
     const rooms = new Map()
@@ -14,6 +15,20 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
     const botName = (seat, controller) => `Player ${seat + 1} · ${controller[0].toUpperCase() + controller.slice(1)} bot`
     const findMember = (room, subject) => room.seats.find(seat => seat.subject === subject)
     const mine = subject => [...rooms.values()].find(room => findMember(room, subject))
+    const resultExpiresAt = room => {
+        const finishedAt = room.match?.finishedAt()
+        return finishedAt == null ? null : finishedAt + FINISHED_ROOM_TTL_MS
+    }
+    function expireFinishedRooms() {
+        const time = now()
+        for (const room of rooms.values()) {
+            const expiresAt = resultExpiresAt(room)
+            if (expiresAt != null && time >= expiresAt) {
+                room.match.stopBots()
+                rooms.delete(room.id)
+            }
+        }
+    }
     const frozenSetup = room => ({
         ruleset: room.setup.ruleset, positions: room.setup.positions, numPlayers: room.seats.length,
         controllers: room.seats.map(seat => seat.controller),
@@ -27,12 +42,14 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         hostSeat: findMember(room, room.host).id,
         seats: room.seats.map(seat => ({
             id: seat.id, controller: seat.controller, occupied: Boolean(seat.subject) || seat.controller !== 'human',
-            nickname: seat.subject ? seat.nickname : seat.controller === 'human' ? null : botName(seat.id, seat.controller),
+            nickname: seat.subject || (room.match && seat.controller === 'human') ? seat.nickname : seat.controller === 'human' ? null : botName(seat.id, seat.controller),
             ready: seat.controller !== 'human' || Boolean(seat.ready),
         })),
         inviteExpiresAt: room.inviteExpiresAt,
         canStart: !room.match && room.host === actor.subject && supported(room) && readyToStart(room),
         startSupported: !room.match && supported(room),
+        canLeave: !room.match || room.match.isFinished(),
+        resultExpiresAt: resultExpiresAt(room),
         match: room.match ? room.match.view(findMember(room, actor.subject).id) : null,
     })
     function setup(value) {
@@ -54,9 +71,32 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             ((s.subject && nameKey(s.nickname) === nameKey(name)) ||
                 (s.controller !== 'human' && nameKey(botName(s.id, s.controller)) === nameKey(name))))) fail('NICKNAME_IN_USE')
     }
+    // Release only the authenticated subject; preserve the immutable terminal
+    // match for other members. Admission calls this only after validation.
+    function releaseMember(room, subject) {
+        const member = findMember(room, subject)
+        // A finished match retains the frozen seat/controller and display name,
+        // not the departing member's authenticated subject or access rights.
+        Object.assign(member, room.match ? { subject: null, ready: false } :
+            { subject: null, nickname: null, ready: false, joined: 0 })
+        const remaining = room.seats.filter(s => s.subject).sort((a, b) => a.joined - b.joined)
+        if (!remaining.length) {
+            room.match?.stopBots()
+            rooms.delete(room.id)
+        }
+        else {
+            if (room.host === subject) {
+                room.host = remaining[0].subject
+                room.inviteDigest = null
+                room.inviteExpiresAt = 0
+            }
+            room.revision++
+        }
+    }
     function handle(actor, input) {
         if (!actor || typeof actor.subject !== 'string' || !actor.subject) fail('UNAUTHENTICATED')
         if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_REQUEST')
+        expireFinishedRooms()
         const action = input.action
         if (action === 'mine') {
             const room = mine(actor.subject)
@@ -64,8 +104,9 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         }
         if (action === 'create' || action === 'createSolo') {
             const existing = mine(actor.subject)
-            if (existing) return { room: project(existing, actor) }
-            if (rooms.size >= 64) fail('ROOM_LIMIT')
+            if (existing && !existing.match?.isFinished()) return { room: project(existing, actor) }
+            const freesRoom = existing && existing.seats.filter(s => s.subject).length === 1
+            if (rooms.size >= 64 && !freesRoom) fail('ROOM_LIMIT')
             const config = setup(input.setup)
             const solo = action === 'createSolo'
             if (solo && (config.controllers.slice(1).some(controller => !levels.includes(controller)) ||
@@ -78,15 +119,17 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             uniqueName(room, name, 0)
             Object.assign(room.seats[0], { subject: actor.subject, nickname: name, joined: 1 })
             if (solo) {
-                room.match = authority.createOnlineMatch({ setup: config, id: random(16), seed: random(32) })
+                room.match = authority.createOnlineMatch({ setup: config, id: random(16), seed: random(32), now })
                 room.seats[0].ready = true
                 room.inviteDigest = null
                 room.inviteExpiresAt = 0
+                if (existing) releaseMember(existing, actor.subject)
                 rooms.set(room.id, room)
                 room.match.startBots()
                 return { room: project(room, actor) }
             }
             const invite = rotate(room)
+            if (existing) releaseMember(existing, actor.subject)
             rooms.set(room.id, room)
             return { room: project(room, actor), invite }
         }
@@ -96,11 +139,13 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             const room = [...rooms.values()].find(r => r.inviteDigest === key && r.inviteExpiresAt > now())
             if (!room) fail('ROOM_NOT_FOUND')
             if (findMember(room, actor.subject)) return { room: project(room, actor) }
-            if (mine(actor.subject)) fail('ALREADY_IN_ROOM')
+            const existing = mine(actor.subject)
+            if (existing && !existing.match?.isFinished()) fail('ALREADY_IN_ROOM')
             const seat = room.seats.find(s => s.controller === 'human' && !s.subject)
             if (!seat) fail('ROOM_FULL')
             const name = nickname(actor.nickname)
             uniqueName(room, name, seat.id)
+            if (existing) releaseMember(existing, actor.subject)
             Object.assign(seat, { subject: actor.subject, nickname: name, ready: false, joined: ++room.sequence })
             room.revision++
             return { room: project(room, actor) }
@@ -120,7 +165,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         // A repeated start from the original host cannot create or reset another match.
         if (action === 'startMatch' && room.match && room.host === actor.subject &&
             input.revision === room.startedFromRevision) return { room: project(room, actor) }
-        if (room.match) fail('MATCH_UNAVAILABLE')
+        if (room.match && (action !== 'leave' || !room.match.isFinished())) fail('MATCH_UNAVAILABLE')
         if (input.revision !== room.revision) fail('STALE_REVISION')
         if (action === 'startMatch') {
             if (room.host !== actor.subject) fail('FORBIDDEN')
@@ -128,7 +173,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             if (!readyToStart(room)) fail('NOT_READY')
             // Initialize the real engine before publishing any lobby mutation.
             const match = authority.createOnlineMatch({
-                setup: frozenSetup(room), id: random(16), seed: random(32),
+                setup: frozenSetup(room), id: random(16), seed: random(32), now,
             })
             room.match = match
             room.startedFromRevision = room.revision
@@ -142,17 +187,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             if (typeof input.ready !== 'boolean') fail('INVALID_REQUEST')
             member.ready = input.ready
         } else if (action === 'leave') {
-            Object.assign(member, { subject: null, nickname: null, ready: false, joined: 0 })
-            const remaining = room.seats.filter(s => s.subject).sort((a, b) => a.joined - b.joined)
-            if (!remaining.length) rooms.delete(room.id)
-            else {
-                if (room.host === actor.subject) {
-                    room.host = remaining[0].subject
-                    room.inviteDigest = null
-                    room.inviteExpiresAt = 0
-                }
-                room.revision++
-            }
+            releaseMember(room, actor.subject)
             return { room: null }
         } else if (action === 'rotateInvite' || action === 'setController') {
             if (room.host !== actor.subject) fail('FORBIDDEN')
@@ -171,12 +206,15 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         return { room: project(room, actor) }
     }
     // Private storage seam. Deliberately not reachable through handle().
-    const checkpoint = () => JSON.parse(JSON.stringify({
+    const checkpoint = () => {
+        expireFinishedRooms()
+        return JSON.parse(JSON.stringify({
         schemaVersion: 1,
         rooms: [...rooms.values()].map(({ match, ...room }) => ({
             ...room, match: match ? match.checkpoint() : null,
         })),
-    }))
+        }))
+    }
     function stop() {
         for (const room of rooms.values()) room.match?.stopBots()
     }
@@ -209,16 +247,18 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             if (match) {
                 if (!authority?.restoreOnlineMatch || matches.has(match.id) ||
                     raw.inviteDigest !== null || raw.inviteExpiresAt !== 0 ||
-                    raw.seats.some(s => s.controller === 'human' && !s.subject) ||
                     match.setup?.ruleset !== config.ruleset || match.setup?.positions !== config.positions ||
                     match.setup?.numPlayers !== raw.seats.length ||
                     JSON.stringify(match.setup?.controllers) !== JSON.stringify(raw.seats.map(s => s.controller))) invalid()
-                room.match = authority.restoreOnlineMatch(match)
+                room.match = authority.restoreOnlineMatch(match, { now })
+                if (raw.seats.some(s => s.controller === 'human' && !s.subject &&
+                    (!room.match.isFinished() || typeof s.nickname !== 'string' || !s.nickname))) invalid()
                 matches.add(match.id)
             }
             rooms.set(room.id, room)
         }
-        // Start timers only after *all* stored rooms validate.
+        // Start timers only after *all* stored rooms validate and expire.
+        expireFinishedRooms()
         for (const room of rooms.values()) room.match?.startBots()
     }
     // Process-local owner only. A durable repository still needs a transaction

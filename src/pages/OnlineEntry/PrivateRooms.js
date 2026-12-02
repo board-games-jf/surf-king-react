@@ -33,7 +33,7 @@ function readInvite(value) {
 }
 
 // The existing shared session consumes only the server's scoped match view.
-function LivePrivateMatch({ match, controllers, connected, submit }) {
+function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError }) {
     const current = useMemo(() => ({ ...match, connected }), [match, connected])
     const viewRef = useRef(current)
     const submitRef = useRef(submit)
@@ -51,7 +51,7 @@ function LivePrivateMatch({ match, controllers, connected, submit }) {
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <SessionLiveBoard session={session} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false}/>
+    return <SessionLiveBoard session={session} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} resultError={resultError}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -67,6 +67,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
     const active = useRef(false)
     const inFlight = useRef(null)
     const pendingCommand = useRef(null)
+    const visibleRoomId = useRef(null)
 
     const request = useCallback(async (action, data = {}) => {
         // Keep polling and commands serialized. A command waits for an
@@ -83,7 +84,14 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         try {
             const result = await adapter.roomRequest(subject, { action, ...data })
             if (!active.current) return false
-            const next = result.room
+            // A finished room is recoverable through Resume, but must never
+            // intercept a fresh Friends/Bots entry. Keep showing the result to
+            // a player already viewing that room, including across polls.
+            const recovered = result.room
+            const hideFinished = action === 'mine' && !resumeOnly && recovered?.match &&
+                recovered.canLeave && visibleRoomId.current !== recovered.id
+            const next = hideFinished ? null : recovered
+            visibleRoomId.current = next?.id ?? null
             setRoom(next)
             setConnected(true)
             setLoaded(true)
@@ -109,7 +117,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             release()
             if (active.current) setBusy(false)
         }
-    }, [adapter, subject])
+    }, [adapter, subject, resumeOnly])
 
     useEffect(() => {
         active.current = true
@@ -132,6 +140,9 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
 
     if (room?.match) {
         const match = room.match
+        const leaveFinished = room.canLeave ? async () => {
+            if (await mutate('leave')) onBack()
+        } : undefined
         return <div className="sk-live-private-match">
             <header className="sk-online-match-status">
                 <h1>Private match</h1>
@@ -143,7 +154,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             </header>
             {match.state
                 ? <LivePrivateMatch key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
-                    connected={connected && !busy} submit={async ({ expectedRevision, action }) => {
+                    connected={connected && !busy} onLeave={leaveFinished} resultError={error} submit={async ({ expectedRevision, action }) => {
                         const key = JSON.stringify([match.id, expectedRevision, action])
                         const previous = pendingCommand.current
                         const commandId = previous?.key === key ? previous.commandId : window.crypto.randomUUID()
@@ -161,6 +172,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 </section>}
             <footer className="sk-online-match-navigation">
                 <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
+                {leaveFinished && <button type="button" disabled={busy || !connected} onClick={leaveFinished}>Leave room</button>}
                 <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
             </footer>
         </div>
