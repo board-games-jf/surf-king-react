@@ -48,7 +48,7 @@
         "server": "node -r esm src/server/index.js",
         "prepare": "husky install",
         "prepare:surfer-assets": "node scripts/prepare-surfer-assets.cjs",
-        "prestart": "npm run prepare:surfer-assets",
+        "prestart": "node scripts/check-online-start.cjs && npm run prepare:surfer-assets",
         "prebuild": "npm run prepare:surfer-assets",
         "pretest": "npm run prepare:surfer-assets",
         "preclient": "npm run prepare:surfer-assets"
