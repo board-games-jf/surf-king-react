@@ -55,7 +55,16 @@ async function verifyFingers(page, canvas, label) {
       ['Vitória', 'victory', 0], ['Mão relaxada', 'relaxed', 18]]
     for (const [button, name, curl] of presets) {
       await page.getByRole('button', { name: button, exact: true }).click()
-      assert.equal(Number(await page.getByRole('slider', { name: 'Rotação X' }).inputValue()), curl ? curl * (side === 'Left' ? 1 : -1) : 0)
+      if (name === 'fist') {
+        const contact = JSON.parse(await canvas.getAttribute('data-fist-contact'))[side]
+        assert.equal(contact?.length, 5, 'Missing actual hand contact solve')
+        assert.ok(contact.every(digit => Number.isFinite(digit.after) && digit.after <= digit.before + .005001))
+        const fingers = contact.slice(1)
+        assert.ok(fingers.reduce((sum, digit) => sum + digit.after, 0) < fingers.reduce((sum, digit) => sum + digit.before, 0), 'Fist contact did not improve')
+        console.log('Fist contact ' + label + ' ' + side + ': ' + JSON.stringify(contact))
+      } else {
+        assert.equal(Number(await page.getByRole('slider', { name: 'Rotação X' }).inputValue()), curl ? curl * (side === 'Left' ? 1 : -1) : 0)
+      }
       await capture(page, canvas, label + '-' + side + '-' + name)
     }
     await page.getByRole('button', { name: 'Repor mão', exact: true }).click()

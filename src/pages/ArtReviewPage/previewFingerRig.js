@@ -1,4 +1,5 @@
 import { inferFingerBranches, redistributeHandInfluence } from './fingerGeometry'
+import { buildContactGeometry } from './contactFist'
 
 const SIDES = ['Left', 'Right']
 const tuple = (attribute, i) => [attribute.getX(i), attribute.getY(i), attribute.getZ(i), attribute.getW(i)]
@@ -81,8 +82,9 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
   const planeNormal = lateral.clone().cross(along).normalize()
   if (lateral.lengthSq() < .5 || planeNormal.lengthSq() < .5) return fail('invalid palm axis')
   const palmNormal = planeNormal.clone().multiplyScalar(side === 'Left' ? 1 : -1)
-  const bones = [], inverses = [], assignments = new Map()
+  const bones = [], inverses = [], assignments = new Map(), contactBranches = []
   for (const branch of branches) {
+    const axes = []
     let parent = hand
     let parentLocal = new THREE.Matrix4()
     const indices = []
@@ -92,6 +94,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
       const x = y.clone().cross(planeNormal).normalize()
       if (x.lengthSq() < .5 || y.lengthSq() < .5) return fail('invalid digit axis')
       const z = x.clone().cross(y).normalize()
+      axes.push([x.toArray(), y.toArray(), z.toArray()])
       const handLocal = new THREE.Matrix4().makeBasis(x, y, z).setPosition(origin)
       const local = parentLocal.clone().invert().multiply(handLocal)
       const bone = new THREE.Bone()
@@ -106,9 +109,11 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
       parentLocal = handLocal
     }
     for (const { id, t } of branch.vertices) assignments.set(id, { indices, t })
+    contactBranches.push({ ...branch, axes })
   }
   diagnostic.joints = bones.length
-  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal }
+  const contact = buildContactGeometry(contactBranches, graph.points, palmNormal.toArray(), along.toArray(), lateral.toArray())
+  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal, contact }
 }
 
 const hasFullHand = (bones, side) => ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
@@ -229,6 +234,9 @@ export function extendPreviewFingerRig(THREE, root) {
     if (!retained.has(original)) original.dispose()
   }
   skeleton.dispose()
-  for (const plan of plans) plan.hand.userData.previewPalmNormal = plan.palmNormal.toArray()
+  for (const plan of plans) {
+    plan.hand.userData.previewPalmNormal = plan.palmNormal.toArray()
+    plan.hand.userData.previewFistGeometry = plan.contact
+  }
   return { available, unsupported, diagnostics }
 }

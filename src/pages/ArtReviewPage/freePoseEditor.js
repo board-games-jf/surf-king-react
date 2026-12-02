@@ -1,4 +1,5 @@
 import { HAND_DIGITS, HAND_GESTURES, HAND_SIDES, handGestureAngles } from './handGestures'
+import { solveContactFist } from './contactFist'
 
 // Temporary local-space offsets relative to the pose captured on entry.
 export function createFreePoseEditor(THREE, root) {
@@ -14,6 +15,7 @@ export function createFreePoseEditor(THREE, root) {
   })
   const joints = entries.map(({ bone }, id) => ({ id, name: bone.name || 'Joint ' + (id + 1) }))
   let selectedId = joints.length ? 0 : null
+  let fistDiagnostics = {}
   const snapshot = () => ({
     joints, selectedId, angles: entries[selectedId]?.angles.slice() || [0, 0, 0]
   })
@@ -33,6 +35,7 @@ export function createFreePoseEditor(THREE, root) {
   const targetSides = side => side === 'Both' ? HAND_SIDES : HAND_SIDES.filter(value => value === side)
   return {
     snapshot,
+    fistDiagnostics: () => fistDiagnostics,
     selectedBone: () => entries[selectedId]?.bone,
     select(id) {
       if (Number.isInteger(id) && entries[id]) selectedId = id
@@ -52,10 +55,18 @@ export function createFreePoseEditor(THREE, root) {
       const plans = sides.map(value => ({ side: value, chains: handChains(value) }))
       // Bilateral gestures are atomic; never silently pose only one hand.
       if (plans.some(plan => plan.chains.some(chain => chain.some(entry => !entry)))) return snapshot()
+      fistDiagnostics = {}
       plans.forEach(plan => {
         const sign = (typeof direction === 'object' && direction !== null ? direction[plan.side] : direction) < 0 ? -1 : 1
+        const initial = plan.chains.map((chain, i) => chain.map((_, j) =>
+          handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side)))
+        const wrist = entries.find(entry => entry.bone.name === plan.side + 'Hand')
+        // Rest-space targets are independent of wrist/body posing and previous edits.
+        const result = gesture === 'fist' && sign > 0
+          ? solveContactFist(wrist?.bone.userData.previewFistGeometry, initial, plan.side) : null
+        if (result) fistDiagnostics[plan.side] = result.diagnostics
         plan.chains.forEach((chain, i) => chain.forEach((entry, j) => {
-          entry.angles = handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side, sign)
+          entry.angles = result?.angles[i][j] || handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side, sign)
           apply(entry)
         }))
       })
