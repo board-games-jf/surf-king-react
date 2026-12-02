@@ -27,12 +27,13 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         hostSeat: findMember(room, room.host).id,
         seats: room.seats.map(seat => ({
             id: seat.id, controller: seat.controller, occupied: Boolean(seat.subject) || seat.controller !== 'human',
-            nickname: seat.subject ? seat.nickname : seat.controller === 'human' ? null : botName(seat.id, seat.controller),
+            nickname: seat.subject || (room.match && seat.controller === 'human') ? seat.nickname : seat.controller === 'human' ? null : botName(seat.id, seat.controller),
             ready: seat.controller !== 'human' || Boolean(seat.ready),
         })),
         inviteExpiresAt: room.inviteExpiresAt,
         canStart: !room.match && room.host === actor.subject && supported(room) && readyToStart(room),
         startSupported: !room.match && supported(room),
+        canLeave: !room.match || room.match.isFinished(),
         match: room.match ? room.match.view(findMember(room, actor.subject).id) : null,
     })
     function setup(value) {
@@ -120,7 +121,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         // A repeated start from the original host cannot create or reset another match.
         if (action === 'startMatch' && room.match && room.host === actor.subject &&
             input.revision === room.startedFromRevision) return { room: project(room, actor) }
-        if (room.match) fail('MATCH_UNAVAILABLE')
+        if (room.match && (action !== 'leave' || !room.match.isFinished())) fail('MATCH_UNAVAILABLE')
         if (input.revision !== room.revision) fail('STALE_REVISION')
         if (action === 'startMatch') {
             if (room.host !== actor.subject) fail('FORBIDDEN')
@@ -142,9 +143,15 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             if (typeof input.ready !== 'boolean') fail('INVALID_REQUEST')
             member.ready = input.ready
         } else if (action === 'leave') {
-            Object.assign(member, { subject: null, nickname: null, ready: false, joined: 0 })
+            // A finished match retains the frozen seat/controller and display name,
+            // not the departing member's authenticated subject or access rights.
+            Object.assign(member, room.match ? { subject: null, ready: false } :
+                { subject: null, nickname: null, ready: false, joined: 0 })
             const remaining = room.seats.filter(s => s.subject).sort((a, b) => a.joined - b.joined)
-            if (!remaining.length) rooms.delete(room.id)
+            if (!remaining.length) {
+                room.match?.stopBots()
+                rooms.delete(room.id)
+            }
             else {
                 if (room.host === actor.subject) {
                     room.host = remaining[0].subject
@@ -209,11 +216,12 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             if (match) {
                 if (!authority?.restoreOnlineMatch || matches.has(match.id) ||
                     raw.inviteDigest !== null || raw.inviteExpiresAt !== 0 ||
-                    raw.seats.some(s => s.controller === 'human' && !s.subject) ||
                     match.setup?.ruleset !== config.ruleset || match.setup?.positions !== config.positions ||
                     match.setup?.numPlayers !== raw.seats.length ||
                     JSON.stringify(match.setup?.controllers) !== JSON.stringify(raw.seats.map(s => s.controller))) invalid()
                 room.match = authority.restoreOnlineMatch(match)
+                if (raw.seats.some(s => s.controller === 'human' && !s.subject &&
+                    (!room.match.isFinished() || typeof s.nickname !== 'string' || !s.nickname))) invalid()
                 matches.add(match.id)
             }
             rooms.set(room.id, room)
