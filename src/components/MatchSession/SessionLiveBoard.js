@@ -18,7 +18,11 @@ export default function SessionLiveBoard({ session, history, ...presentation }) 
     }, [session])
     const state = session.getPresentation()
     const view = session.getSnapshot()
-    const playback = useTerrainPlayback(state?.G, false, view?.id)
+    const ordered = Array.isArray(view?.visualFrames) ? { revision: view.revision, frames: view.visualFrames } : null
+    const playback = useTerrainPlayback(state?.G, false, view?.id, ordered)
+    // A visual board behind the authoritative revision is never actionable.
+    // The server continues independently; the newest action keeps the usual local gating.
+    const catchingUp = ordered && playback.queue.some(cue => cue.frameRevision !== view.revision)
     const inspection = useVictoryInspection()
     const [internalMode, setInternalMode] = useState('3d')
     const [historyOpen, setHistoryOpen] = useState(false)
@@ -64,7 +68,7 @@ export default function SessionLiveBoard({ session, history, ...presentation }) 
     const board = <>
         <SessionBoard {...presentation} session={session} state={state} terrainPlayback={playback}
             viewMode={viewMode} onViewModeChange={changeViewMode} mapTools={mapTools}
-            locked={presentation.locked || (!state.G.draft && (editionWinner(state.G) != null || Boolean(state.ctx.gameover)))}
+            locked={presentation.locked || Boolean(catchingUp) || (!state.G.draft && (editionWinner(state.G) != null || Boolean(state.ctx.gameover)))}
             expected={view} viewerState={state} />
         {victory && <button type="button" className="sk-reopen-victory" onClick={inspection.reopen}>View result</button>}
     </>

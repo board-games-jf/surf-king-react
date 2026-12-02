@@ -44,6 +44,12 @@ test('Dynamic Random views are private, stale and wrong-seat commands fail, rece
     expect(history).toEqual({ matchId: 'match', revision: accepted.revision,
         events: commits[1].events, nextBeforeRevision: null })
     expect(match.history(other, null)).toEqual(history)
+    expect(accepted.visualFrames).toHaveLength(1)
+    expect(accepted.visualFrames).toEqual(match.view(other).visualFrames)
+    expect(accepted.visualFrames[0]).toEqual(expect.objectContaining({ fromRevision: view.revision, revision: accepted.revision }))
+    expect(accepted.visualFrames[0].visual.players[actor].cellPosition).toBe(accepted.state.G.players[actor].cellPosition)
+    expect(JSON.stringify(accepted.visualFrames)).not.toMatch(/"hand"|"handCount"|"cards"|"deck"|"seed"|"plugins"|"commandId"|"log"/)
+    expect(restoreOnlineMatch(match.checkpoint()).view(other).visualFrames).toEqual(accepted.visualFrames)
     expect(match.history(actor, accepted.revision).events).toEqual([])
     expect(restoreOnlineMatch(match.checkpoint()).history(other, null)).toEqual(history)
     reject(() => match.history(9, null), 'FORBIDDEN')
@@ -60,6 +66,7 @@ test('commit failure retains the old revision and permits original command retry
     expect(() => match.submit(actor, command)).toThrow('commit failed')
     expect(match.view(actor)).toEqual(before)
     expect(match.history(actor, null).events).toEqual([])
+    expect(match.view(actor).visualFrames).toEqual([])
     fail = false
     expect(match.submit(actor, command).revision).toBeGreaterThan(before.revision)
 })
@@ -111,6 +118,10 @@ test.each([
     expect(record.state.G.winner).not.toBeNull()
     expect(record.receipts).toHaveLength(count)
     expect(record.events).toHaveLength(count)
+    const frames = match.view(0).visualFrames
+    expect(frames).toHaveLength(Math.min(12, count))
+    expect(frames.map(f => f.revision)).toEqual(record.events.slice(-12).map(e => e.revision))
+    expect(frames).toEqual(restoreOnlineMatch(match.checkpoint()).view(1).visualFrames)
     expect(match.view(0).legalIntents).toEqual([])
     expect(match.view(0).state.G.winner).toBe(record.state.G.winner)
     const publicHistory = match.history(0, null)
