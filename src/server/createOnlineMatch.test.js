@@ -39,6 +39,14 @@ test('Dynamic Random views are private, stale and wrong-seat commands fail, rece
     expect(commits).toHaveLength(2)
     expect(commits[1].receipts).toHaveLength(1)
     expect(commits[1].events).toEqual([{ revision: accepted.revision, seat: actor, type: 'quickManeuver' }])
+    const history = match.history(actor, null)
+    expect(history).toEqual({ matchId: 'match', revision: accepted.revision,
+        events: [{ revision: accepted.revision, seat: actor, type: 'quickManeuver' }], nextBeforeRevision: null })
+    expect(match.history(other, null)).toEqual(history)
+    expect(match.history(actor, accepted.revision).events).toEqual([])
+    expect(restoreOnlineMatch(match.checkpoint()).history(other, null)).toEqual(history)
+    reject(() => match.history(9, null), 'FORBIDDEN')
+    reject(() => match.history(actor, -1), 'INVALID_REQUEST')
 })
 
 test('commit failure retains the old revision and permits original command retry', () => {
@@ -50,6 +58,7 @@ test('commit failure retains the old revision and permits original command retry
     fail = true
     expect(() => match.submit(actor, command)).toThrow('commit failed')
     expect(match.view(actor)).toEqual(before)
+    expect(match.history(actor, null).events).toEqual([])
     fail = false
     expect(match.submit(actor, command).revision).toBeGreaterThan(before.revision)
 })
