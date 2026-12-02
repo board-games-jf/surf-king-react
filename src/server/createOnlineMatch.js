@@ -170,13 +170,39 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         scheduleBot()
         return view(seat)
     }
+    // Confirmed abandonment is a lifecycle commit, not an engine move.
+    // Advance the revision/receipt/frame chain without changing resources or RNG.
+    // Only the authenticated room service invokes this method.
+    function abandon(seat, expectedRevision) {
+        if (controllers[seat] !== 'human' || controllers.filter(c => c === 'human').length < 2 || terminal(record.state)) fail('MATCH_UNAVAILABLE')
+        const { state } = record
+        if (state._stateID !== expectedRevision) fail('STALE_REVISION')
+        if (record.receipts.length >= 10000 || !Number.isSafeInteger(state._stateID + 1)) fail('ROOM_LIMIT')
+        const revision = state._stateID + 1
+        const candidate = { ...state, _stateID: revision }
+        const event = publicEvent({ revision, seat, type: 'abandon', round: state.G.turn, details: [] }, controllers.length)
+        const next = {
+            ...record, state: candidate,
+            receipts: [...record.receipts, { seat, commandId: 'server:abandon:' + revision,
+                expectedRevision, key: JSON.stringify(['abandon', []]) }],
+            events: [...record.events, event],
+            visualFrames: appendVisualFrame(record.visualFrames, expectedRevision, revision,
+                projectR1Gameplay(candidate, -1).G, controllers.length),
+        }
+        commit(next)
+        record = next
+        controllers[seat] = 'medium'
+        // Fence any old bot ticket with the new revision and re-arm.
+        pendingBot = null
+        scheduleBot()
+    }
     function startBots() {
         botsStarted = true
         scheduleBot()
     }
     const checkpoint = () => clone({
         schemaVersion: CHECKPOINT_VERSION, rulesVersion: RULES_VERSION,
-        id, seed, setup, record, botFailed,
+        id, seed, setup: { ...setup, controllers }, record, botFailed,
     })
     // Stop old tickets when a room service shuts down or hands ownership over.
     function stopBots() {
@@ -190,7 +216,7 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         return { matchId: id, revision: record.state._stateID,
             ...publicHistoryPage(record.events, beforeRevision, controllers.length) }
     }
-    return { id, view, submit, startBots, stopBots, checkpoint, isFinished, finishedAt, history }
+    return { id, view, submit, startBots, stopBots, checkpoint, isFinished, finishedAt, history, abandon }
 }
 
 

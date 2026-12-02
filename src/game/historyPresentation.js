@@ -11,6 +11,7 @@ const names = {
     pass: 'Pass',
     resolveSwap: 'Position choice',
     chooseStart: 'Choose start',
+    abandon: 'Abandoned match · Medium bot took over',
 }
 
 export const historyMoveLabel = move => names[move] || (move ? move.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()) : 'Game update')

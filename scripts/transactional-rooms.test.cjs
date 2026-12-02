@@ -453,3 +453,89 @@ test('rematch membership transfer is atomic across failed and uncertain commits 
         assert.equal(stored.checkpoint.rooms[0].match.record.receipts.length, 0)
     } finally { await restarted.stop() }
 })
+
+
+test('confirmed active abandonment atomically transfers the seat to a Medium bot and revokes access', async () => {
+    const repository = storage()
+    const first = service(repository)
+    const initial = await match(first.rooms)
+    const departing = initial.match.currentPlayer === 0 ? host : guest
+    const remaining = departing === host ? guest : host
+    const mine = (await first.rooms.handle(departing, { action: 'mine' })).room
+    const seat = mine.viewerSeat
+    const command = { action: 'abandon', roomId: mine.id, matchId: mine.match.id,
+        revision: mine.revision, expectedRevision: mine.match.revision, confirmed: true }
+    const before = await repository.load()
+    try {
+        await assert.rejects(first.rooms.handle(stranger, command), { roomCode: 'ROOM_NOT_FOUND' })
+        await assert.rejects(first.rooms.handle(departing, { ...command, confirmed: false }), { roomCode: 'INVALID_REQUEST' })
+        await assert.rejects(first.rooms.handle(departing, { ...command, seat: 1 - seat }), { roomCode: 'INVALID_REQUEST' })
+        await assert.rejects(first.rooms.handle(departing, { ...command, expectedRevision: command.expectedRevision + 1 }), { roomCode: 'STALE_REVISION' })
+        await assert.rejects(first.rooms.handle(departing, { action: 'leave', roomId: mine.id, revision: mine.revision }), { roomCode: 'MATCH_UNAVAILABLE' })
+        assert.deepEqual(await repository.load(), before)
+        repository.fail = 'before'
+        await assert.rejects(first.rooms.handle(departing, command), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+        assert.deepEqual(await repository.load(), before)
+        repository.fail = 'after'
+        await assert.rejects(first.rooms.handle(departing, command), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+        const committed = await repository.load()
+        const raw = committed.checkpoint.rooms[0]
+        const previous = before.checkpoint.rooms[0].match.record
+        const next = raw.match.record
+        assert.equal(committed.generation, before.generation + 1)
+        assert.equal(raw.seats[seat].controller, 'medium')
+        assert.equal(raw.seats[seat].subject, null)
+        assert.equal(raw.host, remaining.subject)
+        assert.deepEqual(raw.match.setup.controllers, raw.seats.map(s => s.controller))
+        assert.deepEqual(next.state, { ...previous.state, _stateID: previous.state._stateID + 1 })
+        assert.equal(next.events.at(-1).type, 'abandon')
+        assert.equal(next.events.at(-1).seat, seat)
+        assert.equal(next.receipts.length, next.events.length)
+        assert.deepEqual(await first.rooms.handle(departing, { action: 'mine' }), { room: null })
+        await assert.rejects(first.rooms.handle(departing, command), { roomCode: 'ROOM_NOT_FOUND' })
+        await assert.rejects(first.rooms.handle(departing, move(mine)), { roomCode: 'ROOM_NOT_FOUND' })
+        await assert.rejects(first.rooms.handle(departing, { action: 'history', roomId: mine.id, matchId: mine.match.id, beforeRevision: null }), { roomCode: 'ROOM_NOT_FOUND' })
+    } finally { await first.rooms.stop() }
+    const restarted = service(repository)
+    await restarted.rooms.start()
+    try {
+        const current = (await restarted.rooms.handle(remaining, { action: 'mine' })).room
+        assert.equal(current.match.id, mine.match.id)
+        assert.equal(current.match.botStatus, 'thinking')
+        assert.equal(current.match.state.G.players[seat].hand, undefined)
+        assert.equal(current.hostSeat, current.viewerSeat)
+        const history = (await restarted.rooms.handle(remaining, { action: 'history', roomId: mine.id, matchId: mine.match.id, beforeRevision: null })).history
+        assert.equal(history.events.at(-1).type, 'abandon')
+        assert.equal(history.events.at(-1).seat, seat)
+        assert.ok(!JSON.stringify(history).includes(departing.subject))
+        const created = (await restarted.rooms.handle(departing, { action: 'create', setup: config })).room
+        assert.notEqual(created.id, mine.id)
+        assert.ok(restarted.timers.length > 0)
+        await restarted.timers.shift()()
+        const after = (await restarted.rooms.handle(remaining, { action: 'mine' })).room
+        assert.ok(after.match.revision > current.match.revision)
+        const close = { action: 'abandon', roomId: after.id, matchId: after.match.id,
+            revision: after.revision, expectedRevision: after.match.revision, confirmed: true }
+        assert.deepEqual(await restarted.rooms.handle(remaining, close), { room: null })
+        assert.equal((await repository.load()).checkpoint.rooms.some(r => r.id === mine.id), false)
+        assert.deepEqual(await restarted.rooms.handle(remaining, { action: 'mine' }), { room: null })
+    } finally { await restarted.rooms.stop() }
+})
+
+test('confirmed solo abandonment closes the room and stops durable bot progression', async () => {
+    const repository = storage()
+    const first = service(repository)
+    try {
+        const room = (await first.rooms.handle(host, { action: 'createSolo',
+            setup: { ...config, controllers: ['human', 'medium'] } })).room
+        assert.equal(room.canAbandon, true)
+        const command = { action: 'abandon', roomId: room.id, matchId: room.match.id,
+            revision: room.revision, expectedRevision: room.match.revision, confirmed: true }
+        assert.deepEqual(await first.rooms.handle(host, command), { room: null })
+        assert.deepEqual((await repository.load()).checkpoint.rooms, [])
+        const closed = await repository.load()
+        for (const tick of first.timers) await tick()
+        assert.deepEqual(await repository.load(), closed)
+        assert.notEqual((await first.rooms.handle(host, { action: 'create', setup: config })).room.id, room.id)
+    } finally { await first.rooms.stop() }
+})

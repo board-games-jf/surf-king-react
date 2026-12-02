@@ -51,6 +51,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         canStart: !room.match && room.host === actor.subject && supported(room) && readyToStart(room),
         startSupported: !room.match && supported(room),
         canLeave: !room.match || room.match.isFinished(),
+        canAbandon: Boolean(room.match && !room.match.isFinished() && typeof room.match.abandon === 'function'),
         rematchLobby: !room.match && Boolean(room.rematchSource),
         rematchAvailable: Boolean(room.match?.isFinished() && rematchLobby(room)),
         canRematch: Boolean(room.match?.isFinished() && (room.host === actor.subject || rematchLobby(room))),
@@ -192,6 +193,23 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             // keep their result; each chooses independently whether to join.
             const solo = config.controllers.filter(controller => controller === 'human').length === 1
             return createAdmission(actor, config, solo, room, { roomId: room.id, matchId: room.match.id })
+        }
+        if (action === 'abandon') {
+            if (Object.keys(input).sort().join(',') !== 'action,confirmed,expectedRevision,matchId,revision,roomId' ||
+                input.confirmed !== true || !Number.isSafeInteger(input.revision) ||
+                !Number.isSafeInteger(input.expectedRevision)) fail('INVALID_REQUEST')
+            if (!room.match || room.match.isFinished() || input.matchId !== room.match.id ||
+                typeof room.match.abandon !== 'function') fail('MATCH_UNAVAILABLE')
+            if (input.revision !== room.revision || input.expectedRevision !== room.match.view(member.id).revision) fail('STALE_REVISION')
+            // Never leave an all-bot room running. Otherwise preserve the seat
+            // and all engine resources; only effective control changes.
+            if (room.seats.some(s => s.subject && s.subject !== actor.subject)) {
+                room.match.abandon(member.id, input.expectedRevision)
+                member.controller = 'medium'
+                room.setup = { ...room.setup, controllers: room.seats.map(s => s.controller) }
+            }
+            releaseMember(room, actor.subject)
+            return { room: null }
         }
         if (action === 'matchCommand') {
             if (!room.match) fail('MATCH_UNAVAILABLE')
