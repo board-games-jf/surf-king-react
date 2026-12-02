@@ -77,7 +77,7 @@ async function main() {
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
             await open('Design Proposal/Surf King', '01 - Visual direction', viewport, async page => {
                 await page.getByRole('heading', { name: 'Surf King — Visual direction' }).waitFor()
-                const brand = page.getByRole('img', { name: 'Surf King', exact: true })
+                const brand = page.locator('.sk-next-brand-reference').getByRole('img', { name: 'Surf King', exact: true })
                 await brand.evaluate(img => img.decode())
                 assert.match(await brand.getAttribute('src'), /cardback[^/]*\.webp(?:\?.*)?$/)
                 assert.equal(await page.locator('.sk-next-seat').count(), 7)
@@ -97,10 +97,18 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
             await open('Design Proposal/Surf King', '03 - Public home', viewport, async page => {
+                const logo = page.locator('.sk-next-crest').getByRole('img', { name: 'Surf King', exact: true })
+                await logo.evaluate(img => img.decode())
+                const originalSrc = await logo.getAttribute('src')
+                assert.match(originalSrc, /cardback[^/]*\.webp(?:\?.*)?$/)
+                assert.equal(await page.getByRole('img', { name: 'Surf King', exact: true }).count(), 1)
+                const primary = page.getByRole('button', { name: 'Play online', exact: true })
+                assert.match(await primary.evaluate(el => getComputedStyle(el).backgroundImage), /linear-gradient/)
                 assert.equal(await page.getByRole('button', { name: 'Play local' }).count(), 0)
                 assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'light')
                 await page.getByRole('button', { name: /Dark/ }).click()
                 assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'dark')
+                assert.equal(await logo.getAttribute('src'), originalSrc)
                 await page.getByRole('button', { name: 'Play online', exact: true }).click()
                 await page.getByRole('heading', { name: 'Play online', exact: true }).waitFor()
                 assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'dark')

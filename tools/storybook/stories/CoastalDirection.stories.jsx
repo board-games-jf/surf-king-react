@@ -25,10 +25,10 @@ function Panel({ children, className = '' }) {
 function Seat({ color, number, children }) {
     return <div className="sk-next-seat"><span className="sk-next-seat-dot" style={{ backgroundColor: color }} aria-hidden="true"/><strong>Player {number}</strong>{children}</div>
 }
-function Shell({ children, onHome }) {
+function Shell({ children, onHome, heroBrand = false }) {
     const [theme, setTheme] = useState('light')
     return <div className="sk-next" data-theme={theme}><header className="sk-next-top">
-        <Mark/><span className="sk-next-review-label">Design candidate · Storybook</span>
+        {!heroBrand && <Mark/>}<span className="sk-next-header-name">Surf King</span><span className="sk-next-review-label">Design candidate · Storybook</span>
         <div className="sk-next-row sk-next-theme" role="group" aria-label="Color theme">
             <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ Light</Action>
             <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ Dark</Action>
@@ -40,7 +40,8 @@ function Foundations() {
     return <Shell><main className="sk-next-content">
         <p className="sk-next-eyebrow">01 / Visual direction</p>
         <h1>Surf King — Visual direction</h1>
-        <p className="sk-next-lead">A sunny surf-game interface with turquoise ocean, warm sand, vivid blue and sunlit accents. Switch to Dark for the same design at dusk. The original Surf King card-back branding and artwork remain unchanged.</p>
+        <p className="sk-next-lead">The original crown-and-wave artwork is the visual anchor: luminous gold for primary actions, saturated ocean blue, turquoise foam, rounded dimensional surfaces and sunlit sand. Dark changes the surroundings, not the artwork.</p>
+        <Panel className="sk-next-brand-reference"><Mark/><div><h2>Original brand, shared visual language</h2><p>Gold crown → primary action. Turquoise wave → selection and feedback. Deep blue → text and depth. White foam → highlights and edges.</p></div></Panel>
         <Panel><h2>Semantic colors</h2><div className="sk-next-grid">{colors.map(([label, variable]) =>
             <div className="sk-next-swatch" key={variable}><span style={{ background: 'var(' + variable + ')' }}/><strong>{label}</strong><small>{variable}</small></div>)}</div></Panel>
         <Panel><h2>Player colors · unchanged</h2><div className="sk-next-grid">{PLAYER_BOARD_COLORS.map((color, i) =>
@@ -86,7 +87,7 @@ function Home({ development = false }) {
         </div></Panel>}
         <Action onClick={() => setDestination('')}>Return to home</Action>
     </main></Shell>
-    return <Shell><main className="sk-next-home">
+    return <Shell heroBrand><main className="sk-next-home">
         <section className="sk-next-hero">
             <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">The surfing board game</p>
                 <h1>Own the<br/>next <em>wave.</em></h1>
@@ -94,12 +95,7 @@ function Home({ development = false }) {
                 <div className="sk-next-row"><Action onClick={() => setDestination('Play online')}>Play online <span aria-hidden="true">→</span></Action>{development && <Action tone="secondary" onClick={() => setDestination('Play local')}>Play local</Action>}</div>
                 <small>{development ? 'Development only · local play needs no account.' : 'Invite friends or challenge online bots.'}</small>
             </div>
-            <div className="sk-next-hero-art" aria-hidden="true"><div className="sk-next-sun"/><svg viewBox="0 0 420 340" preserveAspectRatio="xMidYMid slice">
-                <path d="M-40 260Q90 245 156 112Q209 26 289 100Q342 155 450 90V360H-40Z" fill="var(--sk-next-wave)"/>
-                <path d="M-30 279Q97 258 174 145Q221 73 286 136Q339 185 450 135" fill="none" stroke="var(--sk-next-foam)" strokeWidth="6"/>
-                <path d="M-30 310Q100 295 182 187Q235 119 290 174Q344 218 450 175" fill="none" stroke="var(--sk-next-ripple)" strokeWidth="3"/>
-                <path d="M-30 330Q100 320 198 220Q248 160 302 214Q360 255 450 217" fill="none" stroke="var(--sk-next-foam)" strokeWidth="2" opacity=".6"/>
-            </svg><span>01 / THE OCEAN IS YOUR BOARD</span></div>
+            <div className="sk-next-hero-art"><div className="sk-next-crest"><Mark/></div></div>
         </section>
         {development && <section className="sk-next-home-tools" aria-label="Development tools">
             {[
