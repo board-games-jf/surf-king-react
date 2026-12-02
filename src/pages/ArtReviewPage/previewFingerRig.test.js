@@ -61,10 +61,12 @@ describe('finger topology and weights', () => {
 
   test('accepts a separated short pinky but still rejects a truncated branch', () => {
     for (const mirror of [-1, 1]) {
-      const short = handFixture(5, mirror, 1, 3)
-      const branches = inferFingerBranches(short.points, short.neighbors)
+      const short = handFixture(5, mirror, 1, 2.2)
+      const diagnostics = {}
+      const branches = inferFingerBranches(short.points, short.neighbors, diagnostics)
+      expect(diagnostics.proportions.orderedLengths[3]).toBeLessThan(.5)
       expect(branches?.map(b => b.name)).toEqual(['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'])
-      const truncated = handFixture(5, mirror, 1, 1)
+      const truncated = handFixture(5, mirror, 1, 1.9)
       expect(inferFingerBranches(truncated.points, truncated.neighbors)).toBeNull()
     }
   })
