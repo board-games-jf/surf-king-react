@@ -4,8 +4,9 @@
 .sk-design-review h1 { font-size:clamp(22px,3vw,32px); margin:0 0 8px; overflow-wrap:anywhere; }
 .sk-design-review h2 { font-size:19px; margin:0 0 12px; }
 .sk-design-review section { margin:20px 0; }
-.sk-design-review .sk-review-sample { min-height:0; position:relative; padding:16px; border-radius:16px; overflow:visible; }
+.sk-design-review .sk-review-sample { display:block; height:auto; min-height:0; position:relative; padding:16px; border-radius:16px; overflow:visible; }
 .sk-design-review .sk-review-hud { background:#247e94; color:var(--hud-ink); }
+.sk-design-review .sk-review-sample .sk-setup-brand { flex-wrap:wrap; }
 .sk-review-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr)); gap:10px; }
 .sk-review-swatch { display:flex; flex-direction:column; gap:4px; background:#fff; color:#143340; border:1px solid #b8c9c6; border-radius:10px; padding:8px; overflow-wrap:anywhere; }
 .sk-review-swatch > span { display:block; height:56px; border:1px solid #80949a; border-radius:5px; background-image:linear-gradient(45deg,#eee 25%,transparent 25%); }
