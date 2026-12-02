@@ -93,3 +93,28 @@ test('host and friend explicitly enter a fresh rematch lobby from recovered term
     friendMount.unmount()
     service.stop()
 })
+
+
+test('active abandonment requires explicit confirmation and does not run on Back', async () => {
+    const room = { id: 'active-room', revision: 3, viewerSeat: 0, hostSeat: 0, canAbandon: true, canLeave: false,
+        seats: [{ id: 0, controller: 'human', occupied: true }, { id: 1, controller: 'human', occupied: true }],
+        match: { id: 'active-match', revision: 7, currentPlayer: 1, state: null } }
+    const onBack = jest.fn()
+    const roomRequest = jest.fn(async (_subject, input) => ({ room: input.action === 'abandon' ? null : room }))
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+        render(<PrivateRooms adapter={{ roomRequest }} subject="verified-user" onBack={onBack}/>)
+        const abandon = await screen.findByRole('button', { name: 'Abandon match' })
+        fireEvent.click(screen.getByRole('button', { name: 'Back to online profile' }))
+        expect(onBack).toHaveBeenCalledTimes(1)
+        expect(roomRequest).toHaveBeenCalledTimes(1)
+        fireEvent.click(abandon)
+        expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Medium bot'))
+        expect(roomRequest).toHaveBeenCalledTimes(1)
+        confirm.mockReturnValue(true)
+        fireEvent.click(abandon)
+        expect(await screen.findByRole('heading', { name: 'Private room' })).toBeInTheDocument()
+        expect(roomRequest).toHaveBeenCalledWith('verified-user', { action: 'abandon', roomId: room.id,
+            revision: room.revision, matchId: room.match.id, expectedRevision: room.match.revision, confirmed: true })
+    } finally { confirm.mockRestore() }
+})
