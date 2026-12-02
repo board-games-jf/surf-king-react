@@ -99,45 +99,46 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         }
     }
     function createAdmission(actor, config, solo, existing, rematchSource) {
-    const freesRoom = existing && existing.seats.filter(s => s.subject).length === 1
-    if (rooms.size >= 64 && !freesRoom) fail('ROOM_LIMIT')
-    if (solo && (config.controllers.slice(1).some(controller => !levels.includes(controller)) ||
-        !authority?.supportsOnlineMatch(config))) fail('INVALID_SETUP')
-    const name = nickname(actor.nickname)
-    const room = {
-        id: random(16), host: actor.subject, revision: 1, setup: config, sequence: 1,
-        ...(rematchSource ? { rematchSource } : {}),
-        seats: config.controllers.map((controller, id) => ({ id, controller, subject: null, nickname: null, ready: false, joined: 0 })),
+        const freesRoom = existing && existing.seats.filter(s => s.subject).length === 1
+        if (rooms.size >= 64 && !freesRoom) fail('ROOM_LIMIT')
+        const hostSeat = config.controllers.indexOf('human')
+        if (hostSeat < 0 || (solo && (config.controllers.filter(controller => controller === 'human').length !== 1 ||
+            !authority?.supportsOnlineMatch(config)))) fail('INVALID_SETUP')
+        const name = nickname(actor.nickname)
+        const room = {
+            id: random(16), host: actor.subject, revision: 1, setup: config, sequence: 1,
+            ...(rematchSource ? { rematchSource } : {}),
+            seats: config.controllers.map((controller, id) => ({ id, controller, subject: null, nickname: null, ready: false, joined: 0 })),
     }
-    uniqueName(room, name, 0)
-    Object.assign(room.seats[0], { subject: actor.subject, nickname: name, joined: 1 })
-    if (solo) {
-        room.match = authority.createOnlineMatch({ setup: config, id: random(16), seed: random(32), now })
-        room.seats[0].ready = true
-        room.inviteDigest = null
-        room.inviteExpiresAt = 0
+        uniqueName(room, name, hostSeat)
+        Object.assign(room.seats[hostSeat], { subject: actor.subject, nickname: name, joined: 1 })
+        if (solo) {
+            room.match = authority.createOnlineMatch({ setup: config, id: random(16), seed: random(32), now })
+            room.seats[hostSeat].ready = true
+            room.inviteDigest = null
+            room.inviteExpiresAt = 0
+            if (existing) releaseMember(existing, actor.subject)
+            rooms.set(room.id, room)
+            room.match.startBots()
+            return { room: project(room, actor) }
+        }
+        const invite = rotate(room)
         if (existing) releaseMember(existing, actor.subject)
         rooms.set(room.id, room)
-        room.match.startBots()
-        return { room: project(room, actor) }
-    }
-    const invite = rotate(room)
-    if (existing) releaseMember(existing, actor.subject)
-    rooms.set(room.id, room)
-    return { room: project(room, actor), invite }
+        return { room: project(room, actor), invite }
     }
     function joinAdmission(actor, room) {
-    if (findMember(room, actor.subject)) return { room: project(room, actor) }
-    const existing = mine(actor.subject)
-    if (existing && !existing.match?.isFinished()) fail('ALREADY_IN_ROOM')
-    const seat = room.seats.find(s => s.controller === 'human' && !s.subject)
-    if (!seat) fail('ROOM_FULL')
-    const name = nickname(actor.nickname)
-    uniqueName(room, name, seat.id)
-    if (existing) releaseMember(existing, actor.subject)
-    Object.assign(seat, { subject: actor.subject, nickname: name, ready: false, joined: ++room.sequence })
-    room.revision++
-    return { room: project(room, actor) }
+        if (findMember(room, actor.subject)) return { room: project(room, actor) }
+        const existing = mine(actor.subject)
+        if (existing && !existing.match?.isFinished()) fail('ALREADY_IN_ROOM')
+        const seat = room.seats.find(s => s.controller === 'human' && !s.subject)
+        if (!seat) fail('ROOM_FULL')
+        const name = nickname(actor.nickname)
+        uniqueName(room, name, seat.id)
+        if (existing) releaseMember(existing, actor.subject)
+        Object.assign(seat, { subject: actor.subject, nickname: name, ready: false, joined: ++room.sequence })
+        room.revision++
+        return { room: project(room, actor) }
     }
 
     function handle(actor, input) {
@@ -260,7 +261,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
         const invalid = () => fail('INVALID_CHECKPOINT')
         if (restoredCheckpoint?.schemaVersion !== 1 || !Array.isArray(restoredCheckpoint.rooms) ||
             restoredCheckpoint.rooms.length > 64) invalid()
-        const subjects = new Set(), matches = new Set()
+        const subjects = new Set(), matches = new Set(), rematchSources = new Set()
         for (const raw of JSON.parse(JSON.stringify(restoredCheckpoint.rooms))) {
             if (!raw || typeof raw.id !== 'string' || !raw.id || rooms.has(raw.id) ||
                 !Number.isSafeInteger(raw.revision) || raw.revision < 1 ||
@@ -272,6 +273,11 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
                 Object.keys(raw.rematchSource).sort().join(',') !== 'matchId,roomId' ||
                 typeof raw.rematchSource.roomId !== 'string' || !raw.rematchSource.roomId || raw.rematchSource.roomId === raw.id ||
                 typeof raw.rematchSource.matchId !== 'string' || !raw.rematchSource.matchId)) invalid()
+            if (raw.rematchSource && !raw.match) {
+                const key = JSON.stringify([raw.rematchSource.roomId, raw.rematchSource.matchId])
+                if (rematchSources.has(key)) invalid()
+                rematchSources.add(key)
+            }
             const config = raw.setup
             if (config?.ruleset !== 'adaptive' || config.positions !== 'random' ||
                 !Array.isArray(config.controllers) || config.controllers.length !== raw.seats.length ||
