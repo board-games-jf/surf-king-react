@@ -1,5 +1,6 @@
 import { Client } from 'boardgame.io/client'
 import { publicHistoryPage, publicEvent } from './publicHistory.cjs'
+import { appendVisualFrame, readVisualWindow } from './publicVisualFrames.cjs'
 import { describeCommittedAction } from '../game/historyPresentation'
 import { collectCombatCue, collectLifecycleCues } from '../game/combatPresentation'
 import { resolveGameDefinition } from '../game/editionPresentation'
@@ -64,6 +65,8 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
             moveNames: [...new Set(legalIntents.map(intent => intent.type))],
             legalIntents,
             state: projectR1Gameplay(state, seat),
+            // Same bounded public presentation window for all authenticated seats.
+            visualFrames: readVisualWindow(record.visualFrames, controllers.length, state._stateID),
         }
     }
 
@@ -114,6 +117,7 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
             receipts: [...record.receipts, { seat, commandId, expectedRevision, key }],
             // Commit safe action metadata together with the authoritative state and receipt.
             events: [...record.events, event],
+            visualFrames: appendVisualFrame(record.visualFrames, state._stateID, candidate._stateID, after.G, controllers.length),
         }
         commit(next)
         record = next
@@ -224,6 +228,11 @@ export function restoreOnlineMatch(saved, options = {}) {
         last = event.revision
     }
     if (events.length && last !== state._stateID) invalid()
+    const frames = readVisualWindow(saved.record.visualFrames, count, state._stateID)
+    if (frames.some((frame, i) => {
+        const index = events.length - frames.length + i
+        return events[index]?.revision !== frame.revision || receipts[index]?.expectedRevision !== frame.fromRevision
+    })) invalid()
     // A persisted paused bot must not be silently restarted. Its recovery policy
     // remains an operator decision. No provider data is exposed in the error.
     return createOnlineMatch({ ...options, setup: clone(saved.setup), id: saved.id, seed: saved.seed,
