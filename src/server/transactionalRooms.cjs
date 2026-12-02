@@ -8,7 +8,7 @@ const fail = code => { throw Object.assign(new Error(code), { roomCode: code }) 
 // scheduling or production failover claim.
 function createTransactionalRooms({ repository, authority, botDelay = 1200,
     schedule = (callback, delay) => setTimeout(callback, delay),
-    cancel = timer => clearTimeout(timer) }) {
+    cancel = timer => clearTimeout(timer), now = Date.now }) {
     let tail = Promise.resolve()
     let closed = false
     let armed = null
@@ -32,9 +32,9 @@ function createTransactionalRooms({ repository, authority, botDelay = 1200,
         const candidateAuthority = {
             ...authority,
             createOnlineMatch: options => authority.createOnlineMatch({ ...options, schedule: capture(options.id) }),
-            restoreOnlineMatch: saved => authority.restoreOnlineMatch(saved, { schedule: capture(saved.id) }),
+            restoreOnlineMatch: (saved, options) => authority.restoreOnlineMatch(saved, { ...options, schedule: capture(saved.id) }),
         }
-        const candidate = createPrivateRooms({ authority: candidateAuthority, restoredCheckpoint: stored.checkpoint })
+        const candidate = createPrivateRooms({ authority: candidateAuthority, restoredCheckpoint: stored.checkpoint, now })
         try {
             let value, selected
             if (bot && jobs.size) {

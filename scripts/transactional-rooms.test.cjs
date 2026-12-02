@@ -32,9 +32,9 @@ function storage() {
     }
     return store
 }
-function service(repository) {
+function service(repository, now = Date.now) {
     const timers = []
-    const rooms = createTransactionalRooms({ repository, authority,
+    const rooms = createTransactionalRooms({ repository, authority, now,
         schedule: callback => { timers.push(callback) }, cancel: () => {} })
     return { rooms, timers }
 }
@@ -181,4 +181,221 @@ test('durable candidate bot callback is armed only after commit and re-created a
         const observed = (await restarted.rooms.handle(host, { action: 'mine' })).room
         assert.equal(observed.match.state.G.players[1].hand, undefined)
     } finally { await restarted.rooms.stop() }
+})
+
+// Construct a trusted near-finish fixture exactly as the narrow-mask engine
+// regression does, then execute a real legal beach-arrival command.
+test('finished room departure is durable, private, and frees players to create again', async () => {
+    const repository = storage()
+    const first = service(repository)
+    const initial = await match(first.rooms)
+    const active = initial.match.currentPlayer === 0 ? host : guest
+    const stored = await repository.load()
+    stored.checkpoint.rooms[0].match.record.state.G.players[initial.match.currentPlayer].cellPosition = 43
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    const ready = (await first.rooms.handle(active, { action: 'mine' })).room
+    const intent = ready.match.legalIntents.find(choice => choice.type === 'quickManeuver' && choice.args[0] === 50)
+    assert.ok(intent)
+    const finished = (await first.rooms.handle(active, { ...move(ready), intent })).room
+    assert.equal(finished.canLeave, true)
+    assert.equal(finished.match.state.G.winner, initial.match.currentPlayer)
+    const snapshot = await repository.load()
+    await first.rooms.stop()
+    // No browser presence is needed: the same identity recovers the match.
+    const restarted = service(repository).rooms
+    await restarted.start()
+    try {
+        const recovered = (await restarted.handle(host, { action: 'mine' })).room
+        assert.equal(recovered.match.id, finished.match.id)
+        assert.deepEqual(await repository.load(), snapshot)
+        const leave = { action: 'leave', roomId: recovered.id, revision: recovered.revision }
+        await assert.rejects(restarted.handle(stranger, leave), { roomCode: 'ROOM_NOT_FOUND' })
+        await assert.rejects(restarted.handle(host, { ...leave, revision: 0 }), { roomCode: 'STALE_REVISION' })
+        repository.fail = 'before'
+        await assert.rejects(restarted.handle(host, leave), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+        assert.deepEqual(await repository.load(), snapshot)
+        assert.deepEqual(await restarted.handle(host, leave), { room: null })
+        assert.deepEqual(await restarted.handle(host, { action: 'mine' }), { room: null })
+        await assert.rejects(restarted.handle(host, leave), { roomCode: 'ROOM_NOT_FOUND' })
+        const remaining = (await restarted.handle(guest, { action: 'mine' })).room
+        assert.equal(remaining.hostSeat, 1)
+        assert.equal(remaining.seats[0].occupied, false)
+        assert.equal(remaining.seats[0].nickname, host.nickname)
+        assert.equal(remaining.match.id, finished.match.id)
+        assert.equal(remaining.match.state.G.winner, finished.match.state.G.winner)
+        assert.equal(remaining.match.state.G.players[0].hand, undefined)
+        const created = await restarted.handle(host, { action: 'create', setup: config })
+        const replacement = created.room
+        assert.notEqual(replacement.id, recovered.id)
+        await restarted.handle(guest, { action: 'leave', roomId: remaining.id, revision: remaining.revision })
+        assert.deepEqual(await restarted.handle(guest, { action: 'mine' }), { room: null })
+        assert.deepEqual((await repository.load()).checkpoint.rooms.map(room => room.id), [replacement.id])
+        const joined = (await restarted.handle(guest, { action: 'join', invite: created.invite })).room
+        assert.equal(joined.id, replacement.id)
+        assert.equal(joined.viewerSeat, 1)
+    } finally { await restarted.stop() }
+})
+
+test('a finished solo room with bots is removed only on explicit final human departure', async () => {
+    const repository = storage()
+    const first = service(repository)
+    const solo = (await first.rooms.handle(host, { action: 'createSolo', setup: { ...config, controllers: ['human','hard'] } })).room
+    assert.equal(solo.canLeave, false)
+    await assert.rejects(first.rooms.handle(host, { action: 'leave', roomId: solo.id, revision: solo.revision }), { roomCode: 'MATCH_UNAVAILABLE' })
+    await first.rooms.stop()
+    // Trusted terminal checkpoint fixture for the membership/storage boundary;
+    // this is not evidence of engine victory rules (covered by the engine tests).
+    const stored = await repository.load()
+    stored.checkpoint.rooms[0].match.record.state.G.winner = 1
+    stored.checkpoint.rooms[0].match.record.state.G.winnerReason = 'beach'
+    stored.checkpoint.rooms[0].match.record.state.ctx.gameover = { winner: 1 }
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    const restarted = service(repository)
+    await restarted.rooms.start()
+    try {
+        const recovered = (await restarted.rooms.handle(host, { action: 'mine' })).room
+        assert.equal(recovered.id, solo.id)
+        assert.equal(recovered.match.id, solo.match.id)
+        assert.equal(recovered.canLeave, true)
+        assert.equal(restarted.timers.length, 0)
+        assert.deepEqual(await restarted.rooms.handle(host, { action: 'leave', roomId: recovered.id, revision: recovered.revision }), { room: null })
+        assert.deepEqual((await repository.load()).checkpoint, empty())
+    } finally { await restarted.rooms.stop() }
+    const after = service(repository)
+    await after.rooms.start()
+    try {
+        assert.deepEqual(await after.rooms.handle(host, { action: 'mine' }), { room: null })
+        const next = (await after.rooms.handle(host, { action: 'createSolo', setup: { ...config, controllers: ['human','easy'] } })).room
+        assert.notEqual(next.id, solo.id)
+        assert.notEqual(next.match.id, solo.match.id)
+    } finally { await after.rooms.stop() }
+})
+
+test('terminal membership never blocks fresh create, join or solo admission after restart', async () => {
+    const repository = storage()
+    const first = service(repository)
+    const original = await match(first.rooms)
+    const target = await first.rooms.handle(stranger, { action: 'create', setup: config })
+    await assert.rejects(first.rooms.handle(host, { action: 'join', invite: target.invite }), { roomCode: 'ALREADY_IN_ROOM' })
+    assert.equal((await first.rooms.handle(host, { action: 'create', setup: config })).room.id, original.id)
+    const actor = original.match.currentPlayer === 0 ? host : guest
+    const stored = await repository.load()
+    stored.checkpoint.rooms.find(room => room.id === original.id).match.record.state.G.players[original.match.currentPlayer].cellPosition = 43
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    const ready = (await first.rooms.handle(actor, { action: 'mine' })).room
+    const intent = ready.match.legalIntents.find(choice => choice.type === 'quickManeuver' && choice.args[0] === 50)
+    assert.ok(intent)
+    const finished = (await first.rooms.handle(actor, { ...move(ready), intent })).room
+    assert.equal(finished.canLeave, true)
+    await first.rooms.stop()
+    const restarted = service(repository).rooms
+    await restarted.start()
+    try {
+        const snapshot = await repository.load()
+        assert.equal((await restarted.handle(host, { action: 'mine' })).room.id, original.id)
+        await assert.rejects(restarted.handle(host, { action: 'create', setup: { ...config, numPlayers: 10 } }), { roomCode: 'INVALID_SETUP' })
+        await assert.rejects(restarted.handle(host, { action: 'join', invite: 'invalid' }), { roomCode: 'ROOM_NOT_FOUND' })
+        repository.fail = 'before'
+        await assert.rejects(restarted.handle(host, { action: 'create', setup: config }), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+        assert.deepEqual(await repository.load(), snapshot)
+        const replacement = (await restarted.handle(host, { action: 'create', setup: config })).room
+        assert.notEqual(replacement.id, original.id)
+        const retained = (await restarted.handle(guest, { action: 'mine' })).room
+        assert.equal(retained.match.id, original.match.id)
+        assert.equal(retained.hostSeat, 1)
+        const joined = (await restarted.handle(guest, { action: 'join', invite: target.invite })).room
+        assert.equal(joined.id, target.room.id)
+        assert.ok(!(await repository.load()).checkpoint.rooms.some(room => room.id === original.id))
+        // A terminal solo checkpoint must likewise allow a fresh solo match.
+        await restarted.handle(host, { action: 'leave', roomId: replacement.id, revision: replacement.revision })
+        const soloConfig = { ...config, controllers: ['human','easy'] }
+        const solo = (await restarted.handle(host, { action: 'createSolo', setup: soloConfig })).room
+        const checkpoint = await repository.load()
+        const saved = checkpoint.checkpoint.rooms.find(room => room.id === solo.id).match.record.state
+        saved.G.winner = 1
+        saved.G.winnerReason = 'beach'
+        saved.ctx.gameover = { winner: 1 }
+        assert.equal(await repository.compareAndSwap(checkpoint.generation, checkpoint.checkpoint), true)
+        const next = (await restarted.handle(host, { action: 'createSolo', setup: soloConfig })).room
+        assert.notEqual(next.match.id, solo.match.id)
+        assert.ok(!(await repository.load()).checkpoint.rooms.some(room => room.id === solo.id))
+    } finally { await restarted.stop() }
+})
+
+
+test('finished result expires exactly 24 hours after authoritative completion, including after restart', async () => {
+    const repository = storage()
+    const ttl = 24 * 60 * 60 * 1000
+    let time = 1700000000000
+    const clock = () => time
+    const first = service(repository, clock)
+    const original = await match(first.rooms)
+    const liveConfig = { ...config, controllers: ['human','easy'] }
+    const live = (await first.rooms.handle(stranger, { action: 'createSolo', setup: liveConfig })).room
+    assert.equal(live.resultExpiresAt, null)
+    // Use the real engine terminal move, not a browser-supplied timestamp.
+    const actor = original.match.currentPlayer === 0 ? host : guest
+    const stored = await repository.load()
+    stored.checkpoint.rooms.find(room => room.id === original.id).match.record.state.G.players[original.match.currentPlayer].cellPosition = 43
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    time += 60 * 1000
+    const completedAt = time
+    const ready = (await first.rooms.handle(actor, { action: 'mine' })).room
+    const intent = ready.match.legalIntents.find(choice => choice.type === 'quickManeuver' && choice.args[0] === 50)
+    assert.ok(intent)
+    const finished = (await first.rooms.handle(actor, { ...move(ready), intent })).room
+    assert.equal(finished.resultExpiresAt, completedAt + ttl)
+    const saved = await repository.load()
+    assert.equal(saved.checkpoint.rooms.find(room => room.id === original.id).match.record.finishedAt, completedAt)
+    await first.rooms.stop()
+    time = completedAt + ttl - 1
+    const restarted = service(repository, clock).rooms
+    await restarted.start()
+    try {
+        for (const viewer of [host, guest]) {
+            const resumed = (await restarted.handle(viewer, { action: 'mine' })).room
+            assert.equal(resumed.id, original.id)
+            assert.equal(resumed.resultExpiresAt, completedAt + ttl)
+        }
+        const history = { action: 'history', roomId: original.id, matchId: original.match.id, beforeRevision: null }
+        assert.ok((await restarted.handle(host, history)).history.events.length > 0)
+        time++
+        await assert.rejects(restarted.handle(host, history), { roomCode: 'ROOM_NOT_FOUND' })
+        await assert.rejects(restarted.handle(host, { action: 'get', roomId: original.id }), { roomCode: 'ROOM_NOT_FOUND' })
+        assert.deepEqual(await restarted.handle(guest, { action: 'mine' }), { room: null })
+        const remaining = (await repository.load()).checkpoint.rooms
+        assert.deepEqual(remaining.map(room => room.id), [live.id])
+        assert.equal((await restarted.handle(stranger, { action: 'mine' })).room.match.id, live.match.id)
+        const replacement = (await restarted.handle(host, { action: 'create', setup: config })).room
+        assert.notEqual(replacement.id, original.id)
+    } finally { await restarted.stop() }
+})
+
+test('legacy completed checkpoints receive one persisted viewing window, never renewed by reads', async () => {
+    const repository = storage()
+    let time = 1700000000000
+    const clock = () => time
+    const first = service(repository, clock)
+    const solo = (await first.rooms.handle(host, { action: 'createSolo', setup: { ...config, controllers: ['human','easy'] } })).room
+    await first.rooms.stop()
+    const stored = await repository.load()
+    const record = stored.checkpoint.rooms[0].match.record
+    record.state.G.winner = 1
+    record.state.G.winnerReason = 'beach'
+    record.state.ctx.gameover = { winner: 1 }
+    delete record.finishedAt
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    const next = service(repository, clock).rooms
+    await next.start()
+    const expires = time + 24 * 60 * 60 * 1000
+    assert.equal((await next.handle(host, { action: 'mine' })).room.resultExpiresAt, expires)
+    await next.stop()
+    time += 1000
+    const resumed = service(repository, clock).rooms
+    await resumed.start()
+    try {
+        const room = (await resumed.handle(host, { action: 'mine' })).room
+        assert.equal(room.id, solo.id)
+        assert.equal(room.resultExpiresAt, expires)
+    } finally { await resumed.stop() }
 })

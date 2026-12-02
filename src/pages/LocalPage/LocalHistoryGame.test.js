@@ -533,6 +533,13 @@ test('restored finished match immediately shows result and rematch replaces the 
         expect(screen.getByText(/wins!/)).toBeInTheDocument()
         expect(screen.queryByTestId('state')).not.toBeInTheDocument()
         expect(loadLocalMatch(localStorage).record).toEqual(saved)
+        fireEvent.click(screen.getByRole('button', { name: 'Back to board' }))
+        expect(screen.getByTestId('state')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'History' }))
+        expect(screen.getByText('Match history')).toBeInTheDocument()
+        expect(loadLocalMatch(localStorage).record).toEqual(saved)
+        fireEvent.click(screen.getByRole('button', { name: 'View result' }))
+        expect(screen.queryByTestId('victory-firework-burst')).not.toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
         const next = loadLocalMatch(localStorage).record
         expect(next.sessionId).not.toBe(saved.sessionId)

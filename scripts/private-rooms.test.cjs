@@ -111,7 +111,7 @@ test('history is scoped to authenticated room membership and exact match identit
     const authority = {
         supportsOnlineMatch: () => true,
         createOnlineMatch: ({ id }) => ({
-            id, view: seat => ({ id, viewerSeat: seat }), startBots: () => {},
+            id, view: seat => ({ id, viewerSeat: seat }), startBots: () => {}, isFinished: () => false, finishedAt: () => null,
             history: (seat, cursor) => ({ matchId: id, revision: 2, ...require('../src/server/publicHistory.cjs').publicHistoryPage(events, cursor, 3) }),
         }),
     }
