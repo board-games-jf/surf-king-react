@@ -71,11 +71,20 @@ async function verifyFingers(page, canvas, label) {
         for (const digit of contact) {
           assert.ok(digit.surface?.samples > 0, 'Missing weighted fingertip sample')
           if (digit.mode === 'extended') {
-            assert.ok(digit.extension > .85 && digit.alignment > .8, 'Extended chain target not reached: ' + digit.digit)
+            assert.ok(digit.extension > .995 && digit.alignment > .995 && digit.segmentAlignment > .995,
+              'Each extended phalanx must align: ' + digit.digit)
             assert.ok(digit.surface.extension > .72 && digit.surface.alignment > .7, 'Rendered tip not extended in target direction: ' + digit.digit)
+            assert.ok(digit.surface.bandSamples.every(count => count > 0) && digit.surface.segmentAlignment > .65,
+              'Rendered finger bends away from its extension direction: ' + digit.digit)
           } else if (digit.mode === 'folded') {
             assert.ok(digit.extension < .8 && digit.surface.extension < .88, 'Finger did not fold: ' + digit.digit)
           }
+        }
+        if (name === 'victory' || name === 'shaka') {
+          const [a, b] = contact.filter(d => d.mode === 'extended').map(d => d.surface.direction)
+          const cosine = a.reduce((sum, value, i) => sum + value * b[i], 0)
+          assert.ok(cosine < Math.cos((name === 'victory' ? 38 : 85) * Math.PI / 180),
+            'Rendered extended fingers do not separate sufficiently: ' + name)
         }
       } else {
         assert.equal(Number(await page.getByRole('slider', { name: 'Rotação X' }).inputValue()), curl ? curl * (side === 'Left' ? 1 : -1) : 0)

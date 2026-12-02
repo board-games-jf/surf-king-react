@@ -75,20 +75,32 @@ export function createFreePoseEditor(THREE, root) {
         if (result && gesture !== 'fist') {
           gestureDiagnostics[plan.side] = result.diagnostics.map((diagnostic, i) => {
             const digit = geometry.digits[i]
-            const center = new THREE.Vector3()
-            let count = 0
-            for (const mesh of meshes) {
-              const indices = mesh.userData.previewFingerTips?.[plan.side]?.[digit.name] || []
-              for (const index of indices) {
-                const p = mesh.applyBoneTransform(index, new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, index))
-                center.add(wrist.bone.worldToLocal(mesh.localToWorld(p)))
-                count++
+            const centroid = band => {
+              const center = new THREE.Vector3()
+              let count = 0
+              for (const mesh of meshes) {
+                const indices = band === null
+                  ? mesh.userData.previewFingerTips?.[plan.side]?.[digit.name] || []
+                  : mesh.userData.previewFingerBands?.[plan.side]?.[digit.name]?.[band] || []
+                for (const index of indices) {
+                  const p = mesh.applyBoneTransform(index, new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, index))
+                  center.add(wrist.bone.worldToLocal(mesh.localToWorld(p)))
+                  count++
+                }
               }
+              return { center: count ? center.divideScalar(count) : null, count }
             }
-            if (!count) return { ...diagnostic, surface: null }
-            center.divideScalar(count).sub(new THREE.Vector3().fromArray(digit.centers[0]))
-            return { ...diagnostic, surface: { samples: count, extension: center.length() / digit.length,
-              alignment: diagnostic.direction ? center.clone().normalize().dot(new THREE.Vector3().fromArray(diagnostic.direction)) : null } }
+            const tip = centroid(null)
+            if (!tip.count) return { ...diagnostic, surface: null }
+            const displacement = tip.center.clone().sub(new THREE.Vector3().fromArray(digit.centers[0]))
+            const direction = diagnostic.direction ? new THREE.Vector3().fromArray(diagnostic.direction) : null
+            const bands = [0, 1, 2].map(centroid)
+            const centers = [...bands.map(band => band.center), tip.center]
+            const segmentAlignment = direction && centers.every(Boolean) ? Math.min(...centers.slice(1).map((point, j) =>
+              point.clone().sub(centers[j]).normalize().dot(direction))) : null
+            return { ...diagnostic, surface: { samples: tip.count, extension: displacement.length() / digit.length,
+              alignment: direction ? displacement.clone().normalize().dot(direction) : null,
+              direction: displacement.clone().normalize().toArray(), bandSamples: bands.map(band => band.count), segmentAlignment } }
           })
         }
       })

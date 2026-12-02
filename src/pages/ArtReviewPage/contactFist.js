@@ -94,7 +94,7 @@ function collisionCost(positions, digit, geometry, others) {
   return cost
 }
 
-function search(digit, geometry, initial, target, bounds, others, extension = false) {
+function search(digit, geometry, initial, target, bounds, others) {
   // Keep the legacy pose as one candidate; never trade all contact accuracy
   // for a collision proxy. Values are expressed in the actual local frames.
   const reference = initial.flat()
@@ -103,9 +103,7 @@ function search(digit, geometry, initial, target, bounds, others, extension = fa
     const error = distance(positions[3], target) / digit.length
     const deviation = angles.flat().reduce((sum, v, i) =>
       sum + ((v - reference[i]) / 180) ** 2, 0)
-    const straightness = extension ? 1 - distance(positions[0], positions[3]) / digit.length : 0
-    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) +
-      deviation * .001 + straightness ** 2 * .4 }
+    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) + deviation * .001 }
   }
   let angles = initial.map(row => row.slice())
   const before = score(angles)
@@ -163,7 +161,29 @@ export function solveContactFist(geometry, initial, side) {
 const EXTENDED_DIGITS = {
   shaka: { Thumb: [-.94, .34], Pinky: [.74, .67] },
   thumbsUp: { Thumb: [-.25, .97] },
-  victory: { Index: [-.30, .95], Middle: [.30, .95] }
+  victory: { Index: [-.42, .91], Middle: [.42, .91] }
+}
+
+// Align every rest segment to the requested hand-space direction, not merely
+// its final endpoint. R_x R_z maps local +Y to the requested local unit vector.
+// Keep axial twist at zero and compensate each subsequent joint for all
+// upstream rotations. This also straightens digits already bent in the GLB.
+export function straightDigitAngles(digit, direction) {
+  const target = unit(direction)
+  let delta = identity
+  const angles = []
+  for (const basis of digit.axes) {
+    const parentTarget = delta.map(axis => dot(axis, target))
+    const local = basis.map(axis => dot(axis, parentTarget))
+    const x = Math.atan2(local[2], local[1]) * 180 / Math.PI
+    const z = -Math.asin(clamp(local[0], -1, 1)) * 180 / Math.PI
+    const offset = [x, 0, z]
+    angles.push(offset)
+    const previous = delta
+    delta = identity.map(axis => transform(previous, transform(basis,
+      eulerXYZ(basis.map(b => dot(b, axis)), offset))))
+  }
+  return angles
 }
 
 // The target direction is in the anatomical hand frame, not the imported
@@ -179,10 +199,13 @@ export function solveContactGesture(geometry, initial, side, gesture) {
     const digit = geometry.digits[i]
     const [lateral, distal] = extensions[digit.name]
     const direction = unit(add(mul(geometry.across, lateral), mul(geometry.along, distal)))
-    const target = add(digit.centers[0], mul(direction, digit.length * .97))
-    const bounds = [[0, 0, -65, 65], [0, 1, -50, 50], [0, 2, -100, 100],
-      [1, 0, -45, 45], [1, 2, -35, 35], [2, 0, -35, 35], [2, 2, -25, 25]]
-    results[i] = { ...search(digit, geometry, initial[i], target, bounds, neighbors(), true),
+    const target = add(digit.centers[0], mul(direction, digit.length))
+    const angles = straightDigitAngles(digit, direction)
+    const positions = digitPositions(digit, angles)
+    const before = distance(digitPositions(digit, initial[i])[3], target) / digit.length
+    const after = distance(positions[3], target) / digit.length
+    results[i] = { angles, positions, radius: digit.radius, before, after,
+      proxyCost: collisionCost(positions, digit, geometry, neighbors()),
       mode: 'extended', direction }
   }
   // Establish the characteristic silhouette first; then curl the other
@@ -211,6 +234,8 @@ export function solveContactGesture(geometry, initial, side, gesture) {
     return { digit: digit.name, mode: result.mode, before: result.before, after: result.after,
       proxyCost: result.proxyCost, extension: norm(displacement) / digit.length,
       direction: result.direction || null,
-      alignment: result.direction ? dot(unit(displacement), result.direction) : null }
+      alignment: result.direction ? dot(unit(displacement), result.direction) : null,
+      segmentAlignment: result.direction ? Math.min(...result.positions.slice(1).map((p, j) =>
+        dot(unit(sub(p, result.positions[j])), result.direction))) : null }
   }) }
 }

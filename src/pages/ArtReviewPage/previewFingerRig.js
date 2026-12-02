@@ -83,7 +83,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
   if (lateral.lengthSq() < .5 || planeNormal.lengthSq() < .5) return fail('invalid palm axis')
   const palmNormal = planeNormal.clone().multiplyScalar(side === 'Left' ? 1 : -1)
   const bones = [], inverses = [], assignments = new Map(), contactBranches = []
-  const tipIds = {}
+  const tipIds = {}, bandIds = {}
   for (const branch of branches) {
     const axes = []
     let parent = hand
@@ -112,10 +112,12 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
     for (const { id, t } of branch.vertices) assignments.set(id, { indices, t })
     contactBranches.push({ ...branch, axes })
     tipIds[branch.name] = new Set(branch.vertices.filter(vertex => vertex.t >= .91).map(vertex => vertex.id))
+    bandIds[branch.name] = [[.19, .32], [.46, .59], [.73, .86]].map(([lo, hi]) =>
+      new Set(branch.vertices.filter(vertex => vertex.t >= lo && vertex.t <= hi).map(vertex => vertex.id)))
   }
   diagnostic.joints = bones.length
   const contact = buildContactGeometry(contactBranches, graph.points, palmNormal.toArray(), along.toArray(), lateral.toArray())
-  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal, contact, side, tipIds }
+  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal, contact, side, tipIds, bandIds }
 }
 
 const hasFullHand = (bones, side) => ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
@@ -242,8 +244,7 @@ export function extendPreviewFingerRig(THREE, root) {
     // Preserve a small deterministic sample of actual distal surface vertices,
     // not just the mathematical endpoint of the generated skeleton.
     for (const { mesh, map } of plan.refs) {
-      const samples = {}
-      for (const [digit, ids] of Object.entries(plan.tipIds)) {
+      const sample = ids => {
         const indices = [], seen = new Set()
         for (let i = 0; i < map.length; i++) {
           if (!ids.has(map[i]) || seen.has(map[i])) continue
@@ -251,9 +252,12 @@ export function extendPreviewFingerRig(THREE, root) {
           seen.add(map[i])
         }
         const stride = Math.max(1, Math.ceil(indices.length / 32))
-        samples[digit] = indices.filter((_, i) => i % stride === 0)
+        return indices.filter((_, i) => i % stride === 0)
       }
+      const samples = Object.fromEntries(Object.entries(plan.tipIds).map(([digit, ids]) => [digit, sample(ids)]))
+      const bands = Object.fromEntries(Object.entries(plan.bandIds).map(([digit, sets]) => [digit, sets.map(sample)]))
       mesh.userData.previewFingerTips = { ...mesh.userData.previewFingerTips, [plan.side]: samples }
+      mesh.userData.previewFingerBands = { ...mesh.userData.previewFingerBands, [plan.side]: bands }
     }
   }
   return { available, unsupported, diagnostics }
