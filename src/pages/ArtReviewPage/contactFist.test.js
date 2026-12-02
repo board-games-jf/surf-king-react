@@ -1,4 +1,4 @@
-import { buildContactGeometry, digitPositions, solveContactFist, solveContactGesture } from './contactFist'
+import { buildContactGeometry, digitPositions, solveContactFist, solveContactGesture, straightDigitAngles } from './contactFist'
 import { HAND_DIGITS, handGestureAngles } from './handGestures'
 
 function fixture(side, scale) {
@@ -52,11 +52,53 @@ test('mixed gesture targets distinguish extended and folded digits across sides 
       for (const digit of result.diagnostics) {
         expect(digit.after).toBeLessThanOrEqual(digit.before + .005001)
         if (digit.mode === 'extended') {
-          expect(digit.extension).toBeGreaterThan(.85)
-          expect(digit.alignment).toBeGreaterThan(.8)
+          expect(digit.extension).toBeCloseTo(1, 7)
+          expect(digit.alignment).toBeCloseTo(1, 7)
+          expect(digit.segmentAlignment).toBeCloseTo(1, 7)
         } else if (digit.mode === 'folded') expect(digit.extension).toBeLessThan(.8)
       }
       expect(solveContactGesture(geometry, initial, side, gesture)).toEqual(result)
+    }
+  }
+})
+
+test('straightens each segment of a bent rest chain instead of only its endpoint', () => {
+  const directions = [0, .35, .7].map(angle => [0, Math.cos(angle), Math.sin(angle)])
+  const centers = [[0, 0, 0]]
+  for (const y of directions) centers.push(centers[centers.length - 1].map((v, i) => v + y[i]))
+  const digit = { centers, axes: directions.map(y => [[1, 0, 0], y, [0, -y[2], y[1]]]) }
+  for (const side of [-1, 1]) {
+    const target = [side * .42, Math.sqrt(1 - .42 ** 2), 0]
+    const posed = digitPositions(digit, straightDigitAngles(digit, target))
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      expect(posed[j + 1][i] - posed[j][i]).toBeCloseTo(target[i], 9)
+    }
+  }
+})
+
+test('all six gestures use distinct geometry and a reachable opposed thumb', () => {
+  for (const side of ['Left', 'Right']) for (const scale of [.01, 1, 10]) {
+    const geometry = fixture(side, scale)
+    for (const gesture of ['open', 'fist', 'shaka', 'thumbsUp', 'victory', 'relaxed']) {
+      const initial = HAND_DIGITS.map(digit => [0, 1, 2].map(j => handGestureAngles(gesture, digit, j, side)))
+      const result = solveContactGesture(geometry, initial, side, gesture)
+      expect(result.diagnostics).toHaveLength(5)
+      for (const d of result.diagnostics) {
+        expect(d.after).toBeLessThanOrEqual(d.before + .005001)
+        expect(d.target.every(Number.isFinite)).toBe(true)
+        if (d.mode === 'opposed') {
+          expect(d.extension).toBeLessThan(.9)
+          expect(d.after).toBeLessThan(.2)
+        } else if (d.mode === 'extended') {
+          expect(d.segmentAlignment).toBeCloseTo(1, 7)
+        } else if (d.mode === 'relaxed') {
+          expect(d.bend).toBeGreaterThan(30)
+          expect(d.extension).toBeGreaterThan(.8)
+          expect(d.palmOffset).toBeGreaterThan(.25)
+        }
+      }
+      if (gesture === 'open') expect(result.diagnostics.every(d => d.mode === 'extended')).toBe(true)
+      if (gesture === 'relaxed') expect(result.diagnostics.every(d => d.mode === 'relaxed')).toBe(true)
     }
   }
 })

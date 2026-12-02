@@ -50,37 +50,42 @@ async function verifyFingers(page, canvas, label) {
     assert.ok(option)
     await select.selectOption({ label: option })
     await page.getByRole('button', { name: 'Aproximar articulação' }).click()
-    const presets = [['Abrir mão', 'open', 0], ['Fechar mão', 'fist', 65],
-      ['Shaka', 'shaka', 65], ['Positivo', 'thumbs-up', 65],
-      ['Vitória', 'victory', 0], ['Mão relaxada', 'relaxed', 18]]
-    for (const [button, name, curl] of presets) {
+    const presets = [['Abrir mão', 'open'], ['Fechar mão', 'fist'],
+      ['Shaka', 'shaka'], ['Positivo', 'thumbs-up'], ['Vitória', 'victory'], ['Mão relaxada', 'relaxed']]
+    for (const [button, name] of presets) {
       await page.getByRole('button', { name: button, exact: true }).click()
-      if (name === 'fist') {
-        const contact = JSON.parse(await canvas.getAttribute('data-fist-contact'))[side]
-        assert.equal(contact?.length, 5, 'Missing actual hand contact solve')
-        assert.ok(contact.every(digit => Number.isFinite(digit.after) && digit.after <= digit.before + .005001))
-        const fingers = contact.slice(1)
-        assert.ok(fingers.reduce((sum, digit) => sum + digit.after, 0) < fingers.reduce((sum, digit) => sum + digit.before, 0), 'Fist contact did not improve')
-        console.log('Fist contact ' + label + ' ' + side + ': ' + JSON.stringify(contact))
-      } else if (['shaka', 'thumbs-up', 'victory'].includes(name)) {
-        const contact = JSON.parse(await canvas.getAttribute('data-gesture-contact'))[side]
-        const expected = { shaka: ['Thumb', 'Pinky'], 'thumbs-up': ['Thumb'], victory: ['Index', 'Middle'] }[name]
-        console.log('Gesture contact ' + label + ' ' + side + ' ' + name + ': ' + JSON.stringify(contact))
-        assert.equal(contact?.length, 5)
-        assert.deepEqual(contact.filter(d => d.mode === 'extended').map(d => d.digit), expected)
-        for (const digit of contact) {
-          assert.ok(digit.surface?.samples > 0, 'Missing weighted fingertip sample')
-          if (digit.mode === 'extended') {
-            assert.ok(digit.extension > .85 && digit.alignment > .8, 'Extended chain target not reached: ' + digit.digit)
-            assert.ok(digit.surface.extension > .72 && digit.surface.alignment > .7, 'Rendered tip not extended in target direction: ' + digit.digit)
-          } else if (digit.mode === 'folded') {
-            assert.ok(digit.extension < .8 && digit.surface.extension < .88, 'Finger did not fold: ' + digit.digit)
-          }
-        }
-      } else {
-        assert.equal(Number(await page.getByRole('slider', { name: 'Rotação X' }).inputValue()), curl ? curl * (side === 'Left' ? 1 : -1) : 0)
-      }
+      const contact = JSON.parse(await canvas.getAttribute('data-gesture-contact'))[side]
+      const expected = { open: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], fist: [],
+        shaka: ['Thumb', 'Pinky'], 'thumbs-up': ['Thumb'], victory: ['Index', 'Middle'], relaxed: [] }[name]
       await capture(page, canvas, label + '-' + side + '-' + name)
+      console.log('Gesture contact ' + label + ' ' + side + ' ' + name + ': ' + JSON.stringify(contact))
+      assert.equal(contact?.length, 5)
+      assert.deepEqual(contact.filter(d => d.mode === 'extended').map(d => d.digit), expected)
+      for (const digit of contact) {
+        assert.ok(digit.surface?.samples > 0 && digit.surface.bandSamples.every(count => count > 0), 'Missing weighted finger samples')
+        assert.ok(Number.isFinite(digit.surface.contactError) && Number.isFinite(digit.surface.bend), 'Invalid rendered geometry')
+        if (digit.mode === 'extended') {
+          assert.ok(digit.extension > .995 && digit.alignment > .995 && digit.segmentAlignment > .995,
+            'Each extended phalanx must align: ' + digit.digit)
+          assert.ok(digit.surface.extension > .72 && digit.surface.alignment > .7 && digit.surface.segmentAlignment > .65,
+            'Rendered finger bends away from target: ' + digit.digit)
+        } else if (digit.mode === 'folded') {
+          assert.ok(digit.extension < .8 && digit.surface.extension < .88 && digit.surface.contactError < .25,
+            'Finger did not fold toward palm: ' + digit.digit)
+        } else if (digit.mode === 'opposed') {
+          assert.ok(digit.extension < .92 && digit.surface.extension < 1 && digit.after < .3,
+            'Thumb did not oppose toward attainable target')
+        } else if (digit.mode === 'relaxed') {
+          assert.ok(digit.bend > 30 && digit.extension > .8 && digit.palmOffset > .25 &&
+            digit.surface.palmOffset > .15 && digit.surface.bend > 10, 'Relaxed finger lacks natural curl: ' + digit.digit)
+        }
+      }
+      if (name === 'victory' || name === 'shaka') {
+        const [a, b] = contact.filter(d => d.mode === 'extended').map(d => d.surface.direction)
+        const cosine = a.reduce((sum, value, i) => sum + value * b[i], 0)
+        assert.ok(cosine < Math.cos((name === 'victory' ? 38 : 85) * Math.PI / 180),
+          'Rendered extended fingers do not separate sufficiently: ' + name)
+      }
     }
     await page.getByRole('button', { name: 'Repor mão', exact: true }).click()
     assert.equal(await page.getByRole('slider', { name: 'Rotação X' }).inputValue(), '0')
