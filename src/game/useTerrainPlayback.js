@@ -2,15 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { victoryCueDuration } from './victoryPresentation'
 import { useCueClock } from './useCueClock'
 import { createTerrainPlayback, updateTerrainPlayback } from './terrainPresentation'
+import { createOnlineTerrainPlayback, updateOnlineTerrainPlayback } from './onlineVisualFrames'
 import { stampCueQueue, catchUpCueQueue, skipCueQueue } from './cueQueueClock'
 
 // Owned by the local session, not by a mounted renderer. The render-phase
 // adjustment prevents a new authoritative snapshot reaching the scene before
 // its first visual stage. A timer advances only the currently active cue.
-export function useTerrainPlayback(source, fast = false, resetKey = null) {
+export function useTerrainPlayback(source, fast = false, resetKey = null, ordered = null) {
     const reducedMotion = useReducedTerrainMotion()
     const durationFor = useCallback(cue => victoryCueDuration(cue, reducedMotion), [reducedMotion])
-    const [stored, setStored] = useState(() => stampCueQueue(null, createTerrainPlayback(source, fast, resetKey), Date.now()))
+    const [stored, setStored] = useState(() => stampCueQueue(null, ordered
+        ? createOnlineTerrainPlayback(source, ordered.revision, resetKey)
+        : createTerrainPlayback(source, fast, resetKey), Date.now()))
     // Settle elapsed stages before accepting a new snapshot, so newly
     // appended outcomes never inherit time from before their arrival.
     const now = Date.now()
@@ -18,7 +21,9 @@ export function useTerrainPlayback(source, fast = false, resetKey = null) {
     const effect = caughtUp.parallelEffect
     const settled = effect && now >= effect.startedAt + effect.durationMs
         ? { ...caughtUp, parallelEffect: null } : caughtUp
-    const playback = stampCueQueue(settled, updateTerrainPlayback(settled, source, fast, resetKey), now)
+    const playback = stampCueQueue(settled, ordered
+        ? updateOnlineTerrainPlayback(settled, source, ordered.revision, ordered.frames, resetKey)
+        : updateTerrainPlayback(settled, source, fast, resetKey), now)
     if (playback !== stored) setStored(playback)
     const cue = playback.queue[0]
     const cueStartedAt = playback.cueStartedAt

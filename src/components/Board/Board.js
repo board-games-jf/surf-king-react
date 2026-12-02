@@ -64,6 +64,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const localTerrainPlayback = useTerrainPlayback(sessionTerrainPlayback ? null : G)
     const terrainPlayback = sessionTerrainPlayback || localTerrainPlayback
     const reducedTerrainMotion = terrainPlayback.reducedMotion
+    const visualG = !reducedTerrainMotion ? terrainPlayback.queue[0]?.visualFrame ?? G : G
     const isR1 = G.ruleset === 'R1'
     const cycloneResolving = isR1CycloneResolving(terrainPlayback)
     const winner = editionWinner(G)
@@ -105,13 +106,13 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const targetHighlight = sessionLocked ? { kind: 'move', cellIds: [], preview: false } : isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
         classicTargetHighlight(G, ctx, classicSelection)
     const hexStatuses = isR1
-        ? G.cells.map((cell, id) =>
+        ? visualG.cells.map((cell, id) =>
               getHexStatus({
                   id,
                   terrain: cell.obstacle?.Name,
-                  count: r1Occupants(G, id).length,
+                  count: r1Occupants(visualG, id).length,
                   capacity: HEX_CAPACITY,
-                  energy: G.players[ctx.currentPlayer]?.energy,
+                  energy: visualG.players[ctx.currentPlayer]?.energy,
                   highlight: targetHighlight,
               })
           )
@@ -144,7 +145,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const activeVictory = terrainCue?.kind === 'victory' ? terrainCue : null
     const visualWinner = mapSnapshot.winnerPlayerId
     const victoryPending = isVictoryPending(terrainPlayback, winner)
-    const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId, visualFallen: p.fallen }))
+    const displayPlayers = mapSnapshot.players.map(p => ({ ...G.players[p.id], cellPosition: p.cellId, energy: p.energy ?? G.players[p.id].energy, visualFallen: p.fallen }))
     const clearHexInspection = () => {
         setBoardAction(null)
         setClickedHex(null)
@@ -230,7 +231,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const skipPress = useKeyPress('s')
 
     const cellProps = (position) => {
-        const cell = G.cells[position]
+        const cell = visualG.cells[position]
         const targetStyle =
             (r1Targets.includes(position) ||
                 targetHighlight?.cellIds.includes(position) ||
