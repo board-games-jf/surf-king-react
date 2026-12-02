@@ -69,7 +69,7 @@ export function buildContactGeometry(branches, points, normal, along, lateral) {
   })
   if (digits.some(digit => !Number.isFinite(digit.length) || digit.length <= 0 ||
     !Number.isFinite(digit.surface) || !digit.target.every(Number.isFinite))) return null
-  return { digits, normal, along }
+  return { digits, normal, along, across }
 }
 
 function samples(positions) {
@@ -94,7 +94,7 @@ function collisionCost(positions, digit, geometry, others) {
   return cost
 }
 
-function search(digit, geometry, initial, target, bounds, others) {
+function search(digit, geometry, initial, target, bounds, others, extension = false) {
   // Keep the legacy pose as one candidate; never trade all contact accuracy
   // for a collision proxy. Values are expressed in the actual local frames.
   const reference = initial.flat()
@@ -103,7 +103,9 @@ function search(digit, geometry, initial, target, bounds, others) {
     const error = distance(positions[3], target) / digit.length
     const deviation = angles.flat().reduce((sum, v, i) =>
       sum + ((v - reference[i]) / 180) ** 2, 0)
-    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) + deviation * .001 }
+    const straightness = extension ? 1 - distance(positions[0], positions[3]) / digit.length : 0
+    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) +
+      deviation * .001 + straightness ** 2 * .4 }
   }
   let angles = initial.map(row => row.slice())
   const before = score(angles)
@@ -156,4 +158,59 @@ export function solveContactFist(geometry, initial, side) {
     digit: geometry.digits[i].name, before: result.before, after: result.after,
     proxyCost: result.proxyCost
   })) }
+}
+
+const EXTENDED_DIGITS = {
+  shaka: { Thumb: [-.94, .34], Pinky: [.74, .67] },
+  thumbsUp: { Thumb: [-.25, .97] },
+  victory: { Index: [-.30, .95], Middle: [.30, .95] }
+}
+
+// The target direction is in the anatomical hand frame, not the imported
+// bone's arbitrary Euler frame. Each straight digit keeps its own length.
+export function solveContactGesture(geometry, initial, side, gesture) {
+  if (gesture === 'fist') return solveContactFist(geometry, initial, side)
+  const extensions = EXTENDED_DIGITS[gesture]
+  if (!extensions || !geometry?.across || geometry.digits?.length !== 5 || initial?.length !== 5) return null
+  const sign = side === 'Left' ? 1 : -1
+  const results = new Array(5)
+  const neighbors = () => results.filter(Boolean)
+  const extend = i => {
+    const digit = geometry.digits[i]
+    const [lateral, distal] = extensions[digit.name]
+    const direction = unit(add(mul(geometry.across, lateral), mul(geometry.along, distal)))
+    const target = add(digit.centers[0], mul(direction, digit.length * .97))
+    const bounds = [[0, 0, -65, 65], [0, 1, -50, 50], [0, 2, -100, 100],
+      [1, 0, -45, 45], [1, 2, -35, 35], [2, 0, -35, 35], [2, 2, -25, 25]]
+    results[i] = { ...search(digit, geometry, initial[i], target, bounds, neighbors(), true),
+      mode: 'extended', direction }
+  }
+  // Establish the characteristic silhouette first; then curl the other
+  // digits toward the palm without occupying the extended digits' space.
+  geometry.digits.forEach((digit, i) => { if (extensions[digit.name]) extend(i) })
+  for (let i = 1; i < 5; i++) {
+    if (results[i]) continue
+    const digit = geometry.digits[i]
+    const bounds = [flexBounds(0, 40, 105, sign), flexBounds(1, 50, 115, sign),
+      flexBounds(2, 20, 95, sign), [0, 2, -18, 18]]
+    results[i] = { ...search(digit, geometry, initial[i], digit.target, bounds, neighbors()), mode: 'folded' }
+  }
+  if (!results[0]) {
+    const thumb = geometry.digits[0]
+    const ring = results[3], pinky = results[4]
+    const cover = lerp(lerp(ring.positions[1], ring.positions[2], .5),
+      lerp(pinky.positions[1], pinky.positions[2], .35), .15)
+    const target = add(cover, mul(geometry.normal, thumb.radius + ring.radius * .9))
+    const bounds = [flexBounds(0, 0, 75, sign), flexBounds(1, 0, 75, sign),
+      flexBounds(2, 0, 65, sign), [0, 1, -50, 50], [0, 2, -95, 20], [1, 2, -25, 25]]
+    results[0] = { ...search(thumb, geometry, initial[0], target, bounds, neighbors()), mode: 'opposed' }
+  }
+  return { angles: results.map(result => result.angles), diagnostics: results.map((result, i) => {
+    const digit = geometry.digits[i]
+    const displacement = sub(result.positions[3], result.positions[0])
+    return { digit: digit.name, mode: result.mode, before: result.before, after: result.after,
+      proxyCost: result.proxyCost, extension: norm(displacement) / digit.length,
+      direction: result.direction || null,
+      alignment: result.direction ? dot(unit(displacement), result.direction) : null }
+  }) }
 }

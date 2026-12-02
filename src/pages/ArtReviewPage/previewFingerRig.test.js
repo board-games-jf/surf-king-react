@@ -159,9 +159,10 @@ describe('weighted finger preview with Three.js skinning', () => {
     expect(mesh.skeleton.bones).toHaveLength(33)
     editor.applyHandGesture('Left', 'shaka')
     const angles = name => editor.select(editor.snapshot().joints.find(j => j.name === name).id).angles
-    expect(angles('LeftHandThumb1')).toEqual([-5, 0, 18])
-    expect(angles('LeftHandIndex1')).toEqual([65, 0, 0])
-    expect(angles('LeftHandPinky1')).toEqual([0, 0, -16])
+    const shaka = editor.gestureDiagnostics().Left
+    expect(shaka.filter(digit => digit.mode === 'extended').map(digit => digit.digit)).toEqual(['Thumb', 'Pinky'])
+    expect(shaka.every(digit => digit.surface?.samples > 0)).toBe(true)
+    expect(shaka.filter(digit => digit.mode === 'extended').every(digit => digit.extension > .85)).toBe(true)
     expect(angles('RightHandIndex1')).toEqual([0, 0, 0])
     editor.applyHandGesture('Left', 'fist', -1)
     expect(angles('LeftHandIndex1')).toEqual([-65, 0, 0])

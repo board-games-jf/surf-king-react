@@ -83,6 +83,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
   if (lateral.lengthSq() < .5 || planeNormal.lengthSq() < .5) return fail('invalid palm axis')
   const palmNormal = planeNormal.clone().multiplyScalar(side === 'Left' ? 1 : -1)
   const bones = [], inverses = [], assignments = new Map(), contactBranches = []
+  const tipIds = {}
   for (const branch of branches) {
     const axes = []
     let parent = hand
@@ -110,10 +111,11 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
     }
     for (const { id, t } of branch.vertices) assignments.set(id, { indices, t })
     contactBranches.push({ ...branch, axes })
+    tipIds[branch.name] = new Set(branch.vertices.filter(vertex => vertex.t >= .91).map(vertex => vertex.id))
   }
   diagnostic.joints = bones.length
   const contact = buildContactGeometry(contactBranches, graph.points, palmNormal.toArray(), along.toArray(), lateral.toArray())
-  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal, contact }
+  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal, contact, side, tipIds }
 }
 
 const hasFullHand = (bones, side) => ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
@@ -237,6 +239,22 @@ export function extendPreviewFingerRig(THREE, root) {
   for (const plan of plans) {
     plan.hand.userData.previewPalmNormal = plan.palmNormal.toArray()
     plan.hand.userData.previewFistGeometry = plan.contact
+    // Preserve a small deterministic sample of actual distal surface vertices,
+    // not just the mathematical endpoint of the generated skeleton.
+    for (const { mesh, map } of plan.refs) {
+      const samples = {}
+      for (const [digit, ids] of Object.entries(plan.tipIds)) {
+        const indices = [], seen = new Set()
+        for (let i = 0; i < map.length; i++) {
+          if (!ids.has(map[i]) || seen.has(map[i])) continue
+          indices.push(i)
+          seen.add(map[i])
+        }
+        const stride = Math.max(1, Math.ceil(indices.length / 32))
+        samples[digit] = indices.filter((_, i) => i % stride === 0)
+      }
+      mesh.userData.previewFingerTips = { ...mesh.userData.previewFingerTips, [plan.side]: samples }
+    }
   }
   return { available, unsupported, diagnostics }
 }
