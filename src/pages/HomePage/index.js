@@ -10,6 +10,10 @@ import IconPeople from '../../components/Icons/People'
 
 const HomePage = () => (
     <Container column center alignItems="center">
+        <header style={{ maxWidth: 480, padding: "16px 20px 0" }}>
+            <h1>Surf King</h1>
+            <p>A surfing-themed board game. Play locally, challenge online bots or invite friends to a private match.</p>
+        </header>
         <Item>
             <DetachedFab variant="extended" color="primary" component={Link} role="link" to="/online">
                 <IconOnline />
@@ -43,6 +47,12 @@ const HomePage = () => (
                 <DetachedText>Animation studio</DetachedText>
             </DetachedFab>
         </Item>
+        <footer style={{ padding: '16px 20px 24px' }}>
+            <nav aria-label="Legal information" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 20 }}>
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Service</a>
+            </nav>
+        </footer>
     </Container>
 )
 

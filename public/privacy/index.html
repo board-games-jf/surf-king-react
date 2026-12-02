@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Surf King privacy policy">
+    <meta name="robots" content="noindex">
+    <title>Privacy Policy | Surf King</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+    <header><a href="/">Surf King — Back to game</a></header>
+    <main>
+        <p class="eyebrow">Surf King / Information</p>
+        <h1>Privacy Policy</h1>
+        <p class="notice"><strong>Draft for operator review.</strong> The service operator's identity, public contact details and outstanding data-handling arrangements must be confirmed before this notice is published as final.</p>
+        <h2>About Surf King</h2>
+        <p>Surf King is a surfing-themed board game with local play, online matches against bots and private multiplayer rooms. You can play locally without creating an online account. This notice describes the current online service and its use of personal data.</p>
+        <h2>Information used for online play</h2>
+        <ul>
+            <li><strong>Google sign-in:</strong> Google and Supabase Auth handle authentication. Supabase receives basic identity information, including an account identifier, name, email address and profile photo when provided. Surf King uses the verified account identifier to identify your seat and recover your session. Your Google name and photo may initialize your editable profile. We do not request access to Gmail, contacts, calendars or Drive files.</li>
+            <li><strong>Guest sign-in:</strong> Supabase creates an anonymous account identifier. Your chosen nickname and avatar preference are saved with your profile. Guest recovery depends on the retained browser session.</li>
+            <li><strong>Gameplay:</strong> The authoritative server stores room membership, nicknames, setup, match state, action history, command receipts and invitation digests in a private PostgreSQL checkpoint so that games can be resumed and commands processed consistently.</li>
+            <li><strong>Technical information:</strong> Hosting and authentication providers may process network addresses, request times and diagnostic information to deliver the service and protect it from misuse. The room gateway maintains temporary request counters to limit abuse.</li>
+        </ul>
+        <h2>How information is used and shared</h2>
+        <p>Account information is used for sign-in, profile customization, room access, seat authorization, gameplay and recovery. Supabase provides identity and database services; Render hosts the game and its API. Google handles Google sign-in and may receive a request when your Google profile photo is displayed. The app does not use Google user data for advertising or sell it. Other authorized players in a room can see your nickname and permitted game information, not your Google email, login credentials or private hand. Room access is based on authenticated membership rather than a public player directory.</p>
+        <p>Authentication tokens remain in the browser's authentication storage and are sent to the authentication provider or the same-origin room API for verification. The game uses HTTPS, verified identity and restricted server-side database access. The service does not guarantee absolute security.</p>
+        <h2>Browser storage and retention</h2>
+        <p>Browser storage retains sign-in sessions, local games and preferences. Clearing browser data can remove local saves and prevent recovery of a Guest account. Signing out is not account deletion. Active online games are kept for recovery until they finish or are explicitly abandoned; completed game results have a viewing window of up to 24 hours, with cleanup on server startup or subsequent requests. Account records, provider logs and backups have separate retention arrangements; final retention criteria require operator confirmation.</p>
+        <h2>Your choices and rights</h2>
+        <p>You can play locally, edit your nickname and avatar, sign out, and revoke Surf King's Google access in your Google account settings. Revoking access does not automatically delete your stored account. Depending on applicable law, you may have rights to access, correct, erase, restrict or object to processing, receive a copy of your data and complain to a data protection authority. An operator-assisted account deletion and privacy request procedure must be confirmed; self-service deletion is not currently provided.</p>
+        <h2>Controller and contact</h2>
+        <p>The operator's legal identity, public contact email, legal bases for processing, applicable international transfer safeguards and final request process remain to be confirmed before public publication of this policy.</p>
+        <h2>Provider information</h2>
+        <p>See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>, <a href="https://supabase.com/privacy">Supabase's Privacy Policy</a> and <a href="https://render.com/privacy">Render's Privacy Policy</a> for information about those services.</p>
+    </main>
+    <footer><nav aria-label="Legal navigation"><a href="/">Home</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav></footer>
+</body>
+</html>
