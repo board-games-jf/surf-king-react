@@ -32,9 +32,9 @@ function storage() {
     }
     return store
 }
-function service(repository) {
+function service(repository, now = Date.now) {
     const timers = []
-    const rooms = createTransactionalRooms({ repository, authority,
+    const rooms = createTransactionalRooms({ repository, authority, now,
         schedule: callback => { timers.push(callback) }, cancel: () => {} })
     return { rooms, timers }
 }
@@ -320,4 +320,79 @@ test('terminal membership never blocks fresh create, join or solo admission afte
         assert.notEqual(next.match.id, solo.match.id)
         assert.ok(!(await repository.load()).checkpoint.rooms.some(room => room.id === solo.id))
     } finally { await restarted.stop() }
+})
+
+
+test('finished result expires exactly 24 hours after authoritative completion, including after restart', async () => {
+    const repository = storage()
+    const ttl = 24 * 60 * 60 * 1000
+    let time = 1700000000000
+    const clock = () => time
+    const first = service(repository, clock)
+    const original = await match(first.rooms)
+    const liveConfig = { ...config, controllers: ['human','easy'] }
+    const live = (await first.rooms.handle(stranger, { action: 'createSolo', setup: liveConfig })).room
+    assert.equal(live.resultExpiresAt, null)
+    // Use the real engine terminal move, not a browser-supplied timestamp.
+    const actor = original.match.currentPlayer === 0 ? host : guest
+    const stored = await repository.load()
+    stored.checkpoint.rooms.find(room => room.id === original.id).match.record.state.G.players[original.match.currentPlayer].cellPosition = 43
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    time += 60 * 1000
+    const completedAt = time
+    const ready = (await first.rooms.handle(actor, { action: 'mine' })).room
+    const intent = ready.match.legalIntents.find(choice => choice.type === 'quickManeuver' && choice.args[0] === 50)
+    assert.ok(intent)
+    const finished = (await first.rooms.handle(actor, { ...move(ready), intent })).room
+    assert.equal(finished.resultExpiresAt, completedAt + ttl)
+    const saved = await repository.load()
+    assert.equal(saved.checkpoint.rooms.find(room => room.id === original.id).match.record.finishedAt, completedAt)
+    await first.rooms.stop()
+    time = completedAt + ttl - 1
+    const restarted = service(repository, clock).rooms
+    await restarted.start()
+    try {
+        for (const viewer of [host, guest]) {
+            const resumed = (await restarted.handle(viewer, { action: 'mine' })).room
+            assert.equal(resumed.id, original.id)
+            assert.equal(resumed.resultExpiresAt, completedAt + ttl)
+        }
+        time++
+        await assert.rejects(restarted.handle(host, { action: 'get', roomId: original.id }), { roomCode: 'ROOM_NOT_FOUND' })
+        assert.deepEqual(await restarted.handle(guest, { action: 'mine' }), { room: null })
+        const remaining = (await repository.load()).checkpoint.rooms
+        assert.deepEqual(remaining.map(room => room.id), [live.id])
+        assert.equal((await restarted.handle(stranger, { action: 'mine' })).room.match.id, live.match.id)
+        const replacement = (await restarted.handle(host, { action: 'create', setup: config })).room
+        assert.notEqual(replacement.id, original.id)
+    } finally { await restarted.stop() }
+})
+
+test('legacy completed checkpoints receive one persisted viewing window, never renewed by reads', async () => {
+    const repository = storage()
+    let time = 1700000000000
+    const clock = () => time
+    const first = service(repository, clock)
+    const solo = (await first.rooms.handle(host, { action: 'createSolo', setup: { ...config, controllers: ['human','easy'] } })).room
+    await first.rooms.stop()
+    const stored = await repository.load()
+    const record = stored.checkpoint.rooms[0].match.record
+    record.state.G.winner = 1
+    record.state.G.winnerReason = 'beach'
+    record.state.ctx.gameover = { winner: 1 }
+    delete record.finishedAt
+    assert.equal(await repository.compareAndSwap(stored.generation, stored.checkpoint), true)
+    const next = service(repository, clock).rooms
+    await next.start()
+    const expires = time + 24 * 60 * 60 * 1000
+    assert.equal((await next.handle(host, { action: 'mine' })).room.resultExpiresAt, expires)
+    await next.stop()
+    time += 1000
+    const resumed = service(repository, clock).rooms
+    await resumed.start()
+    try {
+        const room = (await resumed.handle(host, { action: 'mine' })).room
+        assert.equal(room.id, solo.id)
+        assert.equal(room.resultExpiresAt, expires)
+    } finally { await resumed.stop() }
 })
