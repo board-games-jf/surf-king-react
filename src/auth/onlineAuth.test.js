@@ -287,7 +287,7 @@ test('room request binds bearer identity to the expected subject and fixed same-
     expect(roomFetch).not.toHaveBeenCalled()
     expect(await adapter.roomRequest(guest.id, { action: 'mine' })).toEqual({ room: null })
     expect(roomFetch).toHaveBeenCalledWith('/api/private-rooms', {
-        method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit',
+        method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit', signal: expect.any(AbortSignal),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer not-for-ui' },
         body: JSON.stringify({ action: 'mine' }),
     })
@@ -339,4 +339,24 @@ test('history has its own authorized response envelope, without a room mutation'
         payload = wrong
         await expect(adapter.roomRequest(guest.id, input)).rejects.toThrow('TEMPORARY_UNAVAILABLE')
     }
+})
+
+
+test('timed-out identity verification cannot dispatch a late room command', async () => {
+    jest.useFakeTimers()
+    try {
+        const f = fixture(guest)
+        let resolveSession
+        const auth = { ...f.auth, getSession: () => new Promise(resolve => { resolveSession = resolve }) }
+        const roomFetch = jest.fn()
+        const adapter = createOnlineAuth({ auth, storage: f.storage, redirectTo: 'http://localhost:3002/', roomFetch })
+        const result = adapter.roomRequest(guest.id, { action: 'mine' })
+        const assertion = expect(result).rejects.toThrow('TEMPORARY_UNAVAILABLE')
+        await Promise.resolve()
+        jest.advanceTimersByTime(30000)
+        await assertion
+        resolveSession({ data: { session: { access_token: 'late-token' } } })
+        await Promise.resolve()
+        expect(roomFetch).not.toHaveBeenCalled()
+    } finally { jest.useRealTimers() }
 })

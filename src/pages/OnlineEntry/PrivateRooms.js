@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startRoomPolling } from './roomPolling'
 import MatchSetup from '../LocalPage/MatchSetup'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { Fab } from '../../components/Fab'
@@ -15,6 +16,7 @@ const errors = {
     FORBIDDEN: 'This action is not available to your account.',
     UNAUTHENTICATED: 'Your identity could not be verified. Return to your profile.',
     RATE_LIMITED: 'Too many requests. Try again shortly.',
+    TEMPORARY_UNAVAILABLE: 'Connection to the private room is unavailable.',
     NOT_READY: 'Every human seat must be occupied and ready before starting.',
     MATCH_UNAVAILABLE: 'This match action is not available in the current preview.',
     INVALID_ACTION: 'This action is unavailable.',
@@ -121,9 +123,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
 
     useEffect(() => {
         active.current = true
-        request('mine')
-        const timer = setInterval(() => request('mine'), 5000)
-        return () => { active.current = false; clearInterval(timer) }
+        const stopPolling = startRoomPolling(() => inFlight.current ? null : request('mine'))
+        return () => { active.current = false; stopPolling() }
     }, [request])
 
     const roomId = room?.id
