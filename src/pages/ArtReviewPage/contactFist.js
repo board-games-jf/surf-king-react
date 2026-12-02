@@ -94,7 +94,7 @@ function collisionCost(positions, digit, geometry, others) {
   return cost
 }
 
-function search(digit, geometry, initial, target, bounds, others, seed = null, maxExtension = 1) {
+function search(digit, geometry, initial, target, bounds, others, seed = null, maxExtension = 1, shape = null) {
   // Keep the legacy pose as one candidate; never trade all contact accuracy
   // for a collision proxy. Values are expressed in the actual local frames.
   const reference = initial.flat()
@@ -105,7 +105,10 @@ function search(digit, geometry, initial, target, bounds, others, seed = null, m
       sum + ((v - reference[i]) / 180) ** 2, 0)
     const extension = distance(positions[0], positions[3]) / digit.length
     const excess = Math.max(0, extension - maxExtension)
-    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) + deviation * .001 + excess ** 2 * 4 }
+    const shapeCost = shape ? positions.slice(1).reduce((sum, point, j) =>
+      sum + (1 - dot(unit(sub(point, positions[j])), shape[j])), 0) * .018 : 0
+    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) +
+      deviation * .001 + excess ** 2 * 4 + shapeCost }
   }
   let angles = initial.map(row => row.slice())
   const before = score(angles)
@@ -141,15 +144,26 @@ function search(digit, geometry, initial, target, bounds, others, seed = null, m
 
 const flexBounds = (j, lo, hi, sign) => [j, 0, sign > 0 ? lo : -hi, sign > 0 ? hi : -lo]
 
+// Shape regularization keeps the whole folded chain palm-facing, rather
+// than treating every pose with the same endpoint as equally plausible.
+function foldDigit(digit, geometry, initial, sign, others) {
+  const shape = [80, 155, 225].map(angle => add(mul(geometry.along, Math.cos(radians(angle))),
+    mul(geometry.normal, Math.sin(radians(angle)))))
+  const bounds = [flexBounds(0, 40, 105, sign), flexBounds(1, 50, 115, sign),
+    flexBounds(2, 20, 95, sign), [0, 2, -18, 18]]
+  const raw = digitAnglesForDirections(digit, shape)
+  const seed = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+  for (const [j, axis, lo, hi] of bounds) seed[j][axis] = clamp(raw[j][axis], lo, hi)
+  return search(digit, geometry, initial, digit.target, bounds, others, seed, .8, shape)
+}
+
 export function solveContactFist(geometry, initial, side) {
   if (!geometry || geometry.digits?.length !== 5 || initial?.length !== 5) return null
   const sign = side === 'Left' ? 1 : -1
   const results = []
   for (let i = 1; i < 5; i++) {
     const digit = geometry.digits[i]
-    const bounds = [flexBounds(0, 40, 105, sign), flexBounds(1, 50, 115, sign),
-      flexBounds(2, 20, 95, sign), [0, 2, -18, 18]]
-    results.push(search(digit, geometry, initial[i], digit.target, bounds, results))
+    results.push(foldDigit(digit, geometry, initial[i], sign, results))
   }
   const opposition = opposeThumb(geometry, initial[0], results, results[0], results[1])
   return summarizeGesture(geometry, [opposition, ...results.map((result, i) => ({
@@ -158,11 +172,11 @@ export function solveContactFist(geometry, initial, side) {
 }
 
 const EXTENDED_DIGITS = {
-  open: { Thumb: [-.82, .57], Index: [-.18, .98], Middle: [-.035, .999],
-    Ring: [.11, .994], Pinky: [.28, .96] },
-  shaka: { Thumb: [-.94, .34], Pinky: [.74, .67] },
-  thumbsUp: { Thumb: [-.25, .97] },
-  victory: { Index: [-.42, .91], Middle: [.42, .91] }
+  open: { Thumb: [-.88, .48], Index: [-.22, .975], Middle: [-.035, .999],
+    Ring: [.14, .99], Pinky: [.32, .948] },
+  shaka: { Thumb: [-.97, .24], Pinky: [.83, .56] },
+  thumbsUp: { Thumb: [-.12, .993] },
+  victory: { Index: [-.45, .893], Middle: [.45, .893] }
 }
 
 // Align every rest segment to the requested hand-space direction, not merely
@@ -213,8 +227,8 @@ function opposeThumb(geometry, initial, others, near, next) {
 }
 
 const RELAXED_BENDS = {
-  Thumb: [8, 24, 42], Index: [14, 38, 64], Middle: [19, 44, 71],
-  Ring: [24, 50, 77], Pinky: [31, 57, 84]
+  Thumb: [10, 25, 45], Index: [15, 43, 76], Middle: [20, 48, 82],
+  Ring: [25, 53, 88], Pinky: [31, 59, 94]
 }
 
 function solveRelaxed(geometry, initial) {
@@ -281,9 +295,7 @@ export function solveContactGesture(geometry, initial, side, gesture) {
   for (let i = 1; i < 5; i++) {
     if (results[i]) continue
     const digit = geometry.digits[i]
-    const bounds = [flexBounds(0, 40, 105, sign), flexBounds(1, 50, 115, sign),
-      flexBounds(2, 20, 95, sign), [0, 2, -18, 18]]
-    results[i] = { ...search(digit, geometry, initial[i], digit.target, bounds, neighbors()), mode: 'folded', target: digit.target }
+    results[i] = { ...foldDigit(digit, geometry, initial[i], sign, neighbors()), mode: 'folded', target: digit.target }
   }
   if (!results[0]) results[0] = opposeThumb(geometry, initial[0], neighbors(), results[3], results[4])
   return summarizeGesture(geometry, results)

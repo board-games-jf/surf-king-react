@@ -102,3 +102,18 @@ test('all six gestures use distinct geometry and a reachable opposed thumb', () 
     }
   }
 })
+
+test('all six poses remain distinct and keep finite, deterministic joint offsets', () => {
+  for (const side of ['Left', 'Right']) for (const scale of [.01, 1, 10]) {
+    const geometry = fixture(side, scale)
+    const signatures = new Set()
+    for (const gesture of ['open', 'fist', 'shaka', 'thumbsUp', 'victory', 'relaxed']) {
+      const initial = HAND_DIGITS.map(digit => [0, 1, 2].map(j => handGestureAngles(gesture, digit, j, side)))
+      const result = solveContactGesture(geometry, initial, side, gesture)
+      expect(result.angles.flat(2).every(angle => Number.isFinite(angle) && Math.abs(angle) <= 180)).toBe(true)
+      signatures.add(JSON.stringify(result.angles))
+      expect(solveContactGesture(geometry, initial, side, gesture)).toEqual(result)
+    }
+    expect(signatures.size).toBe(6)
+  }
+})
