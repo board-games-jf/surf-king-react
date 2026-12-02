@@ -32,6 +32,43 @@ async function main() {
                 await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
             } finally { await page.close() }
         }
+        for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
+            await open('Design System/Foundations', 'Existing Palette', viewport, async page => {
+                await page.getByRole('heading', { name: 'Existing visual foundations' }).waitFor()
+                assert.equal(await page.locator('.sk-review-swatch').count(), 16)
+                assert.equal(await page.locator('.sk-review-swatch > span').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 245, 230)')
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            })
+            await open('Design System/Foundations', 'Action Baseline', viewport, async page => {
+                await page.getByRole('button', { name: 'Online', exact: true }).click()
+                await page.getByText('Last action: Online', { exact: true }).waitFor()
+                await page.getByRole('button', { name: '3', exact: true }).click()
+                assert.equal(await page.getByRole('button', { name: 'Select' }).getAttribute('aria-pressed'), 'true')
+                assert.equal(await page.getByRole('button', { name: 'Unavailable' }).isDisabled(), true)
+                await page.getByRole('button', { name: 'Close', exact: true }).click()
+                await page.getByText('Last action: Close', { exact: true }).waitFor()
+            })
+            await open('Screens/Local entry', 'Home', viewport, async page => {
+                await page.getByRole('heading', { name: 'Surf King' }).waitFor()
+                await page.getByRole('link', { name: 'Online', exact: true }).click()
+                await page.getByText('Story navigation only: /online', { exact: true }).waitFor()
+            })
+            for (const [name, ruleset, positions] of [
+                ['Dynamic Setup', 'adaptive', 'random'], ['Fixed Setup', 'R1', 'random'],
+                ['Classic Setup', 'legacy', 'random'], ['Draft Setup', 'adaptive', 'draft'],
+            ]) {
+                await open('Screens/Local entry', name, viewport, async page => {
+                    await page.getByRole('group', { name: 'Game Edition' }).waitFor()
+                    await page.getByRole('button', { name: /Play$/ }).click()
+                    await page.getByRole('heading', { name: 'Selected match configuration' }).waitFor()
+                    const setup = JSON.parse(await page.locator('output').innerText())
+                    assert.equal(setup.ruleset, ruleset)
+                    assert.equal(setup.positions, positions)
+                    await page.getByRole('button', { name: 'Reset setup' }).click()
+                    await page.getByRole('group', { name: 'Game Edition' }).waitFor()
+                })
+            }
+        }
         await open('Components/Cards', 'Interactive face', { width: 390, height: 844 }, async page => {
             const card = page.getByRole('button', { name: 'Island', exact: true })
             await card.click()

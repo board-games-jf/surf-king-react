@@ -18,6 +18,10 @@ The separate tooling lock is pending the first successful network-enabled instal
 
 ## Catalog
 
+- Design System / Foundations: actual setup/HUD palette, player colors, existing brand/type and action styles.
+- Screens / Local entry: actual homepage and four local setup variants; story-only link capture/configuration output.
+- [UX/UI coverage inventory](DESIGN_REVIEW.md) (#198): existing coverage, prototype boundaries and remaining gaps.
+
 - Gameplay / Match: real seeded LocalHistoryGame sessions for Classic, Fixed, Dynamic Random and Strategic Draft, with 2D/3D starting view, player-count Controls, seven-player and solo-bot examples.
 - Components / Cards: existing card artwork and selected/blocked state.
 - Components / Turn Dock: full production R1Controls with 3/5 energy and 2/5 cards, round-one disabled Drop In and movement guidance. Fixed and Dynamic previews, empty/full hand and waiting viewer; adjust energy and card count in Controls and toggle the actual hand. Board commands are inert in these visual fixtures.

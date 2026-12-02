@@ -16,8 +16,9 @@ export default {
                 landscape: size('Landscape · 780 × 320', 780, 320, 'mobile'),
                 tablet: size('Tablet · 768 × 1024', 768, 1024, 'tablet'),
                 desktop: size('Desktop · 1440 × 900', 1440, 900, 'desktop'),
+                largeDesktop: size('Large desktop · 1920 × 1080', 1920, 1080, 'desktop'),
             },
         },
-        options: { storySort: { order: ['Gameplay', 'Components'] } },
+        options: { storySort: { order: ['Design System', 'Components', 'Screens', 'Online', 'Gameplay'] } },
     },
 }
