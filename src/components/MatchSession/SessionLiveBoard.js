@@ -1,5 +1,6 @@
-import React, { useEffect, useReducer, useState } from 'react'
+import React, { useEffect, useReducer, useRef, useState } from 'react'
 import SessionBoard from './SessionBoard'
+import OnlineMatchHistory from './OnlineMatchHistory'
 import MatchVictory from '../Board/MatchVictory'
 import { useVictoryInspection } from '../Board/useVictoryInspection'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
@@ -7,7 +8,7 @@ import { editionWinner } from '../../game/editionPresentation'
 import { localVictoryResult } from '../../game/victoryPresentation'
 
 // For live sessions. Local history preview continues to use SessionBoard directly.
-export default function SessionLiveBoard({ session, ...presentation }) {
+export default function SessionLiveBoard({ session, history, ...presentation }) {
     const [, refresh] = useReducer(value => value + 1, 0)
     useEffect(() => {
         const unsubscribe = session.subscribe(refresh)
@@ -20,6 +21,30 @@ export default function SessionLiveBoard({ session, ...presentation }) {
     const playback = useTerrainPlayback(state?.G, false, view?.id)
     const inspection = useVictoryInspection()
     const [internalMode, setInternalMode] = useState('3d')
+    const [historyOpen, setHistoryOpen] = useState(false)
+    const [mapOpen, setMapOpen] = useState(false)
+    const [mapHost, setMapHost] = useState(null)
+    const rootRef = useRef(null)
+    const changeHistoryOpen = value => { setHistoryOpen(value); if (value) setMapOpen(false) }
+    const mapTools = history ? { host: mapHost, expanded: mapOpen, onExpandedChange: value => {
+        setMapOpen(value)
+        if (value) setHistoryOpen(false)
+    }} : presentation.mapTools
+    useEffect(() => {
+        const root = rootRef.current
+        if (!root || !history) return
+        const dock = root.querySelector('.r1-hud-dock')
+        const measure = () => {
+            const height = dock ? Math.ceil(root.getBoundingClientRect().bottom - dock.getBoundingClientRect().top) + 6 : 12
+            root.style.setProperty('--sk-utility-bottom', Math.max(12, height) + 'px')
+        }
+        measure()
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+        if (dock) observer?.observe(dock)
+        observer?.observe(root)
+        window.addEventListener('resize', measure)
+        return () => { observer?.disconnect(); window.removeEventListener('resize', measure) }
+    }, [history, mapHost, state?.G?.winner, internalMode])
     const viewMode = presentation.viewMode ?? internalMode
     const changeViewMode = presentation.onViewModeChange ?? setInternalMode
     if (!state) return null
@@ -35,11 +60,16 @@ export default function SessionLiveBoard({ session, ...presentation }) {
             claimFireworks={() => inspection.claimFireworks(resultKey)}
             onLeave={presentation.onLeave} leaveDisabled={presentation.locked} resultError={presentation.resultError}/>
     </main>
-    return <>
+    const board = <>
         <SessionBoard {...presentation} session={session} state={state} terrainPlayback={playback}
-            viewMode={viewMode} onViewModeChange={changeViewMode}
+            viewMode={viewMode} onViewModeChange={changeViewMode} mapTools={mapTools}
             locked={presentation.locked || (!state.G.draft && (editionWinner(state.G) != null || Boolean(state.ctx.gameover)))}
             expected={view} viewerState={state} />
         {victory && <button type="button" className="sk-reopen-victory" onClick={inspection.reopen}>View result</button>}
     </>
+    return history ? <div ref={rootRef} className="r1-local-history-game sk-online-history-board" data-edition="r1">
+        {board}
+        <OnlineMatchHistory matchId={view.id} revision={view.revision} connected={history.connected} loadPage={history.loadPage}
+            activeCellIds={state.G.activeCellIds} open={historyOpen} onOpenChange={changeHistoryOpen} mapHostRef={setMapHost}/>
+    </div> : board
 }

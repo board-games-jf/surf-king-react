@@ -33,7 +33,7 @@ function readInvite(value) {
 }
 
 // The existing shared session consumes only the server's scoped match view.
-function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError }) {
+function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError, history }) {
     const current = useMemo(() => ({ ...match, connected }), [match, connected])
     const viewRef = useRef(current)
     const submitRef = useRef(submit)
@@ -51,7 +51,7 @@ function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resu
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <SessionLiveBoard session={session} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} resultError={resultError}/>
+    return <SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} resultError={resultError}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -126,6 +126,16 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         return () => { active.current = false; clearInterval(timer) }
     }, [request])
 
+    const roomId = room?.id
+    const matchId = room?.match?.id
+    // History is a separate read-only response. Never send it through request(),
+    // whose room-state handling is reserved for polling and game commands.
+    const loadHistoryPage = useCallback(async beforeRevision => {
+        const result = await adapter.roomRequest(subject, { action: 'history', roomId, matchId, beforeRevision })
+        return result.history
+    }, [adapter, subject, roomId, matchId])
+    const history = useMemo(() => ({ connected, loadPage: loadHistoryPage }), [connected, loadHistoryPage])
+
     const mutate = (action, data) => {
         if (!room || busy || !connected) return
         return request(action, { roomId: room.id, revision: room.revision, ...data })
@@ -153,7 +163,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 {match.botStatus === 'thinking' && <p role="status">{botLabel(room.seats[match.currentPlayer]?.controller)} is playing.</p>}
             </header>
             {match.state
-                ? <LivePrivateMatch key={match.id} match={match} controllers={room.seats.map(s => s.controller)}
+                ? <LivePrivateMatch key={subject + ':' + match.id} match={match} history={history} controllers={room.seats.map(s => s.controller)}
                     connected={connected && !busy} onLeave={leaveFinished} resultError={error} submit={async ({ expectedRevision, action }) => {
                         const key = JSON.stringify([match.id, expectedRevision, action])
                         const previous = pendingCommand.current
