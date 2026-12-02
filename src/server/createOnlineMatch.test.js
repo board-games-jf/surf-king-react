@@ -98,6 +98,14 @@ test.each([
         const accepted = match.submit(seat, input(view, intent, 'test-command-' + String(count).padStart(6, '0')))
         expect(accepted.revision).toBeGreaterThan(view.revision)
         expect(match.view(other).revision).toBe(accepted.revision)
+        const event = record.events.at(-1)
+        expect(event).toEqual(expect.objectContaining({ revision: accepted.revision, seat, type: intent.type, round: view.state.G.turn }))
+        if (intent.type === 'useCard') expect(event.cardName).toBe(view.state.G.players[seat].hand[intent.args[0]].Name)
+        if (intent.type === 'dropIn') {
+            const combat = record.state.G.combatVisualEvent
+            expect(event.details).toContainEqual({ kind: 'dice', attack: combat.attackerDice, defense: combat.defenderDice })
+        }
+        if (intent.type === 'resolveSwap') expect(event.swapAccepted).toBe(intent.args[0])
         count++
     }
     expect(record.state.G.winner).not.toBeNull()
@@ -105,6 +113,10 @@ test.each([
     expect(record.events).toHaveLength(count)
     expect(match.view(0).legalIntents).toEqual([])
     expect(match.view(0).state.G.winner).toBe(record.state.G.winner)
+    const publicHistory = match.history(0, null)
+    expect(publicHistory).toEqual(match.history(1, null))
+    expect(publicHistory).toEqual(restoreOnlineMatch(match.checkpoint()).history(1, null))
+    expect(JSON.stringify(publicHistory)).not.toMatch(/"args"|"hand"|"commandId"|"cards"|"deck"|"seed"|"plugins"|"log"/)
 }, 30000)
 
 test('Classic, Fixed, Draft and all-bot starts remain explicitly unsupported', () => {

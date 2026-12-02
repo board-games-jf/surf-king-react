@@ -321,3 +321,22 @@ test('hosted room transport is explicit and limited to the configured Render HTT
     expect(createConfiguredOnlineAuth({ createClient, env: { ...hostedEnv, REACT_APP_ONLINE_ROOMS_HOSTED: 'true' },
         browser: { ...browser, location: hostedLocation } }).roomsAvailable).toBe(false)
 })
+
+test('history has its own authorized response envelope, without a room mutation', async () => {
+    const f = fixture(guest)
+    const input = { action: 'history', roomId: 'room', matchId: 'match', beforeRevision: null }
+    const history = { matchId: 'match', revision: 3, events: [{ revision: 3, seat: 0, type: 'pass' }], nextBeforeRevision: null }
+    let payload = { history }
+    const roomFetch = jest.fn(async () => ({ ok: true, json: async () => payload }))
+    const adapter = createOnlineAuth({ auth: f.auth, storage: f.storage, redirectTo: 'http://localhost:3002/', roomFetch })
+    await expect(adapter.roomRequest(google.id, input)).rejects.toThrow('UNAUTHENTICATED')
+    expect(roomFetch).not.toHaveBeenCalled()
+    await expect(adapter.roomRequest(guest.id, input)).resolves.toEqual({ history })
+    expect(roomFetch).toHaveBeenLastCalledWith('/api/private-rooms', expect.objectContaining({ body: JSON.stringify(input) }))
+    await expect(adapter.roomRequest(guest.id, { action: 'mine' })).rejects.toThrow('TEMPORARY_UNAVAILABLE')
+    for (const wrong of [{ room: null }, { history: { ...history, matchId: 'other' } },
+        { history: { ...history, nextBeforeRevision: '3' } }, { history: { ...history, events: Array(51).fill(history.events[0]) } }]) {
+        payload = wrong
+        await expect(adapter.roomRequest(guest.id, input)).rejects.toThrow('TEMPORARY_UNAVAILABLE')
+    }
+})
