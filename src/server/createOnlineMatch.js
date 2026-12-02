@@ -1,4 +1,5 @@
 import { Client } from 'boardgame.io/client'
+import { publicHistoryPage } from './publicHistory.cjs'
 import { resolveGameDefinition } from '../game/editionPresentation'
 import { legalR1Intents, projectR1Gameplay } from './r1OnlineContract'
 import { BOT_LEVELS, isBot, r1DecisionView } from '../game/bots/controllers'
@@ -153,7 +154,12 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         botsStarted = false
         pendingBot = null
     }
-    return { id, view, submit, startBots, stopBots, checkpoint }
+    const history = (seat, beforeRevision) => {
+        if (controllers[seat] !== 'human') fail('FORBIDDEN')
+        return { matchId: id, revision: record.state._stateID,
+            ...publicHistoryPage(record.events, beforeRevision, controllers.length) }
+    }
+    return { id, view, submit, startBots, stopBots, checkpoint, history }
 }
 
 
