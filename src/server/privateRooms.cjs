@@ -109,7 +109,7 @@ function createPrivateRooms({ now = Date.now, random, digest, authority, restore
             id: random(16), host: actor.subject, revision: 1, setup: config, sequence: 1,
             ...(rematchSource ? { rematchSource } : {}),
             seats: config.controllers.map((controller, id) => ({ id, controller, subject: null, nickname: null, ready: false, joined: 0 })),
-    }
+        }
         uniqueName(room, name, hostSeat)
         Object.assign(room.seats[hostSeat], { subject: actor.subject, nickname: name, joined: 1 })
         if (solo) {

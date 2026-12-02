@@ -96,8 +96,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             setConnected(true)
             setLoaded(true)
             setInvite(previous => next && next.hostSeat === next.viewerSeat
-                ? result.invite ? { code: result.invite, expires: next.inviteExpiresAt }
-                    : previous && previous.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
+                ? result.invite ? { roomId: next.id, code: result.invite, expires: next.inviteExpiresAt }
+                    : previous && previous.roomId === next.id && previous.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
                 : null)
             if (action === 'create' || action === 'createSolo' || action === 'join' || action === 'rematch') {
                 setSettingUp(false)
