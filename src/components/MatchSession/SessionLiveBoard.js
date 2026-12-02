@@ -62,7 +62,8 @@ export default function SessionLiveBoard({ session, history, ...presentation }) 
             reduced={playback.reducedMotion} viewMode={viewMode} onSkip={playback.skipVictory}
             onBackToBoard={() => { playback.skipVictory(); inspection.inspect(resultKey) }}
             claimFireworks={() => inspection.claimFireworks(resultKey)}
-            onLeave={presentation.onLeave} leaveDisabled={presentation.locked} resultError={presentation.resultError}/>
+            onLeave={presentation.onLeave} leaveDisabled={presentation.locked} resultError={presentation.resultError}
+            onPlayAgain={presentation.onPlayAgain} playAgainLabel={presentation.playAgainLabel} playAgainDisabled={presentation.locked}/>
     </main>
     const board = <>
         <SessionBoard {...presentation} session={session} state={state} terrainPlayback={playback}

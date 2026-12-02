@@ -1,7 +1,7 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import PrivateRooms from './PrivateRooms'
-import { createOnlineMatch, supportsOnlineMatch } from '../../server/createOnlineMatch'
+import { createOnlineMatch, supportsOnlineMatch, restoreOnlineMatch } from '../../server/createOnlineMatch'
 // The real 2D board and controls are exercised; WebGL is not available in Jest.
 jest.mock('../../map/views/Board3D/Board3D', () => function MockBoard3D({ onUnavailable }) {
     const React = require('react')
@@ -46,4 +46,50 @@ test('ready host starts Dynamic Random directly on the shared game board', async
     render(<PrivateRooms adapter={adapterFor(friend)} subject={friend.subject} onBack={() => {}}/>)
     expect(await screen.findByRole('group', { name: 'Player control dock' })).toBeInTheDocument()
     expect(screen.queryByText(friend.subject)).not.toBeInTheDocument()
+})
+
+
+test('host and friend explicitly enter a fresh rematch lobby from recovered terminal results', async () => {
+    const authority = { createOnlineMatch, supportsOnlineMatch, restoreOnlineMatch }
+    const original = createPrivateRooms({ authority })
+    const host = { subject: 'internal-rematch-host', nickname: 'Wave' }
+    const friend = { subject: 'internal-rematch-friend', nickname: 'Foam' }
+    const created = original.handle(host, { action: 'create', setup: {
+        ruleset: 'adaptive', positions: 'random', numPlayers: 2, controllers: ['human','human'],
+    } })
+    const joined = original.handle(friend, { action: 'join', invite: created.invite }).room
+    const ready = original.handle(host, { action: 'ready', roomId: joined.id, revision: joined.revision, ready: true }).room
+    const both = original.handle(friend, { action: 'ready', roomId: joined.id, revision: ready.revision, ready: true }).room
+    const finished = original.handle(host, { action: 'startMatch', roomId: joined.id, revision: both.revision }).room
+    const checkpoint = original.checkpoint()
+    // Trusted terminal UI fixture; actual victory legality is exercised elsewhere.
+    const state = checkpoint.rooms[0].match.record.state
+    state.G.winner = 1
+    state.G.winnerReason = 'dominion'
+    state.ctx.gameover = { winner: 1 }
+    original.stop()
+    const service = createPrivateRooms({ authority, restoredCheckpoint: checkpoint })
+    const adapterFor = actor => ({
+        roomRequest: jest.fn(async (_subject, command) => service.handle(actor, command)),
+    })
+    const hostAdapter = adapterFor(host)
+    const hostMount = render(<PrivateRooms adapter={hostAdapter} subject={host.subject} resumeOnly onBack={() => {}}/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Play again' }))
+    expect(await screen.findByText('Rematch lobby · Everyone must be ready again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start match' })).toBeDisabled()
+    expect(hostAdapter.roomRequest).toHaveBeenCalledWith(host.subject, {
+        action: 'rematch', roomId: joined.id, revision: finished.revision, matchId: finished.match.id,
+    })
+    const newRoom = service.handle(host, { action: 'mine' }).room
+    expect(newRoom.id).not.toBe(joined.id)
+    expect(service.handle(friend, { action: 'mine' }).room.match.id).toBe(finished.match.id)
+    hostMount.unmount()
+    const friendMount = render(<PrivateRooms adapter={adapterFor(friend)} subject={friend.subject} resumeOnly onBack={() => {}}/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Join rematch' }))
+    expect(await screen.findByText('Rematch lobby · Everyone must be ready again.')).toBeInTheDocument()
+    expect(service.handle(friend, { action: 'mine' }).room.id).toBe(newRoom.id)
+    expect(screen.getByRole('button', { name: 'Ready' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Start match' })).not.toBeInTheDocument()
+    friendMount.unmount()
+    service.stop()
 })

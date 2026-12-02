@@ -71,3 +71,27 @@ test('both terminal viewers can inspect the same read-only history after returni
     expect(winner.submit).not.toHaveBeenCalled()
     expect(loser.submit).not.toHaveBeenCalled()
 })
+
+
+test('rematch controls respect room capabilities, labels and connection lock in the shared victory screen', () => {
+    const winner = client(1), loser = client(0)
+    const play = jest.fn(), join = jest.fn()
+    const { rerender } = render(<>
+        <section aria-label="Host"><SessionLiveBoard session={winner.session} viewMode="2d" onPlayAgain={play}/></section>
+        <section aria-label="Guest"><SessionLiveBoard session={loser.session} viewMode="2d"/></section>
+    </>)
+    const a = within(screen.getByRole('region', { name: 'Host' }))
+    const b = within(screen.getByRole('region', { name: 'Guest' }))
+    expect(b.queryByRole('button', { name: 'Play again' })).not.toBeInTheDocument()
+    fireEvent.click(a.getByRole('button', { name: 'Play again' }))
+    expect(play).toHaveBeenCalledTimes(1)
+    rerender(<>
+        <section aria-label="Host"><SessionLiveBoard session={winner.session} viewMode="2d" onPlayAgain={play} locked/></section>
+        <section aria-label="Guest"><SessionLiveBoard session={loser.session} viewMode="2d" onPlayAgain={join} playAgainLabel="Join rematch"/></section>
+    </>)
+    expect(a.getByRole('button', { name: 'Play again' })).toBeDisabled()
+    fireEvent.click(b.getByRole('button', { name: 'Join rematch' }))
+    expect(join).toHaveBeenCalledTimes(1)
+    expect(winner.submit).not.toHaveBeenCalled()
+    expect(loser.submit).not.toHaveBeenCalled()
+})
