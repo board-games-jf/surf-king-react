@@ -38,10 +38,11 @@ test('Dynamic Random views are private, stale and wrong-seat commands fail, rece
     reject(() => match.submit(actor, input(view, { type: 'pass', args: [] })), 'COMMAND_CONFLICT')
     expect(commits).toHaveLength(2)
     expect(commits[1].receipts).toHaveLength(1)
-    expect(commits[1].events).toEqual([{ revision: accepted.revision, seat: actor, type: 'quickManeuver' }])
+    expect(commits[1].events).toEqual([expect.objectContaining({ revision: accepted.revision, seat: actor, type: 'quickManeuver', round: view.state.G.turn })])
+    expect(commits[1].events[0].details).toContainEqual(expect.objectContaining({ kind: 'hex', id: intent.args[0] }))
     const history = match.history(actor, null)
     expect(history).toEqual({ matchId: 'match', revision: accepted.revision,
-        events: [{ revision: accepted.revision, seat: actor, type: 'quickManeuver' }], nextBeforeRevision: null })
+        events: commits[1].events, nextBeforeRevision: null })
     expect(match.history(other, null)).toEqual(history)
     expect(match.history(actor, accepted.revision).events).toEqual([])
     expect(restoreOnlineMatch(match.checkpoint()).history(other, null)).toEqual(history)

@@ -16,9 +16,10 @@ import { localVictoryResult } from '../../game/victoryPresentation'
 import { FeedbackIcon } from '../../components/Board/r1FeedbackVisuals'
 import { describeAction, formatAction } from '../../game/historyPresentation'
 import { HistoryAction } from '../../components/MatchSession/HistoryAction'
+import './LocalHistoryGame.css'
+
 export { describe, describeAction } from '../../game/historyPresentation'
 export { HistoryAction } from '../../components/MatchSession/HistoryAction'
-import './LocalHistoryGame.css'
 
 export { restoreState } from './createLocalSession'
 

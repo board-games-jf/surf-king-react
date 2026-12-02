@@ -32,3 +32,23 @@ test('history rejects malformed cursor and unknown public action identities', ()
     assert.throws(() => publicHistoryPage([{ revision: 1, seat: 0, type: 'secret' }], null, 2), { roomCode: 'INVALID_CHECKPOINT' })
     assert.throws(() => publicHistoryPage([{ revision: 1, seat: 2, type: 'pass' }], null, 2), { roomCode: 'INVALID_CHECKPOINT' })
 })
+
+test('rich public outcomes are allowlisted recursively, legacy events remain readable', () => {
+    const { publicEvent } = require('../src/server/publicHistory.cjs')
+    const event = publicEvent({ revision: 10, seat: 0, type: 'useCard', round: 2, cardName: 'Jumping',
+        args: [3, 5], commandId: 'private', details: [
+            { kind: 'hex', id: 5, secret: 'private' },
+            { kind: 'terrain', name: 'Cyclone', from: 5, to: 6, seed: 'private' },
+            { kind: 'energy', delta: -2, subject: 'target', cards: ['private'] },
+            { kind: 'fall', text: 'Fell off the board', playerId: 1 },
+            { kind: 'dice', attack: [6, 2], defense: [4], hand: 'private' },
+            { kind: 'result', text: 'private' }, { kind: 'player', playerId: 9 },
+        ] }, 2)
+    assert.equal(event.cardName, 'Jumping')
+    assert.equal(event.round, 2)
+    assert.equal(event.details.length, 5)
+    assert.deepEqual(event.details[4], { kind: 'dice', attack: [6, 2], defense: [4] })
+    assert.ok(!JSON.stringify(event).includes('private'))
+    assert.deepEqual(publicEvent({ revision: 1, seat: 0, type: 'pass' }, 2), { revision: 1, seat: 0, type: 'pass' })
+    assert.equal(publicEvent({ revision: 2, seat: 0, type: 'useCard', cardName: 'private' }, 2).cardName, undefined)
+})

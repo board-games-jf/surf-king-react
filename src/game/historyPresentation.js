@@ -161,6 +161,7 @@ export function formatAction(action, activeCellIds) {
         if (detail.kind === 'player') return playerLabel(detail.playerId)
         if (detail.kind === 'hex') return (detail.landed ? 'Landed ' : '') + 'Hex ' + hexNumber(detail.id, activeCellIds)
         if (detail.kind === 'energy') return energyText(detail)
+        if (detail.kind === 'dice') return 'Attack dice ' + detail.attack.join(', ') + ' / Defense dice ' + detail.defense.join(', ')
         if (detail.kind === 'terrain') {
             const hex = id => 'Hex ' + hexNumber(id, activeCellIds)
             const subject = detail.playerId == null ? '' : 'P' + (detail.playerId + 1) + ' · '

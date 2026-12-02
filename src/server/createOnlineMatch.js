@@ -1,5 +1,7 @@
 import { Client } from 'boardgame.io/client'
-import { publicHistoryPage } from './publicHistory.cjs'
+import { publicHistoryPage, publicEvent } from './publicHistory.cjs'
+import { describeCommittedAction } from '../game/historyPresentation'
+import { collectCombatCue, collectLifecycleCues } from '../game/combatPresentation'
 import { resolveGameDefinition } from '../game/editionPresentation'
 import { legalR1Intents, projectR1Gameplay } from './r1OnlineContract'
 import { BOT_LEVELS, isBot, r1DecisionView } from '../game/bots/controllers'
@@ -88,12 +90,30 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         if (record.receipts.length >= 10000) fail('ROOM_LIMIT')
         const candidate = run(state, intent)
         if (candidate._stateID <= state._stateID) fail('INVALID_ACTION')
+        // Derive history from the same public projections used by every viewer.
+        // Never feed an opponent's hand or a raw engine log to the formatter.
+        const before = projectR1Gameplay(state, -1)
+        const after = projectR1Gameplay(candidate, -1)
+        const args = intent.type === 'useCard' ? [null, ...intent.args.slice(1)] : intent.args
+        const action = describeCommittedAction(after, before, intent.type, seat, args)
+        const combat = intent.type === 'dropIn' && collectCombatCue(before.G, after.G)
+        if (combat) action.details.push({ kind: 'dice', attack: combat.attackerDice, defense: combat.defenderDice })
+        for (const cue of collectLifecycleCues(before.G, after.G)) {
+            if (cue.kind !== 'fall') continue
+            for (const rider of cue.riders) {
+                if (!action.details.some(d => d.kind === 'fall' && (d.playerId ?? seat) === rider.playerId))
+                    action.details.push({ kind: 'fall', text: 'Fell off the board', playerId: rider.playerId })
+            }
+        }
+        const event = publicEvent({ revision: candidate._stateID, seat, type: intent.type,
+            round: before.G.turn, cardName: action.cardName, details: action.details,
+            ...(intent.type === 'resolveSwap' ? { swapAccepted: intent.args[0] } : {}) }, controllers.length)
         const next = {
             state: candidate,
             ...(terminal(candidate) ? { finishedAt: now() } : {}),
             receipts: [...record.receipts, { seat, commandId, expectedRevision, key }],
-            // Store only public action identity here, never a private hand index.
-            events: [...record.events, { revision: candidate._stateID, seat, type: intent.type }],
+            // Commit safe action metadata together with the authoritative state and receipt.
+            events: [...record.events, event],
         }
         commit(next)
         record = next
