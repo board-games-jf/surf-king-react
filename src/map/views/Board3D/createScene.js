@@ -1,6 +1,8 @@
 import { rendererCueStart, timedCueReady } from '../../../game/cueTime'
 import { TERRAIN_GAIN_MS, TERRAIN_LOSS_MS } from '../../../game/terrainPresentation'
 import { hexNumber } from '../../layout/hexNumber'
+import { hasFinishGate } from '../../layout/finishGate'
+import { createFinishGatePostFactory } from './createFinishGatePosts'
 import { createCardPiles } from './createCardPiles'
 import { createVictoryFireworks } from './createVictoryFireworks'
 import { createVictoryWave } from './createVictoryWave'
@@ -605,6 +607,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   const lines=new THREE.LineBasicMaterial({color:'#b9ffec',transparent:true,opacity:.77})
   const targets = []
   const cellGroups = new Map()
+  const finishPostGroups = new Map()
   let activeCellIds = null
   const active = id => !activeCellIds || activeCellIds.has(id)
   const hexDepth = createHexDepth(BOARD_LAYOUT, R)
@@ -617,6 +620,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     color: '#ffd574', transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide
   })
   const finishEdgeMaterial = new THREE.LineBasicMaterial({ color: '#ffdb80', transparent: true, opacity: .95, depthTest: false })
+  const createFinishPosts = createFinishGatePostFactory(sampleOceanHeight)
   const cellLabels = new THREE.Group()
   const cellLabelGeometry = new THREE.PlaneGeometry(.84, .525)
   scene.add(cellLabels)
@@ -642,6 +646,10 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     cellGroup.add(edge)
     edge.visible = !studioVictory
     if (cell.id >= 49) {
+      // Decorative only: never added to the raycast target list.
+      const posts = createFinishPosts(cell)
+      finishPostGroups.set(cell.id, posts)
+      cellGroup.add(posts.group)
       const finishFill = new THREE.Mesh(shapeGeo, finishFillMaterial)
       finishFill.rotation.x = -Math.PI / 2
       finishFill.position.set(cell.x, .19, cell.z)
@@ -907,6 +915,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   function update(snapshot){
     activeCellIds = snapshot.activeCellIds ? new Set(snapshot.activeCellIds) : null
     cellGroups.forEach((group, id) => { group.visible = active(id) })
+    finishPostGroups.forEach((posts, id) => { posts.group.visible = !studioVictory && hasFinishGate(id, snapshot.activeCellIds) })
     cellLabels.children.forEach(label => {
       const id = label.userData.cellId
       label.visible = active(id) && !studioVictory
@@ -1154,6 +1163,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     if (studioVictory && studioTime >= VICTORY_DURATION && !reduce) studioAmbience += dt
     const sceneTime = studioVictory ? studioTime / 1000 + studioAmbience : elapsed
     animateScenery(sceneTime)
+    finishPostGroups.forEach(posts => posts.update(sceneTime, reduce))
     cardPiles.animate(now, reduce, sceneTime)
     targetHighlights.animate(elapsed, reduce)
     for(const a of actors.values()){

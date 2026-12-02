@@ -236,3 +236,53 @@ test('restored bot work advances the same revision once and invalidates the stop
     expect(restored.checkpoint()).toEqual(after)
     restored.stopBots()
 })
+
+test.each([2, 3, 4, 5, 6, 7])('online Dynamic Random exposes the same narrow mask (%i)', numPlayers => {
+    let record
+    const match = createOnlineMatch({ setup: { ...setup, numPlayers, controllers: Array(numPlayers).fill('human') },
+        id: 'narrow', seed: 'narrow-' + numPlayers, commit: next => { record = next } })
+    const actor = match.view(0).currentPlayer
+    const view = match.view(actor)
+    const G = record.state.G
+    expect(G.boardSize).toBe(numPlayers <= 3 ? 22 : numPlayers <= 5 ? 34 : 50)
+    expect(view.state.G.activeCellIds).toEqual(G.activeCellIds)
+    expect(view.state.G.activeCellIds).toHaveLength(G.boardSize)
+    expect(view.state.G.activeCellIds.filter(id => id >= 46 && id <= 48)).toEqual([])
+    expect(view.state.G.deck).toBeUndefined()
+    const other = (actor + 1) % numPlayers
+    expect(view.state.G.players[other].hand).toBeUndefined()
+    expect(match.view(other).legalIntents).toEqual([])
+    match.stopBots()
+})
+
+
+test.each([[2, 23, 22, 2], [4, 37, 34, 4], [6, 53, 50, 6]])(
+    'checkpoint restore preserves old and new finish access (%i players)', (numPlayers, legacySize, narrowSize, cut) => {
+        const original = createOnlineMatch({ setup: { ...setup, numPlayers, controllers: Array(numPlayers).fill('human') },
+            id: 'restore-topology', seed: 'restore-topology-' + numPlayers })
+        const narrow = original.checkpoint()
+        const actor = Number(narrow.record.state.ctx.currentPlayer)
+        narrow.record.state.G.players[actor].cellPosition = 43
+        const legacy = JSON.parse(JSON.stringify(narrow))
+        // Restore a constructed trusted fixture with the old canonical mask.
+        // Row 13 was the only difference from the new setup.
+        const removed = cut === 2 ? [47] : [46, 47, 48]
+        legacy.record.state.G.boardSize = legacySize
+        legacy.record.state.G.activeCellIds = [...narrow.record.state.G.activeCellIds, ...removed].sort((a, b) => a - b)
+        const restoredOld = restoreOnlineMatch(legacy)
+        const restoredNew = restoreOnlineMatch(narrow)
+        expect(restoredOld.view(actor).state.G.activeCellIds).toHaveLength(legacySize)
+        expect(restoredNew.view(actor).state.G.activeCellIds).toHaveLength(narrowSize)
+        const toRemoved = choice => choice.type === 'quickManeuver' && choice.args[0] === 47
+        expect(restoredOld.view(actor).legalIntents.some(toRemoved)).toBe(true)
+        expect(restoredNew.view(actor).legalIntents.some(toRemoved)).toBe(false)
+        expect(restoredOld.checkpoint()).toEqual(legacy)
+        expect(restoredNew.checkpoint()).toEqual(narrow)
+        const beach = choice => choice.type === 'quickManeuver' && choice.args[0] === 50
+        for (const match of [restoredOld, restoredNew]) {
+            const view = match.view(actor)
+            expect(view.legalIntents.some(beach)).toBe(true)
+            match.submit(actor, input(view, view.legalIntents.find(beach)))
+            expect(match.checkpoint().record.state.G.winner).toBe(actor)
+        }
+    })

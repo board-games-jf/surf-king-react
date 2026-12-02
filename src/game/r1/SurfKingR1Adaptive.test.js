@@ -16,7 +16,9 @@ function grant(G, name) {
 test.each([2, 3, 4, 5, 6, 7])('adaptive setup for %i players', n => {
     const { G } = fixture(n)
     expect(G.cells).toHaveLength(53)
-    expect(G.activeCellIds).toHaveLength(n <= 3 ? 23 : n <= 5 ? 37 : 53)
+    expect(G.activeCellIds).toHaveLength(n <= 3 ? 22 : n <= 5 ? 34 : 50)
+    expect(G.boardSize).toBe(G.activeCellIds.length)
+    expect(G.activeCellIds.filter(id => id >= 46 && id <= 48)).toEqual([])
     const starts = Object.values(G.players).map(p => p.cellPosition)
     expect(new Set(starts).size).toBe(n)
     expect(starts.every(id => G.activeCellIds.includes(id))).toBe(true)
@@ -159,4 +161,66 @@ test.each([false, true])('Lifeguard still recovers to three energy (adaptive: %s
     expect(G.players[0].energy).toBe(3)
     expect(G.cardVisualEvent.amount).toBe(3)
     expect(G.currentMove).toBe('maneuver')
+})
+
+test.each([2, 3, 4, 5, 6, 7])('narrow finish graph is connected and each beach has one access (%i)', n => {
+    const { G, ctx } = fixture(n)
+    const beaches = G.activeCellIds.filter(id => id >= 49)
+    beaches.forEach(id => expect(r1Neighbors(id, G)).toEqual([id - 7]))
+    const distance = new Map(beaches.map(id => [id, 0]))
+    const queue = beaches.slice()
+    for (let i = 0; i < queue.length; i++) {
+        for (const to of r1Neighbors(queue[i], G)) if (!distance.has(to)) {
+            distance.set(to, distance.get(queue[i]) + 1)
+            queue.push(to)
+        }
+    }
+    expect(queue.slice().sort((a, b) => a - b)).toEqual(G.activeCellIds)
+    Object.values(G.players).forEach(p => expect(distance.get(p.cellPosition)).toBe(7))
+    G.players[0].cellPosition = 43
+    G.turn = 2
+    const index = grant(G, 'Cyclone')
+    for (const removed of [46, 47, 48]) {
+        expect(r1Neighbors(removed, G)).toEqual([])
+        expect(r1CardTargets(G, ctx, index)).not.toContain(removed)
+        expect(useR1Card(G, ctx, index, removed)).toBe(INVALID_MOVE)
+        expect(r1QuickManeuver(G, ctx, removed)).toBe(INVALID_MOVE)
+    }
+})
+
+test.each([2, 4, 6])('Cyclone redirect to a narrow beach wins immediately (%i)', n => {
+    const { G, ctx } = fixture(n)
+    G.turn = 2
+    G.currentMove = 'maneuver'
+    G.players[0].cellPosition = 36
+    G.players[0].energy = 3
+    G.cells[43].obstacle = G.deck.splice(G.deck.findIndex(c => c.Name === 'Cyclone'), 1)[0]
+    ctx.random.Number = () => .9999
+    expect(r1Maneuver(G, ctx, 43)).toBeUndefined()
+    expect(G.players[0].cellPosition).toBe(50)
+    expect(G.winner).toBe(0)
+    expect(G.winnerReason).toBe('beach')
+    expect(ctx.events.endTurn).not.toHaveBeenCalled()
+})
+
+test.each([[23, [43, 47]], [37, [43, 46, 47]], [53, [43, 46, 47]]])(
+    'legacy Dynamic snapshots retain original beach neighbors (%i)', (boardSize, neighbors) => {
+        const { G, ctx } = fixture(2)
+        // The serialized boardSize is the topology discriminator.
+        G.boardSize = boardSize
+        G.activeCellIds = Array.from({ length: 53 }, (_, id) => id).filter(id =>
+            r1Neighbors(id, G).length > 0)
+        expect(G.activeCellIds).toHaveLength(boardSize)
+        expect(r1Neighbors(50, G)).toEqual(neighbors)
+        G.currentMove = 'maneuver'
+        G.players[0].cellPosition = 47
+        expect(r1Maneuver(G, ctx, 50)).toBeUndefined()
+        expect(G.winner).toBe(0)
+    }
+)
+
+test('Fixed Board retains the original full finish topology', () => {
+    const { G } = fixture(2, false)
+    expect(G.boardSize).toBeUndefined()
+    expect(r1Neighbors(50, G)).toEqual([43, 46, 47])
 })
