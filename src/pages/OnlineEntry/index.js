@@ -57,7 +57,7 @@ function ProfileEditor({ identity, busy, onSave }) {
 export default function OnlineEntry({ adapter, callback = {} }) {
     const [view, setView] = useState({ status: 'loading' })
     const [guestEntry, setGuestEntry] = useState(false)
-    const [roomMode, setRoomMode] = useState(false)
+    const [roomChoice, setRoomChoice] = useState(null)
     const location = useLocation()
     const navigate = useNavigate()
     const [nickname, setNickname] = useState('')
@@ -128,9 +128,27 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     const rawInvite = new URLSearchParams(location.search).get('invite') || ''
     const initialInvite = /^[A-Za-z0-9_-]{43}$/.test(rawInvite) ? rawInvite : ''
     const roomsAvailable = adapter.roomsAvailable === true
+    const subject = profileSaved ? identity.subject : null
+    const roomMode = roomChoice?.subject === subject ? roomChoice.mode : false
+    const selectRoomMode = mode => setRoomChoice({ subject, mode })
+    // Discover only an existing unfinished match. Never replace a deliberate
+    // choice, incoming invitation, or explicit return to the profile.
+    useEffect(() => {
+        if (!subject || !roomsAvailable || initialInvite || roomChoice?.subject === subject) return
+        let active = true
+        Promise.resolve().then(() => adapter.roomRequest(subject, { action: 'mine' })).then(result => {
+            if (active && result.room?.match && result.room.canLeave === false) {
+                setRoomChoice(previous => previous?.subject === subject ? previous : { subject, mode: 'resume' })
+            }
+        }).catch(() => {
+            // Discovery is optional; explicit Resume remains available and
+            // reports connection errors through the normal room UI.
+        })
+        return () => { active = false }
+    }, [adapter, subject, roomsAvailable, initialInvite, roomChoice])
     if (profileSaved && roomsAvailable && (roomMode || initialInvite)) return <PrivateRooms key={identity.subject}
         adapter={adapter} subject={identity.subject} initialInvite={initialInvite} solo={!initialInvite && roomMode === 'bots'} resumeOnly={!initialInvite && roomMode === 'resume'}
-        onBack={() => { setRoomMode(false); navigate('/online', { replace: true }) }}/>
+        onBack={() => { selectRoomMode(false); navigate('/online', { replace: true }) }}/>
     return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
@@ -162,11 +180,11 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                         <h2>Choose how to play</h2>
                         <div className="sk-setup-positions" role="group" aria-label="Online play options">
                             <Choice title="Play with Friends" detail={roomsAvailable ? 'Create or join a private room.' : 'Private rooms — not connected yet.'}
-                                Icon={IconPeople} disabled={disabled || !roomsAvailable} onClick={() => setRoomMode('friends')}/>
+                                Icon={IconPeople} disabled={disabled || !roomsAvailable} onClick={() => selectRoomMode('friends')}/>
                             <Choice title="Play vs Bots" detail={roomsAvailable ? 'Start a private match against bots.' : 'Online matches — not connected yet.'}
-                                Icon={IconBot} disabled={disabled || !roomsAvailable} onClick={() => setRoomMode('bots')}/>
+                                Icon={IconBot} disabled={disabled || !roomsAvailable} onClick={() => selectRoomMode('bots')}/>
                             <Choice title="Resume Game" detail={roomsAvailable ? 'Return to your authorized private match.' : 'Match recovery is not available yet.'}
-                                disabled={disabled || !roomsAvailable} onClick={() => setRoomMode('resume')}/>
+                                disabled={disabled || !roomsAvailable} onClick={() => selectRoomMode('resume')}/>
                             <Choice title="Quick Play · Coming Soon" detail="Automatic matchmaking is deferred." Icon={IconOnline} disabled/>
                         </div>
                     </>}
@@ -199,7 +217,7 @@ export default function OnlineEntry({ adapter, callback = {} }) {
             </section>
         </div>
         <footer className="sk-setup-footer">
-            <div><strong>Online profile</strong><small>Multiplayer coming soon.</small></div>
+            <div><strong>Online profile</strong><small>{roomsAvailable ? 'Private online play' : 'Multiplayer coming soon.'}</small></div>
             <Fab size="medium" variant="extended" component={Link} to="/">Back</Fab>
         </footer>
     </main>
