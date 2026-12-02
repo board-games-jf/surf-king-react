@@ -33,7 +33,7 @@ function readInvite(value) {
 }
 
 // The existing shared session consumes only the server's scoped match view.
-function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError, history }) {
+function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError, history, onPlayAgain, playAgainLabel }) {
     const current = useMemo(() => ({ ...match, connected }), [match, connected])
     const viewRef = useRef(current)
     const submitRef = useRef(submit)
@@ -51,7 +51,7 @@ function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resu
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} resultError={resultError}/>
+    return <SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabel={playAgainLabel} resultError={resultError}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -96,10 +96,10 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             setConnected(true)
             setLoaded(true)
             setInvite(previous => next && next.hostSeat === next.viewerSeat
-                ? result.invite ? { code: result.invite, expires: next.inviteExpiresAt }
-                    : previous && previous.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
+                ? result.invite ? { roomId: next.id, code: result.invite, expires: next.inviteExpiresAt }
+                    : previous && previous.roomId === next.id && previous.expires === next.inviteExpiresAt && previous.expires > Date.now() ? previous : null
                 : null)
-            if (action === 'create' || action === 'createSolo' || action === 'join') {
+            if (action === 'create' || action === 'createSolo' || action === 'join' || action === 'rematch') {
                 setSettingUp(false)
                 setJoinValue('')
             }
@@ -153,6 +153,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         const leaveFinished = room.canLeave ? async () => {
             if (await mutate('leave')) onBack()
         } : undefined
+        const playAgain = room.canRematch ? () => mutate('rematch', { matchId: match.id }) : undefined
+        const playAgainLabel = room.hostSeat === room.viewerSeat && !room.rematchAvailable ? 'Play again' : 'Join rematch'
         return <div className="sk-live-private-match">
             <header className="sk-online-match-status">
                 <h1>Private match</h1>
@@ -164,7 +166,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             </header>
             {match.state
                 ? <LivePrivateMatch key={subject + ':' + match.id} match={match} history={history} controllers={room.seats.map(s => s.controller)}
-                    connected={connected && !busy} onLeave={leaveFinished} resultError={error} submit={async ({ expectedRevision, action }) => {
+                    connected={connected && !busy} onLeave={leaveFinished} onPlayAgain={playAgain} playAgainLabel={playAgainLabel} resultError={error} submit={async ({ expectedRevision, action }) => {
                         const key = JSON.stringify([match.id, expectedRevision, action])
                         const previous = pendingCommand.current
                         const commandId = previous?.key === key ? previous.commandId : window.crypto.randomUUID()
@@ -183,11 +185,13 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             <footer className="sk-online-match-navigation">
                 <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
                 {leaveFinished && <button type="button" disabled={busy || !connected} onClick={leaveFinished}>Leave room</button>}
+                {room.canLeave && !room.canRematch && <small>Waiting for the host to open a rematch.</small>}
                 <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
             </footer>
         </div>
     }
 
+    const showLobby = !resumeOnly || room?.rematchLobby
     const isHost = room && room.hostSeat === room.viewerSeat
     const ownSeat = room?.seats.find(seat => seat.id === room.viewerSeat)
     const allReady = room?.seats.every(seat => seat.occupied && seat.ready)
@@ -198,7 +202,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             <section className="sk-setup-panel sk-setup-options" aria-label="Private room">
                 {error && <p role="alert">{error}</p>}
                 {!connected && <p role="status">{loaded ? 'Reconnecting — actions are unavailable.' : 'Checking private rooms…'}</p>}
-                {resumeOnly && connected && loaded && !room?.match && <p role="status">No active private match for this account.</p>}
+                {resumeOnly && connected && loaded && !room?.match && !room?.rematchLobby && <p role="status">No active private match for this account.</p>}
                 {!resumeOnly && !room && loaded && <>
                     <h2>Play with Friends</h2>
                     <Fab size="medium" variant="extended" disabled={!connected || busy} onClick={() => setSettingUp(true)}>Create private room</Fab>
@@ -213,9 +217,10 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                         <Fab type="submit" size="medium" variant="extended" disabled={!connected || busy || !readInvite(joinValue)}>Join room</Fab>
                     </form>
                 </>}
-                {!resumeOnly && room && <>
+                {showLobby && room && <>
                     <h2>{isHost ? 'You are the host' : 'Waiting for the host'}</h2>
                     <p>Dynamic Board · {room.setup.numPlayers} players · Random</p>
+                    {room.rematchLobby && <p>Rematch lobby · Everyone must be ready again.</p>}
                     <table className="sk-setup-resources">
                         <thead><tr><th>Seat</th><th>Player</th><th>Controller</th><th>Status</th></tr></thead>
                         <tbody>{room.seats.map(seat => <tr key={seat.id}>

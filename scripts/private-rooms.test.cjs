@@ -131,3 +131,95 @@ test('history is scoped to authenticated room membership and exact match identit
     assert.deepEqual(service.handle(guest, { ...query, beforeRevision: 2 }).history.events, [])
     assert.equal(service.handle(host, { action: 'mine' }).room.revision, started.revision)
 })
+
+
+test('terminal rematch admits only consenting old members and never mutates the previous result', () => {
+    let time = 1700000000000
+    const savedMatches = []
+    const authority = {
+        supportsOnlineMatch: () => true,
+        createOnlineMatch: ({ id, seed, setup }) => {
+            const saved = { id, seed, setup, finished: false }
+            savedMatches.push(saved)
+            return {
+                id, view: seat => ({ id, viewerSeat: seat, result: saved.finished ? 'finished' : 'active' }),
+                isFinished: () => saved.finished, finishedAt: () => saved.finished ? time : null,
+                startBots: () => {}, stopBots: () => {}, checkpoint: () => saved,
+            }
+        },
+    }
+    const service = createPrivateRooms({ now: () => time, authority })
+    const created = service.handle(host, { action: 'create', setup })
+    const joined = service.handle(guest, { action: 'join', invite: created.invite }).room
+    const ready = service.handle(host, command(joined, 'ready', { ready: true })).room
+    const both = service.handle(guest, command(ready, 'ready', { ready: true })).room
+    const started = service.handle(host, command(both, 'startMatch')).room
+    const rematch = command(started, 'rematch', { matchId: started.match.id })
+    reject(() => service.handle(host, rematch), 'MATCH_UNAVAILABLE')
+    reject(() => service.handle(stranger, rematch), 'ROOM_NOT_FOUND')
+    savedMatches[0].finished = true
+    reject(() => service.handle(guest, rematch), 'FORBIDDEN')
+    reject(() => service.handle(host, { ...rematch, matchId: 'wrong' }), 'MATCH_UNAVAILABLE')
+    reject(() => service.handle(host, { ...rematch, revision: rematch.revision - 1 }), 'STALE_REVISION')
+    reject(() => service.handle(host, { ...rematch, subject: guest.subject }), 'INVALID_REQUEST')
+    const old = service.handle(guest, { action: 'mine' }).room
+    assert.equal(old.canRematch, false)
+    const next = service.handle(host, rematch)
+    assert.notEqual(next.room.id, started.id)
+    assert.equal(next.room.rematchLobby, true)
+    assert.equal(next.room.match, null)
+    assert.equal(next.room.canStart, false)
+    assert.deepEqual(next.room.seats.map(s => s.controller), setup.controllers)
+    assert.equal(next.room.seats[0].ready, false)
+    assert.equal(next.room.seats[1].occupied, false)
+    assert.equal(next.invite.length, 43)
+    assert.equal(service.handle(host, rematch).room.id, next.room.id)
+    assert.equal(service.handle(host, rematch).invite, undefined)
+    const retained = service.handle(guest, { action: 'mine' }).room
+    assert.deepEqual(retained.match, old.match)
+    assert.equal(retained.resultExpiresAt, old.resultExpiresAt)
+    assert.equal(retained.rematchAvailable, true)
+    assert.equal(retained.canRematch, true)
+    assert.equal(retained.hostSeat, 1)
+    assert.ok(!JSON.stringify(retained).includes(next.invite))
+    assert.ok(!JSON.stringify(retained).includes(next.room.id))
+    reject(() => service.handle(guest, rematch), 'STALE_REVISION')
+    const joinedNext = service.handle(guest, command(retained, 'rematch', { matchId: retained.match.id })).room
+    assert.equal(joinedNext.id, next.room.id)
+    assert.equal(joinedNext.canStart, false)
+    assert.equal(joinedNext.seats[1].ready, false)
+    assert.equal(service.handle(guest, command(retained, 'rematch', { matchId: retained.match.id })).room.id, next.room.id)
+    assert.equal(service.checkpoint().rooms.length, 1)
+    reject(() => service.handle(stranger, rematch), 'ROOM_NOT_FOUND')
+    const readyNext = service.handle(host, command(joinedNext, 'ready', { ready: true })).room
+    const bothNext = service.handle(guest, command(readyNext, 'ready', { ready: true })).room
+    const restarted = service.handle(host, command(bothNext, 'startMatch')).room
+    assert.notEqual(restarted.match.id, started.match.id)
+    assert.notEqual(savedMatches[0].seed, savedMatches[1].seed)
+    assert.equal(savedMatches[0].finished, true)
+    assert.equal(savedMatches[1].finished, false)
+})
+
+test('solo rematch immediately starts a fresh engine and lost response retry does not restart it', () => {
+    const matches = []
+    const authority = {
+        supportsOnlineMatch: () => true,
+        createOnlineMatch: ({ id, seed, setup }) => {
+            const record = { id, seed, setup, done: false }
+            matches.push(record)
+            return { id, view: seat => ({ id, viewerSeat: seat }), isFinished: () => record.done,
+                finishedAt: () => record.done ? 1000 : null, startBots: () => {}, stopBots: () => {} }
+        },
+    }
+    const service = createPrivateRooms({ authority, now: () => 1000 })
+    const first = service.handle(host, { action: 'createSolo', setup: { ...setup, controllers: ['human','easy','hard'] } }).room
+    matches[0].done = true
+    const request = command(first, 'rematch', { matchId: first.match.id })
+    const next = service.handle(host, request).room
+    assert.notEqual(next.id, first.id)
+    assert.notEqual(next.match.id, first.match.id)
+    assert.deepEqual(next.seats.map(s => s.controller), ['human','easy','hard'])
+    assert.equal(next.rematchLobby, false)
+    assert.deepEqual(service.handle(host, request).room, next)
+    assert.equal(matches.length, 2)
+})

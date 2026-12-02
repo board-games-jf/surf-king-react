@@ -399,3 +399,57 @@ test('legacy completed checkpoints receive one persisted viewing window, never r
         assert.equal(room.resultExpiresAt, expires)
     } finally { await resumed.stop() }
 })
+
+
+test('rematch membership transfer is atomic across failed and uncertain commits and restart', async () => {
+    const repository = storage()
+    const first = service(repository)
+    const initial = await match(first.rooms)
+    const actor = initial.match.currentPlayer === 0 ? host : guest
+    const prepared = await repository.load()
+    prepared.checkpoint.rooms[0].match.record.state.G.players[initial.match.currentPlayer].cellPosition = 43
+    assert.equal(await repository.compareAndSwap(prepared.generation, prepared.checkpoint), true)
+    const active = (await first.rooms.handle(actor, { action: 'mine' })).room
+    const intent = active.match.legalIntents.find(choice => choice.type === 'quickManeuver' && choice.args[0] === 50)
+    assert.ok(intent)
+    const finished = (await first.rooms.handle(actor, { ...move(active), intent })).room
+    assert.equal(finished.canLeave, true)
+    const old = await repository.load()
+    const request = { action: 'rematch', roomId: initial.id, matchId: initial.match.id, revision: finished.revision }
+    const historyRequest = { action: 'history', roomId: initial.id, matchId: initial.match.id, beforeRevision: null }
+    const oldHistory = await first.rooms.handle(guest, historyRequest)
+    repository.fail = 'before'
+    await assert.rejects(first.rooms.handle(host, request), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+    assert.deepEqual(await repository.load(), old)
+    repository.fail = 'after'
+    await assert.rejects(first.rooms.handle(host, request), { roomCode: 'TEMPORARY_UNAVAILABLE' })
+    const transferred = await repository.load()
+    assert.equal(transferred.generation, old.generation + 1)
+    assert.equal(transferred.checkpoint.rooms.length, 2)
+    await first.rooms.stop()
+    const restarted = service(repository).rooms
+    await restarted.start()
+    try {
+        const lobby = (await restarted.handle(host, request)).room
+        assert.equal(lobby.rematchLobby, true)
+        assert.equal(lobby.match, null)
+        assert.deepEqual(await repository.load(), transferred)
+        const remaining = (await restarted.handle(guest, { action: 'mine' })).room
+        assert.equal(remaining.match.id, initial.match.id)
+        assert.equal(remaining.rematchAvailable, true)
+        assert.deepEqual(await restarted.handle(guest, historyRequest), oldHistory)
+        await assert.rejects(restarted.handle(host, historyRequest), { roomCode: 'ROOM_NOT_FOUND' })
+        const joined = (await restarted.handle(guest, { ...request, revision: remaining.revision })).room
+        assert.equal(joined.id, lobby.id)
+        assert.equal((await repository.load()).checkpoint.rooms.length, 1)
+        const hostReady = (await restarted.handle(host, { action: 'ready', roomId: joined.id, revision: joined.revision, ready: true })).room
+        const bothReady = (await restarted.handle(guest, { action: 'ready', roomId: joined.id, revision: hostReady.revision, ready: true })).room
+        const next = (await restarted.handle(host, { action: 'startMatch', roomId: joined.id, revision: bothReady.revision })).room
+        assert.notEqual(next.match.id, initial.match.id)
+        const nextHistory = await restarted.handle(host, { action: 'history', roomId: next.id, matchId: next.match.id, beforeRevision: null })
+        assert.deepEqual(nextHistory.history.events, [])
+        const stored = await repository.load()
+        assert.notEqual(stored.checkpoint.rooms[0].match.seed, old.checkpoint.rooms[0].match.seed)
+        assert.equal(stored.checkpoint.rooms[0].match.record.receipts.length, 0)
+    } finally { await restarted.stop() }
+})
