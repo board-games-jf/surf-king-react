@@ -22,3 +22,12 @@ test('reduced motion offers a stationary starburst', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Launch fireworks' }))
     expect(screen.getByTestId('victory-firework-burst')).toHaveClass('sk-firework-reduced')
 })
+
+test('automatic fireworks launch once and manual repetition remains available', () => {
+    const { rerender } = render(<VictoryFireworks playerId="1" automatic reduced/>)
+    expect(screen.getAllByTestId('victory-firework-burst')).toHaveLength(1)
+    rerender(<VictoryFireworks playerId="1" automatic reduced/>)
+    expect(screen.getAllByTestId('victory-firework-burst')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Launch fireworks' }))
+    expect(screen.getAllByTestId('victory-firework-burst')).toHaveLength(2)
+})
