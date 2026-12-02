@@ -10,6 +10,7 @@ const fail = code => { throw Object.assign(new Error(code), { roomCode: code }) 
 // are trusted server storage only, never HTTP request bodies or browser state.
 const CHECKPOINT_VERSION = 1
 const RULES_VERSION = 'dynamic-random-v1'
+const terminal = state => state.G.winner != null || Boolean(state.ctx.gameover)
 
 // Dynamic Random is the only approved online setup. Local editions remain unchanged.
 // Both human and bot seats use the same authoritative command execution.
@@ -22,7 +23,7 @@ export function supportsOnlineMatch(setup) {
 }
 
 export function createOnlineMatch({ setup, id, seed, commit = () => {},
-    schedule = (callback, delay) => setTimeout(callback, delay), botDelay = 1200, restoredRecord, restoredBotFailure = false }) {
+    schedule = (callback, delay) => setTimeout(callback, delay), botDelay = 1200, restoredRecord, restoredBotFailure = false, now = Date.now }) {
     if (!supportsOnlineMatch(setup)) fail('MATCH_UNAVAILABLE')
     const controllers = setup.controllers.slice()
     const game = { ...resolveGameDefinition(setup), seed }
@@ -38,6 +39,9 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
 
     let record = restoredRecord ? clone(restoredRecord) : { state: run(), receipts: [], events: [] }
     if (record.state.G.draft || !Number.isInteger(record.state._stateID)) fail('MATCH_UNAVAILABLE')
+    // Legacy terminal checkpoints lack the original completion timestamp. Give
+    // them at most one viewing window from their first upgraded observation.
+    if (terminal(record.state) && record.finishedAt == null) record.finishedAt = now()
     if (!restoredRecord) commit(record)
 
     let botsStarted = false
@@ -85,6 +89,7 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         if (candidate._stateID <= state._stateID) fail('INVALID_ACTION')
         const next = {
             state: candidate,
+            ...(terminal(candidate) ? { finishedAt: now() } : {}),
             receipts: [...record.receipts, { seat, commandId, expectedRevision, key }],
             // Store only public action identity here, never a private hand index.
             events: [...record.events, { revision: candidate._stateID, seat, type: intent.type }],
@@ -153,8 +158,9 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         botsStarted = false
         pendingBot = null
     }
-    const isFinished = () => record.state.G.winner != null || Boolean(record.state.ctx.gameover)
-    return { id, view, submit, startBots, stopBots, checkpoint, isFinished }
+    const isFinished = () => terminal(record.state)
+    const finishedAt = () => record.finishedAt ?? null
+    return { id, view, submit, startBots, stopBots, checkpoint, isFinished, finishedAt }
 }
 
 
@@ -174,6 +180,8 @@ export function restoreOnlineMatch(saved, options = {}) {
         Array.from({ length: count }, (_, seat) => state.G.players[seat]).some(player =>
             !player || !Array.isArray(player.cards) || !Array.isArray(player.activeCard)) ||
         !Array.isArray(receipts) || !Array.isArray(events) || receipts.length !== events.length || receipts.length > 10000) invalid()
+    const completion = saved.record.finishedAt
+    if (completion !== undefined && (!terminal(state) || !Number.isSafeInteger(completion) || completion < 0)) invalid()
     const keys = new Set()
     let last = -1
     for (let i = 0; i < receipts.length; i++) {
