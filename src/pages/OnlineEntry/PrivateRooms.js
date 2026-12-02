@@ -67,6 +67,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
     const active = useRef(false)
     const inFlight = useRef(null)
     const pendingCommand = useRef(null)
+    const visibleRoomId = useRef(null)
 
     const request = useCallback(async (action, data = {}) => {
         // Keep polling and commands serialized. A command waits for an
@@ -83,7 +84,14 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         try {
             const result = await adapter.roomRequest(subject, { action, ...data })
             if (!active.current) return false
-            const next = result.room
+            // A finished room is recoverable through Resume, but must never
+            // intercept a fresh Friends/Bots entry. Keep showing the result to
+            // a player already viewing that room, including across polls.
+            const recovered = result.room
+            const hideFinished = action === 'mine' && !resumeOnly && recovered?.match &&
+                recovered.canLeave && visibleRoomId.current !== recovered.id
+            const next = hideFinished ? null : recovered
+            visibleRoomId.current = next?.id ?? null
             setRoom(next)
             setConnected(true)
             setLoaded(true)
@@ -109,7 +117,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             release()
             if (active.current) setBusy(false)
         }
-    }, [adapter, subject])
+    }, [adapter, subject, resumeOnly])
 
     useEffect(() => {
         active.current = true
