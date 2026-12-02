@@ -6,6 +6,7 @@ import { BOARD_TYPES, BOARD_COLORS, PRESET_SURFERS, normalizeSurferStyle } from 
 import { LOCAL_PLAYER_COUNT, readLastLocalSurferPlayer, readLocalSurferProfiles, saveLocalSurferProfile } from '../../map/views/Board3D/localSurferProfiles'
 import { createFreePoseEditor } from './freePoseEditor'
 import { extendPreviewFingerRig } from './previewFingerRig'
+import { HAND_SIDES, HAND_GESTURES } from './handGestures'
 import './ArtReviewPage.css'
 
 export const ATHLETE_SAVE_KEY = 'surf-king-surfer-preview-v1'
@@ -81,11 +82,25 @@ function jointLabel(name) {
   return SIDE_JOINT_LABELS[match[2]] + (match[1] === 'Left' ? ' · Esq.' : ' · Dir.')
 }
 
-export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll, onGesture, onFocusJoint, onFullBody, fingerRig }) {
-  const [reverse, setReverse] = useState(false)
+const HAND_GESTURE_LABELS = {
+  open: 'Abrir mão', fist: 'Fechar mão', shaka: 'Shaka', thumbsUp: 'Positivo',
+  victory: 'Vitória', relaxed: 'Mão relaxada'
+}
+const HAND_SIDE_LABELS = { Left: 'Esquerda', Right: 'Direita' }
+
+export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll, onGesture, onResetHand, onFocusJoint, onFullBody, fingerRig }) {
+  const [reverse, setReverse] = useState({ Left: false, Right: false })
+  const [both, setBoth] = useState(false)
   const jointName = pose?.joints.find(joint => joint.id === pose.selectedId)?.name || ''
   const side = /^(Left|Right)Hand/.exec(jointName)?.[1]
-  const handAvailable = side && fingerRig?.available.includes(side)
+  const available = fingerRig?.available || []
+  const wrists = HAND_SIDES.map(value => pose?.joints.find(joint => joint.name === value + 'Hand'))
+  const handJoints = side ? pose.joints.filter(joint => joint.name === side + 'Hand' ||
+    new RegExp('^' + side + 'Hand(Thumb|Index|Middle|Ring|Pinky)0?[123]$').test(joint.name)) : []
+  const bilateral = both && available.length === 2
+  const gestureTarget = bilateral ? 'Both' : side
+  const handAvailable = bilateral || (side && available.includes(side))
+  const directions = { Left: reverse.Left ? -1 : 1, Right: reverse.Right ? -1 : 1 }
   return <fieldset className="art-review-controls free-pose-controls">
     <legend>Articulação livre</legend>
     <button type="button" disabled={!ready} aria-pressed={!!pose} onClick={onToggle}>
@@ -104,12 +119,41 @@ export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, on
             value={pose.angles[index]} onChange={event => onRotate(index, Number(event.target.value))} />
         </label>)}
       </div>
-      {fingerRig && <small role="status">{fingerRig.available.length === 2 ? 'Dedos articulados · ambas as mãos (experimental).' : fingerRig.available.length === 1 ? 'Dedos articulados · uma mão (experimental). A outra mantém o rig original.' : 'Não foi possível separar cinco dedos com segurança neste modelo. A mão original foi mantida.'}</small>}
-      {handAvailable && <div className="free-pose-actions">
-        <button type="button" onClick={() => onGesture(side, 'open', reverse ? -1 : 1)}>Abrir mão</button>
-        <button type="button" onClick={() => onGesture(side, 'fist', reverse ? -1 : 1)}>Fechar mão</button>
-        <button type="button" onClick={() => onGesture(side, 'shaka', reverse ? -1 : 1)}>Shaka</button>
-        <label><input type="checkbox" checked={reverse} onChange={event => setReverse(event.target.checked)} /> Inverter flexão</label>
+      {fingerRig && <div className="free-pose-hands">
+        <strong>Mãos e dedos</strong>
+        <div className="free-pose-actions">
+          {HAND_SIDES.map((value, i) => <button key={value} type="button"
+            disabled={!wrists[i]} aria-pressed={side === value && !bilateral}
+            onClick={() => { setBoth(false); onSelect(wrists[i].id) }}>
+            {HAND_SIDE_LABELS[value]}
+          </button>)}
+          <button type="button" disabled={available.length !== 2} aria-pressed={bilateral}
+            onClick={() => setBoth(!bilateral)}>Ambas (gestos)</button>
+        </div>
+        <small role="status">{HAND_SIDES.map(value => HAND_SIDE_LABELS[value] + ': ' +
+          (available.includes(value) ? 'dedos experimentais' : 'apenas pulso')).join(' · ')}</small>
+        {side && <label>Dedo ou pulso
+          <select value={pose.selectedId} onChange={event => onSelect(Number(event.target.value))}>
+            {handJoints.map(joint => <option key={joint.id} value={joint.id}>{jointLabel(joint.name)}</option>)}
+          </select>
+        </label>}
+        {handAvailable && onGesture && <>
+          <strong>Gestos predefinidos</strong>
+          <div className="free-pose-actions">
+            {HAND_GESTURES.map(gesture => <button key={gesture} type="button"
+              onClick={() => onGesture(gestureTarget, gesture, bilateral ? directions : directions[side])}>
+              {HAND_GESTURE_LABELS[gesture]}
+            </button>)}
+          </div>
+          {(bilateral ? HAND_SIDES : [side]).map(value => <label key={value} className="free-pose-reverse">
+            <input type="checkbox" checked={reverse[value]}
+              onChange={event => setReverse(previous => ({ ...previous, [value]: event.target.checked }))} />
+            Inverter flexão · {HAND_SIDE_LABELS[value]}
+          </label>)}
+        </>}
+        {onResetHand && (side || bilateral) && <div className="free-pose-actions">
+          <button type="button" onClick={() => onResetHand(gestureTarget)}>Repor {bilateral ? 'ambas as mãos' : 'mão'}</button>
+        </div>}
       </div>}
       {onFocusJoint && <div className="free-pose-actions">
         <button type="button" onClick={onFocusJoint}>Aproximar articulação</button>
@@ -370,6 +414,7 @@ export default function ArtReviewPage() {
         resetJoint: () => poseEditor?.resetJoint(),
         resetPose: () => poseEditor?.resetAll(),
         applyGesture: (side, gesture, direction) => poseEditor?.applyHandGesture(side, gesture, direction),
+        resetHand: side => poseEditor?.resetHand(side),
         focusJoint,
         restoreView
       }
@@ -429,6 +474,7 @@ export default function ArtReviewPage() {
             onResetAll={() => setFreePose(active.current?.resetPose() || null)}
             fingerRig={fingerRig}
             onGesture={(side, gesture, direction) => setFreePose(active.current?.applyGesture(side, gesture, direction) || null)}
+            onResetHand={side => setFreePose(active.current?.resetHand(side) || null)}
             onFocusJoint={() => active.current?.focusJoint()}
             onFullBody={() => active.current?.restoreView()} />
         </div>

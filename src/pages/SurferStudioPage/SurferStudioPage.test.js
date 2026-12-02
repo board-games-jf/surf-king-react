@@ -86,3 +86,29 @@ describe('free pose controls', () => {
     expect(onToggle).toHaveBeenCalledTimes(2)
   })
 })
+
+test('hand controls expose both wrists and bilateral presets only when supported', () => {
+  const onSelect = jest.fn(), onGesture = jest.fn(), onResetHand = jest.fn()
+  const joints = [{ id: 0, name: 'Hips' }, { id: 1, name: 'LeftHand' },
+    { id: 2, name: 'RightHand' }, { id: 3, name: 'LeftHandIndex1' }]
+  const props = { ready: true, onSelect, onGesture, onResetHand }
+  const { rerender } = render(<FreePoseControls {...props} pose={{ joints, selectedId: 0, angles: [0, 0, 0] }}
+    fingerRig={{ available: ['Left'] }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Direita' }))
+  expect(onSelect).toHaveBeenCalledWith(2)
+  expect(screen.getByRole('button', { name: 'Ambas (gestos)' })).toBeDisabled()
+  rerender(<FreePoseControls {...props} pose={{ joints, selectedId: 1, angles: [0, 0, 0] }}
+    fingerRig={{ available: ['Left'] }} />)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Dedo ou pulso' }), { target: { value: '3' } })
+  expect(onSelect).toHaveBeenCalledWith(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Shaka' }))
+  expect(onGesture).toHaveBeenCalledWith('Left', 'shaka', 1)
+  rerender(<FreePoseControls {...props} pose={{ joints, selectedId: 1, angles: [0, 0, 0] }}
+    fingerRig={{ available: ['Left', 'Right'] }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ambas (gestos)' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Inverter flexão · Direita' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Vitória' }))
+  expect(onGesture).toHaveBeenCalledWith('Both', 'victory', { Left: 1, Right: -1 })
+  fireEvent.click(screen.getByRole('button', { name: 'Repor ambas as mãos' }))
+  expect(onResetHand).toHaveBeenCalledWith('Both')
+})

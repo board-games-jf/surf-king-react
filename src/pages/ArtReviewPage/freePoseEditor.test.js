@@ -55,3 +55,68 @@ describe('free athlete posing', () => {
     expect(editor.selectedBone()).toBeUndefined()
   })
 })
+
+function handFixture(missingRight = false) {
+  const { root, hips, hand } = fixture()
+  const mesh = root.children[0]
+  const left = new THREE.Bone()
+  left.name = 'LeftHand'
+  hips.add(left)
+  const bones = [hips, hand, left]
+  for (const wrist of [hand, left]) {
+    for (const digit of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) {
+      if (missingRight && wrist === hand && digit === 'Pinky') continue
+      let parent = wrist
+      for (let j = 1; j <= 3; j++) {
+        const bone = new THREE.Bone()
+        bone.name = wrist.name + digit + j
+        parent.add(bone)
+        bones.push(bone)
+        parent = bone
+      }
+    }
+  }
+  mesh.bind(new THREE.Skeleton(bones))
+  const editor = createFreePoseEditor(THREE, root)
+  const select = name => editor.select(editor.snapshot().joints.find(joint => joint.name === name).id)
+  return { editor, select }
+}
+
+describe('hand gesture library', () => {
+  test('applies independent presets and bilateral flexion without touching wrist or body', () => {
+    const { editor, select } = handFixture()
+    select('Hips'); editor.setAxis(1, 30)
+    select('RightHand'); editor.setAxis(2, 25)
+    editor.applyHandGesture('Left', 'shaka')
+    expect(select('LeftHandIndex1').angles).toEqual([55, 0, 0])
+    expect(select('LeftHandPinky1').angles).toEqual([0, 0, 0])
+    expect(select('RightHandIndex1').angles).toEqual([0, 0, 0])
+    editor.applyHandGesture('Both', 'victory', { Left: 1, Right: -1 })
+    expect(select('LeftHandRing2').angles).toEqual([75, 0, 0])
+    expect(select('RightHandRing2').angles).toEqual([-75, 0, 0])
+    expect(select('LeftHandMiddle2').angles).toEqual([0, 0, 0])
+    editor.applyHandGesture('Right', 'thumbsUp')
+    expect(select('RightHandThumb1').angles).toEqual([0, 0, 0])
+    expect(select('RightHandIndex1').angles).toEqual([55, 0, 0])
+    editor.applyHandGesture('Left', 'relaxed')
+    expect(select('LeftHandIndex2').angles).toEqual([24, 0, 0])
+    expect(select('RightHand').angles).toEqual([0, 0, 25])
+    editor.resetHand('Left')
+    expect(select('LeftHandIndex2').angles).toEqual([0, 0, 0])
+    expect(select('RightHandIndex1').angles).toEqual([55, 0, 0])
+    expect(select('Hips').angles).toEqual([0, 30, 0])
+    editor.resetHand('Both')
+    expect(select('RightHand').angles).toEqual([0, 0, 0])
+    expect(select('RightHandIndex1').angles).toEqual([0, 0, 0])
+    expect(select('Hips').angles).toEqual([0, 30, 0])
+  })
+  test('does not partially apply a bilateral gesture when a digit chain is missing', () => {
+    const { editor, select } = handFixture(true)
+    editor.applyHandGesture('Both', 'fist')
+    expect(select('LeftHandIndex1').angles).toEqual([0, 0, 0])
+    editor.applyHandGesture('Left', 'fist')
+    expect(select('LeftHandIndex1').angles).toEqual([55, 0, 0])
+    editor.applyHandGesture('Right', 'fist')
+    expect(select('RightHandIndex1').angles).toEqual([0, 0, 0])
+  })
+})

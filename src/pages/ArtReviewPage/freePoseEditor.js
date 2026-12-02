@@ -1,3 +1,5 @@
+import { HAND_DIGITS, HAND_GESTURES, HAND_SIDES, handGestureCurl } from './handGestures'
+
 // Temporary local-space offsets relative to the pose captured on entry.
 export function createFreePoseEditor(THREE, root) {
   const entries = []
@@ -26,6 +28,9 @@ export function createFreePoseEditor(THREE, root) {
     entry.angles = [0, 0, 0]
     entry.bone.quaternion.copy(entry.neutral)
   }
+  const handChains = side => HAND_DIGITS.map(digit => [1, 2, 3].map(j =>
+    entries.find(entry => new RegExp('^' + side + 'Hand' + digit + '0?' + j + '$').test(entry.bone.name))))
+  const targetSides = side => side === 'Both' ? HAND_SIDES : HAND_SIDES.filter(value => value === side)
   return {
     snapshot,
     selectedBone: () => entries[selectedId]?.bone,
@@ -42,18 +47,25 @@ export function createFreePoseEditor(THREE, root) {
       return snapshot()
     },
     applyHandGesture(side, gesture, direction = 1) {
-      if (!['Left', 'Right'].includes(side) || !['open', 'fist', 'shaka'].includes(gesture)) return snapshot()
-      const digits = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
-      const chains = digits.map(digit => [1, 2, 3].map(j => entries.find(entry =>
-        new RegExp('^' + side + 'Hand' + digit + '0?' + j + '$').test(entry.bone.name))))
-      if (chains.some(chain => chain.some(entry => !entry))) return snapshot()
-      const sign = direction < 0 ? -1 : 1
-      chains.forEach((chain, i) => chain.forEach((entry, j) => {
-        const extended = gesture === 'open' || (gesture === 'shaka' && (i === 0 || i === 4))
-        const curl = extended ? 0 : (i === 0 ? [20, 35, 30][j] : [55, 75, 45][j])
-        entry.angles = [sign * curl, 0, 0]
-        apply(entry)
-      }))
+      const sides = targetSides(side)
+      if (!sides.length || !HAND_GESTURES.includes(gesture)) return snapshot()
+      const plans = sides.map(value => ({ side: value, chains: handChains(value) }))
+      // Bilateral gestures are atomic; never silently pose only one hand.
+      if (plans.some(plan => plan.chains.some(chain => chain.some(entry => !entry)))) return snapshot()
+      plans.forEach(plan => {
+        const sign = (typeof direction === 'object' && direction !== null ? direction[plan.side] : direction) < 0 ? -1 : 1
+        plan.chains.forEach((chain, i) => chain.forEach((entry, j) => {
+          entry.angles = [sign * handGestureCurl(gesture, HAND_DIGITS[i], j), 0, 0]
+          apply(entry)
+        }))
+      })
+      return snapshot()
+    },
+    resetHand(side) {
+      const sides = targetSides(side)
+      entries.filter(entry => sides.some(value => new RegExp('^' + value +
+        'Hand(?:Thumb0?[123]|Index0?[123]|Middle0?[123]|Ring0?[123]|Pinky0?[123])?$').test(entry.bone.name))).forEach(reset)
+      root.updateMatrixWorld(true)
       return snapshot()
     },
     resetJoint() {
