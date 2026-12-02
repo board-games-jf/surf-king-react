@@ -50,6 +50,8 @@ async function verifyFingers(page, canvas, label) {
     assert.ok(option)
     await select.selectOption({ label: option })
     await page.getByRole('button', { name: 'Aproximar articulação' }).click()
+    assert.ok((await canvas.getAttribute('data-hand-review'))?.startsWith(side + 'Hand:palm:'),
+      'Hand review must isolate actual hand triangles')
     const presets = [['Abrir mão', 'open'], ['Fechar mão', 'fist'],
       ['Shaka', 'shaka'], ['Positivo', 'thumbs-up'], ['Vitória', 'victory'], ['Mão relaxada', 'relaxed']]
     for (const [button, name] of presets) {
@@ -58,6 +60,10 @@ async function verifyFingers(page, canvas, label) {
       const expected = { open: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], fist: [],
         shaka: ['Thumb', 'Pinky'], 'thumbs-up': ['Thumb'], victory: ['Index', 'Middle'], relaxed: [] }[name]
       await capture(page, canvas, label + '-' + side + '-' + name)
+      await page.getByRole('button', { name: 'Dorso da mão' }).click()
+      assert.ok((await canvas.getAttribute('data-hand-review'))?.startsWith(side + 'Hand:back:'))
+      await capture(page, canvas, label + '-' + side + '-' + name + '-back')
+      await page.getByRole('button', { name: 'Palma da mão' }).click()
       console.log('Gesture contact ' + label + ' ' + side + ' ' + name + ': ' + JSON.stringify(contact))
       assert.equal(contact?.length, 5)
       assert.deepEqual(contact.filter(d => d.mode === 'extended').map(d => d.digit), expected)
@@ -90,6 +96,7 @@ async function verifyFingers(page, canvas, label) {
     await page.getByRole('button', { name: 'Repor mão', exact: true }).click()
     assert.equal(await page.getByRole('slider', { name: 'Rotação X' }).inputValue(), '0')
     await page.getByRole('button', { name: 'Corpo inteiro' }).click()
+    assert.equal(await canvas.getAttribute('data-hand-review'), null)
   }
   await page.getByRole('button', { name: 'Sair da pose livre' }).click()
 }
