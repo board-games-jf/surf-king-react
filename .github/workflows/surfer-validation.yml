@@ -10,12 +10,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    if: github.head_ref == 'feat/33-rigged-asset-review' || github.head_ref == 'feat/37-board-surfer-motion' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/121-finger-rig-preview' || github.head_ref == 'feat/121-hand-pose-controls' || github.head_ref == 'fix/121-anatomical-hand-gestures' || github.head_ref == 'fix/121-contact-fist'
+    if: github.head_ref == 'feat/33-rigged-asset-review' || github.head_ref == 'feat/37-board-surfer-motion' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/121-finger-rig-preview' || github.head_ref == 'feat/121-hand-pose-controls' || github.head_ref == 'fix/121-anatomical-hand-gestures' || github.head_ref == 'fix/121-contact-fist' || github.head_ref == 'fix/121-gesture-contact-targets'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       CI: 'true'
-      VERIFY_FINGER_RIG: ${{ github.head_ref == 'feat/121-finger-rig-preview' || github.head_ref == 'feat/121-hand-pose-controls' || github.head_ref == 'fix/121-anatomical-hand-gestures' || github.head_ref == 'fix/121-contact-fist' }}
+      VERIFY_FINGER_RIG: ${{ github.head_ref == 'feat/121-finger-rig-preview' || github.head_ref == 'feat/121-hand-pose-controls' || github.head_ref == 'fix/121-anatomical-hand-gestures' || github.head_ref == 'fix/121-contact-fist' || github.head_ref == 'fix/121-gesture-contact-targets' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

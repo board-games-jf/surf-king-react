@@ -1,4 +1,4 @@
-import { buildContactGeometry, digitPositions, solveContactFist } from './contactFist'
+import { buildContactGeometry, digitPositions, solveContactFist, solveContactGesture } from './contactFist'
 import { HAND_DIGITS, handGestureAngles } from './handGestures'
 
 function fixture(side, scale) {
@@ -39,4 +39,24 @@ test('reduces fingertip contact error at both scales and handedness without chan
     expect(solveContactFist(geometry, initial, side)).toEqual(result)
   }
   expect(solveContactFist(null, [], 'Left')).toBeNull()
+})
+
+test('mixed gesture targets distinguish extended and folded digits across sides and scales', () => {
+  const cases = { shaka: ['Thumb', 'Pinky'], thumbsUp: ['Thumb'], victory: ['Index', 'Middle'] }
+  for (const side of ['Left', 'Right']) for (const scale of [.01, 1, 10]) {
+    const geometry = fixture(side, scale)
+    for (const [gesture, extended] of Object.entries(cases)) {
+      const initial = HAND_DIGITS.map(digit => [0, 1, 2].map(j => handGestureAngles(gesture, digit, j, side)))
+      const result = solveContactGesture(geometry, initial, side, gesture)
+      expect(result.diagnostics.filter(d => d.mode === 'extended').map(d => d.digit)).toEqual(extended)
+      for (const digit of result.diagnostics) {
+        expect(digit.after).toBeLessThanOrEqual(digit.before + .005001)
+        if (digit.mode === 'extended') {
+          expect(digit.extension).toBeGreaterThan(.85)
+          expect(digit.alignment).toBeGreaterThan(.8)
+        } else if (digit.mode === 'folded') expect(digit.extension).toBeLessThan(.8)
+      }
+      expect(solveContactGesture(geometry, initial, side, gesture)).toEqual(result)
+    }
+  }
 })
