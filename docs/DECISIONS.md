@@ -121,6 +121,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-102 | Accepted | Use the bounded private aggregate checkpoint schema (64 rooms, 8 MiB) in the existing surf-king-dev database for development persistence validation only. Dedicated least-privilege server identity, RLS and no direct browser access. | Owner authorized creation on 2026-12-01; migration `20261201231858_surf_king_private_alpha_checkpoint` applied. Does not approve a final relational model, retention, production credential, hosted release or deploy. | [#177](https://github.com/board-games-jf/surf-king-react/issues/177) / [#138](https://github.com/board-games-jf/surf-king-react/issues/138) |
 
+| SK-DEC-100 | Accepted | Share the persistent victory presentation across local and online sessions, show automatic winner-colored fireworks for all participants and retain manual repetition. Allow explicit final-board/history inspection and reopening the result without resetting the match or leaving the room. Online history is read-only; local branching remains available. Room lifecycle and terminal retention are governed separately by #160 / SK-DEC-101. | Owner confirmed these requirements and authorized implementation. Ordered history, durable departure, UI parity and cross-device validation remain separate implementation gates. No automatic expiry, merge or deployment authorized. | [#93](https://github.com/board-games-jf/surf-king-react/issues/93), [#160](https://github.com/board-games-jf/surf-king-react/issues/160), [#171](https://github.com/board-games-jf/surf-king-react/issues/171) |
+
 ## Safeguards
 
 -   A proposal is never an approved technical decision.

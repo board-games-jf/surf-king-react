@@ -1,0 +1,51 @@
+import React from 'react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import SessionLiveBoard from './SessionLiveBoard'
+import { createOnlineSession } from './createOnlineSession'
+
+jest.mock('./SessionBoard', () => function MockSessionBoard({ locked, state, viewMode, onViewModeChange }) {
+    return <><output data-testid="final-board">{String(locked)}:{state.G.winner}:{viewMode}</output>
+        <button onClick={() => onViewModeChange('3d')}>Switch view</button></>
+})
+
+function client(viewerSeat) {
+    const state = {
+        G: { ruleset: 'R1', winner: 1, winnerReason: 'dominion', deckCount: 0,
+            players: { 0: { handCount: 0, ...(viewerSeat === 0 ? { hand: [] } : {}) },
+                1: { handCount: 0, ...(viewerSeat === 1 ? { hand: [] } : {}) } } },
+        ctx: { gameover: { winner: 1 } },
+    }
+    const view = { id: 'terminal-match', revision: 42, viewerSeat, protocolVersion: 1,
+        stage: 'gameplay', connected: true, moveNames: [], legalIntents: [], state }
+    let receive
+    const submit = jest.fn()
+    const session = createOnlineSession({
+        getView: () => view, subscribe: listener => { receive = listener; return () => {} }, submit,
+    })
+    return { session, submit, poll: () => receive({ ...view }) }
+}
+
+test('winner and loser receive persistent result and automatic fireworks, and inspection is local', () => {
+    const winner = client(1), loser = client(0)
+    const { container } = render(<>
+        <section aria-label="Winner"><SessionLiveBoard session={winner.session} viewMode="2d"/></section>
+        <section aria-label="Loser"><SessionLiveBoard session={loser.session} viewMode="2d"/></section>
+    </>)
+    const a = within(screen.getByRole('region', { name: 'Winner' }))
+    const b = within(screen.getByRole('region', { name: 'Loser' }))
+    for (const viewer of [a, b]) {
+        expect(viewer.getByText('Player 2 wins!')).toBeInTheDocument()
+        expect(viewer.getAllByTestId('victory-firework-burst')).toHaveLength(1)
+    }
+    act(() => { winner.poll(); loser.poll() })
+    expect(container.querySelectorAll('[data-testid="victory-firework-burst"]')).toHaveLength(2)
+    fireEvent.click(b.getByRole('button', { name: 'Back to board' }))
+    expect(b.getByTestId('final-board')).toHaveTextContent('true:1:2d')
+    expect(a.getByText('Player 2 wins!')).toBeInTheDocument()
+    fireEvent.click(b.getByRole('button', { name: 'View result' }))
+    expect(b.queryByTestId('victory-firework-burst')).not.toBeInTheDocument()
+    fireEvent.click(b.getByRole('button', { name: 'Launch fireworks' }))
+    expect(b.getAllByTestId('victory-firework-burst')).toHaveLength(1)
+    expect(winner.submit).not.toHaveBeenCalled()
+    expect(loser.submit).not.toHaveBeenCalled()
+})

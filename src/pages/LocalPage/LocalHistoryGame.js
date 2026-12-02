@@ -12,6 +12,7 @@ import { normalizeHistoryArgs, isClassicState, editionWinner } from '../../game/
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import SessionBoard from '../../components/MatchSession/SessionBoard'
 import MatchVictory from '../../components/Board/MatchVictory'
+import { useVictoryInspection } from '../../components/Board/useVictoryInspection'
 import { localVictoryResult } from '../../game/victoryPresentation'
 import PlayerIcon from '../../components/Board/PlayerIcon'
 import R1Card from '../../components/Board/R1Card'
@@ -276,6 +277,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const [preview, setPreview] = useState(null)
     // Preserve the chosen renderer when switching between live and historical snapshots.
     const [viewMode, setViewMode] = useState(initialViewMode)
+    const victoryInspection = useVictoryInspection()
     const [open, setOpen] = useState(false)
     const [mapOpen, setMapOpen] = useState(false)
     const [mapHost, setMapHost] = useState(null)
@@ -394,7 +396,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
     const botTurn = isBot(level)
     const hasBots = controllers?.some(isBot)
     const expected = session.getSnapshot()
-    const boardLocked = !!selected || botTurn || isR1CycloneResolving(terrainPlayback)
+    const boardLocked = !!selected || botTurn || editionWinner(boardState.G) != null || Boolean(boardState.ctx.gameover) || isR1CycloneResolving(terrainPlayback)
     const botHud = hasBots ? {
         paused: botsPaused, fast: fastBots,
         togglePaused: () => setBotsPaused(value => !value),
@@ -403,10 +405,13 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         status: selected || botsPaused ? 'Paused' : botError ? 'Action failed' : botAction?.move === 'dropIn' ? 'Drop In' : !fastBots && terrainPlayback.queue.length ? 'Animating' : 'Thinking...',
     } : null
     const victory = onPlayAgain && onLeave && localVictoryResult(boardState.G, terrainPlayback, editionWinner, !!selected)
-    if (victory) return <main className="sk-local-match-result">
+    const resultKey = victory ? activeBranch + ':' + victory.cue.key : null
+    if (victory && !victoryInspection.isInspecting(resultKey)) return <main className="sk-local-match-result sk-match-result-screen">
         <MatchVictory key={victory.cue.key} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
             forceStatic={terrainPlayback.fast} reduced={terrainPlayback.reducedMotion} viewMode={viewMode}
-            onSkip={terrainPlayback.skipVictory} onPlayAgain={() => onPlayAgain(viewMode)} onLeave={onLeave}/>
+            onSkip={terrainPlayback.skipVictory} onPlayAgain={() => onPlayAgain(viewMode)} onLeave={onLeave}
+            onBackToBoard={() => { terrainPlayback.skipVictory(); victoryInspection.inspect(resultKey) }}
+            claimFireworks={() => victoryInspection.claimFireworks(resultKey)}/>
     </main>
     return (
         <BotHudContext.Provider value={botHud}>
@@ -416,6 +421,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                     controllers={controllers} botAction={botAction} terrainPlayback={terrainPlayback} viewMode={viewMode}
                     onViewModeChange={changeViewMode} mapTools={mapTools} fastBots={fastBots} />
             </div>
+            {victory && <button type="button" className="sk-reopen-victory" onClick={victoryInspection.reopen}>View result</button>}
             <aside className="r1-history" aria-label="Match history">
                 {open && (
                     <section className="r1-history-panel">
