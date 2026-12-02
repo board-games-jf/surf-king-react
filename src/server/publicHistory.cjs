@@ -1,7 +1,7 @@
 // Public action metadata only. The durable ledger is append-only and revisions
 // are strictly increasing. A fixed-size backward cursor remains stable as new
 // commands commit; never expose receipt keys, arguments or private snapshots.
-const ACTION_TYPES = new Set(['quickManeuver', 'maneuver', 'dropIn', 'useCard', 'recover', 'pass', 'resolveSwap'])
+const ACTION_TYPES = new Set(['quickManeuver', 'maneuver', 'dropIn', 'useCard', 'recover', 'pass', 'resolveSwap', 'abandon'])
 const CARD_NAMES = new Set(['Cyclone', 'Island', 'Stone', 'Storm', 'Shark', 'Big wave', 'Change', 'Energy x2',
     'Hang loose', 'Jumping', 'Lifeguard float', 'Sunburn', 'Tsunami', 'Amulet', 'Surf Current'])
 const PAGE_SIZE = 50

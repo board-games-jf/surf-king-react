@@ -153,6 +153,12 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         const leaveFinished = room.canLeave ? async () => {
             if (await mutate('leave')) onBack()
         } : undefined
+        const abandon = room.canAbandon ? async () => {
+            const others = room.seats.some(seat => seat.id !== room.viewerSeat && seat.controller === 'human' && seat.occupied)
+            const consequence = others ? 'A Medium bot will take your place.' : 'This match will close.'
+            if (!window.confirm('Abandon this match permanently? ' + consequence + ' You can start a new match immediately.')) return
+            if (await mutate('abandon', { confirmed: true, matchId: match.id, expectedRevision: match.revision })) onBack()
+        } : undefined
         const playAgain = room.canRematch ? () => mutate('rematch', { matchId: match.id }) : undefined
         const playAgainLabel = room.hostSeat === room.viewerSeat && !room.rematchAvailable ? 'Play again' : 'Join rematch'
         return <div className="sk-live-private-match">
@@ -184,6 +190,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 </section>}
             <footer className="sk-online-match-navigation">
                 <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
+                {abandon && <button type="button" disabled={busy || !connected} onClick={abandon}>Abandon match</button>}
                 {leaveFinished && <button type="button" disabled={busy || !connected} onClick={leaveFinished}>Leave room</button>}
                 {room.canLeave && !room.canRematch && <small>Waiting for the host to open a rematch.</small>}
                 <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
