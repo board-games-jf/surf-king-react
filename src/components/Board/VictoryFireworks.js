@@ -1,16 +1,22 @@
-import React, { useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { appendFireworkBurst, createFireworkBurst, FIREWORK_LIFETIME_MS } from './victoryFireworkParticles'
 import './VictoryFireworks.css'
 
-// Mounted only on the local result. CSS owns finite visual playback.
-export default function VictoryFireworks({ playerId, reduced = false }) {
+// Shared result fireworks. CSS owns finite visual playback.
+export default function VictoryFireworks({ playerId, reduced = false, automatic = false, claimAutomatic }) {
     const [bursts, setBursts] = useState([])
     const nextId = useRef(0)
-    const launch = () => {
+    const launched = useRef(false)
+    const launch = useCallback(() => {
         const burst = createFireworkBurst(nextId.current++, PLAYER_BOARD_COLORS[Number(playerId)] || '#ffdc85')
         setBursts(current => appendFireworkBurst(current, burst))
-    }
+    }, [playerId])
+    useEffect(() => {
+        if (!automatic || launched.current) return
+        launched.current = true
+        if (!claimAutomatic || claimAutomatic()) launch()
+    }, [automatic, claimAutomatic, launch])
     const remove = id => setBursts(current => current.filter(burst => burst.id !== id))
     return <>
         <div className="sk-firework-layer" aria-hidden="true" data-testid="victory-fireworks">
