@@ -224,11 +224,15 @@ test('finished room departure is durable, private, and frees players to create a
         assert.equal(remaining.match.id, finished.match.id)
         assert.equal(remaining.match.state.G.winner, finished.match.state.G.winner)
         assert.equal(remaining.match.state.G.players[0].hand, undefined)
-        const replacement = (await restarted.handle(host, { action: 'create', setup: config })).room
+        const created = await restarted.handle(host, { action: 'create', setup: config })
+        const replacement = created.room
         assert.notEqual(replacement.id, recovered.id)
         await restarted.handle(guest, { action: 'leave', roomId: remaining.id, revision: remaining.revision })
         assert.deepEqual(await restarted.handle(guest, { action: 'mine' }), { room: null })
         assert.deepEqual((await repository.load()).checkpoint.rooms.map(room => room.id), [replacement.id])
+        const joined = (await restarted.handle(guest, { action: 'join', invite: created.invite })).room
+        assert.equal(joined.id, replacement.id)
+        assert.equal(joined.viewerSeat, 1)
     } finally { await restarted.stop() }
 })
 
