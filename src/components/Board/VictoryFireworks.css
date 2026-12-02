@@ -16,3 +16,12 @@
 @media (prefers-reduced-motion: reduce) {
     .sk-firework-particle { animation: none; transform: translate(var(--spark-x),var(--spark-y)) rotate(var(--spark-angle)); }
 }
+
+/* Shared persistent result and inspection controls, independent of transport. */
+.sk-match-result-screen { position: fixed; inset: 0; z-index: 100; isolation: isolate; background: #082e39; }
+.sk-match-result-screen .sk-match-result-actions { left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; flex-wrap: wrap; padding: 0 16px; gap: 8px; }
+.sk-match-result-screen .sk-match-result-actions button { min-height: 44px; padding: 10px 16px; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+.sk-match-result-screen .sk-match-result-actions button:first-child { background: #f3d18a; color: #092e3b; }
+.sk-match-result-screen .sk-match-result-actions button:focus-visible, .sk-reopen-victory:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.sk-reopen-victory { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; min-height: 44px; padding: 8px 18px; border-radius: 24px; border: 1px solid #f0d49d; background: #0e3942; color: #fff4d0; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+@media (max-width: 420px) { .sk-match-result-screen .sk-firework-launch { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 112px); } }
