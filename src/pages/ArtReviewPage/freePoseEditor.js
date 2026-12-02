@@ -72,7 +72,7 @@ export function createFreePoseEditor(THREE, root) {
           entry.angles = result?.angles[i][j] || handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side, sign)
           apply(entry)
         }))
-        if (result && gesture !== 'fist') {
+        if (result) {
           gestureDiagnostics[plan.side] = result.diagnostics.map((diagnostic, i) => {
             const digit = geometry.digits[i]
             const centroid = band => {
@@ -98,9 +98,15 @@ export function createFreePoseEditor(THREE, root) {
             const centers = [...bands.map(band => band.center), tip.center]
             const segmentAlignment = direction && centers.every(Boolean) ? Math.min(...centers.slice(1).map((point, j) =>
               point.clone().sub(centers[j]).normalize().dot(direction))) : null
+            const surfaceSegments = centers.every(Boolean) ? centers.slice(1).map((point, j) =>
+              point.clone().sub(centers[j]).normalize()) : []
+            const bend = surfaceSegments.length ? THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(
+              surfaceSegments[0].dot(surfaceSegments[surfaceSegments.length - 1]), -1, 1))) : null
             return { ...diagnostic, surface: { samples: tip.count, extension: displacement.length() / digit.length,
               alignment: direction ? displacement.clone().normalize().dot(direction) : null,
-              direction: displacement.clone().normalize().toArray(), bandSamples: bands.map(band => band.count), segmentAlignment } }
+              direction: displacement.clone().normalize().toArray(), bandSamples: bands.map(band => band.count), segmentAlignment, bend,
+              palmOffset: displacement.dot(new THREE.Vector3().fromArray(geometry.normal)) / digit.length,
+              contactError: tip.center.distanceTo(new THREE.Vector3().fromArray(diagnostic.target)) / digit.length } }
           })
         }
       })

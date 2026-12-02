@@ -75,3 +75,30 @@ test('straightens each segment of a bent rest chain instead of only its endpoint
     }
   }
 })
+
+test('all six gestures use distinct geometry and a reachable opposed thumb', () => {
+  for (const side of ['Left', 'Right']) for (const scale of [.01, 1, 10]) {
+    const geometry = fixture(side, scale)
+    for (const gesture of ['open', 'fist', 'shaka', 'thumbsUp', 'victory', 'relaxed']) {
+      const initial = HAND_DIGITS.map(digit => [0, 1, 2].map(j => handGestureAngles(gesture, digit, j, side)))
+      const result = solveContactGesture(geometry, initial, side, gesture)
+      expect(result.diagnostics).toHaveLength(5)
+      for (const d of result.diagnostics) {
+        expect(d.after).toBeLessThanOrEqual(d.before + .005001)
+        expect(d.target.every(Number.isFinite)).toBe(true)
+        if (d.mode === 'opposed') {
+          expect(d.extension).toBeLessThan(.9)
+          expect(d.after).toBeLessThan(.2)
+        } else if (d.mode === 'extended') {
+          expect(d.segmentAlignment).toBeCloseTo(1, 7)
+        } else if (d.mode === 'relaxed') {
+          expect(d.bend).toBeGreaterThan(30)
+          expect(d.extension).toBeGreaterThan(.8)
+          expect(d.palmOffset).toBeGreaterThan(.25)
+        }
+      }
+      if (gesture === 'open') expect(result.diagnostics.every(d => d.mode === 'extended')).toBe(true)
+      if (gesture === 'relaxed') expect(result.diagnostics.every(d => d.mode === 'relaxed')).toBe(true)
+    }
+  }
+})

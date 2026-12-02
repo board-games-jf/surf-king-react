@@ -168,6 +168,10 @@ describe('weighted finger preview with Three.js skinning', () => {
     editor.applyHandGesture('Left', 'fist', -1)
     expect(angles('LeftHandIndex1')).toEqual([-65, 0, 0])
     editor.applyHandGesture('Left', 'open')
+    expect(editor.gestureDiagnostics().Left.every(d => d.mode === 'extended' && d.segmentAlignment > .999)).toBe(true)
+    editor.applyHandGesture('Left', 'relaxed')
+    expect(editor.gestureDiagnostics().Left.every(d => d.mode === 'relaxed' && d.bend > 30)).toBe(true)
+    editor.resetHand('Left')
     expect(angles('LeftHandIndex1')).toEqual([0, 0, 0])
   })
 
