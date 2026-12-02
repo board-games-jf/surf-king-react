@@ -26,7 +26,7 @@ export default function SessionLiveBoard({ session, ...presentation }) {
     // Normal gameplay is enabled only with the versioned R1 scoped contract.
     if (!state.G?.draft && !(view?.stage === 'gameplay' && view.protocolVersion === 1 &&
         state.G?.ruleset === 'R1' && Array.isArray(view.legalIntents))) throw new Error('Online gameplay presentation requires authoritative legal queries')
-    const victory = localVictoryResult(state.G, playback, editionWinner, presentation.preview)
+    const victory = !state.G.draft && localVictoryResult(state.G, playback, editionWinner, presentation.preview)
     const resultKey = victory ? view.id + ':' + victory.cue.key : null
     if (victory && !inspection.isInspecting(resultKey)) return <main className="sk-match-result-screen">
         <MatchVictory key={resultKey} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
@@ -37,7 +37,7 @@ export default function SessionLiveBoard({ session, ...presentation }) {
     return <>
         <SessionBoard {...presentation} session={session} state={state} terrainPlayback={playback}
             viewMode={viewMode} onViewModeChange={changeViewMode}
-            locked={presentation.locked || editionWinner(state.G) != null || Boolean(state.ctx.gameover)}
+            locked={presentation.locked || (!state.G.draft && (editionWinner(state.G) != null || Boolean(state.ctx.gameover)))}
             expected={view} viewerState={state} />
         {victory && <button type="button" className="sk-reopen-victory" onClick={inspection.reopen}>View result</button>}
     </>
