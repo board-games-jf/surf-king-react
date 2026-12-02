@@ -50,13 +50,15 @@ async function verifyFingers(page, canvas, label) {
     assert.ok(option)
     await select.selectOption({ label: option })
     await page.getByRole('button', { name: 'Aproximar articulação' }).click()
-    await capture(page, canvas, label + '-' + side + '-open')
-    await page.getByRole('button', { name: 'Fechar mão' }).click()
-    assert.equal(await page.getByRole('slider', { name: 'Rotação X' }).inputValue(), '55')
-    await capture(page, canvas, label + '-' + side + '-fist')
-    await page.getByRole('button', { name: 'Shaka' }).click()
-    await capture(page, canvas, label + '-' + side + '-shaka')
-    await page.getByRole('button', { name: 'Abrir mão' }).click()
+    const presets = [['Abrir mão', 'open', 0], ['Fechar mão', 'fist', 65],
+      ['Shaka', 'shaka', 65], ['Positivo', 'thumbs-up', 65],
+      ['Vitória', 'victory', 0], ['Mão relaxada', 'relaxed', 18]]
+    for (const [button, name, curl] of presets) {
+      await page.getByRole('button', { name: button, exact: true }).click()
+      assert.equal(Number(await page.getByRole('slider', { name: 'Rotação X' }).inputValue()), curl ? curl * (side === 'Left' ? 1 : -1) : 0)
+      await capture(page, canvas, label + '-' + side + '-' + name)
+    }
+    await page.getByRole('button', { name: 'Repor mão', exact: true }).click()
     assert.equal(await page.getByRole('slider', { name: 'Rotação X' }).inputValue(), '0')
     await page.getByRole('button', { name: 'Corpo inteiro' }).click()
   }
