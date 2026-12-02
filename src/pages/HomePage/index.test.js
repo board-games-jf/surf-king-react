@@ -15,6 +15,10 @@ test('keeps the existing homepage links without exposing the board catalog', () 
         </MemoryRouter>
     )
 
+    expect(screen.getByRole('heading', { name: 'Surf King' })).toBeInTheDocument()
+    expect(screen.getByText(/A surfing-themed board game/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms')
     expect(screen.queryByText('home.catalog')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
         '/online',
@@ -23,5 +27,7 @@ test('keeps the existing homepage links without exposing the board catalog', () 
         '/obstacles',
         '/customize',
         '/animations',
+        '/privacy',
+        '/terms',
     ])
 })

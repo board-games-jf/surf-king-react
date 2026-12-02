@@ -18,6 +18,12 @@ async function fixture(t) {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'surf-king-hosted-'))
     t.after(() => fs.rm(dir, { recursive: true, force: true }))
     await fs.writeFile(path.join(dir, 'index.html'), '<div id="root"></div>')
+    for (const page of ['privacy', 'terms']) {
+        await fs.mkdir(path.join(dir, page))
+        await fs.copyFile(path.resolve(__dirname, '../public', page, 'index.html'), path.join(dir, page, 'index.html'))
+    }
+    await fs.copyFile(path.resolve(__dirname, '../public/legal.css'), path.join(dir, 'legal.css'))
+    await fs.writeFile(path.join(dir, 'private.html'), '<p>not public</p>')
     await fs.mkdir(path.join(dir, 'static'))
     await fs.writeFile(path.join(dir, 'static/game.js'), 'window.game = true')
     await fs.writeFile(path.join(dir, 'static/game.js.map'), 'private map')
@@ -66,6 +72,32 @@ test('real HTTP static service serves build assets, no private paths or API by d
     }
     assert.equal((await request('/api/private-rooms', { method: 'POST' })).status, 404)
 })
+test('exact public legal URLs serve readable standalone HTML and keep the allowlist closed', async t => {
+    const app = await createHostedServer({ buildDir: await fixture(t) })
+    const request = await listen(app, t)
+    for (const [route, title] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']]) {
+        for (const suffix of ['', '/', '?from=branding']) {
+            const response = await request(route + suffix)
+            assert.equal(response.status, 200)
+            assert.equal(response.headers['content-type'], 'text/html; charset=utf-8')
+            assert.equal(response.headers['cache-control'], 'no-store')
+            assert.ok(response.body.includes('<h1>' + title + '</h1>'))
+            assert.ok(response.body.includes('href="/"'))
+            assert.ok(response.body.includes('href="/legal.css"'))
+            assert.doesNotMatch(response.body, /<script\b|<iframe\b/i)
+        }
+        const head = await request(route, { method: 'HEAD' })
+        assert.equal(head.status, 200)
+        assert.equal(head.body, '')
+        assert.equal((await request(route, { method: 'POST' })).status, 404)
+    }
+    assert.equal((await request('/legal.css')).headers['content-type'], 'text/css; charset=utf-8')
+    for (const route of ['/private.html', '/privacy/index.html', '/terms/index.html',
+        '/%70rivacy', '/privacy/missing', '/privacy%2findex.html', '/terms/../private.html', '/api/privacy']) {
+        assert.equal((await request(route)).status, 404, route)
+    }
+})
+
 test('hosted API requires approved origin, proxy HTTPS and verified identity; shutdown stops service', async t => {
     let calls = 0, stopped = false, started = false
     const service = { async start() { started = true }, async stop() { stopped = true },

@@ -75,8 +75,8 @@ async function createHostedServer({ buildDir, config = null, service, verify }) 
         }
         if (raw === '/api/private-rooms' && req.url === raw && gateway) return gateway(req, res)
         if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 404, { error: 'NOT_FOUND' })
-        // HashRouter needs only the root HTML; no fallback to SPA for missing
-        // APIs or assets. Never serve dotfiles, source maps or paths outside build.
+        // HashRouter retains the root OAuth callback. Only exact public legal
+        // routes map to additional HTML; no general HTML or SPA fallback.
         let decoded
         try { decoded = decodeURIComponent(raw) } catch { return json(res, 404, { error: 'NOT_FOUND' }) }
         if (!decoded.startsWith('/') || decoded.includes('\\') || decoded.includes('\0') ||
@@ -84,9 +84,12 @@ async function createHostedServer({ buildDir, config = null, service, verify }) 
             decoded.startsWith('/api/') || decoded.startsWith('/games/') || decoded.startsWith('/socket.io/')) {
             return json(res, 404, { error: 'NOT_FOUND' })
         }
-        const relative = decoded === '/' ? 'index.html' : decoded.slice(1)
+        const legal = { '/privacy': 'privacy/index.html', '/privacy/': 'privacy/index.html',
+            '/terms': 'terms/index.html', '/terms/': 'terms/index.html' }
+        const publicLegal = Object.hasOwn(legal, raw) ? legal[raw] : null
+        const relative = decoded === '/' ? 'index.html' : publicLegal || decoded.slice(1)
         const ext = path.extname(relative).toLowerCase()
-        if (!Object.hasOwn(MIME, ext) || (ext === '.html' && relative !== 'index.html')) return json(res, 404, { error: 'NOT_FOUND' })
+        if (!Object.hasOwn(MIME, ext) || (ext === '.html' && relative !== 'index.html' && !publicLegal)) return json(res, 404, { error: 'NOT_FOUND' })
         let actual, stat
         try {
             actual = await fs.realpath(path.join(root, relative))
