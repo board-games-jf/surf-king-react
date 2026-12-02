@@ -1,0 +1,159 @@
+// Creator-only contact approximation. All lengths and points are wrist-local.
+// A bounded coordinate search operates on the same rest frames as the skin rig.
+const add = (a, b) => a.map((x, i) => x + b[i])
+const sub = (a, b) => a.map((x, i) => x - b[i])
+const mul = (a, k) => a.map(x => x * k)
+const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
+const norm = a => Math.hypot(...a)
+const unit = a => mul(a, 1 / (norm(a) || 1))
+const distance = (a, b) => norm(sub(a, b))
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
+const lerp = (a, b, t) => add(a, mul(sub(b, a), t))
+const identity = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+const transform = (basis, v) => v.reduce((sum, value, i) => add(sum, mul(basis[i], value)), [0, 0, 0])
+const radians = value => value * Math.PI / 180
+
+function eulerXYZ(v, angles) {
+  const [x, y, z] = angles.map(radians)
+  const [cx, cy, cz] = [x, y, z].map(Math.cos)
+  const [sx, sy, sz] = [x, y, z].map(Math.sin)
+  const a = cz * v[0] - sz * v[1], b = sz * v[0] + cz * v[1]
+  const c = cy * a + sy * v[2], d = -sy * a + cy * v[2]
+  return [c, cx * b - sx * d, sx * b + cx * d]
+}
+
+export function digitPositions(digit, angles) {
+  let delta = identity
+  const positions = [digit.centers[0]]
+  for (let j = 0; j < 3; j++) {
+    const basis = digit.axes[j]
+    const previous = delta
+    delta = identity.map(axis => transform(previous, transform(basis,
+      eulerXYZ(basis.map(b => dot(b, axis)), angles[j]))))
+    positions.push(add(positions[j], transform(delta, sub(digit.centers[j + 1], digit.centers[j]))))
+  }
+  return positions
+}
+
+function segmentDistance(point, a, b) {
+  const v = sub(b, a)
+  return distance(point, lerp(a, b, clamp(dot(sub(point, a), v) / (dot(v, v) || 1), 0, 1)))
+}
+
+export function buildContactGeometry(branches, points, normal, along, lateral) {
+  const occupied = new Set(branches.flatMap(branch => branch.vertices.map(vertex => vertex.id)))
+  const palm = points.filter((_, i) => !occupied.has(i))
+  if (!palm.length) return null
+  const across = unit(sub(lateral, mul(along, dot(lateral, along))))
+  const center = lerp(branches[1].centers[0], branches[4].centers[0], .5)
+  const digits = branches.map(branch => {
+    const { centers, axes, name } = branch
+    const length = centers.slice(1).reduce((sum, p, i) => sum + distance(p, centers[i]), 0)
+    const radii = branch.vertices.filter(v => v.t > .55 && v.t < .93).map(v =>
+      Math.min(...centers.slice(1).map((p, i) => segmentDistance(points[v.id], centers[i], p))))
+      .sort((a, b) => a - b)
+    const radius = clamp(radii[Math.floor(radii.length * .6)] || length * .07, length * .035, length * .14)
+    // Aim at the proximal palm, with a small convergence toward its center.
+    const base = centers[0]
+    const convergence = clamp(dot(sub(center, base), across) * .12, -radius * .5, radius * .5)
+    const desired = add(add(base, mul(along, -length * .28)), mul(across, convergence))
+    const planarDistance = p => {
+      const v = sub(p, desired)
+      return norm(sub(v, mul(normal, dot(v, normal))))
+    }
+    const nearby = palm.map(p => ({ p, gap: planarDistance(p) })).sort((a, b) => a.gap - b.gap).slice(0, 24)
+    const depths = nearby.map(({ p }) => dot(p, normal)).sort((a, b) => a - b)
+    const surface = depths[Math.floor(depths.length * .8)]
+    const target = add(desired, mul(normal, surface + radius * 1.15 - dot(desired, normal)))
+    return { name, centers, axes, length, radius, target, surface }
+  })
+  if (digits.some(digit => !Number.isFinite(digit.length) || digit.length <= 0 ||
+    !Number.isFinite(digit.surface) || !digit.target.every(Number.isFinite))) return null
+  return { digits, normal, along }
+}
+
+function samples(positions) {
+  return positions.slice(1).flatMap((p, i) => [lerp(positions[i], p, .5), p])
+}
+
+function collisionCost(positions, digit, geometry, others) {
+  let cost = 0
+  const base = digit.centers[0]
+  for (const p of samples(positions)) {
+    // The knuckle transition is not part of the flat palm contact region.
+    if (dot(sub(p, base), geometry.along) < -digit.radius) {
+      const overlap = digit.surface + digit.radius * .65 - dot(p, geometry.normal)
+      if (overlap > 0) cost += (overlap / digit.length) ** 2 * 1.5
+    }
+    for (const other of others) {
+      const gap = Math.min(...other.positions.slice(1).map((end, i) => segmentDistance(p, other.positions[i], end)))
+      const overlap = (digit.radius + other.radius) * .82 - gap
+      if (overlap > 0) cost += (overlap / digit.length) ** 2 * .7
+    }
+  }
+  return cost
+}
+
+function search(digit, geometry, initial, target, bounds, others) {
+  // Keep the legacy pose as one candidate; never trade all contact accuracy
+  // for a collision proxy. Values are expressed in the actual local frames.
+  const reference = initial.flat()
+  const score = angles => {
+    const positions = digitPositions(digit, angles)
+    const error = distance(positions[3], target) / digit.length
+    const deviation = angles.flat().reduce((sum, v, i) =>
+      sum + ((v - reference[i]) / 180) ** 2, 0)
+    return { positions, error, cost: error ** 2 + collisionCost(positions, digit, geometry, others) + deviation * .001 }
+  }
+  let angles = initial.map(row => row.slice())
+  const before = score(angles)
+  let best = before
+  // Coarse-to-fine bounded search; repeat to allow coupled joint adjustments.
+  for (const step of [24, 12, 6, 3, 1]) {
+    for (let pass = 0; pass < 3; pass++) {
+      for (const [j, axis, lo, hi] of bounds) {
+        const original = angles[j][axis]
+        for (const direction of [-1, 1]) {
+          const candidate = angles.map(row => row.slice())
+          candidate[j][axis] = clamp(original + direction * step, lo, hi)
+          if (candidate[j][axis] === angles[j][axis]) continue
+          const result = score(candidate)
+          if (result.cost < best.cost - 1e-10 && result.error <= before.error + .005) {
+            angles = candidate
+            best = result
+          }
+        }
+      }
+    }
+  }
+  return { angles, positions: best.positions, radius: digit.radius, before: before.error, after: best.error,
+    proxyCost: collisionCost(best.positions, digit, geometry, others) }
+}
+
+const flexBounds = (j, lo, hi, sign) => [j, 0, sign > 0 ? lo : -hi, sign > 0 ? hi : -lo]
+
+export function solveContactFist(geometry, initial, side) {
+  if (!geometry || geometry.digits?.length !== 5 || initial?.length !== 5) return null
+  const sign = side === 'Left' ? 1 : -1
+  const results = []
+  for (let i = 1; i < 5; i++) {
+    const digit = geometry.digits[i]
+    const bounds = [flexBounds(0, 40, 105, sign), flexBounds(1, 50, 115, sign),
+      flexBounds(2, 20, 95, sign), [0, 2, -18, 18]]
+    results.push(search(digit, geometry, initial[i], digit.target, bounds, results))
+  }
+  // Thumb opposition is a separate 3D problem: target the outer surface
+  // across the curled index/middle, rather than curling toward its own palm.
+  const thumb = geometry.digits[0], index = results[0], middle = results[1]
+  const cover = lerp(lerp(index.positions[1], index.positions[2], .5),
+    lerp(middle.positions[1], middle.positions[2], .35), .25)
+  const target = add(cover, mul(geometry.normal, thumb.radius + index.radius * .9))
+  const bounds = [flexBounds(0, 0, 75, sign), flexBounds(1, 0, 75, sign),
+    flexBounds(2, 0, 65, sign), [0, 1, -50, 50], [0, 2, -95, 20], [1, 2, -25, 25]]
+  const opposition = search(thumb, geometry, initial[0], target, bounds, results)
+  const all = [opposition, ...results]
+  return { angles: all.map(result => result.angles), diagnostics: all.map((result, i) => ({
+    digit: geometry.digits[i].name, before: result.before, after: result.after,
+    proxyCost: result.proxyCost
+  })) }
+}

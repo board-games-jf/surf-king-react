@@ -419,7 +419,11 @@ export default function ArtReviewPage() {
         rotateJoint: (axis, degrees) => poseEditor?.setAxis(axis, degrees),
         resetJoint: () => poseEditor?.resetJoint(),
         resetPose: () => poseEditor?.resetAll(),
-        applyGesture: (side, gesture, direction) => poseEditor?.applyHandGesture(side, gesture, direction),
+        applyGesture: (side, gesture, direction) => {
+          const state = poseEditor?.applyHandGesture(side, gesture, direction)
+          renderer.domElement.dataset.fistContact = JSON.stringify(poseEditor?.fistDiagnostics() || {})
+          return state
+        },
         resetHand: side => poseEditor?.resetHand(side),
         focusJoint,
         restoreView

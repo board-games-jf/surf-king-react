@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { inferFingerBranches, fingerBlend, redistributeHandInfluence } from './fingerGeometry'
 import { extendPreviewFingerRig } from './previewFingerRig'
 import { createFreePoseEditor } from './freePoseEditor'
+import { digitPositions } from './contactFist'
 
 // Deliberately synthetic connected graph with a palm and five distal branches.
 // This tests geometry/skin invariants, not the appearance of the supplied GLBs.
@@ -166,6 +167,33 @@ describe('weighted finger preview with Three.js skinning', () => {
     expect(angles('LeftHandIndex1')).toEqual([-65, 0, 0])
     editor.applyHandGesture('Left', 'open')
     expect(angles('LeftHandIndex1')).toEqual([0, 0, 0])
+  })
+
+  test('contact fist uses derived geometry, matches actual joint positions and resets', () => {
+    const { root, mesh, left, right } = meshFixture()
+    expect(extendPreviewFingerRig(THREE, root).available).toEqual(['Left', 'Right'])
+    const editor = createFreePoseEditor(THREE, root)
+    editor.applyHandGesture('Both', 'fist')
+    for (const wrist of [left, right]) {
+      const geometry = wrist.userData.previewFistGeometry
+      const diagnostics = editor.fistDiagnostics()[wrist === left ? 'Left' : 'Right']
+      expect(geometry.digits).toHaveLength(5)
+      expect(diagnostics).toHaveLength(5)
+      expect(diagnostics.every(d => d.after <= d.before + .005001)).toBe(true)
+      expect(diagnostics.slice(1).reduce((sum, d) => sum + d.after, 0))
+        .toBeLessThan(diagnostics.slice(1).reduce((sum, d) => sum + d.before, 0))
+      for (const digit of geometry.digits) {
+        const bones = [1, 2, 3].map(j => mesh.skeleton.bones.find(b => b.name === wrist.name + digit.name + j))
+        const angles = bones.map(b => editor.select(editor.snapshot().joints.find(j => j.name === b.name).id).angles)
+        const positions = digitPositions(digit, angles)
+        bones.forEach((bone, i) => {
+          const actual = wrist.worldToLocal(bone.getWorldPosition(new THREE.Vector3()))
+          expect(actual.distanceTo(new THREE.Vector3().fromArray(positions[i]))).toBeLessThan(1e-5)
+        })
+      }
+    }
+    editor.resetAll()
+    expect(editor.snapshot().angles).toEqual([0, 0, 0])
   })
 
   test('leaves unsupported meshes and their skeleton untouched', () => {
