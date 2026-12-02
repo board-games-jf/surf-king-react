@@ -153,7 +153,8 @@ export function createOnlineMatch({ setup, id, seed, commit = () => {},
         botsStarted = false
         pendingBot = null
     }
-    return { id, view, submit, startBots, stopBots, checkpoint }
+    const isFinished = () => record.state.G.winner != null || Boolean(record.state.ctx.gameover)
+    return { id, view, submit, startBots, stopBots, checkpoint, isFinished }
 }
 
 
