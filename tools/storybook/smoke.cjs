@@ -75,12 +75,15 @@ async function main() {
             }
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
-            await open('Design Proposal/Ocean Club', '01 - Visual direction', viewport, async page => {
-                await page.getByRole('heading', { name: 'Ocean Club' }).waitFor()
+            await open('Design Proposal/Surf King', '01 - Visual direction', viewport, async page => {
+                await page.getByRole('heading', { name: 'Surf King — Visual direction' }).waitFor()
+                const brand = page.getByRole('img', { name: 'Surf King', exact: true })
+                await brand.evaluate(img => img.decode())
+                assert.match(await brand.getAttribute('src'), /cardback[^/]*\.webp(?:\?.*)?$/)
                 assert.equal(await page.locator('.sk-next-seat').count(), 7)
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design Proposal/Ocean Club', '02 - Component library', viewport, async page => {
+            await open('Design Proposal/Surf King', '02 - Component library', viewport, async page => {
                 await page.getByRole('button', { name: 'Play match' }).click()
                 await page.getByText('Primary selected', { exact: true }).waitFor()
                 await page.getByRole('button', { name: 'Bots', exact: true }).click()
@@ -93,7 +96,7 @@ async function main() {
                 await card.locator('img').evaluate(img => img.decode())
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design Proposal/Ocean Club', '03 - Home screen', viewport, async page => {
+            await open('Design Proposal/Surf King', '03 - Home screen', viewport, async page => {
                 await page.getByRole('button', { name: 'Play online', exact: true }).click()
                 await page.getByRole('heading', { name: 'Play online', exact: true }).waitFor()
                 assert.equal(await page.getByRole('button', { name: /Quick Play/ }).isDisabled(), true)

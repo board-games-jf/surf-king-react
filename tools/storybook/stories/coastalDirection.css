@@ -1,4 +1,4 @@
-/* Ocean Club: proposed semantic system. Scoped to design review, no production override. */
+/* Surf King: proposed semantic system. Scoped to design review, no production override. */
 .sk-next {
     --sk-next-canvas:#0b202a; --sk-next-surface:#132f3b; --sk-next-raised:#1b3d49;
     --sk-next-text:#f8f4e9; --sk-next-muted:#b8cbd0; --sk-next-action:#9ce8cb;
@@ -15,8 +15,7 @@
 .sk-next h2 { font-size:clamp(20px,2.1vw,26px); line-height:1.2; letter-spacing:-.025em; }
 .sk-next small { color:var(--sk-next-muted); font-size:13px; overflow-wrap:anywhere; }
 .sk-next-top { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:16px clamp(16px,5vw,72px); border-bottom:1px solid var(--sk-next-edge); }
-.sk-next-mark { display:inline-flex; align-items:center; gap:8px; color:var(--sk-next-text); font-size:22px; font-weight:900; letter-spacing:-.06em; white-space:nowrap; }
-.sk-next-mark svg,.sk-next-mark-accent { color:var(--sk-next-action); }
+.sk-next-mark { display:block; width:auto; height:64px; max-width:100%; object-fit:contain; }
 .sk-next-review-label { margin-left:auto; color:var(--sk-next-muted); font-size:12px; }
 .sk-next-content,.sk-next-home { width:min(100%,1440px); margin:auto; padding:clamp(16px,5vw,64px); display:grid; gap:clamp(16px,3vw,32px); }
 .sk-next-eyebrow { color:var(--sk-next-action); font-size:12px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }

@@ -18,7 +18,7 @@ The separate tooling lock is pending the first successful network-enabled instal
 
 ## Catalog
 
-- **Design Proposal / Ocean Club** (#198): new proposed visual direction, reusable candidate components and responsive Home screen. The existing Foundations and Local entry stories are comparison inventory, not the design target. Candidate navigation is story-local; no actual services.
+- **Design Proposal / Surf King** (#198): new proposed visual direction with the original card-back logo, reusable candidate components and responsive Home screen. The existing Foundations and Local entry stories are comparison inventory, not the design target. Candidate navigation is story-local; no actual services.
 
 - Design System / Foundations: actual setup/HUD palette, player colors, existing brand/type and action styles.
 - Screens / Local entry: actual homepage and four local setup variants; story-only link capture/configuration output.

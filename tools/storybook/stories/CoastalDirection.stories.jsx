@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { PLAYER_BOARD_COLORS } from '../../../src/constants/playerBoardColors'
 import { cardArt } from '../../../src/components/Board/r1CardArt'
 import R1Card from '../../../src/components/Board/R1Card'
+import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import './coastalDirection.css'
 
 // Candidate primitives: deliberately isolated until visual approval.
@@ -13,12 +14,7 @@ const colors = [
     ['Focus', '--sk-next-focus'], ['Danger', '--sk-next-danger'],
 ]
 function Mark() {
-    return <span className="sk-next-mark" aria-label="Surf King">
-        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <path d="M4 23c7 0 10-13 20-13 5 0 9 3 12 7-5-2-9-1-12 3 6-1 9 2 12 6-10-4-13 7-23 7-4 0-7-2-9-4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M17 7l4-4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-        </svg><span>SURF<span className="sk-next-mark-accent">KING</span></span>
-    </span>
+    return <img className="sk-next-mark" src={cardBack} alt="Surf King"/>
 }
 function Action({ tone = 'primary', children, ...props }) {
     return <button type="button" className={'sk-next-action sk-next-action--' + tone} {...props}>{children}</button>
@@ -38,8 +34,8 @@ function Shell({ children, onHome }) {
 function Foundations() {
     return <Shell><main className="sk-next-content">
         <p className="sk-next-eyebrow">01 / Visual direction</p>
-        <h1>Ocean Club</h1>
-        <p className="sk-next-lead">A contemporary surf-game interface. Deep ocean, seafoam actions, warm off-white type and crisp, restrained surfaces. Proposed wordmark, not a replacement for existing card art.</p>
+        <h1>Surf King — Visual direction</h1>
+        <p className="sk-next-lead">A contemporary surf-game interface. Deep ocean, seafoam actions, warm off-white type and crisp, restrained surfaces. The original Surf King card-back branding and artwork remain unchanged.</p>
         <Panel><h2>Semantic colors</h2><div className="sk-next-grid">{colors.map(([label, variable]) =>
             <div className="sk-next-swatch" key={variable}><span style={{ background: 'var(' + variable + ')' }}/><strong>{label}</strong><small>{variable}</small></div>)}</div></Panel>
         <Panel><h2>Player colors · unchanged</h2><div className="sk-next-grid">{PLAYER_BOARD_COLORS.map((color, i) =>
@@ -110,7 +106,7 @@ function Home() {
         <footer className="sk-next-footer"><span>Surf King · Play your way.</span><div className="sk-next-row"><Action tone="quiet" onClick={() => setDestination('Privacy Policy')}>Privacy</Action><Action tone="quiet" onClick={() => setDestination('Terms of Service')}>Terms</Action></div></footer>
     </main></Shell>
 }
-export default { title: 'Design Proposal/Ocean Club', parameters: { layout: 'fullscreen' } }
+export default { title: 'Design Proposal/Surf King', parameters: { layout: 'fullscreen' } }
 export const VisualDirection = { name: '01 - Visual direction', render: () => <Foundations/> }
 export const ComponentLibrary = { name: '02 - Component library', render: () => <Components/> }
 export const HomeScreen = { name: '03 - Home screen', render: () => <Home/> }
