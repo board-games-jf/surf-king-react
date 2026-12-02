@@ -31,40 +31,41 @@ export default function OnlineMatchHistory({ matchId, revision, connected, loadP
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(false)
     const [refresh, setRefresh] = useState(0)
-    const generation = useRef(0)
+    const generation = useRef({ value: 0 })
 
     useEffect(() => {
-        const ticket = ++generation.current
+        const sequence = generation.current
+        const ticket = ++sequence.value
         if (!open || !connected) { setLoading(false); return }
         setLoading(true)
         setError(false)
         Promise.resolve().then(() => loadPage(null)).then(incoming => {
-            if (ticket !== generation.current) return
+            if (ticket !== generation.current.value) return
             if (incoming?.matchId !== matchId || !Array.isArray(incoming.events)) throw new Error('Invalid history response')
             setPage(previous => mergeHistoryPage(previous, incoming))
         }).catch(() => {
-            if (ticket === generation.current) { setPage(null); setError(true) }
-        }).finally(() => { if (ticket === generation.current) setLoading(false) })
-        return () => { generation.current++ }
+            if (ticket === generation.current.value) { setPage(null); setError(true) }
+        }).finally(() => { if (ticket === generation.current.value) setLoading(false) })
+        return () => { sequence.value++ }
     }, [open, connected, matchId, revision, loadPage, refresh])
 
     const loadOlder = async () => {
         if (loading || !connected || page?.nextBeforeRevision == null) return
-        const ticket = ++generation.current
+        const ticket = ++generation.current.value
         const cursor = page.nextBeforeRevision
         setLoading(true)
         setError(false)
         try {
             const older = await loadPage(cursor)
-            if (ticket !== generation.current) return
+            if (ticket !== generation.current.value) return
             if (older?.matchId !== matchId || !Array.isArray(older.events) ||
                 older.events.some(event => event.revision >= cursor)) throw new Error('Invalid history response')
             setPage(previous => previous?.nextBeforeRevision === cursor
                 ? { ...previous, events: [...older.events, ...previous.events], nextBeforeRevision: older.nextBeforeRevision }
                 : previous)
         } catch {
-            if (ticket === generation.current) { setPage(null); setError(true) }
-        } finally { if (ticket === generation.current) setLoading(false) }
+            if (ticket === generation.current.value) { setPage(null); setError(true) }
+        } finally { if (ticket === generation.current.value) setLoading(false) }
     }
     const current = page?.matchId === matchId ? page : null
     return <aside className="r1-history" aria-label="Match history">
