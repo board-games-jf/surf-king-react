@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { localRoomConfig } = require('../src/server/localRoomConfig.cjs')
-const { checkOnlineStart } = require('./check-online-start.cjs')
+const { checkOnlineStart, requiresDurablePreflight } = require('./check-online-start.cjs')
 
 const env = {
     NODE_ENV: 'development', REACT_APP_ONLINE_ROOMS_PREVIEW: 'true',
@@ -86,4 +86,11 @@ test('invalid TLS configuration and client close errors fail without revealing s
             async end() { throw Error('private client diagnostic') },
         }),
     }), { message: 'Durable storage connection could not close safely.' })
+})
+
+test('standard startup skips offline and explicitly memory-only previews', () => {
+    assert.equal(requiresDurablePreflight(env), true)
+    assert.equal(requiresDurablePreflight({ ...env, REACT_APP_ONLINE_ROOMS_PREVIEW: 'false' }), false)
+    assert.equal(requiresDurablePreflight({ ...env, SURF_KING_ONLINE_STORAGE: 'memory' }), false)
+    assert.equal(requiresDurablePreflight({}), false)
 })

@@ -44,6 +44,13 @@ async function checkOnlineStart(env, {
     }
 }
 
+// The standard npm start lifecycle invokes this only for configured durable
+// local play. Offline and explicit memory previews retain their normal startup.
+function requiresDurablePreflight(env) {
+    return env.REACT_APP_ONLINE_ROOMS_PREVIEW === 'true' &&
+        env.SURF_KING_ONLINE_STORAGE === 'postgres'
+}
+
 async function main() {
     if (Number(process.versions.node.split('.')[0]) < 22) {
         console.error('Node.js 22+ is required.')
@@ -61,8 +68,9 @@ async function main() {
         return
     }
     try {
+        if (!requiresDurablePreflight(process.env)) return
         await checkOnlineStart(process.env)
-        console.log('Local online preflight passed. Starting http://localhost:3002 (durable storage).')
+        console.log('Local online durable storage preflight passed.')
     } catch (error) {
         console.error(error.message)
         process.exitCode = 1
@@ -70,4 +78,4 @@ async function main() {
 }
 
 if (require.main === module) main()
-module.exports = { checkOnlineStart }
+module.exports = { checkOnlineStart, requiresDurablePreflight }
