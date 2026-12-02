@@ -69,9 +69,18 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
   if (!graph) return fail('invalid hand surface')
   const branches = inferFingerBranches(graph.points, graph.neighbors, diagnostic)
   if (!branches) return null
-  const lateral = new THREE.Vector3().fromArray(branches[4].centers[3])
-    .sub(new THREE.Vector3().fromArray(branches[1].centers[3])).normalize()
-  if (lateral.lengthSq() < .5) return fail('invalid palm axis')
+  const lateral = new THREE.Vector3().fromArray(branches[4].centers[0])
+    .sub(new THREE.Vector3().fromArray(branches[1].centers[0])).normalize()
+  const along = new THREE.Vector3()
+  for (const branch of branches.slice(1)) {
+    along.add(new THREE.Vector3().fromArray(branch.centers[3]).sub(new THREE.Vector3().fromArray(branch.centers[0])))
+  }
+  along.normalize()
+  // The same index-to-pinky / distal frame has opposite palm-facing
+  // normals on left and right hands. Build each digit hinge from this plane.
+  const planeNormal = lateral.clone().cross(along).normalize()
+  if (lateral.lengthSq() < .5 || planeNormal.lengthSq() < .5) return fail('invalid palm axis')
+  const palmNormal = planeNormal.clone().multiplyScalar(side === 'Left' ? 1 : -1)
   const bones = [], inverses = [], assignments = new Map()
   for (const branch of branches) {
     let parent = hand
@@ -80,7 +89,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
     for (let j = 0; j < 3; j++) {
       const origin = new THREE.Vector3().fromArray(branch.centers[j])
       const y = new THREE.Vector3().fromArray(branch.centers[j + 1]).sub(origin).normalize()
-      const x = lateral.clone().addScaledVector(y, -lateral.dot(y)).normalize()
+      const x = y.clone().cross(planeNormal).normalize()
       if (x.lengthSq() < .5 || y.lengthSq() < .5) return fail('invalid digit axis')
       const z = x.clone().cross(y).normalize()
       const handLocal = new THREE.Matrix4().makeBasis(x, y, z).setPosition(origin)
@@ -99,7 +108,7 @@ function planHand(THREE, meshes, skeleton, side, nextIndex, diagnostic) {
     for (const { id, t } of branch.vertices) assignments.set(id, { indices, t })
   }
   diagnostic.joints = bones.length
-  return { handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex }
+  return { hand, handIndex, bones, inverses, assignments, refs: graph.refs, startIndex: nextIndex, palmNormal }
 }
 
 const hasFullHand = (bones, side) => ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
@@ -220,5 +229,6 @@ export function extendPreviewFingerRig(THREE, root) {
     if (!retained.has(original)) original.dispose()
   }
   skeleton.dispose()
+  for (const plan of plans) plan.hand.userData.previewPalmNormal = plan.palmNormal.toArray()
   return { available, unsupported, diagnostics }
 }
