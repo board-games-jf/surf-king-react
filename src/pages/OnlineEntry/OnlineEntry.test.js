@@ -1,6 +1,6 @@
 import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import OnlineEntry from './index'
 
 const initial = {
@@ -8,7 +8,7 @@ const initial = {
     profile: { nickname: 'Google Name', avatar: 'google', photo: 'https://lh3.googleusercontent.com/photo', saved: false },
 }
 
-function mount(result, overrides = {}) {
+function mount(result, overrides = {}, route = '/online') {
     const adapter = {
         allowLinking: false,
         restore: jest.fn().mockResolvedValue(result),
@@ -18,7 +18,7 @@ function mount(result, overrides = {}) {
         saveProfile: jest.fn(),
         ...overrides,
     }
-    render(<MemoryRouter><OnlineEntry adapter={adapter}/></MemoryRouter>)
+    render(<MemoryRouter initialEntries={[route]}><OnlineEntry adapter={adapter}/></MemoryRouter>)
     return adapter
 }
 
@@ -188,4 +188,82 @@ test('Resume Game finds only the existing authorized match and never creates one
     expect(screen.queryByRole('button', { name: 'Join room' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Back to online profile' }))
     expect(await screen.findByRole('button', { name: /Play with Friends/ })).toBeInTheDocument()
+})
+
+
+const savedIdentity = { ...initial, profile: { ...initial.profile, saved: true } }
+const recoveredMatch = {
+    id: 'recovered-room', viewerSeat: 0, hostSeat: 0, revision: 5, canLeave: false,
+    seats: [{ id: 0, controller: 'human' }, { id: 1, controller: 'easy' }],
+    match: { id: 'recovered-match', revision: 17, currentPlayer: 0, state: null },
+}
+
+test('returning to Play Online automatically resumes an unfinished match without creating one', async () => {
+    const roomRequest = jest.fn(async () => ({ room: recoveredMatch }))
+    let notify
+    const adapter = mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest,
+        subscribe: callback => { notify = callback; return () => {} },
+    })
+    expect(await screen.findByRole('heading', { name: 'Private match' })).toBeInTheDocument()
+    expect(roomRequest).toHaveBeenCalledWith(savedIdentity.subject, { action: 'mine' })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to online profile' }))
+    expect(await screen.findByRole('button', { name: /Resume Game/ })).toBeInTheDocument()
+    // Auth refresh must not trap the player in a resume loop.
+    act(() => notify())
+    await waitFor(() => expect(adapter.restore).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('heading', { name: 'Private match' })).not.toBeInTheDocument()
+    expect(roomRequest.mock.calls.every(([, command]) => command.action === 'mine')).toBe(true)
+})
+
+test('a finished match does not automatically reopen or block fresh entry', async () => {
+    const roomRequest = jest.fn(async () => ({ room: { ...recoveredMatch, canLeave: true } }))
+    mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest })
+    await waitFor(() => expect(roomRequest).toHaveBeenCalledTimes(1))
+    expect(await screen.findByRole('button', { name: /Play with Friends/ })).toBeEnabled()
+    expect(screen.queryByRole('heading', { name: 'Private match' })).not.toBeInTheDocument()
+})
+
+test('late automatic discovery cannot override a deliberate Friends selection', async () => {
+    let resolveDiscovery
+    const roomRequest = jest.fn()
+        .mockImplementationOnce(() => new Promise(resolve => { resolveDiscovery = resolve }))
+        .mockResolvedValue({ room: null })
+    mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest })
+    await waitFor(() => expect(resolveDiscovery).toBeDefined())
+    fireEvent.click(screen.getByRole('button', { name: /Play with Friends/ }))
+    expect(await screen.findByRole('button', { name: 'Create private room' })).toBeInTheDocument()
+    await act(async () => { resolveDiscovery({ room: recoveredMatch }) })
+    expect(screen.getByRole('button', { name: 'Create private room' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Private match' })).not.toBeInTheDocument()
+})
+
+test('incoming invitation retains the explicit join flow without entry discovery', async () => {
+    const invite = 'a'.repeat(43)
+    const roomRequest = jest.fn(async () => ({ room: null }))
+    mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest }, '/online?invite=' + invite)
+    expect(await screen.findByLabelText('Invitation link or code')).toHaveValue(invite)
+    expect(roomRequest).toHaveBeenCalledTimes(1)
+    expect(roomRequest).toHaveBeenCalledWith(savedIdentity.subject, { action: 'mine' })
+})
+
+test('failed automatic discovery leaves explicit Resume available', async () => {
+    const roomRequest = jest.fn().mockRejectedValueOnce(Error('TEMPORARY_UNAVAILABLE')).mockResolvedValue({ room: null })
+    mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest })
+    await waitFor(() => expect(roomRequest).toHaveBeenCalledTimes(1))
+    fireEvent.click(await screen.findByRole('button', { name: /Resume Game/ }))
+    expect(await screen.findByText('No active private match for this account.')).toBeInTheDocument()
+})
+
+test('rooms disabled never triggers automatic room discovery', async () => {
+    const roomRequest = jest.fn()
+    const first = mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: false, roomRequest })
+    expect(await screen.findByRole('button', { name: /Resume Game/ })).toBeDisabled()
+    expect(first.roomRequest).not.toHaveBeenCalled()
+})
+
+test('unsaved identity never triggers automatic room discovery', async () => {
+    const roomRequest = jest.fn()
+    mount({ status: 'ready', identity: initial }, { roomsAvailable: true, roomRequest })
+    expect(await screen.findByRole('button', { name: 'Save profile' })).toBeEnabled()
+    expect(roomRequest).not.toHaveBeenCalled()
 })
