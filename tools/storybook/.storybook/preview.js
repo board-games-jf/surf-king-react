@@ -19,6 +19,6 @@ export default {
                 largeDesktop: size('Large desktop · 1920 × 1080', 1920, 1080, 'desktop'),
             },
         },
-        options: { storySort: { order: ['Design System', 'Components', 'Screens', 'Online', 'Gameplay'] } },
+        options: { storySort: { order: ['Design Proposal', 'Design System', 'Components', 'Screens', 'Online', 'Gameplay'] } },
     },
 }
