@@ -422,6 +422,7 @@ export default function ArtReviewPage() {
         applyGesture: (side, gesture, direction) => {
           const state = poseEditor?.applyHandGesture(side, gesture, direction)
           renderer.domElement.dataset.fistContact = JSON.stringify(poseEditor?.fistDiagnostics() || {})
+          renderer.domElement.dataset.gestureContact = JSON.stringify(poseEditor?.gestureDiagnostics() || {})
           return state
         },
         resetHand: side => poseEditor?.resetHand(side),

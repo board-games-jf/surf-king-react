@@ -1,12 +1,13 @@
 import { HAND_DIGITS, HAND_GESTURES, HAND_SIDES, handGestureAngles } from './handGestures'
-import { solveContactFist } from './contactFist'
+import { solveContactGesture } from './contactFist'
 
 // Temporary local-space offsets relative to the pose captured on entry.
 export function createFreePoseEditor(THREE, root) {
   const entries = []
-  const seen = new Set()
+  const seen = new Set(), meshes = []
   root.traverse(node => {
     if (!node.isSkinnedMesh) return
+    meshes.push(node)
     node.skeleton.bones.forEach(bone => {
       if (seen.has(bone)) return
       seen.add(bone)
@@ -15,7 +16,7 @@ export function createFreePoseEditor(THREE, root) {
   })
   const joints = entries.map(({ bone }, id) => ({ id, name: bone.name || 'Joint ' + (id + 1) }))
   let selectedId = joints.length ? 0 : null
-  let fistDiagnostics = {}
+  let fistDiagnostics = {}, gestureDiagnostics = {}
   const snapshot = () => ({
     joints, selectedId, angles: entries[selectedId]?.angles.slice() || [0, 0, 0]
   })
@@ -36,6 +37,7 @@ export function createFreePoseEditor(THREE, root) {
   return {
     snapshot,
     fistDiagnostics: () => fistDiagnostics,
+    gestureDiagnostics: () => gestureDiagnostics,
     selectedBone: () => entries[selectedId]?.bone,
     select(id) {
       if (Number.isInteger(id) && entries[id]) selectedId = id
@@ -56,19 +58,39 @@ export function createFreePoseEditor(THREE, root) {
       // Bilateral gestures are atomic; never silently pose only one hand.
       if (plans.some(plan => plan.chains.some(chain => chain.some(entry => !entry)))) return snapshot()
       fistDiagnostics = {}
+      gestureDiagnostics = {}
       plans.forEach(plan => {
         const sign = (typeof direction === 'object' && direction !== null ? direction[plan.side] : direction) < 0 ? -1 : 1
         const initial = plan.chains.map((chain, i) => chain.map((_, j) =>
           handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side)))
         const wrist = entries.find(entry => entry.bone.name === plan.side + 'Hand')
         // Rest-space targets are independent of wrist/body posing and previous edits.
-        const result = gesture === 'fist' && sign > 0
-          ? solveContactFist(wrist?.bone.userData.previewFistGeometry, initial, plan.side) : null
-        if (result) fistDiagnostics[plan.side] = result.diagnostics
+        const geometry = wrist?.bone.userData.previewFistGeometry
+        const result = sign > 0 ? solveContactGesture(geometry, initial, plan.side, gesture) : null
+        if (result && gesture === 'fist') fistDiagnostics[plan.side] = result.diagnostics
         plan.chains.forEach((chain, i) => chain.forEach((entry, j) => {
           entry.angles = result?.angles[i][j] || handGestureAngles(gesture, HAND_DIGITS[i], j, plan.side, sign)
           apply(entry)
         }))
+        if (result && gesture !== 'fist') {
+          gestureDiagnostics[plan.side] = result.diagnostics.map((diagnostic, i) => {
+            const digit = geometry.digits[i]
+            const center = new THREE.Vector3()
+            let count = 0
+            for (const mesh of meshes) {
+              const indices = mesh.userData.previewFingerTips?.[plan.side]?.[digit.name] || []
+              for (const index of indices) {
+                const p = mesh.applyBoneTransform(index, new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, index))
+                center.add(wrist.bone.worldToLocal(mesh.localToWorld(p)))
+                count++
+              }
+            }
+            if (!count) return { ...diagnostic, surface: null }
+            center.divideScalar(count).sub(new THREE.Vector3().fromArray(digit.centers[0]))
+            return { ...diagnostic, surface: { samples: count, extension: center.length() / digit.length,
+              alignment: diagnostic.direction ? center.clone().normalize().dot(new THREE.Vector3().fromArray(diagnostic.direction)) : null } }
+          })
+        }
       })
       return snapshot()
     },
