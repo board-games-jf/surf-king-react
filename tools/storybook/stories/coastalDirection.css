@@ -85,3 +85,19 @@
 .sk-next-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 @media(max-width:700px) { .sk-next-hero,.sk-next-home-tools { grid-template-columns:minmax(0,1fr); } .sk-next-hero-art { grid-row:1; min-height:160px; padding:20px; } .sk-next-crest { width:min(100%,190px); } .sk-next-review-label { margin-left:0; } .sk-next-brand-reference { grid-template-columns:minmax(0,1fr); } }
 @media(prefers-reduced-motion:reduce) { .sk-next-action { transition:none; } .sk-next-action:not(:disabled):active { transform:none; } }
+
+/* Identity shares the same theme tokens, actions and panels. */
+.sk-next-auth-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; gap:20px; }
+.sk-next-auth-panel { max-width:100%; }
+.sk-next-auth-panel > .sk-next-action { width:100%; }
+.sk-next-auth-context { color:var(--sk-next-muted); }
+.sk-next-auth-context h2 { color:var(--sk-next-text); }
+.sk-next-auth-form,.sk-next-play-options { display:grid; gap:12px; }
+.sk-next-auth-form .sk-next-field { max-width:none; }
+.sk-next-auth-divider { display:flex; align-items:center; gap:12px; color:var(--sk-next-muted); font-size:13px; }
+.sk-next-auth-divider::before,.sk-next-auth-divider::after { content:""; height:1px; background:var(--sk-next-edge); flex:1; }
+.sk-next-profile-heading { display:flex; align-items:center; gap:12px; min-width:0; }
+.sk-next-profile-avatar { flex:0 0 48px; height:48px; display:grid; place-items:center; border-radius:50%; background:var(--sk-next-raised); color:var(--sk-next-action); font-weight:750; font-size:22px; }
+.sk-next-avatar-options { display:flex; flex-wrap:wrap; gap:12px; border:1px solid var(--sk-next-edge); border-radius:12px; min-width:0; padding:10px 12px; }
+.sk-next-avatar-options input { accent-color:var(--sk-next-action); }
+@media(max-width:700px) { .sk-next-auth-grid { grid-template-columns:minmax(0,1fr); } }

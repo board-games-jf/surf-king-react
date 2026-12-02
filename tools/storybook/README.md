@@ -40,3 +40,5 @@ Isolated stories demonstrate visual state; they do not simulate rule outcomes. M
 The pull-request workflow builds the local Storybook, exercises component stories including card inspection and the Fixed/Dynamic turn dock at six viewport sizes, runs all eight edition/view initial-match combinations in Chromium, and retains review screenshots. No deployment step. The first successful install also retains the resolved tooling lock for review.
 
 References: https://storybook.js.org/docs/8/get-started/frameworks/react-webpack5 and https://storybook.js.org/docs/8/essentials/viewport.
+
+The proposed Online identity story and Public Home's Play online path show the existing Google/Guest flow in the new theme using explicit local scenario state. Google profile data is illustrative; no provider sign-in, real identity or room command. Guest warnings and the existing nickname normalization are retained.
