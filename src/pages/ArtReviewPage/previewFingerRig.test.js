@@ -5,7 +5,7 @@ import { createFreePoseEditor } from './freePoseEditor'
 
 // Deliberately synthetic connected graph with a palm and five distal branches.
 // This tests geometry/skin invariants, not the appearance of the supplied GLBs.
-function handFixture(count = 5, mirror = 1, scale = 1) {
+function handFixture(count = 5, mirror = 1, scale = 1, pinkyLength = 5) {
   const points = [], neighbors = [], edges = []
   const add = p => {
     points.push(p.map((x, i) => x * scale * (i === 1 ? mirror : 1)))
@@ -31,7 +31,7 @@ function handFixture(count = 5, mirror = 1, scale = 1) {
     { x: 32, y: 3, dir: [1, 0], len: 6 },
     { x: 32, y: 9, dir: [1, 0], len: 7 },
     { x: 32, y: 15, dir: [1, 0], len: 6.5 },
-    { x: 32, y: 21, dir: [1, 0], len: 5 }
+    { x: 32, y: 21, dir: [1, 0], len: pinkyLength }
   ]
   for (const s of specs.slice(0, count)) {
     let last = grid[s.x][s.y]
@@ -56,6 +56,18 @@ describe('finger topology and weights', () => {
       const ids = branches.flatMap(b => b.vertices.map(v => v.id))
       expect(new Set(ids).size).toBe(ids.length)
       for (const b of branches) expect(b.centers).toHaveLength(4)
+    }
+  })
+
+  test('accepts a separated short pinky but still rejects a truncated branch', () => {
+    for (const mirror of [-1, 1]) {
+      const short = handFixture(5, mirror, 1, 2.2)
+      const diagnostics = {}
+      const branches = inferFingerBranches(short.points, short.neighbors, diagnostics)
+      expect(diagnostics.proportions.orderedLengths[3]).toBeLessThan(.5)
+      expect(branches?.map(b => b.name)).toEqual(['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'])
+      const truncated = handFixture(5, mirror, 1, 1.9)
+      expect(inferFingerBranches(truncated.points, truncated.neighbors)).toBeNull()
     }
   })
 
@@ -146,12 +158,12 @@ describe('weighted finger preview with Three.js skinning', () => {
     expect(mesh.skeleton.bones).toHaveLength(33)
     editor.applyHandGesture('Left', 'shaka')
     const angles = name => editor.select(editor.snapshot().joints.find(j => j.name === name).id).angles
-    expect(angles('LeftHandThumb1')).toEqual([0, 0, 0])
-    expect(angles('LeftHandIndex1')).toEqual([55, 0, 0])
-    expect(angles('LeftHandPinky1')).toEqual([0, 0, 0])
+    expect(angles('LeftHandThumb1')).toEqual([-5, 0, 18])
+    expect(angles('LeftHandIndex1')).toEqual([65, 0, 0])
+    expect(angles('LeftHandPinky1')).toEqual([0, 0, -16])
     expect(angles('RightHandIndex1')).toEqual([0, 0, 0])
     editor.applyHandGesture('Left', 'fist', -1)
-    expect(angles('LeftHandIndex1')).toEqual([-55, 0, 0])
+    expect(angles('LeftHandIndex1')).toEqual([-65, 0, 0])
     editor.applyHandGesture('Left', 'open')
     expect(angles('LeftHandIndex1')).toEqual([0, 0, 0])
   })
