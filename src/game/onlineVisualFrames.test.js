@@ -68,3 +68,25 @@ test('card, cyclone and later movement are kept in accepted action order; missin
     expect(gap.queue).toEqual([])
     expect(createOnlineTerrainPlayback(latest, 4, 'match').queue).toEqual([])
 })
+
+test('combat and victory groups preserve public outcomes before terminal presentation', () => {
+    const before = state(1, { players: { ...state(1).players,
+        1: { position: 1, cellPosition: 2, energy: 1, activeCard: [], fellOffTheBoard: -1 } } })
+    const combat = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1, attackerDice: [6], defenderDice: [1] }
+    const middle = { ...before, combatVisualEvent: combat, players: { ...before.players,
+        1: { ...before.players[1], energy: 0, fellOffTheBoard: 1 } } }
+    const latest = { ...middle, winner: 0, winnerReason: 'dominion' }
+    const playback = updateOnlineTerrainPlayback(createOnlineTerrainPlayback(before, 0, 'match'),
+        latest, 4, [visualFrame(0, 2, middle), visualFrame(2, 4, latest)], 'match')
+    expect(playback.queue.map(c => c.kind)).toEqual(['combat', 'fall', 'victory'])
+    expect(playback.queue[0]).toEqual(expect.objectContaining({ attackerDice: [6], defenderDice: [1], defenderLoss: 1 }))
+    const finalMap = { ...snapshot(latest), winnerPlayerId: '0',
+        players: [{ id: '0', cellId: 1, fallen: false }, { id: '1', cellId: 2, fallen: true }] }
+    const first = projectTerrainSnapshot(finalMap, playback, false, 100)
+    expect(first.winnerPlayerId).toBeUndefined()
+    expect(first.players[1].fallen).toBe(false)
+    const fall = advanceTerrainPlayback(playback, playback.queue[0].key)
+    expect(projectTerrainSnapshot(finalMap, fall, false, 200).players[1].fallen).toBe(true)
+    const victory = advanceTerrainPlayback(fall, fall.queue[0].key)
+    expect(projectTerrainSnapshot(finalMap, victory, false, 300).winnerPlayerId).toBe('0')
+})

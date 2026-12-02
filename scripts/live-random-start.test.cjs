@@ -118,6 +118,13 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
     assert.equal(event.revision, next.revision)
     assert.equal(event.seat, active)
     assert.equal(event.type, 'quickManeuver')
+    const visualFrames = played.body.room.match.visualFrames
+    assert.equal(visualFrames.length, 1)
+    assert.deepEqual(next.visualFrames, visualFrames)
+    assert.equal(visualFrames[0].fromRevision, activeView.revision)
+    assert.equal(visualFrames[0].revision, next.revision)
+    assert.equal(visualFrames[0].visual.players[active].cellPosition, next.state.G.players[active].cellPosition)
+    assert.doesNotMatch(JSON.stringify(visualFrames), /"hand"|"handCount"|"cards"|"deck"|"args"|"commandId"|"seed"|"plugins"|"subject"/)
     assert.ok(event.details.some(detail => detail.kind === 'hex' && detail.id === intent.args[0]))
     assert.doesNotMatch(JSON.stringify(hostHistory), /"hand"|"cards"|"deck"|"args"|"commandId"|"seed"|"plugins"|"subject"/)
     assert.deepEqual((await request(1, { ...historyRequest, beforeRevision: next.revision })).body.history.events, [])
@@ -156,6 +163,8 @@ test('two authenticated HTTP clients start and play Dynamic Random', async t => 
     callback()
     const advanced = (await request(2, { action: 'mine' })).body.room.match
     assert.ok(advanced.revision > soloView.revision)
+    assert.equal(advanced.visualFrames.at(-1).fromRevision, soloView.revision)
+    assert.equal(advanced.visualFrames.at(-1).revision, advanced.revision)
     const soloHistory = { action: 'history', roomId: solo.body.room.id, matchId: soloView.id, beforeRevision: null }
     const botHistory = await request(2, soloHistory)
     assert.equal(botHistory.status, 200)
