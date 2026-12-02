@@ -33,6 +33,11 @@ async function main() {
             } finally { await page.close() }
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
+            await open('Design System/Foundations', 'Brand And Type', viewport, async page => {
+                await page.getByRole('heading', { name: 'Brand and typography baseline' }).waitFor()
+                await page.getByRole('img', { name: 'Surf King' }).evaluate(img => img.decode())
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            })
             await open('Design System/Foundations', 'Existing Palette', viewport, async page => {
                 await page.getByRole('heading', { name: 'Existing visual foundations' }).waitFor()
                 assert.equal(await page.locator('.sk-review-swatch').count(), 16)
