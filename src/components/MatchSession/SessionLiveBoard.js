@@ -32,7 +32,8 @@ export default function SessionLiveBoard({ session, ...presentation }) {
         <MatchVictory key={resultKey} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
             reduced={playback.reducedMotion} viewMode={viewMode} onSkip={playback.skipVictory}
             onBackToBoard={() => { playback.skipVictory(); inspection.inspect(resultKey) }}
-            claimFireworks={() => inspection.claimFireworks(resultKey)}/>
+            claimFireworks={() => inspection.claimFireworks(resultKey)}
+            onLeave={presentation.onLeave} leaveDisabled={presentation.locked} resultError={presentation.resultError}/>
     </main>
     return <>
         <SessionBoard {...presentation} session={session} state={state} terrainPlayback={playback}
