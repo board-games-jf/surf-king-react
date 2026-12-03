@@ -6,6 +6,8 @@
 
 ## Confirmed direction
 
+- Internationalize all player-facing UX/UI from the outset in English, European Portuguese, Brazilian Portuguese, French and Spanish. Every new message requires all five locales; existing untranslated surfaces require migration and review. Preserve rules, identifiers and original assets across languages.
+
 - Surf King is a turn-based board game with **53 logical hexagonal cells**.
 - A **hybrid 3D board** is desired: clear hex boundaries with ocean, waves, and 3D characters.
 - Players should be able to choose between 2D and 3D representations of the same match without restarting it.

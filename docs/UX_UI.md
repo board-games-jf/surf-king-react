@@ -19,6 +19,10 @@ The reference implementation is [coastalDirection.css](../tools/storybook/storie
 
 Use a consistent primary/secondary/quiet/destructive action hierarchy, accessible icon labels, selected/disabled/loading/error/empty states, and clear focus. Keep touch targets comfortable (target 44 CSS px). Never rely on color alone for meaning. Prefer fluid layouts and meaningful space use over fixed desktop dimensions, oversized cards, or hidden controls. Validate contrast rather than assume it. Test keyboard, touch and reduced motion.
 
+### Internationalization from day one
+
+Five required locales: English (en), Portuguese (Portugal, pt-PT), Portuguese (Brazil, pt-BR), French (fr), Spanish (es). Use the existing react-intl-universal catalogs under public/locales; retain legacy ptBR filename compatibility until migration. New player-visible strings, accessibility labels, feedback, errors, rule explanations and legal information require locale keys and all five translations in the same change. Never derive rule IDs, card IDs, state, commands or authorization from translated labels. Use interpolated messages, locale-aware pluralization, numbers/dates and layout expansion; keep names and original artwork unchanged. Provide a compact language selector with autonyms. Preserve state when switching. Production must persist preference and choose a supported browser locale or English fallback; verify independently of authentication. Storybook must review every locale in both themes and small viewports. No language-specific duplicated components. Legacy untranslated surfaces and legal drafts remain tracked migration gaps, not completed localization.
+
 ## 3. Home and ambient scene — owner-approved direction
 
 The approved visual reference is Storybook **Design Proposal / Surf King / 03 - Public home** and the related Development home, Online identity and Returning player stories. Keep the whole-screen coastal landscape, original logo and art composition (Big wave and Hang loose), and readable, quiet foreground controls. Do not regress to a boxed static landing page or generic login form.
