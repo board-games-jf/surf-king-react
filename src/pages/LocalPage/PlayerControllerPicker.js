@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Popover from '@mui/material/Popover'
 import Chevron from '../../components/Icons/Chevron'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
+import { visibleControllerCount, visibleControllerOptions } from './controllerCarouselLayout'
 
 const choices = ['human', ...BOT_LEVELS]
 
@@ -24,7 +25,7 @@ export function ControllerIcon({ level }) {
     </svg>
 }
 
-// Controlled carousel shared by match setup and the lobby. No admission or game logic.
+// Controlled responsive chooser. Width changes never change the selected controller.
 export function ControllerCarousel({ value, onChange, text, disabled = false, botsOnly = false, label }) {
     const options = botsOnly ? BOT_LEVELS : choices
     const index = Math.max(0, options.indexOf(value))
@@ -32,10 +33,33 @@ export function ControllerCarousel({ value, onChange, text, disabled = false, bo
     const next = options[(index + 1) % options.length]
     const name = level => text ? text(level) : botLabel(level)
     const describe = (key, level) => text ? text(key, { controller: name(level) }) : (key === 'previousController' ? 'Previous: ' : 'Next: ') + name(level)
-    return <div className="sk-controller-carousel" role="group" aria-label={label} data-controller={value}>
-        <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('previousController', previous)} title={describe('previousController', previous)} onClick={() => onChange(previous)}><Chevron direction="left"/></button>
-        <span className="sk-controller-current" aria-live="polite"><ControllerIcon level={value}/><span>{name(value)}</span></span>
-        <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('nextController', next)} title={describe('nextController', next)} onClick={() => onChange(next)}><Chevron direction="right"/></button>
+    const root = useRef(null)
+    const [width, setWidth] = useState(0)
+    useEffect(() => {
+        const node = root.current
+        if (!node) return
+        const update = () => setWidth(node.clientWidth)
+        update()
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', update)
+            return () => window.removeEventListener('resize', update)
+        }
+        const observer = new ResizeObserver(update)
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [])
+    const count = visibleControllerCount(width, options.length)
+    const visible = visibleControllerOptions(options, value, count)
+    const compact = count < options.length
+    return <div ref={root} className="sk-controller-carousel" role="group" aria-label={label} data-controller={value} data-visible-count={count} data-compact={compact}>
+        {compact && <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('previousController', previous)} title={describe('previousController', previous)} onClick={() => onChange(previous)}><Chevron direction="left"/></button>}
+        <div className="sk-controller-visible" style={{ '--sk-controller-count': count }}>
+            {visible.map(level => <button key={level} type="button" className="sk-controller-option" aria-pressed={value === level} disabled={disabled} onClick={() => { if (level !== value) onChange(level) }}>
+                <ControllerIcon level={level}/><span>{name(level)}</span>
+            </button>)}
+        </div>
+        {compact && <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('nextController', next)} title={describe('nextController', next)} onClick={() => onChange(next)}><Chevron direction="right"/></button>}
+        <span className="sk-controller-announcement" aria-live="polite">{name(value)}</span>
     </div>
 }
 
@@ -58,7 +82,7 @@ export default function PlayerControllerPicker({ participants, onChange, onPrese
                 <button type="button" onClick={() => applyPreset('hard')}><ControllerIcon level="hard"/> {label("allBots", undefined, "vs AI")}</button>
             </div>
         </div>
-        <div className="sk-setup-controller-grid">
+        <div className="sk-setup-controller-grid" data-variant={variant}>
             {participants.map((value, id) => <div key={id} role="group" aria-label={playerName(id)}>
                 {variant === 'carousel' && !(lockFirst && id === 0) ? <div className="sk-controller-carousel-seat" style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}><span className="sk-controller-number" aria-hidden="true">{id + 1}</span><ControllerCarousel value={value} text={text} label={playerName(id)} botsOnly={botsOnly} onChange={level => onChange(id, level)}/></div> :
                 <button type="button" className="sk-controller-seat" style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}

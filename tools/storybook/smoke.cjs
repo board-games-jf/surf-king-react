@@ -260,12 +260,20 @@ async function main() {
             assert.equal(await picker.getByRole('button', { name: 'Your seat: Human' }).isDisabled(), true)
             assert.equal(await picker.locator('[data-controller="hard"]').count(), 3)
             const first = picker.locator('.sk-controller-carousel').first()
-            await first.getByRole('button', { name: 'Next: Human' }).click()
-            await first.getByRole('button', { name: 'Next: Bot · Easy' }).click()
+            const choose = async (control, level, label) => {
+                for (let i = 0; i < 4; i++) {
+                    if (await control.getAttribute('data-controller') === level) return
+                    const direct = control.getByRole('button', { name: label, exact: true })
+                    if (await direct.count()) await direct.click()
+                    else await control.getByRole('button', { name: /^Next:/ }).click()
+                }
+                assert.equal(await control.getAttribute('data-controller'), level)
+            }
+            await choose(first, 'easy', 'Bot · Easy')
             assert.equal(await first.getAttribute('data-controller'), 'easy')
             await picker.getByRole('button', { name: 'All humans' }).click()
             assert.equal(await picker.locator('[data-controller="human"]').count(), 3)
-            await first.getByRole('button', { name: 'Next: Bot · Easy' }).click()
+            await choose(first, 'easy', 'Bot · Easy')
             await picker.getByRole('button', { name: 'All bots' }).click()
             assert.equal(await picker.locator('[data-controller="easy"]').count(), 1)
             assert.equal(await picker.locator('[data-controller="hard"]').count(), 2)
@@ -291,7 +299,10 @@ async function main() {
             assert.notEqual(await invitation.inputValue(), before)
             await lobby.getByRole('button', { name: 'Ready', exact: true }).click()
             assert.equal(await lobby.getByRole('button', { name: 'Start game', exact: true }).isDisabled(), true)
-            await lobby.getByRole('group', { name: 'Change controller: Player 2' }).getByRole('button', { name: 'Previous: Bot · Hard' }).click()
+            const controller = lobby.getByRole('group', { name: 'Change controller: Player 2' })
+            const hard = controller.getByRole('button', { name: 'Bot · Hard', exact: true })
+            if (await hard.count()) await hard.click()
+            else await controller.getByRole('button', { name: 'Previous: Bot · Hard' }).click()
             assert.equal(await lobby.getByRole('button', { name: 'Ready', exact: true }).getAttribute('aria-pressed'), 'false')
             await lobby.getByRole('button', { name: 'Ready', exact: true }).click()
             assert.equal(await lobby.getByRole('button', { name: 'Start game', exact: true }).isDisabled(), false)
@@ -303,6 +314,26 @@ async function main() {
             assert.equal(await page.locator('.sk-next-auth-inline').getAttribute('data-game-action'), 'startMatch')
             await page.getByRole('button', { name: 'Quitter le salon' }).click()
             await page.getByRole('button', { name: 'Jouer', exact: true }).waitFor()
+        })
+        await open('Design Proposal/Surf King', '09 - Participant controller', { width: 1440, height: 900 }, async page => {
+            const wrapper = page.locator('.sk-controller-review-width')
+            const control = wrapper.locator('.sk-controller-carousel')
+            for (const [width, count] of [[500,4],[440,3],[324,2],[208,1],[500,4]]) {
+                await wrapper.evaluate((el, width) => { el.style.width = width + 'px' }, width)
+                await page.waitForFunction(({ count }) => document.querySelector('.sk-controller-review-width .sk-controller-carousel')?.dataset.visibleCount === String(count), { count })
+                assert.equal(await control.locator('.sk-controller-option').count(), count)
+                assert.equal(await control.locator('.sk-controller-step').count(), count === 4 ? 0 : 2)
+                assert.equal(await control.getAttribute('data-controller'), 'hard')
+                assert.equal(await control.locator('[aria-pressed="true"]').count(), 1)
+                assert.ok(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 2))
+            }
+            await control.getByRole('button', { name: 'Easy bot', exact: true }).click()
+            assert.equal(await control.getAttribute('data-controller'), 'easy')
+            await wrapper.evaluate(el => { el.style.width = '208px' })
+            await page.waitForFunction(() => document.querySelector('.sk-controller-review-width .sk-controller-carousel')?.dataset.visibleCount === '1')
+            assert.equal(await control.getAttribute('data-controller'), 'easy')
+            await control.getByRole('button', { name: 'Next: Medium bot' }).click()
+            assert.equal(await control.getAttribute('data-controller'), 'medium')
         })
         await open('Components/Cards', 'Interactive face', { width: 390, height: 844 }, async page => {
             const card = page.getByRole('button', { name: 'Island', exact: true })

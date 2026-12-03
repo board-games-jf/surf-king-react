@@ -256,11 +256,19 @@
 .sk-next-auth-inline { width:100%; }
 .sk-next .sk-setup-controller-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
 .sk-next .sk-controller-carousel-seat { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:center; gap:6px; min-width:0; padding:4px; background:var(--sk-next-raised); border:1px solid var(--sk-next-edge); border-inline-start:3px solid var(--sk-seat-color); border-radius:12px; }
-.sk-controller-carousel { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:stretch; min-width:0; width:100%; gap:2px; }
-.sk-next .sk-controller-step { display:grid; place-items:center; min-width:44px; min-height:44px; padding:0; color:var(--sk-next-text); border:1px solid var(--sk-next-edge); border-radius:10px; background:var(--sk-next-surface); cursor:pointer; }
-.sk-next .sk-controller-step:disabled { opacity:.5; cursor:not-allowed; }
-.sk-next .sk-controller-current { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; text-align:center; font-size:12px; font-weight:650; min-width:0; overflow-wrap:anywhere; }
-.sk-controller-current svg { width:24px; height:24px; flex:none; }
+/* Shared responsive control: direct choices first, arrow navigation only when needed. */
+.sk-next .sk-setup-controller-grid[data-variant="carousel"] { grid-template-columns:minmax(0,1fr); }
+.sk-controller-carousel { position:relative; display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; min-width:0; width:100%; gap:4px; }
+.sk-controller-carousel[data-compact="true"] { grid-template-columns:44px minmax(0,1fr) 44px; }
+.sk-controller-visible { display:grid; grid-template-columns:repeat(var(--sk-controller-count),minmax(0,1fr)); gap:4px; min-width:0; }
+.sk-next .sk-controller-step,.sk-next .sk-controller-option { display:flex; align-items:center; justify-content:center; min-width:0; min-height:44px; padding:4px; color:var(--sk-next-text); border:1px solid var(--sk-next-edge); border-radius:10px; background:var(--sk-next-surface); cursor:pointer; }
+.sk-next .sk-controller-step { min-width:44px; padding:0; }
+.sk-next .sk-controller-option { flex-wrap:wrap; gap:4px; font-size:12px; font-weight:650; text-align:center; overflow-wrap:anywhere; }
+.sk-controller-option span { min-width:0; overflow-wrap:anywhere; }
+.sk-controller-option svg { width:24px; height:24px; flex:none; }
+.sk-next .sk-controller-option[aria-pressed="true"] { background:var(--sk-next-selection); border-color:var(--sk-next-selected-edge); }
+.sk-next .sk-controller-step:disabled,.sk-next .sk-controller-option:disabled { opacity:.65; cursor:not-allowed; }
+.sk-controller-announcement { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 .sk-next-lobby-controller { grid-column:2/-1; width:100%; }
 @media(max-width:700px) {
     .sk-next-brand { gap:5px; }
