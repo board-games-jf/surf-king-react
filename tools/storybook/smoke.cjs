@@ -804,6 +804,20 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }
+        for (const [edition, theme, viewport] of [
+            ['dynamic', 'light', { width: 1440, height: 900 }],
+            ['fixed', 'dark', { width: 320, height: 460 }],
+        ]) {
+            await open('Patterns/Surfboard HUD', 'Recovery (R1)', viewport, async page => {
+                const dock = page.getByRole('group', { name: 'Player control dock' })
+                const recovery = dock.getByRole('group', { name: 'Recovery options' })
+                await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
+                assert.equal(await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).isEnabled(), true)
+                assert.match(await dock.locator('.sk-energy-value').innerText(), /0\/5/)
+                assert.equal(await dock.locator('.sk-surfboard-deck').isVisible(), false)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            }, { edition, theme })
+        }
         for (const [name, viewport, theme, options, choice, confirm, edition] of [
             ['Free movement', { width: 1440, height: 900 }, 'light', 1, /Move.*Free/, 'Confirm move', 'dynamic'],
             ['Hazardous movement', { width: 320, height: 568 }, 'dark', 1, /Move.*energy/, 'Confirm move', 'dynamic'],

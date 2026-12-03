@@ -420,7 +420,7 @@
    inventory has a reserved wing; the avatar is centered on the board;
    remaining actions occupy the nose. Waiting has no invented action. */
 @media (min-width: 1200px) and (min-height: 651px) {
-    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) {
         width: min(660px, 100%);
         max-width: 100%;
         min-height: 132px;
@@ -435,11 +435,11 @@
         border: 0;
         box-shadow: none;
     }
-    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-surfboard-deck {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-surfboard-deck {
         display: block;
         filter: drop-shadow(0 4px 8px var(--sk-next-depth));
     }
-    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-resources {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-resources {
         grid-area: identity;
         grid-template-areas: "avatar" "identity" "energy";
         grid-template-columns: minmax(0, max-content);
@@ -448,7 +448,7 @@
         background-color: var(--sk-next-surface);
         border-radius: 24px;
     }
-    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-resources:has(> .sk-personal-cards) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-resources:has(> .sk-personal-cards) {
         grid-template-areas: "cards avatar" "cards identity" "cards energy";
         grid-template-columns: auto minmax(0, max-content);
     }
@@ -462,11 +462,11 @@
         font-size: 13px;
         gap: 4px;
     }
-    .sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-viewer-hand-toggle {
         grid-area: inventory;
         order: 0;
     }
-    .sk-next-match .surf-match .sk-personal-dock:not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) > .r1-turn-progress {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .r1-turn-progress {
         grid-area: actions;
         justify-self: stretch;
         width: 100%;
@@ -475,26 +475,26 @@
         border-radius: 20px;
         align-items: center;
     }
-    .sk-next-match .surf-match .sk-personal-dock:not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) > .r1-turn-progress > .r1-turn-summary {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .r1-turn-progress > .r1-turn-summary {
         width: 100%;
         justify-content: center;
         align-items: center;
         position: static;
     }
-    .sk-next-match .surf-match .sk-personal-dock:not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) > .r1-turn-progress > .r1-turn-summary > .r1-turn-card {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .r1-turn-progress > .r1-turn-summary > .r1-turn-card {
         position: absolute;
         left: 18%;
         top: 50%;
         transform: translate(-50%, -50%);
     }
-    .sk-next-match .surf-match .sk-personal-dock > .sk-personal-dock-guidance {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-dock-guidance {
         grid-area: guidance;
         background-color: var(--sk-next-surface);
         border-radius: 10px;
         padding-inline: 5px;
     }
-    .sk-next-match .surf-match .sk-personal-dock > .surf-turn,
-    .sk-next-match .surf-match .sk-personal-dock > .r1-action-bar {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .surf-turn,
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :has(> .surf-turn), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .r1-action-bar {
         grid-area: actions;
     }
     .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-icon {

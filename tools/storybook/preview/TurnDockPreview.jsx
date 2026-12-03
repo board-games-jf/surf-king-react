@@ -12,7 +12,7 @@ const cardNames = ['Amulet', 'Energy x2', 'Island', 'Stone', 'Lifeguard float']
 
 // Visual fixture only: use real card definitions and the actual production HUD.
 // Board commands are deliberately inert; use Gameplay/Match for playable states.
-export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement }) {
+export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, recovery = false }) {
     const { G, ctx, viewer } = useMemo(() => {
         const { G: initial, ctx } = initialState(edition, 4)
         const viewer = waiting ? (Number(ctx.currentPlayer) + 1) % 4 : Number(ctx.currentPlayer)
@@ -21,11 +21,12 @@ export default function TurnDockPreview({ edition, energy, cardCount, waiting, p
         return {
             ctx, viewer,
             G: { ...initial, players: { ...initial.players, [viewer]: { ...initial.players[viewer], energy: Math.min(energy, editionEnergyCap(initial)), cards } },
+                ...(recovery ? { currentMove: 'recover' } : {}),
                 ...(postMovement ? { turn: 2, currentMove: 'swap_attack', moved: true,
                     atkDices: [4], defDices: [2], dropResult: { id: 1, attackerId: Number(ctx.currentPlayer),
                         defenderId: (Number(ctx.currentPlayer) + 1) % 4, attackerLoss: 0, defenderLoss: 1 } } : {}) },
         }
-    }, [edition, energy, cardCount, waiting, postMovement])
+    }, [edition, energy, cardCount, waiting, postMovement, recovery])
     const [selection, setSelection] = useState(null)
     return <div className="r1-local-history-game">
         <div className={'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>
