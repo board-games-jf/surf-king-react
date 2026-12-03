@@ -1,6 +1,6 @@
 /* Surf King proposal: calm coastal surfaces, vivid accents, original artwork.
    Storybook-only scope; no production styling or asset modification. */
-.sk-next {
+.sk-next, .sk-next-match {
     --sk-next-canvas:#f7fbfa; --sk-next-surface:#ffffff; --sk-next-raised:#edf6f5;
     --sk-next-text:#12394a; --sk-next-muted:#486571; --sk-next-action:#00778d;
     --sk-next-action-text:#ffffff; --sk-next-focus:#087c91; --sk-next-danger:#a52d2d; --sk-next-edge:#d6e5e5;
@@ -13,7 +13,7 @@
     min-height:100vh; min-height:100dvh; text-align:left;
     font:450 16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
-.sk-next[data-theme="dark"] {
+.sk-next[data-theme="dark"], .sk-next-match[data-theme="dark"] {
     --sk-next-canvas:#0b2637; --sk-next-surface:#113345; --sk-next-raised:#193f50;
     --sk-next-text:#f2faf9; --sk-next-muted:#b8d2d8; --sk-next-action:#75dfd4;
     --sk-next-action-text:#0b2936; --sk-next-focus:#f7d876; --sk-next-danger:#ffb7a4; --sk-next-edge:#34596a;

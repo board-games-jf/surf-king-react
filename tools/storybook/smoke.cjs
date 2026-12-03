@@ -512,7 +512,49 @@ async function main() {
                 })
             }
         }
-        console.log('Storybook component interactions, responsive turn dock and eight edition/view match stories verified.')
+        // Current gameplay shares the exact same local engine and fixtures.
+        // Sample both themes, all editions/renderers and four viewport classes.
+        const currentCases = [
+            ['Dynamic Random / 3D', { width: 1440, height: 900 }, '3D', 'light'],
+            ['Dynamic Random / 2D', { width: 320, height: 568 }, '2D', 'light'],
+            ['Fixed / 3D', { width: 780, height: 320 }, '3D', 'dark'],
+            ['Fixed / 2D', { width: 768, height: 1024 }, '2D', 'light'],
+            ['Classic / 3D', { width: 1440, height: 900 }, '3D', 'light'],
+            ['Classic / 2D', { width: 390, height: 844 }, '2D', 'dark'],
+            ['Dynamic Draft / 3D after setup', { width: 390, height: 844 }, '3D', 'dark'],
+            ['Dynamic Draft / 2D after setup', { width: 1440, height: 900 }, '2D', 'light'],
+            ['Seven players / compact roster', { width: 320, height: 568 }, '2D', 'light'],
+        ]
+        for (const [name, viewport, view, theme] of currentCases) {
+            await open('Gameplay/Match', name, viewport, async page => {
+                const shell = page.locator('.sk-next-match')
+                assert.equal(await shell.getAttribute('data-theme'), theme)
+                if (name.startsWith('Dynamic Draft')) {
+                    const targets = page.getByRole('group', { name: 'Available starting hexes' })
+                    await targets.waitFor()
+                    for (let i = 0; i < 3; i++) await targets.getByRole('button').first().click()
+                    await targets.waitFor({ state: 'detached' })
+                }
+                const board = shell.locator('.surf-match')
+                const dock = page.getByRole('group', { name: 'Player control dock' })
+                await dock.waitFor()
+                await board.locator(view === '2D' ? '.surf-map-2d' : 'canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+                const before = await board.boundingBox()
+                assert.ok(before.width >= viewport.width - 2 && before.height >= viewport.height - 2)
+                const history = page.getByRole('button', { name: 'History', exact: true })
+                assert.ok(await history.evaluate(el => el.getBoundingClientRect().height >= 44))
+                await history.click()
+                await page.getByText('Match history', { exact: true }).waitFor()
+                await page.getByRole('button', { name: 'Show map controls' }).click()
+                assert.equal(await page.getByText('Match history', { exact: true }).count(), 0)
+                await page.getByRole('button', { name: 'Hide map controls' }).click()
+                const after = await board.boundingBox()
+                assert.deepEqual(after, before, 'utilities cannot resize the match')
+            })
+        }
+        console.log('Current and Legacy edition/view match stories exercised.')
+
     } finally { await browser.close() }
 }
 

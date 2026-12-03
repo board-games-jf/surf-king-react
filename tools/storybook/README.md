@@ -15,7 +15,7 @@ From repository root, `./storybook.sh` (or `npm run storybook` after installing 
 | Patterns | Reserved for reusable compositions once needed; no placeholder stories. |
 | Screens | Home (public and development); Online / Match setup; Online / Private room (waiting, ready, member, reconnecting, rematch). |
 | Journeys | Online entry (new and returning player), with local scenario actions. |
-| Gameplay | Reserved for the current redesign of shared match UI and deterministic scenarios. |
+| Gameplay | Match: real seeded Classic, Fixed, Dynamic Random and Dynamic Draft (both renderers after setup), coastal roster and main-action chrome, theme/player controls, seven-player and bot scenarios. Detailed feedback and result redesign pending. |
 | Assets & Studio | 3D library: obstacles; surfers, boards, poses and hands; board catalog; animation studio and effects. Real application tools and model factories. |
 | Legacy | Previous foundations, local entry, online prototypes, HUD, card inspection, discard, turn dock and playable seeded match presentations. Existing editions and rule behavior remain supported. |
 
@@ -29,6 +29,7 @@ tools/storybook/
     components/
     screens/
     journeys/
+    gameplay/
     assets/
     legacy/
   preview/      # shared current review components and styles
@@ -50,7 +51,7 @@ The ambient scene uses slow curved bird flights, gentle shoreline and independen
 
 Assets & Studio mounts the original technical tools, with memory-only routing and appearance saves. The tools retain their existing technical UI; their inclusion does not approve their old styling for player screens. Existing application routes are not removed until parity and migration are verified. Review models, board shapes, both hands, poses, effects and playback using the actual implementation, not copies.
 
-Legacy gameplay uses the real local rule engine, all four setups and 2D/3D, supported player counts and bots. Draft setup remains 2D. Live bot scheduling is not deterministic; isolated stories do not prove rule outcomes. See [older online preview contract](ONLINE_UX.md) for historical coverage.
+Current and Legacy Gameplay share the same PlayableMatch review wrapper and real local rule engine, all four setups and 2D/3D, supported player counts and bots. Draft setup remains 2D. Theme switching is presentation-only; the current match candidate retains existing gameplay labels (localization migration pending). Live bot scheduling is not deterministic; isolated stories do not prove rule outcomes. See [older online preview contract](ONLINE_UX.md) for historical coverage.
 
 ## Validation
 

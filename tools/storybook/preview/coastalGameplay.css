@@ -1,0 +1,123 @@
+/* Current match composition. Only the Storybook candidate owns these overrides.
+   Keep the real board sizing, renderer, card faces, player colors and controls.
+   Detailed legacy inspectors and combat/feedback panels retain their contrast
+   and are reviewed separately; do not globally replace their HUD variables. */
+.sk-next-match {
+    min-width: 0;
+    height: 100dvh;
+    overflow: hidden;
+}
+.sk-next-match .surf-match {
+    background: var(--sk-next-canvas);
+}
+.sk-next-match .surf-map-2d {
+    background: var(--sk-next-raised);
+}
+
+/* Shared roster: theme the surface, not the player identity. */
+.sk-next-match .surf-match .sk-player-hud-roster :is(.r1-hud-brand, .sk-roster-toggle, button.r1-player-badge) {
+    --hud-ink: var(--sk-next-text);
+    --hud-mute: var(--sk-next-muted);
+    --hud-glass: var(--sk-next-surface);
+    --hud-edge: var(--sk-next-edge);
+    --hud-gold: var(--sk-next-action);
+    background: var(--sk-next-surface);
+    color: var(--sk-next-text);
+    border-color: var(--sk-next-edge);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-brand-wave {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:is([data-current='true'], [data-order-status='now'], [aria-pressed='true']) {
+    background: var(--sk-next-selection);
+    border-color: var(--sk-next-selected-edge);
+    box-shadow: 0 0 0 1px var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    border-color: var(--sk-next-danger);
+    box-shadow: 0 0 0 1px var(--sk-next-danger);
+}
+.sk-next-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-player-rank, .r1-sidebar-turn-label, .r1-sidebar-status-icon, .r1-sidebar-hand-count .r1-feedback-icon, .sk-bot-identity) {
+    color: var(--sk-next-muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.sk-next-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon),
+.sk-next-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-energy {
+    color: var(--sk-next-action);
+}
+.sk-next-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-hand-count, .r1-player-compact-state) {
+    color: var(--sk-next-text);
+}
+.sk-next-match .sk-player-hud-roster .r1-player-energy-segments > span {
+    background: var(--sk-next-edge);
+}
+.sk-next-match .sk-player-hud-roster .r1-player-energy-segments > span[data-filled='true'] {
+    background: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud .sk-roster-toggle {
+    min-height: 44px;
+}
+
+/* The personal dock stays content-sized. Use the existing contrast-safe
+   ocean surface for expanded decisions while bringing the main actions
+   into the same solid coastal hierarchy as Home and setup. */
+.sk-next-match .surf-match .sk-personal-dock {
+    border-radius: var(--sk-next-radius);
+    box-shadow: 0 5px 18px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-move-button {
+    background: var(--sk-next-action);
+    color: var(--sk-next-action-text);
+    border: 1px solid var(--sk-next-action);
+    min-height: 44px;
+    border-radius: 10px;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-move-button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px var(--sk-next-action-text);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-move-button:disabled {
+    opacity: .55;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-button {
+    background: var(--sk-next-danger);
+    border-color: var(--sk-next-danger);
+    color: var(--sk-next-surface);
+    min-height: 44px;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px var(--sk-next-surface);
+}
+
+/* Utilities retain the existing exclusive history/camera interaction. */
+.sk-next-match .r1-history-toggle {
+    min-height: 44px;
+    background: var(--sk-next-surface);
+    color: var(--sk-next-text);
+    border-color: var(--sk-next-edge);
+    border-radius: 12px;
+}
+.sk-next-match .r1-history-toggle[aria-expanded='true'] {
+    background: var(--sk-next-selection);
+    border-color: var(--sk-next-selected-edge);
+}
+.sk-next-match :is(.sk-player-hud-roster button, .sk-personal-dock button:not(.r1-card-view), .r1-history-toggle):focus-visible {
+    outline: 2px solid var(--sk-next-focus);
+    outline-offset: -2px;
+}
+
+/* Reserve side rails on larger screens; only the existing overlay dock
+   changes width, never the canvas or engine layout. Narrow and short
+   viewports keep the existing adaptive roster and dock scroll behavior. */
+@media (min-width: 1000px) and (min-height: 521px) {
+    .sk-next-match .surf-match-r1 .r1-hud-dock {
+        width: min(920px, calc(100% - 2 * (176px + var(--hud-inset) + 12px)));
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster,
+    .sk-next-match .surf-match .sk-player-hud-list,
+    .sk-next-match .surf-match .sk-player-hud .r1-round-order {
+        gap: 6px;
+    }
+}
