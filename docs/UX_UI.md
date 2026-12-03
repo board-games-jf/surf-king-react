@@ -1,0 +1,71 @@
+# Surf King — UX/UI direction and review contract
+
+**Authority:** [SK-DEC-087, SK-DEC-104 and SK-DEC-105](DECISIONS.md), [MVP](MVP.md), [online architecture](ONLINE_ARCHITECTURE.md), [Epic #198](https://github.com/board-games-jf/surf-king-react/issues/198). This guide translates the owner's approved direction into practical design rules. It does not change gameplay, identity or authorization contracts.
+
+## 1. Design north star
+
+Opening Surf King should feel like arriving at a peaceful tropical beach, not visiting a website or filling in a form. Modern, clean, harmonious, airy and alive. The visual experience is inviting before a match and clear during competition. Rich game art provides energy; the interface provides order.
+
+- Preserve the Surf King name, original crown-and-wave brand in `src/assets/cards/r1/cardback.webp`, original card art, player identity colors from `src/constants/playerBoardColors`, game rules and existing supported features. Do not invent a replacement brand.
+- Take atmospheric inspiration from the layered landscape and calm motion of Alto's Odyssey, not its assets or visual identity. Use original Surf King artwork and original scenery.
+- Use vivid coastal colors deliberately: sky, turquoise ocean, foam, warm sand, sunny accents and occasional coral. Avoid generic corporate dashboards, sterile forms, heavy metallic controls, excessive ornaments and competing saturated surfaces.
+- Use the same design language end to end. A new screen is not an excuse to introduce another visual system.
+
+## 2. Shared foundations
+
+Use semantic tokens for canvas, surface, raised surface, text, muted text, action/action text, selection, focus, danger, border, elevation, spacing, shape and motion. Light is luminous and tropical; Dark is a calm dusk/ocean counterpart, not a separate design. Theme changes must not recolor the original logo, cards or player identity palette. Do not use a player's assigned color as a generic action state.
+
+The reference implementation is [coastalDirection.css](../tools/storybook/stories/coastalDirection.css), with `--sk-next-*` tokens, and [beachAmbient.css](../tools/storybook/stories/beachAmbient.css), with `--beach-*` tokens. These files are the current candidate values, not yet production contracts. Do not duplicate literal color values in new screens; extract shared tokens during adoption. Use expressive readable headings, quiet body text, solid action colors, subtle depth and generous but useful spacing.
+
+Use a consistent primary/secondary/quiet/destructive action hierarchy, accessible icon labels, selected/disabled/loading/error/empty states, and clear focus. Keep touch targets comfortable (target 44 CSS px). Never rely on color alone for meaning. Prefer fluid layouts and meaningful space use over fixed desktop dimensions, oversized cards, or hidden controls. Validate contrast rather than assume it. Test keyboard, touch and reduced motion.
+
+## 3. Home and ambient scene — owner-approved direction
+
+The approved visual reference is Storybook **Design Proposal / Surf King / 03 - Public home** and the related Development home, Online identity and Returning player stories. Keep the whole-screen coastal landscape, original logo and art composition (Big wave and Hang loose), and readable, quiet foreground controls. Do not regress to a boxed static landing page or generic login form.
+
+- Sky, sun, distant islands, ocean, warm sand, soft lighting and subtle static grain establish depth. Light = tropical day; Dark = tropical dusk.
+- Shoreline foam advances and recedes slowly; independent water ripples add life. Avoid rigid bands, harsh edges and conspicuous repetitive motion.
+- Birds fly slowly at varied heights, directions and speeds, with curved altitude changes, subtle banking, articulated wing beats and longer glides. New flights vary. Avoid mechanically linear motion and flipping an entire wing silhouette.
+- Animation is decorative and never affects rules, input, auth or RNG for a match. Keep a pause/resume control; respect `prefers-reduced-motion`. Keep controls legible and usable on small and short screens. Preserve calm rather than increasing motion for its own sake.
+- Legal footer: discreet centered Privacy Policy and Terms of Service links on the landscape, no duplicate branding, large footer panel or fictitious social links. Preserve real legal routes and notices. The current legal documents still require operator review.
+- Keep player-facing copy concise. Storybook explanations, fixture status, debug data and implementation notes belong in story documentation/Controls, not the player screen. Component/foundation reference stories may describe their examples. Actual safety, recovery, consent, error and legal information must remain visible when relevant.
+
+[BeachAmbient.jsx](../tools/storybook/stories/BeachAmbient.jsx) is the current decorative implementation. The scene uses SVG/CSS, not painted or video assets. The owner accepted the direction and the bird/landscape refinement; exact values and future screens still require review.
+
+## 4. Player journey and environment
+
+Public production play is online only. Local play belongs to the locally running development application. Keep local modes intact for development, but enforce the production boundary at routes/service configuration as well as navigation. Do not assume a hidden button is a security or environment gate. The public availability of non-play developer tools is not decided by this guide.
+
+Avoid redundant screens, forced cosmetic editing and unnecessary choices. Show the next relevant action where the player already is.
+
+| Situation | Intended experience |
+| --- | --- |
+| Signed out | Google and Guest directly on Home, without an extra Play Online screen. |
+| Guest | Reveal nickname inline; explain retained browser session and inability to recover by nickname; continue after successful verified entry. |
+| Google | Real OAuth consent/callback; use saved profile or valid provider defaults; show required missing fields or save errors only when necessary. |
+| Signed in | Friends, Bots, Resume when available; Quick Play remains disabled/Coming soon. |
+| Existing session/match | Restore session and prioritize recovery/Resume without asking for sign-in again unnecessarily. |
+| Profile | Edit nickname/avatar on demand; keep saved preferences and Guest sign-out warning. |
+
+The Home stories currently simulate a successful identity and profile save; play choices are local selection states, not actual room/match entry. Before production enablement, reuse the real adapter and preserve verified subject, profile persistence, membership/invite authorization, private information, pending/error/reconnect states and hosted Guest-to-Google linking gate. See the online architecture. Do not remove essential validation to reduce clicks.
+
+## 5. End-to-end adoption
+
+Storybook first: review complete player journeys and normal/edge states using actual assets and real shared components wherever available. Use injected fixtures for external service boundaries. The existing production appearance and older stories are comparison inventory, not the redesign target. Keep diagnostic demos separate from player screens.
+
+Incremental sequence: shared foundations/primitives; online entry and setup; private room/lobby/invite/recovery; complete match HUD/actions/cards/board/camera/feedback/history/results; local setup/draft; creator, galleries and Animation Studio; public legal and error routes. Coordinate with existing issues rather than creating duplicate tasks. The delivery sequence and acceptance matrix live in Epic #198 and [DESIGN_REVIEW.md](../tools/storybook/DESIGN_REVIEW.md).
+
+After visual acceptance, migrate reusable components/styles into production and make Storybook consume the same implementations. Avoid a permanent second UI system. Preserve shared behavior for Classic, Fixed, Dynamic Random and Strategic Draft, 2D/3D where applicable, supported 2–7 players and bot configurations. Online remains Dynamic Random only; existing draft setup stays 2D. No game-rule changes.
+
+## 6. Review checklist
+
+- Does the screen feel like the same calm, lively, contemporary Surf King game in both themes? Are logo, cards and player colors unchanged?
+- Is there a clear next action, minimal necessary copy and no redundant steps? Are real errors, confirmations and recovery warnings present?
+- Are common controls, semantic tokens and interaction states reused? Does the design work at 320px, typical phone, short portrait, landscape, tablet and desktop?
+- Are focus, keyboard, touch, accessible names, contrast, reduced motion and pause behavior validated?
+- Are real rules, privacy, authorization and environment boundaries intact? Are fixture limitations documented outside the player canvas?
+- Is there actual test/build/browser evidence, and separate owner visual acceptance? Is the next action recorded in HANDOFF?
+
+## 7. Current implementation boundary
+
+PR [#199](https://github.com/board-games-jf/surf-king-react/pull/199) contains the owner-reviewed visual direction, still on a development branch. Foundations and component toolkit are candidates. Auth, profile, play choices and developer destinations are incomplete story scenarios. Legal links open existing draft documents. No production adoption, merge or deployment has been authorized by this guide. Browser checks exist but exact-head results remain unverified. Consult the current PR and HANDOFF before continuing; do not treat approved visual direction as a completed release.

@@ -18,6 +18,8 @@ The separate tooling lock is pending the first successful network-enabled instal
 
 ## Catalog
 
+Read [the canonical UX/UI direction](../../docs/UX_UI.md) before adding or redesigning player-facing stories. The current candidate is Design Proposal / Surf King; old production-style stories are comparison inventory.
+
 - **Design Proposal / Surf King** (#198): modern, calm coastal visual direction derived from the original crown and ocean artwork, with clean surfaces and restrained vivid accents, reusable candidate components and responsive Public Home (online-only) and Development Home (local/online). Light is the default, with a working Light/Dark toggle on all proposal screens. Development tools are shown in the development preview; public availability of non-play tools is not decided here. The existing Foundations and Local entry stories are comparison inventory, not the design target. Candidate navigation is story-local; no actual services.
 
 - Design System / Foundations: actual setup/HUD palette, player colors, existing brand/type and action styles.

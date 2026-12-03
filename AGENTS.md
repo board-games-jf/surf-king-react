@@ -19,6 +19,7 @@ Before any implementation, code modification or technical decision:
    - `docs/ARCHITECTURE.md`
    - `docs/ROADMAP.md`
    - `docs/BRAINSTORM.md`
+   - For any UI, UX, visual, motion, component, accessibility or Storybook task, also read `docs/UX_UI.md` and inspect the latest applicable Storybook stories. If an active design PR is not merged, consult its guide and review status before proposing changes. Do not revert approved design direction to older production styling.
    - For any online, identity, room, network, remote bot, match persistence or hosted play task, also read `docs/ONLINE_ARCHITECTURE.md`. Follow accepted decisions in `docs/DECISIONS.md`; unapproved mechanisms remain proposals. Implementation authorization does not authorize infrastructure provisioning, merge or deployment.
 3. Check the current `main` branch and recent commits.
 4. Review open GitHub Issues and Pull Requests.
@@ -152,6 +153,10 @@ Records:
 - Recommended next action
 
 Update after meaningful development sessions.
+
+### docs/UX_UI.md
+
+Canonical UX/UI design direction and review contract, including visual identity, themes, motion, player journeys, Storybook-first adoption and cross-screen consistency. Update only when the owner approves a direction change or implementation references need correction. Read together with DECISIONS and the relevant production contracts; do not turn unreviewed visual proposals into approved decisions.
 
 ### docs/MVP.md
 
