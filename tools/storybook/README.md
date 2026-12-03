@@ -55,4 +55,6 @@ Current and Legacy Gameplay share the same PlayableMatch review wrapper and real
 
 ## Validation
 
+The current gameplay theme uses paired semantic surface/text tokens for the complete shared chrome, including nested read-only notices, dock, inspectors, combat results, history and camera. Card art, physical dice and identity colors are independent. The computed-color regression checks cover the reported read-only notice, dock, history and available-action heading; the actual 2D match is also sampled for contextual inspection. Visual approval and remaining states still require browser review.
+
 The PR workflow builds Storybook, runs shared setup tests and Chromium checks, and retains screenshots; no deploy. New browser checks cover the current catalog, responsive setup, private lobby, 5:7 card and real 3D tools. Storybook CI 47103967285 passed on feb8bb6d; the newer hex inspection candidate requires exact-head browser/Jest/build and visual review. Track gaps and adoption in #198, #129 and existing scoped issues.

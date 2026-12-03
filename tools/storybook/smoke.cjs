@@ -16,6 +16,26 @@ async function assertUniformCards(cards, count) {
         s.width === sizes[0].width && s.height === sizes[0].height), JSON.stringify(sizes))
 }
 
+// Check real computed foreground/background pairs, not just theme attributes.
+async function assertThemeText(locator, expectedSurface) {
+    await locator.waitFor()
+    const result = await locator.evaluate(el => {
+        const style = getComputedStyle(el)
+        const rgb = value => value.match(/[\d.]+/g).map(Number)
+        const lum = value => rgb(value).slice(0, 3).map(v => {
+            v /= 255
+            return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
+        }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0)
+        let background = style.backgroundColor
+        for (let parent = el.parentElement; rgb(background)[3] === 0 && parent; parent = parent.parentElement)
+            background = getComputedStyle(parent).backgroundColor
+        const a = lum(style.color), b = lum(background)
+        return { text: el.textContent.trim(), foreground: style.color, background, ratio: (Math.max(a,b)+.05)/(Math.min(a,b)+.05) }
+    })
+    if (expectedSurface) assert.equal(result.background, expectedSurface, JSON.stringify(result))
+    assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
+}
+
 async function main() {
     const response = await fetch(base + '/index.json')
     assert.ok(response.ok, 'Storybook index must be served')
@@ -487,7 +507,17 @@ async function main() {
                 await inspect.click()
                 await detail.waitFor()
                 assert.equal(await inspect.getAttribute('aria-pressed'), 'true')
-                if (name.endsWith('/ waiting')) assert.match(await detail.innerText(), /Read only/)
+                await assertThemeText(detail.locator('p'), theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                if (name.endsWith('/ waiting')) {
+                    assert.match(await detail.innerText(), /Read only/)
+                    const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
+                    await assertThemeText(detail.locator('small'), raised)
+                    await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
+                    await assertThemeText(page.locator('.sk-personal-dock .sk-personal-copy small'),
+                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                    assert.equal(await page.locator('.sk-personal-dock').evaluate(el => getComputedStyle(el).backgroundColor),
+                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                }
                 await page.getByRole('button', { name: 'Close card information' }).click()
                 await detail.waitFor({ state: 'detached' })
             })
@@ -778,6 +808,26 @@ async function main() {
                 await page.getByRole('button', { name: 'Hide map controls' }).click()
                 const after = await board.boundingBox()
                 assert.deepEqual(after, before, 'utilities cannot resize the match')
+                await history.click()
+                const historyPanel = shell.locator('.r1-history-panel')
+                await historyPanel.waitFor()
+                assert.equal(await historyPanel.evaluate(el => getComputedStyle(el).backgroundColor),
+                    theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                await history.click()
+                // In the actual 2D match, inspect a highlighted destination.
+                // Opening/closing the inspector must not dispatch a move.
+                if (view === '2D' && !name.startsWith('Classic')) {
+                    const target = board.locator('.surf-map-2d g:has(> [data-target-highlight="move"]) > polygon[data-cell-id]').first()
+                    if (await target.count()) {
+                        await target.dispatchEvent('click')
+                        const inspector = board.locator('.r1-hex-inspector')
+                        await inspector.waitFor()
+                        assert.equal(await inspector.locator('.r1-hex-confirm').count(), 0)
+                        await assertThemeText(inspector.locator('.r1-hex-inspector-options > strong'))
+                        await inspector.getByRole('button', { name: 'Close hex information' }).click()
+                        await inspector.waitFor({ state: 'detached' })
+                    }
+                }
             })
         }
         console.log('Current and Legacy edition/view match stories exercised.')
