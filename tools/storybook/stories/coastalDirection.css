@@ -102,3 +102,62 @@
     .sk-next-crest { width:min(100%,128px); }
     .sk-next-hero h1 { font-size:clamp(32px,8vw,48px); }
 }
+
+/* Game-first Home: rich original art, quiet interaction zone, no extra steps. */
+.sk-next {
+    --sk-next-scene-sky:#b2eefe;
+    --sk-next-scene-horizon:#fff4d0;
+    --sk-next-scene-water:#45cbd5;
+    --sk-next-scene-deep:#078fb6;
+    --sk-next-scene-foam:#f6ffff;
+    --sk-next-scene-shadow:#07557033;
+}
+.sk-next[data-theme="dark"] {
+    --sk-next-scene-sky:#174c70;
+    --sk-next-scene-horizon:#544d65;
+    --sk-next-scene-water:#197994;
+    --sk-next-scene-deep:#075272;
+    --sk-next-scene-foam:#87e9e9;
+    --sk-next-scene-shadow:#04172866;
+}
+.sk-next-home { min-height:calc(100dvh - 80px); align-content:center; padding:clamp(16px,4vw,48px); }
+.sk-next-hero { grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); min-height:clamp(420px,68vh,680px); border-radius:30px; }
+.sk-next-hero-copy { position:relative; gap:18px; padding:clamp(24px,4.6vw,64px); }
+.sk-next-hero-copy .sk-next-eyebrow { display:flex; align-items:center; gap:8px; }
+.sk-next-hero-copy .sk-next-eyebrow::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--sk-next-sun); }
+.sk-next-hero h1 { font-weight:800; letter-spacing:-.055em; font-size:clamp(42px,5.4vw,76px); }
+.sk-next-hero-art { position:relative; display:grid; place-items:center; isolation:isolate; overflow:hidden; min-height:360px; padding:0; background:linear-gradient(155deg,var(--sk-next-scene-sky),var(--sk-next-scene-horizon) 84%); }
+.sk-next-scene-sun { position:absolute; top:10%; right:12%; width:26%; aspect-ratio:1; border-radius:50%; background:var(--sk-next-sun); box-shadow:0 0 60px #ffcf5533; z-index:-1; }
+.sk-next-scene-wave { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+.sk-next-scene-stack { position:relative; width:min(90%,490px); aspect-ratio:1.04; display:grid; place-items:center; animation:sk-next-scene-arrive .65s ease-out both; }
+.sk-next-scene-card { position:absolute; width:44%; border:1px solid #fff9; background:#fff; color:#12394a; border-radius:clamp(9px,1.4vw,16px); padding:4px; box-shadow:0 12px 25px var(--sk-next-scene-shadow); overflow:hidden; }
+.sk-next-scene-card img { width:100%; display:block; border-radius:clamp(6px,1vw,12px); }
+.sk-next-scene-card span { display:block; text-align:center; font-size:clamp(10px,1.1vw,13px); padding:5px 1px 3px; font-weight:700; }
+.sk-next-scene-card--wave { left:3%; top:34%; transform:rotate(-13deg); }
+.sk-next-scene-card--hang { right:2%; top:33%; transform:rotate(12deg); }
+.sk-next-crest { position:relative; width:56%; margin-top:-17%; border:3px solid #ffffffa8; border-radius:20px; box-shadow:0 16px 38px var(--sk-next-scene-shadow); transform:rotate(-2deg); }
+.sk-next-crest .sk-next-mark { width:100%; height:auto; border-radius:16px; }
+.sk-next-auth-inline > .sk-next-action,.sk-next-play-options .sk-next-action { min-height:52px; border-radius:14px; justify-content:flex-start; padding-inline:16px; font-size:16px; }
+.sk-next-menu-arrow { margin-left:auto; font-size:20px; line-height:1; }
+.sk-next-menu-icon { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--sk-next-raised); color:var(--sk-next-text); flex:none; }
+.sk-next-google-mark { font-weight:800; font-size:20px; color:#4285f4; width:20px; text-align:center; }
+.sk-next-hero .sk-next-auth-inline small { font-size:12px; }
+@keyframes sk-next-scene-arrive { from { opacity:.5; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@media(max-width:700px) {
+    .sk-next-home { min-height:0; padding:12px; gap:16px; }
+    .sk-next-hero { grid-template-columns:minmax(0,1fr); min-height:0; border-radius:22px; }
+    .sk-next-hero-art { min-height:0; height:clamp(166px,28vh,245px); }
+    .sk-next-scene-stack { width:min(72%,225px); }
+    .sk-next-hero-copy { padding:20px; gap:12px; }
+    .sk-next-hero h1 { font-size:clamp(34px,8vw,48px); }
+    .sk-next-scene-card { padding:3px; }
+    .sk-next-scene-card span { font-size:9px; padding:2px 0; }
+    .sk-next-crest { border-width:2px; border-radius:14px; }
+    .sk-next-crest .sk-next-mark { border-radius:11px; }
+    .sk-next-home .sk-next-footer { gap:4px; }
+}
+@media(max-width:700px) and (max-height:600px) {
+    .sk-next-hero-art { height:132px; }
+    .sk-next-scene-stack { width:156px; }
+}
+@media(prefers-reduced-motion:reduce) { .sk-next-scene-stack { animation:none; } }

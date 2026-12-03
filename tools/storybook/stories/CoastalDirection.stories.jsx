@@ -107,8 +107,8 @@ function OnlineJourney({ initialIdentity = null }) {
             // Production must complete the real callback and profile save before enabling play.
             setIdentity({ nickname: 'Alex', guest: false, avatar: 'google' })
             setGuestEntry(false)
-        }}>Sign in with Google</Action>
-        {!guestEntry ? <Action onClick={() => setGuestEntry(true)}>Continue as Guest</Action> :
+        }}><span className="sk-next-google-mark" aria-hidden="true">G</span>Sign in with Google</Action>
+        {!guestEntry ? <Action onClick={() => setGuestEntry(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14c3 0 3-4 6-4s3 4 6 4 3-4 6-4M3 19c3 0 3-4 6-4s3 4 6 4 3-4 6-4"/><path d="m9 5 3-2 3 2"/></svg>Continue as Guest<span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action> :
             <form className="sk-next-auth-form" onSubmit={event => {
                 event.preventDefault()
                 const name = normalizeNickname(nickname)
@@ -137,7 +137,7 @@ function OnlineJourney({ initialIdentity = null }) {
             <Action tone="quiet" onClick={() => setEditing(false)}>Cancel</Action>
         </form> : <>
             <div className="sk-next-play-options" role="group" aria-label="Online play options">
-                {['Resume Game', 'Play with Friends', 'Play vs Bots'].map(title => <Action key={title} tone={title === 'Resume Game' && identity.hasMatch ? 'primary' : title === 'Play with Friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'Resume Game' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}>{title}</Action>)}
+                {['Resume Game', 'Play with Friends', 'Play vs Bots'].map(title => <Action key={title} tone={title === 'Resume Game' && identity.hasMatch ? 'primary' : title === 'Play with Friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'Resume Game' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}><span className="sk-next-menu-icon" aria-hidden="true">{title === 'Resume Game' ? '↗' : title === 'Play with Friends' ? '✦' : '◈'}</span><span>{title}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>)}
                 <Action disabled>Quick Play · Coming soon</Action>
             </div>
             {choice && <small role="status">{choice} · Preview only. No room or match was opened.</small>}
@@ -147,6 +147,24 @@ function OnlineJourney({ initialIdentity = null }) {
             </div>
             {showExit && <div className="sk-next-notice"><p>Signing out may permanently lose access to this Guest identity.</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>Confirm sign out</Action><Action tone="quiet" onClick={() => setShowExit(false)}>Cancel</Action></div></div>}
         </>}
+    </div>
+}
+
+// Original card art, composed as a decorative game scene rather than a new brand.
+function OceanScene() {
+    return <div className="sk-next-hero-art">
+        <div className="sk-next-scene-sun" aria-hidden="true"/>
+        <svg className="sk-next-scene-wave" viewBox="0 0 640 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <path d="M0 235C135 160 194 320 345 239S520 119 640 185V420H0Z" fill="var(--sk-next-scene-water)"/>
+            <path d="M0 280C135 205 208 356 370 269S530 167 640 225" fill="none" stroke="var(--sk-next-scene-foam)" strokeWidth="3" opacity=".8"/>
+            <path d="M0 330C145 270 215 385 370 321S530 225 640 280V420H0Z" fill="var(--sk-next-scene-deep)"/>
+            <path d="M0 345C145 285 215 400 370 336S530 240 640 295" fill="none" stroke="var(--sk-next-scene-foam)" strokeWidth="2" opacity=".55"/>
+        </svg>
+        <div className="sk-next-scene-stack">
+            <div className="sk-next-scene-card sk-next-scene-card--wave" aria-hidden="true"><img src={cardArt['Big wave']} alt="" draggable={false}/><span>Big wave</span></div>
+            <div className="sk-next-scene-card sk-next-scene-card--hang" aria-hidden="true"><img src={cardArt['Hang loose']} alt="" draggable={false}/><span>Hang loose</span></div>
+            <div className="sk-next-crest"><Mark/></div>
+        </div>
     </div>
 }
 
@@ -161,11 +179,11 @@ function Home({ development = false, initialIdentity = null }) {
         <section className="sk-next-hero">
             <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">The surfing board game</p>
                 <h1>Find your<br/><em>next wave.</em></h1>
-                <p className="sk-next-lead">A surf board game to enjoy with friends or bots.</p>
+                <p className="sk-next-lead">Catch waves. Play your cards. Race to the beach.</p>
                 <OnlineJourney initialIdentity={initialIdentity}/>
                 {development && <Action tone="quiet" onClick={() => setDestination('Play local')}>Play local</Action>}
             </div>
-            <div className="sk-next-hero-art"><div className="sk-next-crest"><Mark/></div></div>
+            <OceanScene/>
         </section>
         {development && <section className="sk-next-home-tools" aria-label="Development tools">
             {[

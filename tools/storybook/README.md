@@ -42,3 +42,5 @@ The pull-request workflow builds the local Storybook, exercises component storie
 References: https://storybook.js.org/docs/8/get-started/frameworks/react-webpack5 and https://storybook.js.org/docs/8/essentials/viewport.
 
 Public Home offers Google and Guest directly, with inline nickname and post-sign-in play choices. The Online identity and Returning player stories reuse Home. Profile editing is optional; the Google fixture illustrates a verified callback with successfully saved defaults, not a real provider call. Real profile persistence and session checks remain prerequisites. Guest warnings and existing nickname normalization are retained.
+
+The proposed Home uses the original Big wave and Hang loose art as a decorative ocean scene alongside the unchanged card-back logo, with day/dusk tokens and a reduced-motion-safe entrance. It retains direct sign-in and the compact play menu.
