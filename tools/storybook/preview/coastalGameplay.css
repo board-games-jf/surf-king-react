@@ -227,6 +227,104 @@
     outline-offset: -2px;
 }
 
+/* One contextual inspector for both real renderers and every edition.
+   The production placement, option availability, confirmation and target
+   palette remain authoritative. Theme only the DOM presentation. */
+.sk-next-match .sk-hex-review {
+    position: relative;
+    height: 100dvh;
+}
+.sk-next-match .surf-match .r1-board-action.r1-hex-inspector {
+    --hud-gold: var(--sk-next-action);
+    --hud-mute: var(--sk-next-muted);
+    --hud-ink: var(--sk-next-text);
+    background: var(--sk-next-surface);
+    color: var(--hud-ink);
+    border-color: var(--sk-next-edge);
+    border-radius: var(--sk-next-radius);
+    box-shadow: 0 8px 26px var(--sk-next-depth);
+}
+.sk-next-match .r1-hex-inspector-body {
+    padding-right: 36px;
+}
+.sk-next-match .r1-hex-inspector :is(.r1-hex-occupant, .r1-hex-inspector-options) {
+    border-color: var(--sk-next-edge);
+}
+.sk-next-match .r1-hex-inspector .r1-hex-capacity i {
+    border-color: var(--sk-next-muted);
+}
+.sk-next-match .r1-hex-inspector .r1-hex-capacity i[data-occupied='true'],
+.sk-next-match .r1-hex-inspector .r1-energy-meter > span[data-filled='true'] {
+    background: var(--sk-next-action);
+    border-color: var(--sk-next-action);
+}
+.sk-next-match .r1-hex-inspector .r1-energy-meter > span[data-filled='false'] {
+    background: var(--sk-next-edge);
+}
+.sk-next-match .r1-hex-inspector .r1-effect-chip {
+    background: var(--sk-next-raised);
+    color: var(--sk-next-text);
+}
+.sk-next-match .r1-hex-inspector .r1-effect-chip[data-tone='good'],
+.sk-next-match .r1-hex-inspector .r1-hex-player-status[data-eligible='true'] {
+    color: var(--sk-next-action);
+}
+.sk-next-match .r1-hex-inspector .r1-effect-chip[data-tone='bad'] {
+    color: var(--sk-next-danger);
+}
+.sk-next-match .surf-match .r1-hex-inspector .r1-hex-option {
+    background: var(--sk-next-raised);
+    color: var(--sk-next-text);
+    border-color: var(--sk-next-edge);
+    min-height: 44px;
+}
+.sk-next-match .surf-match .r1-hex-inspector .r1-hex-option[data-risk='true'] {
+    border-color: var(--sk-next-danger);
+    color: var(--sk-next-danger);
+}
+.sk-next-match .surf-match .r1-hex-inspector .r1-hex-option[aria-pressed='true'] {
+    background: var(--sk-next-selection);
+    border-color: var(--sk-next-selected-edge);
+    box-shadow: inset 0 0 0 1px var(--sk-next-selected-edge);
+}
+.sk-next-match .r1-hex-inspector .r1-hex-option-text small,
+.sk-next-match .r1-hex-inspector .r1-hex-inspector-reason {
+    color: var(--sk-next-muted);
+    overflow-wrap: anywhere;
+}
+.sk-next-match .r1-hex-inspector .r1-hex-option-cost {
+    color: var(--sk-next-action);
+}
+.sk-next-match .r1-hex-inspector .r1-combat-advantage {
+    color: var(--sk-next-text);
+}
+.sk-next-match .surf-match .r1-hex-inspector .r1-hex-confirm {
+    min-height: 44px;
+    background: var(--sk-next-action);
+    color: var(--sk-next-action-text);
+    border-color: var(--sk-next-action);
+    white-space: normal;
+}
+.sk-next-match .surf-match .r1-hex-inspector .r1-board-action-close {
+    color: var(--sk-next-text);
+    background: var(--sk-next-raised);
+    border: 1px solid var(--sk-next-edge);
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+}
+.sk-next-match .r1-hex-inspector button:focus-visible {
+    outline: 2px solid var(--sk-next-focus);
+    outline-offset: -2px;
+}
+.sk-next-match .r1-hex-inspector-link path {
+    stroke: var(--sk-next-sun);
+}
+.sk-next-match .r1-hex-inspector-link circle {
+    fill: var(--sk-next-sun);
+}
+
 /* Utilities retain the existing exclusive history/camera interaction. */
 .sk-next-match .r1-history-toggle {
     min-height: 44px;

@@ -658,6 +658,45 @@ async function main() {
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
         })
+        for (const [name, viewport, theme, options, choice, confirm] of [
+            ['Dynamic / free movement', { width: 1440, height: 900 }, 'light', 1, /Move.*Free/, 'Confirm move'],
+            ['Dynamic / hazardous movement', { width: 320, height: 568 }, 'dark', 1, /Move.*energy/, 'Confirm move'],
+            ['Fixed / move or Drop In', { width: 1440, height: 900 }, 'light', 2, /Drop In.*Player/, 'Choose dice'],
+            ['Fixed / full hex', { width: 390, height: 844 }, 'dark', 2, /Drop In.*Player/, 'Choose dice'],
+            ['Dynamic / protected opponent', { width: 768, height: 1024 }, 'light', 1, /Move/, 'Confirm move'],
+            ['Classic / movement', { width: 780, height: 320 }, 'dark', 1, /Move/, 'Confirm move'],
+            ['Classic / blocking Stone', { width: 320, height: 460 }, 'light', 0, null, null],
+            ['Classic / fixed dice', { width: 1440, height: 900 }, 'dark', 1, /Drop In.*Player/, 'Confirm Drop In'],
+        ]) {
+            await open('Patterns/Hex inspection', name, viewport, async page => {
+                const panel = page.locator('.r1-hex-inspector')
+                await panel.waitFor()
+                const review = page.locator('.sk-hex-review')
+                const actions = panel.getByRole('group', { name: 'Available actions' })
+                assert.equal(await actions.locator('.r1-hex-option').count(), options)
+                assert.equal(await panel.evaluate(el => getComputedStyle(el).backgroundColor),
+                    theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                const bounds = await panel.boundingBox()
+                assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 &&
+                    bounds.x + bounds.width <= viewport.width + 1 && bounds.y + bounds.height <= viewport.height + 1)
+                assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 2))
+                assert.equal(await panel.locator('.r1-hex-confirm').count(), 0)
+                if (name.includes('protected')) assert.match(await panel.innerText(), /Amulet/)
+                if (name.includes('blocking Stone')) assert.match(await panel.innerText(), /Blocks movement/)
+                if (name.includes('fixed dice')) assert.match(await panel.innerText(), /Fixed dice/)
+                if (choice) {
+                    const option = actions.getByRole('button', { name: choice }).first()
+                    await option.click()
+                    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+                    assert.equal(await review.getAttribute('data-confirmed-option'), '')
+                    await panel.getByRole('button', { name: confirm, exact: true }).click()
+                    assert.match(await review.getAttribute('data-confirmed-option'), /^(move|drop-\d+)$/)
+                }
+                await panel.getByRole('button', { name: 'Close hex information' }).click()
+                await panel.waitFor({ state: 'detached' })
+                assert.equal(await review.getAttribute('data-review-closed'), 'true')
+            })
+        }
         await open('Assets & Studio/3D library', 'Obstacles', { width: 1440, height: 900 }, async page => {
             await page.getByLabel('Interactive 3D obstacle model').waitFor()
             await page.getByRole('button', { name: 'Cyclone', exact: true }).click()
