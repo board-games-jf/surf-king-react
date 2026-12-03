@@ -8,7 +8,7 @@ Baseline: main `8ff768f0`. This is a coverage map, not a completed catalog. Foll
 | Homepage | HomePage / #/ | Design Proposal / Surf King / 03–04; Screens / Local entry / Home (comparison) | Adopt approved direction in production, enforce environment boundary |
 | Local setup | MatchSetup / #/local | Screens / Local entry (new, four actual setups) | Local resume, leave confirmation, error and empty states |
 | Identity / profile / online entry | OnlineAuthRoute, OnlineEntry / #/online | Design Proposal / Surf King / 05–06; Online / UX Preview (older prototype) | Actual screens with injected service fixtures; role/error/loading coverage |
-| Private rooms / lobby / resume / reconnect | PrivateRooms | Online / UX Preview (prototype) | Actual room UI, invite, host/member, abandonment, rematch |
+| Private rooms / lobby / resume / reconnect | PrivateRooms | Design Proposal / Surf King / 08 - Private room; Online / UX Preview (older prototype) | Adopt real room adapter, verify invite validity, host/member, recovery, abandonment and rematch |
 | Gameplay / draft / renderer | SessionBoard, LocalHistoryGame, DraftBoard, Board | Gameplay / Match (seeded real engine) | Deterministic advanced scenarios, online scoped presentation |
 | Cards / hand / discard | R1Card, ViewerHand, HandCardInformation, DiscardPanel | Components / Cards, Card inspection, Discard | All card states, private visibility, newly received cards |
 | HUD / turn actions / resources | PlayerHud, PlayerControlDock, R1Controls, ClassicControls | Components / Turn Dock, Player HUD | Recovery, combat choices, camera, inspector, history |
