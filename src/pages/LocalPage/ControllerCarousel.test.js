@@ -1,23 +1,22 @@
 import React, { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ControllerCarousel } from './PlayerControllerPicker'
-import { visibleControllerCount, visibleControllerOptions } from './controllerCarouselLayout'
+import { visibleControllerCount, visibleControllerOptions, controllerAfterClick } from './controllerCarouselLayout'
 
 function Example({ disabled = false, botsOnly = false }) {
     const [value, setValue] = useState('hard')
     return <ControllerCarousel value={value} onChange={setValue} label="Player 2" disabled={disabled} botsOnly={botsOnly}/>
 }
 
-test('cycles the four controller IDs in both directions and wraps', () => {
+test('cycles the four controller IDs by clicking the selected compact card', () => {
     render(<Example/>)
     const control = screen.getByRole('group', { name: 'Player 2' })
     expect(control).toHaveAttribute('data-controller', 'hard')
-    for (const [label, value] of [['Human', 'human'], ['Easy bot', 'easy'], ['Medium bot', 'medium'], ['Hard bot', 'hard']]) {
-        fireEvent.click(within(control).getByRole('button', { name: 'Next: ' + label }))
+    for (const value of ['human', 'easy', 'medium', 'hard']) {
+        fireEvent.click(control.querySelector('[aria-pressed="true"]'))
         expect(control).toHaveAttribute('data-controller', value)
     }
-    fireEvent.click(within(control).getByRole('button', { name: 'Previous: Medium bot' }))
-    expect(control).toHaveAttribute('data-controller', 'medium')
+    expect(control.querySelectorAll('.sk-controller-step')).toHaveLength(0)
 })
 
 test('locked seats do not emit controller changes', () => {
@@ -31,13 +30,13 @@ test('locked seats do not emit controller changes', () => {
 test('bots-only carousel never offers a human controller', () => {
     render(<Example botsOnly/>)
     const control = screen.getByRole('group', { name: 'Player 2' })
-    fireEvent.click(within(control).getByRole('button', { name: 'Next: Easy bot' }))
+    fireEvent.click(control.querySelector('[aria-pressed="true"]'))
     expect(control).toHaveAttribute('data-controller', 'easy')
-    expect(within(control).getByRole('button', { name: 'Previous: Hard bot' })).toBeEnabled()
+    expect(within(control).getByRole('button', { name: /Easy bot/ })).toBeEnabled()
 })
 
 test('uses the maximum number of options fitting the available width', () => {
-    for (const [width, count] of [[160,1],[208,1],[324,2],[440,3],[460,4],[900,4]]) {
+    for (const [width, count] of [[112,1],[227,1],[228,2],[343,2],[344,3],[459,3],[460,4],[900,4]]) {
         expect(visibleControllerCount(width,4)).toBe(count)
     }
     expect(visibleControllerCount(344,3)).toBe(3)
@@ -50,4 +49,13 @@ test('visible options always retain the selected controller', () => {
         expect(visible).toHaveLength(count)
         expect(visible).toContain(value)
     }
+})
+
+test('direct selection, compact cycling and full-width idempotence', () => {
+    const options = ['human','easy','medium','hard']
+    expect(controllerAfterClick(options,'hard','easy',4)).toBe('easy')
+    expect(controllerAfterClick(options,'hard','hard',4)).toBe('hard')
+    expect(controllerAfterClick(options,'hard','hard',3)).toBe('human')
+    expect(controllerAfterClick(options,'easy','easy',1)).toBe('medium')
+    expect(controllerAfterClick(options.slice(1),'hard','hard',1)).toBe('easy')
 })

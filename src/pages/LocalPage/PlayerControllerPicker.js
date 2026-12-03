@@ -3,11 +3,11 @@ import Popover from '@mui/material/Popover'
 import Chevron from '../../components/Icons/Chevron'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
-import { visibleControllerCount, visibleControllerOptions } from './controllerCarouselLayout'
+import { visibleControllerCount, visibleControllerOptions, controllerAfterClick } from './controllerCarouselLayout'
 
 const choices = ['human', ...BOT_LEVELS]
 
-export function ControllerIcon({ level }) {
+export function ControllerIcon({ level, showStrength = true }) {
     const strength = BOT_LEVELS.indexOf(level) + 1
     return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {level === 'human' ? <>
@@ -19,7 +19,7 @@ export function ControllerIcon({ level }) {
             <path d="M2.5 12v6M29.5 12v6M13 18h6"/>
             <circle cx="11" cy="13" r="1" fill="currentColor"/>
             <circle cx="21" cy="13" r="1" fill="currentColor"/>
-            {[0, 1, 2].map(i => <rect key={i} x={9 + i * 5} y={30 - (i + 1) * 2} width="3" height={(i + 1) * 2}
+            {showStrength && [0, 1, 2].map(i => <rect key={i} x={9 + i * 5} y={30 - (i + 1) * 2} width="3" height={(i + 1) * 2}
                 rx=".5" fill={i < strength ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth=".8" opacity={i < strength ? 1 : .35}/>)}
         </>}
     </svg>
@@ -29,12 +29,18 @@ export function ControllerIcon({ level }) {
 export function ControllerCarousel({ value, onChange, text, disabled = false, botsOnly = false, label }) {
     const options = botsOnly ? BOT_LEVELS : choices
     const index = Math.max(0, options.indexOf(value))
-    const previous = options[(index + options.length - 1) % options.length]
     const next = options[(index + 1) % options.length]
     const name = level => text ? text(level) : botLabel(level)
-    const describe = (key, level) => text ? text(key, { controller: name(level) }) : (key === 'previousController' ? 'Previous: ' : 'Next: ') + name(level)
+    const nextLabel = text ? text('nextController', { controller: name(next) }) : 'Next: ' + name(next)
     const root = useRef(null)
     const [width, setWidth] = useState(0)
+    const restoreFocus = useRef(false)
+    useEffect(() => {
+        if (restoreFocus.current) {
+            restoreFocus.current = false
+            root.current?.querySelector('[aria-pressed="true"]')?.focus()
+        }
+    }, [value])
     useEffect(() => {
         const node = root.current
         if (!node) return
@@ -52,13 +58,28 @@ export function ControllerCarousel({ value, onChange, text, disabled = false, bo
     const visible = visibleControllerOptions(options, value, count)
     const compact = count < options.length
     return <div ref={root} className="sk-controller-carousel" role="group" aria-label={label} data-controller={value} data-visible-count={count} data-compact={compact}>
-        {compact && <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('previousController', previous)} title={describe('previousController', previous)} onClick={() => onChange(previous)}><Chevron direction="left"/></button>}
         <div className="sk-controller-visible" style={{ '--sk-controller-count': count }}>
-            {visible.map(level => <button key={level} type="button" className="sk-controller-option" aria-pressed={value === level} disabled={disabled} onClick={() => { if (level !== value) onChange(level) }}>
-                <ControllerIcon level={level}/><span>{name(level)}</span>
-            </button>)}
+            {visible.map(level => {
+                const selected = value === level
+                const cycles = compact && selected && !disabled
+                const strength = BOT_LEVELS.indexOf(level) + 1
+                return <button key={level} type="button" className="sk-controller-option" data-option={level} aria-pressed={selected} disabled={disabled}
+                    aria-label={cycles ? name(level) + ' · ' + nextLabel : name(level)}
+                    title={cycles ? nextLabel : name(level)}
+                    onClick={event => {
+                        const nextValue = controllerAfterClick(options, value, level, count)
+                        if (nextValue === value) return
+                        restoreFocus.current = document.activeElement === event.currentTarget
+                        onChange(nextValue)
+                    }}>
+                    <ControllerIcon level={level} showStrength={false}/>
+                    <span className="sk-controller-option-label">{name(level)}</span>
+                    <span className="sk-controller-strength" aria-hidden="true" data-strength={strength}>
+                        {strength > 0 && [1,2,3].map(bar => <span key={bar} data-filled={bar <= strength} style={{ '--sk-strength-height': (7 + bar * 5) + 'px' }}/>)}
+                    </span>
+                </button>
+            })}
         </div>
-        {compact && <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('nextController', next)} title={describe('nextController', next)} onClick={() => onChange(next)}><Chevron direction="right"/></button>}
         <span className="sk-controller-announcement" aria-live="polite">{name(value)}</span>
     </div>
 }
