@@ -580,7 +580,7 @@ async function main() {
                 })
             }
         }
-        for (const edition of ['dynamic', 'fixed']) {
+        for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
                 await open('Legacy/Gameplay/Turn Dock', name, viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
@@ -603,7 +603,7 @@ async function main() {
                     if (viewport.width >= 1280)
                         assert.ok(Math.max(...boxes.map(b => b.top)) - Math.min(...boxes.map(b => b.top)) < 2,
                             'Cards, Drop In, dice and End turn must share a desktop row')
-                }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
+                })
             }
         }
         await open('Legacy/Gameplay/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
@@ -685,7 +685,7 @@ async function main() {
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
         }
-        for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
+        for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
                 await open('Patterns/Turn dock', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
@@ -708,7 +708,7 @@ async function main() {
                     if (viewport.width >= 1280)
                         assert.ok(Math.max(...boxes.map(b => b.top)) - Math.min(...boxes.map(b => b.top)) < 2,
                             'Cards, Drop In, dice and End turn must share a desktop row')
-                })
+                }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
         }
         await open('Patterns/Turn dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
@@ -719,6 +719,40 @@ async function main() {
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
         }, { theme: 'dark' })
+        // Review the same personal resource composition across modes, themes
+        // and viewport classes. Hand disclosure must not alter viewer identity.
+        for (const [edition, theme, viewport] of [
+            ['dynamic', 'light', { width: 1440, height: 900 }],
+            ['fixed', 'dark', { width: 320, height: 460 }],
+            ['classic', 'light', { width: 390, height: 844 }],
+            ['dynamic', 'dark', { width: 780, height: 320 }],
+        ]) {
+            await open('Patterns/Turn dock', 'Waiting viewer', viewport, async page => {
+                const dock = page.getByRole('group', { name: 'Player control dock' })
+                const resources = dock.getByRole('group', { name: /^Your resources: Player / })
+                await resources.waitFor()
+                assert.equal(await resources.getAttribute('data-turn-active'), 'false')
+                assert.match(await resources.locator('.sk-personal-copy strong').innerText(), /^You/)
+                assert.equal(await resources.evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
+                const energy = resources.locator('.sk-energy-value')
+                assert.match(await energy.innerText(), edition === 'classic' ? /3\/4/ : /3\/5/)
+                await assertThemeText(energy)
+                const card = dock.getByRole('button', { name: 'Show cards', exact: true })
+                const bounds = await resources.boundingBox()
+                const cardBounds = await card.boundingBox()
+                assert.ok(bounds && cardBounds && cardBounds.height >= 44)
+                assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= viewport.width + 1)
+                assert.ok(bounds.y >= -1 && bounds.y + bounds.height <= viewport.height + 1)
+                const identity = await resources.getAttribute('aria-label')
+                await card.click()
+                await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
+                assert.equal(await resources.getAttribute('aria-label'), identity)
+                await dock.getByRole('button', { name: 'Hide cards', exact: true }).click()
+                await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor({ state: 'detached' })
+                assert.equal(await resources.getAttribute('aria-label'), identity)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            }, { edition, theme })
+        }
         for (const [name, viewport, theme, options, choice, confirm, edition] of [
             ['Free movement', { width: 1440, height: 900 }, 'light', 1, /Move.*Free/, 'Confirm move', 'dynamic'],
             ['Hazardous movement', { width: 320, height: 568 }, 'dark', 1, /Move.*energy/, 'Confirm move', 'dynamic'],

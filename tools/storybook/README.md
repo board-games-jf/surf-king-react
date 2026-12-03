@@ -56,6 +56,8 @@ Current and Legacy Gameplay share the same PlayableMatch review wrapper and real
 
 ## Validation
 
+Personal resources review in Components/Player HUD and Patterns/Turn dock uses one unboxed identity group, viewer-first typography, a stable status, and the shared energy meter below the identity; the hand toggle remains a separate action. The layout is a review candidate, not an approved final gameplay composition.
+
 Energy review uses the actual EnergyMeter in the component catalog, roster, personal resources, contextual hex inspection, Drop In targets and combat results. A single icon, segments and numeric value share theme tokens; compact density retains the icon/value. Rule capacities come from the selected edition. Signed terrain/card deltas and physical 3D effects describe changes rather than current energy and remain separate. Verify all modes, both themes, small/large layouts, loss/gain and reduced motion.
 
 The current gameplay theme uses paired semantic surface/text tokens for the complete shared chrome, including nested read-only notices, dock, inspectors, combat results, history and camera. Card art, physical dice and identity colors are independent. The computed-color regression checks cover the reported read-only notice, dock, history and available-action heading; the actual 2D match is also sampled for contextual inspection. Visual approval and remaining states still require browser review.
