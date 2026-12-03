@@ -4,6 +4,7 @@ import { cardArt } from '../../../src/components/Board/r1CardArt'
 import R1Card from '../../../src/components/Board/R1Card'
 import { Action, Mark, Panel, Seat, Shell } from './CoastalComponents'
 import Home from './CoastalHome'
+import { ControllerCarousel } from '../../../src/pages/LocalPage/PlayerControllerPicker'
 
 // Candidate primitives: deliberately isolated until visual approval.
 // The same components and semantic tokens compose all candidate screens.
@@ -70,3 +71,13 @@ export const PrivateRoom = {
     argTypes: { scenario: { control: 'select', options: ['waiting', 'ready', 'member', 'reconnecting', 'rematch'] } },
     render: args => <Home key={args.scenario} initialLobby={args.scenario} initialIdentity={{ nickname: args.scenario === 'member' ? 'Kai' : 'Alex', guest: false, avatar: 'google' }} onGameAction={args.onGameAction}/>,
 }
+
+function ControllerCarouselDemo() {
+    const [value, setValue] = useState('hard')
+    return <Shell><main className="sk-next-content"><Panel>
+        <h2>Participant controller</h2>
+        <ControllerCarousel value={value} onChange={setValue} label="Player 2"/>
+        <ControllerCarousel value="human" disabled onChange={() => {}} label="Locked seat"/>
+    </Panel></main></Shell>
+}
+export const ParticipantController = { name: '09 - Participant controller', render: () => <ControllerCarouselDemo/> }

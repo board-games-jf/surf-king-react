@@ -59,9 +59,9 @@
 }
 @keyframes sk-beach-tide { 0%,100% { transform:translateY(-13px); } 50% { transform:translateY(17px); } }
 @keyframes sk-beach-ripples { 0%,100% { transform:translateX(-12px); opacity:.5; } 50% { transform:translateX(12px); opacity:.9; } }
-.sk-next[data-motion="paused"] .sk-beach *, .sk-next[data-motion="paused"] .sk-next-scene-stack { animation-play-state:paused!important; }
+.sk-next[data-motion="paused"] .sk-beach * { animation-play-state:paused!important; }
 @media(prefers-reduced-motion:reduce) {
-    .sk-beach *, .sk-next .sk-next-scene-stack { animation:none!important; }
+    .sk-beach * { animation:none!important; }
     .sk-beach-flight:nth-child(1) { transform:translateX(17%); }
     .sk-beach-flight:nth-child(2) { transform:translateX(37%); }
     .sk-beach-flight:nth-child(3) { transform:translateX(71%); }

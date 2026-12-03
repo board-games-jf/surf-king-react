@@ -80,7 +80,7 @@
 .sk-next-home-tools p:not(.sk-next-eyebrow),.sk-next-footer { color:var(--sk-next-muted); }
 .sk-next-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; font-size:13px; }
 .sk-next-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
-@media(max-width:700px) { .sk-next-hero,.sk-next-home-tools { grid-template-columns:minmax(0,1fr); } .sk-next-hero-art { grid-row:1; min-height:160px; padding:20px; } .sk-next-crest { width:min(100%,190px); } .sk-next-review-label { margin-left:0; } .sk-next-brand-reference { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:700px) { .sk-next-hero,.sk-next-home-tools { grid-template-columns:minmax(0,1fr); } .sk-next-review-label { margin-left:0; } .sk-next-brand-reference { grid-template-columns:minmax(0,1fr); } }
 @media(prefers-reduced-motion:reduce) { .sk-next-action { transition:none; } .sk-next-action:not(:disabled):active { transform:none; } }
 
 /* The entry and play controls occupy the same quiet space on Home. */
@@ -121,8 +121,7 @@
     .sk-next-hero h1 { font-size:clamp(34px,8vw,48px); }
     .sk-next-home .sk-next-footer { gap:4px; }
 }
-@media(max-width:700px) and (max-height:600px) {
-}
+
 
 /* Let the beach extend behind the whole entry instead of confining it to a card. */
 .sk-next[data-beach] .sk-next-top { background:var(--beach-overlay); }
@@ -143,8 +142,7 @@
 @media(max-width:700px) {
     .sk-next[data-beach] .sk-next-hero-copy { border-radius:20px; }
 }
-@media(max-width:700px) and (max-height:600px) {
-}
+
 
 /* Keep the real native select for keyboard, touch and platform menus. */
 .sk-next-language { display:inline-grid; position:relative; flex:0 0 auto; min-width:64px; min-height:44px; border:1px solid var(--sk-next-edge); background:var(--sk-next-surface); border-radius:12px; color:var(--sk-next-text); }
@@ -251,7 +249,7 @@
 .sk-next[data-beach] .sk-next-hero-copy { width:100%; padding:clamp(18px,3vw,36px); gap:12px; }
 .sk-next[data-beach] .sk-next-hero h1 { font-size:clamp(30px,4vw,48px); }
 .sk-next[data-beach] .sk-next-hero-copy h1 br { display:none; }
-.sk-next[data-beach] .sk-next-hero-copy h1 em::before { content:" "; }
+.sk-next[data-beach] .sk-next-hero-copy h1 em { margin-inline-start:.15em; }
 .sk-next[data-beach] .sk-next-hero-copy:has(.sk-next-match-setup,.sk-next-lobby) > .sk-next-eyebrow,
 .sk-next[data-beach] .sk-next-hero-copy:has(.sk-next-match-setup,.sk-next-lobby) > h1,
 .sk-next[data-beach] .sk-next-hero-copy:has(.sk-next-match-setup,.sk-next-lobby) > .sk-next-lead { display:none; }

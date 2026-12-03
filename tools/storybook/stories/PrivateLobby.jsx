@@ -58,7 +58,7 @@ export default function PrivateLobby({ room, invite, connected = true, busy = fa
                     <div className="sk-next-lobby-player-icon"><ControllerIcon level={seat.controller}/></div>
                     <div className="sk-next-lobby-person">
                         <strong>{label}</strong>
-                        <small>{label !== player ? player : ''}{seat.id === room.viewerSeat ? ' · ' + t('you') : ''}{seat.id === room.hostSeat ? ' · ' + t('host') : ''}</small>
+                        {label !== player && <small>{player}{seat.id === room.viewerSeat ? ' · ' + t('you') : ''}{seat.id === room.hostSeat ? ' · ' + t('host') : ''}</small>}
                     </div>
                     <span className="sk-next-chip" data-ready={seat.occupied && seat.ready}>{t(!seat.occupied ? 'openSeat' : seat.ready ? 'ready' : 'notReady')}</span>
                     {editable && <div className="sk-next-lobby-controller"><ControllerCarousel value={seat.controller} text={t} label={t('controllerChange', { controller: player })} disabled={locked} onChange={controller => command('setController', { seat: seat.id, controller })}/></div>}
