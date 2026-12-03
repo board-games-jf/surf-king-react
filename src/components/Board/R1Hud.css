@@ -277,7 +277,7 @@
     background: var(--r1-player-color);
     box-sizing: border-box;
     border: 2px solid #fff4c5;
-    color: #12333c;
+    color: var(--r1-player-ink, #12333c);
     font-size: 13px;
     line-height: 1;
     font-weight: 900;
@@ -2163,7 +2163,7 @@
     padding: 0;
     border: 2px solid #fff4c5;
     background: var(--r1-player-color);
-    color: #12333c;
+    color: var(--r1-player-ink, #12333c);
 }
 .r1-dice-pair {
     display: flex;

@@ -71,9 +71,9 @@
     background: var(--sk-next-sun);
     box-shadow: inset 0 0 0 1px var(--sk-next-muted);
 }
-/* Identity is a single unboxed group within the existing dock, not another
-   button. Keep viewer identity independent of the current acting player.
-   The same shared EnergyMeter occupies the second row in every edition. */
+/* Game HUD candidate: a player medallion and resource wings instead of an
+   administrative identity card. No duplicate icon, meter or hand action.
+   Keep the same real control dock, viewer seat and action callbacks. */
 .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources {
     --hud-ink: var(--sk-next-text);
     --hud-mute: var(--sk-next-muted);
@@ -82,37 +82,39 @@
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    padding: 3px 5px;
+    padding: 3px 6px;
     display: grid;
-    grid-template-columns: auto minmax(0, max-content);
-    grid-template-areas: "avatar identity" "avatar energy";
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content);
+    grid-template-areas: "avatar energy" "identity energy";
     align-items: center;
-    justify-content: start;
-    column-gap: 8px;
+    justify-content: center;
+    justify-items: center;
+    column-gap: 14px;
     row-gap: 3px;
-    flex: 0 1 auto;
     min-width: 0;
-    text-align: left;
+    flex: 0 1 auto;
+    text-align: center;
 }
 .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources:has(> .sk-personal-cards) {
-    grid-template-columns: auto minmax(0, max-content) auto;
-    grid-template-areas: "avatar identity identity" "avatar energy cards";
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content) minmax(0, max-content);
+    grid-template-areas: "cards avatar energy" "cards identity energy";
 }
 .sk-next-match .surf-match .sk-personal-resources > .r1-player-avatar {
     grid-area: avatar;
-    width: 34px;
-    height: 34px;
-    font-size: 16px;
-    border: 2px solid var(--sk-next-surface);
-    box-shadow: 0 0 0 1px var(--sk-next-edge);
+    width: 52px;
+    height: 52px;
+    font-size: 24px;
+    border: 3px solid var(--sk-next-surface);
+    box-shadow: 0 0 0 2px var(--r1-player-color), 0 4px 10px var(--sk-next-depth);
 }
 .sk-next-match .surf-match .sk-personal-resources[data-turn-active='true'] > .r1-player-avatar {
-    box-shadow: 0 0 0 2px var(--sk-next-action);
+    box-shadow: 0 0 0 2px var(--sk-next-action), 0 0 0 5px var(--sk-next-selection);
 }
 .sk-next-match .surf-match .sk-personal-resources .sk-personal-copy {
     grid-area: identity;
-    line-height: 1.15;
+    line-height: 1.12;
     gap: 2px;
+    align-items: center;
     min-width: 0;
 }
 .sk-next-match .surf-match .sk-personal-resources .sk-personal-copy strong {
@@ -142,44 +144,86 @@
     width: max-content;
     min-width: 0;
     max-width: 100%;
-    font-size: 12px;
+    font-size: 14px;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "icon value" "segments segments";
+    justify-items: center;
+    justify-content: center;
+    align-content: center;
+    gap: 4px;
 }
+.sk-next-match .surf-match .sk-personal-resources > .sk-energy-meter > .r1-feedback-icon { grid-area: icon; }
+.sk-next-match .surf-match .sk-personal-resources > .sk-energy-meter > .sk-energy-value { grid-area: value; }
+.sk-next-match .surf-match .sk-personal-resources > .sk-energy-meter > .sk-energy-segments { grid-area: segments; }
 .sk-next-match .surf-match .sk-personal-resources > .sk-personal-cards {
     grid-area: cards;
-    font-size: 11px;
-    color: var(--sk-next-muted);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sk-next-text);
+}
+/* When waiting, the existing hand toggle becomes the left resource wing.
+   Active turn, recovery and combat retain their real action groups. */
+.sk-next-match .surf-match .sk-personal-dock:has(> .sk-viewer-hand-toggle) {
+    gap: 8px;
+    padding: 6px 12px;
 }
 .sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle {
+    order: -1;
     align-self: center;
     min-height: 44px;
-    font-size: 12px;
-    font-weight: 600;
+    min-width: 60px;
+    font-size: 13px;
+    font-weight: 700;
     padding: 6px 9px;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "icon count" "label label";
+    justify-content: center;
+    justify-items: center;
+    column-gap: 4px;
+    row-gap: 2px;
 }
+.sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle > .r1-feedback-icon { grid-area: icon; }
+.sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle > .r1-hand-count { grid-area: count; }
 .sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle strong {
-    font-weight: 650;
+    grid-area: label;
+    font-size: 11px;
+    font-weight: 600;
 }
-@media (max-width: 480px), (max-height: 420px) {
+.sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle > svg:not(.r1-feedback-icon) { display: none; }
+@media (max-width: 570px), (max-height: 520px) {
     .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources {
+        grid-template-areas: "avatar identity energy";
+        grid-template-columns: auto minmax(0, max-content) auto;
         padding: 2px 3px;
         column-gap: 6px;
         row-gap: 2px;
     }
+    .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources:has(> .sk-personal-cards) {
+        grid-template-areas: "avatar identity energy cards";
+        grid-template-columns: auto minmax(0, max-content) auto auto;
+    }
     .sk-next-match .surf-match .sk-personal-resources > .r1-player-avatar {
-        width: 28px;
-        height: 28px;
-        font-size: 14px;
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
     }
-    .sk-next-match .surf-match .sk-personal-resources .sk-personal-copy strong {
-        font-size: 12px;
+    .sk-next-match .surf-match .sk-personal-resources .sk-personal-copy {
+        align-items: flex-start;
+        text-align: left;
     }
-}
-
-
-
-
-.sk-next-match .sk-personal-resources .sk-personal-cards {
-    color: var(--sk-next-text);
+    .sk-next-match .surf-match .sk-personal-resources .sk-personal-copy strong { font-size: 12px; }
+    .sk-next-match .surf-match .sk-personal-resources > .sk-energy-meter { font-size: 12px; }
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-viewer-hand-toggle) {
+        padding: 4px 6px;
+        gap: 5px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle {
+        order: 0;
+        min-width: 44px;
+        padding: 4px 7px;
+    }
 }
 
 /* The personal dock stays content-sized and uses the same theme as its actions. */

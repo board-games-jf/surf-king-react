@@ -413,6 +413,10 @@ async function main() {
                 assert.match(await resources.locator('.sk-personal-copy small').innerText(), waiting ? /Waiting/ : /Your turn/)
                 assert.equal(await resources.evaluate(el => getComputedStyle(el).backgroundColor),
                     theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(17, 51, 69)')
+                for (const avatar of await shell.locator('.r1-player-badge .r1-player-avatar').all())
+                    await assertThemeText(avatar)
+                assert.ok(await resources.locator('.r1-player-avatar').evaluate(el =>
+                    el.getBoundingClientRect().width >= 34))
                 const colors = await shell.locator('.r1-player-badge').evaluateAll(nodes =>
                     nodes.map(el => el.style.getPropertyValue('--r1-player-color')))
                 assert.equal(new Set(colors).size, count)
@@ -743,6 +747,16 @@ async function main() {
                 assert.ok(bounds && cardBounds && cardBounds.height >= 44)
                 assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= viewport.width + 1)
                 assert.ok(bounds.y >= -1 && bounds.y + bounds.height <= viewport.height + 1)
+                const avatar = await resources.locator('.r1-player-avatar').boundingBox()
+                const meter = await energy.boundingBox()
+                assert.ok(avatar && meter)
+                await assertThemeText(resources.locator('.r1-player-avatar'))
+                if (viewport.width > 570 && viewport.height > 520) {
+                    assert.ok(avatar.width >= 52 && cardBounds.x < avatar.x && meter.x > avatar.x,
+                        'Desktop hand, player medallion and energy are ordered as resource wings')
+                } else {
+                    assert.ok(cardBounds.x >= bounds.x, 'Compact hand stays on the right')
+                }
                 const identity = await resources.getAttribute('aria-label')
                 await card.click()
                 await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()

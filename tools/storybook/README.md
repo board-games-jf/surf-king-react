@@ -56,7 +56,7 @@ Current and Legacy Gameplay share the same PlayableMatch review wrapper and real
 
 ## Validation
 
-Personal resources review in Components/Player HUD and Patterns/Turn dock uses one unboxed identity group, viewer-first typography, a stable status, and the shared energy meter below the identity; the hand toggle remains a separate action. The layout is a review candidate, not an approved final gameplay composition.
+Personal resources review in Components/Player HUD and Patterns/Turn dock uses a larger player medallion with identity/status below it and the shared energy meter as a resource wing. The waiting hand toggle is the left wing at roomy sizes; compact layouts keep avatar, identity, energy and hand adjacent. Active turn and expanded decisions keep their real action groups. PlayerIcon chooses a WCAG contrast-safe numeral for each original palette color. Future profile photos and surfer portraits must use the existing public profile contract, with a seat-color fallback; no photo integration in this candidate. The layout is a review candidate, not an approved final gameplay composition.
 
 Energy review uses the actual EnergyMeter in the component catalog, roster, personal resources, contextual hex inspection, Drop In targets and combat results. A single icon, segments and numeric value share theme tokens; compact density retains the icon/value. Rule capacities come from the selected edition. Signed terrain/card deltas and physical 3D effects describe changes rather than current energy and remain separate. Verify all modes, both themes, small/large layouts, loss/gain and reduced motion.
 
