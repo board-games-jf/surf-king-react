@@ -470,6 +470,27 @@ async function main() {
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
         })
+        await open('Assets & Studio/3D library', 'Obstacles', { width: 1440, height: 900 }, async page => {
+            await page.getByLabel('Interactive 3D obstacle model').waitFor()
+            await page.getByRole('button', { name: 'Cyclone', exact: true }).click()
+            assert.equal(await page.getByRole('button', { name: 'Cyclone', exact: true }).getAttribute('aria-pressed'), 'true')
+        })
+        await open('Assets & Studio/3D library', 'Surfers, boards, poses and hands', { width: 1440, height: 900 }, async page => {
+            await page.getByLabel('Rotating imported GLB asset review').waitFor()
+            const save = page.getByRole('button', { name: 'Guardar visual', exact: true })
+            await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Guardar visual' && !el.disabled))
+            const before = await page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')])
+            await save.click()
+            assert.deepEqual(await page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')]), before)
+        })
+        await open('Assets & Studio/3D library', 'Board catalog', { width: 1440, height: 900 }, async page => {
+            await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
+            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+        })
+        await open('Assets & Studio/3D library', 'Animation studio and effects', { width: 1440, height: 900 }, async page => {
+            await page.getByRole('complementary', { name: 'Animation library' }).waitFor()
+            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+        })
         for (const edition of ['Classic', 'Fixed', 'Dynamic Random', 'Dynamic Draft']) {
             for (const view of ['2D', '3D']) {
                 const name = edition + ' / ' + view + (edition === 'Dynamic Draft' ? ' after setup' : '')
