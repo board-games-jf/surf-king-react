@@ -130,6 +130,103 @@
     box-shadow: inset 0 0 0 2px var(--sk-next-surface);
 }
 
+/* Action hierarchy shared by the real turn dock and isolated review stories.
+   A hand toggle is still available when no card can be played. Only actual
+   disabled controls receive disabled styling; do not confuse inspection with
+   a game command. Keep the approved R1Card face and card badges untouched. */
+.sk-next-match .surf-match .sk-personal-dock :is(button.r1-hand-toggle, button.r1-reopen-dice, button.r1-lifeguard-button, .surf-turn > button, button.sk-classic-discard-toggle),
+.sk-next-match .surf-match button.sk-classic-card-info {
+    --hud-gold: var(--sk-next-action);
+    background: var(--sk-next-raised);
+    color: var(--sk-next-text);
+    border: 1px solid var(--sk-next-edge);
+    border-radius: 10px;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle[aria-expanded='true'],
+.sk-next-match .surf-match .sk-personal-dock button.sk-classic-discard-toggle[aria-expanded='true'],
+.sk-next-match .surf-match button.sk-classic-card-info[aria-pressed='true'] {
+    background: var(--sk-next-selection);
+    border-color: var(--sk-next-selected-edge);
+    color: var(--sk-next-text);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle[data-card-state='used'] {
+    border-color: var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle :is(.r1-card-used-check, .r1-hand-toggle-chevron, .r1-hand-count) {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .r1-hand-toggle-icon {
+    background: transparent;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:not(:disabled) {
+    background: var(--sk-next-danger);
+    border-color: var(--sk-next-danger);
+    color: var(--sk-next-surface);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut {
+    min-height: 44px;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:disabled {
+    background: var(--sk-next-raised);
+    color: var(--sk-next-muted);
+    border-color: var(--sk-next-edge);
+    opacity: 1;
+    cursor: not-allowed;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut[aria-pressed='true']:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--sk-next-surface);
+}
+.sk-next-match .surf-match button:is(.r1-confirm-card, .r1-recover-button) {
+    background: var(--sk-next-action);
+    color: var(--sk-next-action-text);
+    border-color: var(--sk-next-action);
+    border-radius: 10px;
+    min-height: 44px;
+}
+.sk-next-match .surf-match button:is(.r1-confirm-card, .r1-recover-button):disabled {
+    opacity: .55;
+}
+.sk-next-match .surf-match .sk-personal-dock .r1-turn-guidance {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .sk-personal-dock .r1-drop-unavailable {
+    white-space: normal;
+}
+
+/* The read-only inspection panel is shared by Classic, Fixed and Dynamic.
+   Keep the thumbnail and existing effect/permission text, and keep the
+   actual playable-card inspector and combat feedback on their existing
+   contrast-safe surface until their dedicated review. */
+.sk-next-match .surf-match .sk-hand-card-information {
+    --hud-ink: var(--sk-next-text);
+    --hud-mute: var(--sk-next-muted);
+    --hud-edge: var(--sk-next-edge);
+    --hud-glass: var(--sk-next-surface);
+    color: var(--hud-ink);
+    background: var(--hud-glass);
+    border-color: var(--hud-edge);
+    border-radius: 12px;
+}
+.sk-next-match .surf-match .sk-hand-card-information strong {
+    color: var(--sk-next-text);
+}
+.sk-next-match .surf-match .sk-hand-card-information small {
+    color: var(--sk-next-muted);
+}
+.sk-next-match .surf-match .sk-hand-card-information .r1-close-button {
+    color: var(--sk-next-text);
+    border-color: var(--sk-next-edge);
+    min-width: 44px;
+    min-height: 44px;
+}
+.sk-next-match .surf-match :is(.sk-hand-card-information button, button.sk-classic-card-info):focus-visible {
+    outline: 2px solid var(--sk-next-focus);
+    outline-offset: -2px;
+}
+
 /* Utilities retain the existing exclusive history/camera interaction. */
 .sk-next-match .r1-history-toggle {
     min-height: 44px;

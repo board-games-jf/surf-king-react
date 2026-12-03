@@ -567,6 +567,97 @@ async function main() {
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
         })
+        for (const name of ['Dynamic / waiting', 'Fixed / waiting', 'Classic / waiting', 'Classic / opening phase']) {
+            await open('Patterns/Card inspection', name, { width: 390, height: 844 }, async page => {
+                if (name.endsWith('/ waiting')) {
+                    await page.getByRole('button', { name: 'Show cards', exact: true }).click()
+                }
+                const inspect = page.getByRole('button', { name: /^Inspect / }).first()
+                await inspect.focus()
+                const detail = page.getByRole('status', { name: 'Card information' })
+                await detail.waitFor()
+                const theme = name === 'Fixed / waiting' || name === 'Classic / opening phase' ? 'dark' : 'light'
+                assert.equal(await page.locator('.sk-next-match').getAttribute('data-theme'), theme)
+                assert.equal(await detail.evaluate(el => getComputedStyle(el).backgroundColor),
+                    theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                assert.ok((await detail.locator('p').innerText()).trim().length > 0)
+                assert.notEqual(await detail.locator('p').innerText(), 'No effect description available for this card.')
+                await inspect.click()
+                await detail.waitFor()
+                assert.equal(await inspect.getAttribute('aria-pressed'), 'true')
+                if (name.endsWith('/ waiting')) assert.match(await detail.innerText(), /Read only/)
+                await page.getByRole('button', { name: 'Close card information' }).click()
+                await detail.waitFor({ state: 'detached' })
+            })
+        }
+        for (const name of ['Round one', 'Fixed round one']) {
+            for (const viewport of [
+                { width: 320, height: 460 }, { width: 780, height: 320 },
+                { width: 1440, height: 900 },
+            ]) {
+                await open('Patterns/Turn dock', name, viewport, async page => {
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
+                    await resources.waitFor()
+                    const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
+                    const drop = dock.getByRole('button', { name: 'Drop In', exact: true })
+                    await cards.waitFor()
+                    assert.equal(await cards.getAttribute('aria-expanded'), 'true')
+                    assert.equal(await drop.isDisabled(), true)
+                    assert.ok(await cards.evaluate(el => el.getBoundingClientRect().height >= 44))
+                    assert.ok(await drop.evaluate(el => el.getBoundingClientRect().height >= 44))
+                    assert.equal(await drop.evaluate(el => getComputedStyle(el).backgroundColor),
+                        name === 'Fixed round one' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)')
+                    await dock.locator('.r1-drop-unavailable').waitFor()
+                    assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
+                    await dock.locator('.r1-select-hex').waitFor()
+                    await cards.click()
+                    const show = dock.getByRole('button', { name: 'Show cards', exact: true })
+                    assert.equal(await show.getAttribute('aria-expanded'), 'false')
+                    await page.locator('.r1-hand').waitFor({ state: 'detached' })
+                    await show.click()
+                    await page.locator('.r1-hand').waitFor()
+                    assert.equal(await cards.getAttribute('aria-expanded'), 'true')
+                    const box = await dock.boundingBox()
+                    assert.ok(box && box.x >= -1 && box.x + box.width <= viewport.width + 1, 'Dock must fit the viewport')
+                    await dock.screenshot({ path: path.join(output, 'current-turn-dock-' + name.replaceAll(' ', '-') + '-' + viewport.width + 'x' + viewport.height + '.png') })
+                })
+            }
+        }
+        for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
+            for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+                await open('Patterns/Turn dock', name, viewport, async page => {
+                    const result = page.getByLabel('Drop In dice results')
+                    await result.waitFor()
+                    assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
+                    assert.equal(await result.locator('[data-role="defender"] .r1-dice-role').innerText(), 'Defender')
+                    await page.getByRole('button', { name: 'Close dice result' }).click()
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const row = dock.locator('.r1-turn-summary')
+                    await row.getByRole('button', { name: 'End turn' }).waitFor()
+                    await row.getByRole('button', { name: 'Reopen dice result' }).waitFor()
+                    const boxes = await row.locator(':scope > button, :scope > .r1-turn-card > button').evaluateAll(buttons =>
+                        buttons.filter(b => b.getClientRects().length).map(b => {
+                            const r = b.getBoundingClientRect()
+                            return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+                        }))
+                    assert.equal(boxes.length, 4)
+                    assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
+                        b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
+                    if (viewport.width >= 1280)
+                        assert.ok(Math.max(...boxes.map(b => b.top)) - Math.min(...boxes.map(b => b.top)) < 2,
+                            'Cards, Drop In, dice and End turn must share a desktop row')
+                })
+            }
+        }
+        await open('Patterns/Turn dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
+            const dock = page.getByRole('group', { name: 'Player control dock' })
+            await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
+            assert.match(await dock.innerText(), /Waiting/)
+            assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
+            await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
+            await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
+        })
         await open('Assets & Studio/3D library', 'Obstacles', { width: 1440, height: 900 }, async page => {
             await page.getByLabel('Interactive 3D obstacle model').waitFor()
             await page.getByRole('button', { name: 'Cyclone', exact: true }).click()
