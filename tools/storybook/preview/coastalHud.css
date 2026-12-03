@@ -365,3 +365,84 @@
     .sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle) { transition: none; }
     .sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle):active { transform: none; }
 }
+
+/* Surfboard dock: an asymmetric longboard outline with a quiet rail and
+   deck finish. The actual controls remain ordinary accessible DOM elements.
+   Expanded decisions retain a practical panel; never mask or clip content. */
+.sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) {
+    border-radius: 18px 48px 48px 18px / 18px 50% 50% 18px;
+    background-color: var(--sk-next-surface);
+    background-image: linear-gradient(180deg,
+        var(--sk-next-raised) 0, var(--sk-next-surface) 7px,
+        var(--sk-next-surface) calc(100% - 7px), var(--sk-next-raised) 100%);
+    border-color: var(--sk-next-edge);
+    box-shadow: inset 0 0 0 2px var(--sk-next-raised),
+        inset 0 -3px 0 var(--sk-next-edge), 0 5px 16px var(--sk-next-depth);
+    padding: 6px 22px 6px 12px;
+}
+.sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) .sk-personal-resources {
+    background-color: var(--sk-next-surface);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle:not([aria-expanded='true']):not([data-card-state='used']):not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    border-radius: 18px;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle:not([aria-expanded='true']):not([data-card-state='used']):not(:disabled):hover {
+    background: var(--sk-next-raised);
+    border-color: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle[aria-expanded='true'] {
+    border-radius: 18px;
+}
+.sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut) {
+    border-radius: 999px;
+}
+/* The avatar and life indicator form one visual unit. Use the same meter
+   markup and capacity; the desktop hand stays on the left when waiting. */
+@media (min-width: 1000px) and (min-height: 651px) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) {
+        border-radius: 26px 68px 68px 26px / 26px 50% 50% 26px;
+        padding: 7px 30px 7px 16px;
+        gap: 6px 14px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources {
+        grid-template-areas: "avatar" "identity" "energy";
+        grid-template-columns: minmax(0, max-content);
+        row-gap: 3px;
+        padding: 0 8px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources:has(> .sk-personal-cards) {
+        grid-template-areas: "cards avatar" "cards identity" "cards energy";
+        grid-template-columns: auto minmax(0, max-content);
+    }
+    .sk-next-match .surf-match .sk-personal-resources > .sk-energy-meter {
+        display: inline-flex;
+        font-size: 13px;
+        gap: 4px;
+    }
+    .sk-next-match .surf-match .sk-personal-resources > .r1-player-avatar {
+        width: 52px;
+        height: 52px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-icon {
+        width: 34px;
+        height: 36px;
+        flex-basis: 34px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-art[hidden] {
+        width: 22px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-icon::before {
+        width: 20px;
+    }
+}
+/* Shallow surfboard rails on small displays; no extra map obstruction. */
+@media (max-width: 570px), (max-height: 520px) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) {
+        border-radius: 14px 30px 30px 14px / 14px 50% 50% 14px;
+        padding: 4px 10px 4px 7px;
+        gap: 3px 5px;
+    }
+}

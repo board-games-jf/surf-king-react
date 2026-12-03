@@ -759,9 +759,19 @@ async function main() {
                 const meter = await energy.boundingBox()
                 assert.ok(avatar && meter)
                 await assertThemeText(resources.locator('.r1-player-avatar'))
-                if (viewport.width > 570 && viewport.height > 520) {
-                    assert.ok(avatar.width >= 52 && cardBounds.x < avatar.x && meter.x > avatar.x,
-                        'Desktop hand, player medallion and energy are ordered as resource wings')
+                const silhouette = await dock.evaluate(el => {
+                    const style = getComputedStyle(el)
+                    return { nose: parseFloat(style.borderTopRightRadius), tail: parseFloat(style.borderTopLeftRadius),
+                        clipped: style.clipPath !== 'none', deck: style.backgroundImage }
+                })
+                assert.ok(silhouette.nose > silhouette.tail && !silhouette.clipped && silhouette.deck.includes('linear-gradient'),
+                    'A surfboard deck must have an asymmetric nose and tail without clipping controls')
+                if (viewport.width >= 1000 && viewport.height >= 651) {
+                    const meterBounds = await resources.locator('.sk-energy-meter').boundingBox()
+                    assert.ok(avatar.width >= 52 && cardBounds.x < avatar.x &&
+                        meterBounds.y >= avatar.y + avatar.height &&
+                        Math.abs((meterBounds.x + meterBounds.width / 2) - (avatar.x + avatar.width / 2)) <= 2,
+                        'Roomy HUD keeps the life meter under the medallion and the hand on the left')
                 } else {
                     assert.ok(cardBounds.x >= bounds.x, 'Compact hand stays on the right')
                 }
