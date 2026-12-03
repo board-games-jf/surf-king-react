@@ -4,7 +4,7 @@ import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
-import PlayerControlDock from './PlayerControlDock'
+import PlayerControlDock, { useSurfboardHud } from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
 import useNewCards from './useNewCards'
@@ -344,6 +344,7 @@ export default function R1Controls({
     mobileEventFeedback,
     viewerPlayerId,
 }) {
+    const surfboard = useSurfboardHud()
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked)
     const newCards = useNewCards(G.players)
     const humanActionsBlocked = !viewerHand.canAct
@@ -704,7 +705,7 @@ export default function R1Controls({
                         <PlayerIcon playerId={G.pendingSwap.targetPlayerId} /> Knockdown!
                     </strong>
                     <div className="r1-compact-swap-tools">
-                        {handToggle}
+                        {!surfboard && handToggle}
                         {reopenDiceButton}
                     </div>
                 </div>
@@ -1073,7 +1074,43 @@ export default function R1Controls({
                             >
                                 {hand.cards.map((card, index) => {
                                     const { reason, playable } = getR1CardFeedback(G, ctx, index)
-                                    return (
+                                    const recoveryActions = G.currentMove === 'recover' && (
+                            <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
+                                {!surfboard && handToggle}
+                                <button
+                                    type="button"
+                                    className="r1-recover-button"
+                                    onClick={() => {
+                                        inspectCard(null)
+                                        setSelection(null)
+                                        moves.recover()
+                                    }}
+                                >
+                                    Recover free (1 energy)
+                                </button>
+                                {recoveryCardIndex >= 0 && (
+                                    <button
+                                        type="button"
+                                        className="r1-lifeguard-button"
+                                        onClick={() => {
+                                            if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
+                                            inspectCard(null)
+                                            setSelection(null)
+                                            moves.useCard(recoveryCardIndex)
+                                        }}
+                                    >
+                                        Use Lifeguard float (3 energy)
+                                    </button>
+                                )}
+                                {reopenDiceButton}
+                            </div>
+                        )
+    const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
+    const dockInventory = viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand} cap={5}/> :
+        !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
+    const dockDetails = !humanActionsBlocked && <>{diceDetail}{recoveryActions}{compactSwap && swapPanel}</>
+
+    return (
                                         <R1Card
                                             interactive
                                             name={card.Name}
@@ -1105,57 +1142,27 @@ export default function R1Controls({
                     </div>
                 </>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
-                    showCardCount={false}>
-                    {viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
+                    showCardCount={false} inventory={surfboard ? dockInventory : null} details={surfboard ? dockDetails : null}>
+                    {!surfboard && viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
                     {!showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
 
                     {!humanActionsBlocked && <>
-                        {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
-                        {G.currentMove === 'recover' && (
-                            <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
-                                {handToggle}
-                                <button
-                                    type="button"
-                                    className="r1-recover-button"
-                                    onClick={() => {
-                                        inspectCard(null)
-                                        setSelection(null)
-                                        moves.recover()
-                                    }}
-                                >
-                                    Recover free (1 energy)
-                                </button>
-                                {recoveryCardIndex >= 0 && (
-                                    <button
-                                        type="button"
-                                        className="r1-lifeguard-button"
-                                        onClick={() => {
-                                            if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
-                                            inspectCard(null)
-                                            setSelection(null)
-                                            moves.useCard(recoveryCardIndex)
-                                        }}
-                                    >
-                                        Use Lifeguard float (3 energy)
-                                    </button>
-                                )}
-                                {reopenDiceButton}
-                            </div>
-                        )}
+                        {!surfboard && diceDetail}
+                        {!surfboard && recoveryActions}
                         {conquered && !selection && (
                             <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
                         )}
-                        {compactSwap && swapPanel}
-                        {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (
+                        {!surfboard && compactSwap && swapPanel}
+                        {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (!surfboard || reopenDiceButton) && (
                             <div className="r1-action-bar">
-                                {handToggle}
+                                {!surfboard && handToggle}
                                 {reopenDiceButton}
                             </div>
                         )}
                         {showTurnSteps && (
                             <div className="r1-turn-progress" aria-label="Turn progress">
                                 <div className="r1-turn-summary">
-                                    {handCard}
+                                    {!surfboard && handCard}
                                     <button
                                         type="button"
                                         className="r1-drop-shortcut"

@@ -5,6 +5,10 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionEnergyCap } from '../../game/editionPresentation'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 
+export function PersonalCardCount({ count }) {
+    return <span className="sk-personal-cards" aria-hidden="true"><FeedbackIcon kind="cards"/>{count}</span>
+}
+
 export default function PersonalResources({ G, ctx, controllers, viewerPlayerId, showCardCount = true }) {
     const id = viewerPlayerId === undefined ? resolveLocalViewerSeat(G, ctx, controllers) : viewerPlayerId
     const player = id == null ? null : G.players[id]
@@ -17,6 +21,6 @@ export default function PersonalResources({ G, ctx, controllers, viewerPlayerId,
         <span className="sk-personal-copy"><strong>You<span className="sk-personal-player-label"> · Player {Number(id) + 1}</span></strong>
             <small>{active ? 'Your turn' : <>Waiting<span className="sk-personal-status-extra"> for your turn</span></>}</small></span>
         <PlayerEnergy energy={player.energy} cap={cap} density="auto"/>
-        {showCardCount && <span className="sk-personal-cards" aria-hidden="true"><FeedbackIcon kind="cards"/>{player.cards.length}</span>}
+        {showCardCount && <PersonalCardCount count={player.cards.length}/>}
     </div>
 }

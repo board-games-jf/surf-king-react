@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import PlayerSidebar from './PlayerSidebar'
 import PlayerHud from './PlayerHud'
-import PlayerControlDock from './PlayerControlDock'
+import PlayerControlDock, { useSurfboardHud } from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { describeClassicCard } from './classicCardDescriptions'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
@@ -15,6 +15,7 @@ import { editionWinner, classicCardOptions } from '../../game/editionPresentatio
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
 export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId }) {
     const [discardOpen, setDiscardOpen] = useState(false)
+    const surfboard = useSurfboardHud()
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, rollingDrop)
     const newCards = useNewCards(G.players)
     const player = G.players[ctx.currentPlayer]
@@ -54,8 +55,9 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             {discardOpen && <DiscardPanel cards={G.discardedCards} describe={describeClassicCard}
                 onClose={() => setDiscardOpen(false)}/>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
-                showCardCount={!viewerHand.readOnly || winner != null}>
-                {winner == null && <ViewerHandToggle hand={viewerHand}/>}
+                showCardCount={!viewerHand.readOnly || winner != null}
+                inventory={surfboard && viewerHand.readOnly && winner == null ? <ViewerHandToggle hand={viewerHand}/> : null}>
+                {!surfboard && winner == null && <ViewerHandToggle hand={viewerHand}/>}
 
                 <div className="surf-turn">
                     <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
