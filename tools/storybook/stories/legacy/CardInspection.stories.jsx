@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
-import R1Controls from '../../../src/components/Board/R1Controls'
-import ClassicControls from '../../../src/components/Board/ClassicControls'
-import { initialState } from './fixtures'
+import R1Controls from '../../../../src/components/Board/R1Controls'
+import ClassicControls from '../../../../src/components/Board/ClassicControls'
+import { initialState } from '../../fixtures/gameFixtures'
 
 const noop = () => {}
 const moves = { pass: noop, useCard: noop, quickManeuver: noop, recover: noop, resolveSwap: noop }

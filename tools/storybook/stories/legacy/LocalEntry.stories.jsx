@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import intl from 'react-intl-universal'
-import HomePage from '../../../src/pages/HomePage'
-import MatchSetup from '../../../src/pages/LocalPage/MatchSetup'
-import { Fab } from '../../../src/components/Fab'
-import english from '../../../public/locales/en.json'
-import '../../../src/App.css'
+import HomePage from '../../../../src/pages/HomePage'
+import MatchSetup from '../../../../src/pages/LocalPage/MatchSetup'
+import { Fab } from '../../../../src/components/Fab'
+import english from '../../../../public/locales/en.json'
+import '../../../../src/App.css'
 import './designReview.css'
 
 function HomeBaseline() {

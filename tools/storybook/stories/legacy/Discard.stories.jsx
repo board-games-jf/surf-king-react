@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import DiscardPanel from '../../../src/components/Board/DiscardPanel'
-import { describeClassicCard } from '../../../src/components/Board/classicCardDescriptions'
+import DiscardPanel from '../../../../src/components/Board/DiscardPanel'
+import { describeClassicCard } from '../../../../src/components/Board/classicCardDescriptions'
 
 const sample = [{ id: 'a', Name: 'Stone' }, { id: 'b', Name: 'Island' }, { id: 'c', Name: 'Bottled water' }]
 

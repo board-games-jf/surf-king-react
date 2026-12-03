@@ -1,7 +1,7 @@
 import React from 'react'
-import LocalHistoryGame from '../../../src/pages/LocalPage/LocalHistoryGame'
-import { SOLO_EXAMPLE } from '../../../src/game/bots/controllers'
-import { games } from './fixtures'
+import LocalHistoryGame from '../../../../src/pages/LocalPage/LocalHistoryGame'
+import { SOLO_EXAMPLE } from '../../../../src/game/bots/controllers'
+import { games } from '../../fixtures/gameFixtures'
 
 function Match({ edition, numPlayers, view, bots }) {
     const controllers = bots ? Array.from({ length: numPlayers }, (_, id) =>

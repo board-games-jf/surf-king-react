@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
-import R1Controls from '../../../src/components/Board/R1Controls'
-import { createR1Deck } from '../../../src/game/r1/SurfKingR1'
-import { initialState } from './fixtures'
+import R1Controls from '../../../../src/components/Board/R1Controls'
+import { createR1Deck } from '../../../../src/game/r1/SurfKingR1'
+import { initialState } from '../../fixtures/gameFixtures'
 
 const noop = () => {}
 const previewMoves = { quickManeuver: noop, pass: noop, recover: noop, useCard: noop, resolveSwap: noop }
