@@ -864,6 +864,40 @@ async function main() {
                 }
             })
         }
+        // Exercise the actual manager toolbar, not just iframe URL globals.
+        const manager = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+        manager.setDefaultTimeout(60000)
+        try {
+            const first = find('Patterns/Card inspection', 'Dynamic / waiting')
+            const second = find('Patterns/Card inspection', 'Fixed / waiting')
+            await manager.goto(base + '/?path=/story/' + encodeURIComponent(first) + '&globals=surfKingTheme:light')
+            const frame = manager.frameLocator('#storybook-preview-iframe')
+            await frame.locator('.sk-next-match[data-theme="light"]').waitFor()
+            await frame.getByRole('button', { name: 'Show cards', exact: true }).click()
+            const card = frame.getByRole('button', { name: /^Inspect / }).first()
+            await card.click()
+            const selected = await card.getAttribute('aria-label')
+            const detail = frame.getByRole('status', { name: 'Card information' })
+            await detail.waitFor()
+            const toolbar = manager.getByRole('button', { name: 'Theme', exact: true })
+                .or(manager.getByText('Theme', { exact: true })).first()
+            await toolbar.click()
+            await manager.getByText('Dark', { exact: true }).click()
+            await frame.locator('.sk-next-match[data-theme="dark"]').waitFor()
+            assert.equal(await card.getAttribute('aria-label'), selected)
+            assert.equal(await card.getAttribute('aria-pressed'), 'true')
+            await detail.waitFor()
+            await manager.locator('a[href*="' + second + '"]').first().click()
+            await frame.getByRole('button', { name: 'Show cards', exact: true }).waitFor()
+            await frame.locator('.sk-next-match[data-theme="dark"]').waitFor()
+            await toolbar.click()
+            await manager.getByText('Light', { exact: true }).click()
+            await frame.locator('.sk-next-match[data-theme="light"]').waitFor()
+            await manager.screenshot({ path: path.join(output, 'global-theme-toolbar.png') })
+        } catch (error) {
+            await manager.screenshot({ path: path.join(output, 'global-theme-toolbar-failure.png') }).catch(() => {})
+            throw error
+        } finally { await manager.close() }
         console.log('Current and Legacy edition/view match stories exercised.')
 
     } finally { await browser.close() }
