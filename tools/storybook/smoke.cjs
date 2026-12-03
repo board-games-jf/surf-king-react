@@ -417,6 +417,11 @@ async function main() {
                     await assertThemeText(avatar)
                 assert.ok(await resources.locator('.r1-player-avatar').evaluate(el =>
                     el.getBoundingClientRect().width >= 34))
+                const segments = round.locator('[data-status]')
+                assert.equal(await segments.count(), count)
+                assert.ok(await segments.evaluateAll(nodes => nodes.every(node =>
+                    node.style.getPropertyValue('--sk-round-player-color').startsWith('#'))))
+                assert.ok(await active.evaluate(el => parseFloat(getComputedStyle(el).borderInlineStartWidth) >= 3))
                 const colors = await shell.locator('.r1-player-badge').evaluateAll(nodes =>
                     nodes.map(el => el.style.getPropertyValue('--r1-player-color')))
                 assert.equal(new Set(colors).size, count)
@@ -742,6 +747,9 @@ async function main() {
                 assert.match(await energy.innerText(), edition === 'classic' ? /3\/4/ : /3\/5/)
                 await assertThemeText(energy)
                 const card = dock.getByRole('button', { name: 'Show cards', exact: true })
+                const art = card.locator('.sk-hand-inventory-art')
+                await art.waitFor()
+                assert.ok(await art.evaluate(img => img.complete && img.naturalWidth > 0 && img.getAttribute('src').includes('cardback')))
                 const bounds = await resources.boundingBox()
                 const cardBounds = await card.boundingBox()
                 assert.ok(bounds && cardBounds && cardBounds.height >= 44)
@@ -936,7 +944,14 @@ async function main() {
             await modes.click()
             await manager.getByText('Fixed', { exact: true }).click()
             await frame.locator('.sk-next-match[data-theme="dark"] .surf-match-r1').waitFor()
-            await manager.locator('a[href*="' + second + '"]').first().click()
+            // The component group can be collapsed in a fresh manager session.
+            const nextStory = manager.locator('[data-item-id="' + second + '"], a[href*="' + second + '"]').first()
+            if (!(await nextStory.isVisible())) {
+                const group = manager.getByText('Player HUD', { exact: true }).first()
+                if (!(await group.isVisible())) await manager.getByText('Components', { exact: true }).first().click()
+                await group.click()
+            }
+            await nextStory.click()
             await frame.getByRole('group', { name: /^Your resources:/ }).waitFor()
             await frame.locator('.sk-next-match[data-theme="dark"]').waitFor()
             await toolbar.click()

@@ -1,5 +1,6 @@
 import React, { createContext, useEffect, useId, useRef, useState } from 'react'
 import Chevron from '../Icons/Chevron'
+import PlayerIcon from './PlayerIcon'
 import useMediaQuery from '@mui/material/useMediaQuery'
 
 export const RosterExpandedContext = createContext(true)
@@ -46,6 +47,7 @@ export default function PlayerHud({ G, ctx, round, players, feedback, event }) {
                     <button className="sk-roster-toggle" type="button" aria-expanded={expanded} aria-controls={listId}
                         aria-label={toggleLabel + (current ? ', current Player ' + (current.position + 1) : '')}
                         title={toggleLabel} onClick={() => setOverride(!expanded)}>
+                        {!expanded && current && <PlayerIcon playerId={Number(current.position)} variant="sk-roster-current-avatar"/>}
                         <strong>Players{playerCount > 0 ? ' · ' + playerCount : ''}</strong>
                         <Chevron direction={expanded ? 'up' : 'down'}/>
                     </button>

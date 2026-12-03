@@ -28,6 +28,7 @@ import { getDropInAdvantage } from './r1DropInOdds'
 import RoundStatus from './RoundStatus'
 import HexInspectionBody from './HexInspectionBody'
 import EnergyMeter from './EnergyMeter'
+import HandInventoryIcon from './HandInventoryIcon'
 import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
@@ -597,9 +598,7 @@ export default function R1Controls({
             aria-describedby="r1-hand-count-description"
             title={handVisible ? 'Hide cards' : 'Show cards'}
         >
-            <span className="r1-hand-toggle-icon" aria-hidden="true">
-                <FeedbackIcon kind="cards" />
-            </span>
+            <HandInventoryIcon/>
             <span className="r1-rail-copy">
                 <strong>Cards</strong>
             </span>

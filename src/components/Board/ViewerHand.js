@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import R1Card from './R1Card'
 import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import Chevron from '../Icons/Chevron'
-import { FeedbackIcon } from './r1FeedbackVisuals'
+import HandInventoryIcon from './HandInventoryIcon'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import { controllerFor, isBot } from '../../game/bots/controllers'
 
@@ -27,7 +27,7 @@ export function ViewerHandToggle({ hand, cap }) {
     const count = hand.player.cards.length
     return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" aria-expanded={hand.open}
         aria-label={hand.open ? 'Hide cards' : 'Show cards'} title={hand.open ? 'Hide cards' : 'Show cards'} onClick={hand.toggle}>
-        <FeedbackIcon kind="cards"/>
+        <HandInventoryIcon readOnly/>
         <strong className="sk-compact-control-label">Cards</strong>
         <span className="r1-hand-count">{count}{cap ? '/' + cap : ''}</span>
         <Chevron direction={hand.open ? 'down' : 'up'}/>

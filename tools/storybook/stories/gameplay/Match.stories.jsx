@@ -20,7 +20,7 @@ export default {
         bots: { control: 'boolean' },
     },
     parameters: { docs: { description: { component:
-        'First current gameplay composition: the real local session, map, roster, personal dock, cards and tools, with scoped coastal chrome. Use global Game mode, Board view and Theme; Controls configure player count and bots. Changing game mode or renderer creates a new seeded preview; theme changes preserve state. The draft is the existing 2D setup; the renderer applies after setup. Legacy remains available for comparison. Detailed feedback, inspection, localization and results are follow-up design work; this does not connect to a live online room.' } } },
+        'Current playable coastal HUD: the real local session, map, color-coded round progress, player roster, personal medallion, original-card-back inventory, shared energy and action controls. The same HUD components are reviewed in Components and Patterns. Use global Game mode, Board view and Theme; Controls configure player count and bots. Changing game mode or renderer creates a new seeded preview; theme changes preserve state. The draft is the existing 2D setup; the renderer applies after setup. Legacy remains available for comparison. Detailed feedback, inspection, localization and results are follow-up design work; this does not connect to a live online room.' } } },
 }
 
 export const Playable = { name: 'Playable match' }
