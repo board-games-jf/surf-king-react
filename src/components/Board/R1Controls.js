@@ -31,6 +31,7 @@ import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
+import R1CardBadges from './R1CardBadges'
 import cardBack from '../../assets/cards/r1/cardback.webp'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
@@ -1117,14 +1118,7 @@ export default function R1Controls({
                                             }}
                                             onClick={() => { newCards.acknowledge(ctx.currentPlayer, hand.cards, index); playCard(index) }}
                                         >
-                                            {newCards.isNew(ctx.currentPlayer, hand.cards, index) && (
-                                                <span className="r1-new-card-badge">New</span>
-                                            )}
-                                            {!playable && (
-                                                <span className="r1-card-unavailable-icon" aria-hidden="true">
-                                                    <FeedbackIcon kind="blocked" />
-                                                </span>
-                                            )}
+                                            <R1CardBadges isNew={newCards.isNew(ctx.currentPlayer, hand.cards, index)} blocked={!playable} />
                                         </R1Card>
                                     )
                                 })}

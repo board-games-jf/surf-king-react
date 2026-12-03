@@ -11,7 +11,7 @@ From repository root, `./storybook.sh` (or `npm run storybook` after installing 
 | Group | Responsibility and current coverage |
 | --- | --- |
 | Foundations | Visual direction: original brand, semantic colors, player colors, typography, spacing. |
-| Components | Interface toolkit; Participant controller (responsive direct choices); Cards (actual R1Card, 5:7 full faces, original artwork). |
+| Components | Interface toolkit; Participant controller (responsive direct choices); Cards (actual R1Card, uniform 5:7 full faces, original artwork grouped by functional tone, interactive/selected/blocked/new/combined and state comparison). |
 | Patterns | Reserved for reusable compositions once needed; no placeholder stories. |
 | Screens | Home (public and development); Online / Match setup; Online / Private room (waiting, ready, member, reconnecting, rematch). |
 | Journeys | Online entry (new and returning player), with local scenario actions. |

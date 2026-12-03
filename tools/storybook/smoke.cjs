@@ -6,6 +6,16 @@ const base = process.env.STORYBOOK_URL || 'http://127.0.0.1:6006'
 const output = path.join(__dirname, '../../artifacts/storybook')
 fs.mkdirSync(output, { recursive: true })
 
+async function assertUniformCards(cards, count) {
+    assert.equal(await cards.count(), count)
+    const sizes = await cards.evaluateAll(nodes => nodes.map(el => ({
+        width: el.offsetWidth, height: el.offsetHeight, ratio: getComputedStyle(el).aspectRatio,
+    })))
+    assert.ok(sizes.every(s => s.width > 0 && s.height > 0 && s.ratio === '5 / 7' &&
+        Math.abs(s.width / s.height - 5 / 7) < .02 &&
+        s.width === sizes[0].width && s.height === sizes[0].height), JSON.stringify(sizes))
+}
+
 async function main() {
     const response = await fetch(base + '/index.json')
     assert.ok(response.ok, 'Storybook index must be served')
@@ -94,6 +104,7 @@ async function main() {
                 await card.click()
                 assert.equal(await card.getAttribute('aria-pressed'), 'true')
                 await card.locator('img').evaluate(img => img.decode())
+                await assertUniformCards(page.locator('.sk-next-cards .r1-card-view'), 4)
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
             await open('Screens/Home', 'Public home', viewport, async page => {
@@ -376,6 +387,40 @@ async function main() {
             const dimensions = await card.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }))
             assert.ok(Math.abs(dimensions.width / dimensions.height - 5 / 7) < .02)
         })
+        for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+            await open('Components/Cards', 'All R1 artwork', viewport, async page => {
+                const cards = page.locator('[data-card-category] .r1-card-view')
+                await cards.first().waitFor()
+                for (const theme of ['Light', 'Dark']) {
+                    await page.getByRole('button', { name: theme, exact: true }).click()
+                    await assertUniformCards(cards, 14)
+                    const groups = await page.locator('[data-card-category]').evaluateAll(nodes => nodes.map(el => ({
+                        tone: el.dataset.cardCategory, cards: [...el.children].map(card => card.dataset.cardTone),
+                    })))
+                    assert.equal(groups.length, 6)
+                    assert.deepEqual(groups.map(g => g.cards.length), [3, 4, 2, 2, 1, 2])
+                    assert.ok(groups.every(g => g.cards.every(tone => tone === g.tone)))
+                    assert.ok(await cards.evaluateAll(nodes => nodes.every(el => el.tagName === 'DIV' && !el.hasAttribute('aria-disabled'))))
+                    await cards.locator('img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())))
+                    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+                }
+            })
+            await open('Components/Cards', 'State comparison', viewport, async page => {
+                const cards = page.locator('.sk-next-cards .r1-card-view')
+                await cards.first().waitFor()
+                await assertUniformCards(cards, 6)
+                assert.equal(await page.locator('.r1-new-card-badge').count(), 2)
+                assert.equal(await page.locator('.r1-card-unavailable-icon').count(), 2)
+                const combined = page.locator('.r1-card-view[data-new-card="true"][aria-disabled="true"]')
+                assert.equal(await combined.count(), 1)
+                await combined.press('Enter')
+                assert.equal(await combined.count(), 0)
+                assert.equal(await page.getByRole('status').filter({ hasText: 'Inspected (unavailable): Island' }).count(), 1)
+                assert.equal(await page.locator('.r1-card-view[aria-pressed="true"]').count(), 1)
+                assert.equal(await page.locator('.r1-card-unavailable-icon').count(), 2)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            })
+        }
         for (const name of ['Dynamic / waiting', 'Fixed / waiting', 'Classic / waiting', 'Classic / opening phase']) {
             await open('Legacy/Gameplay/Card inspection', name, { width: 390, height: 844 }, async page => {
                 if (name.endsWith('/ waiting')) {
