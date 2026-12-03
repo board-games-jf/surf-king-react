@@ -36,10 +36,15 @@ async function main() {
             page.on('pageerror', error => errors.push(error.message))
             page.setDefaultTimeout(60000)
             try {
+                console.log('Checking ' + id + ' at ' + viewport.width + 'x' + viewport.height)
                 await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story')
                 await check(page)
                 assert.deepEqual(errors, [], id + ' must render without uncaught errors')
                 await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
+            } catch (error) {
+                console.error('Failed story: ' + id + ' at ' + viewport.width + 'x' + viewport.height)
+                await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '-failure.png'), timeout: 10000 }).catch(() => {})
+                throw error
             } finally { await page.close() }
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
@@ -226,6 +231,9 @@ async function main() {
                     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal page overflow')
                     assert.deepEqual(await page.locator('.sk-next-top, .sk-next-hero-copy, .sk-next-auth-inline, .sk-next-auth-inline button, .sk-next-legal').evaluateAll(nodes => nodes.filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className)), [], 'clipped localized controls')
                 }
+                // Home renders only after asynchronous locale initialization.
+                await language.waitFor({ state: 'visible' })
+                await page.getByRole('button', { name: 'Sign in with Google', exact: true }).waitFor()
                 assert.equal(await language.locator('option').count(), 5)
                 assert.equal(await page.locator('.sk-next-language-flag').count(), 1)
                 assert.equal(await page.locator('.sk-next-language-chevron').count(), 1)
@@ -245,6 +253,7 @@ async function main() {
                         ['en', 'Sign in with Google', 'Continue as Guest'],
                     ]) {
                         await language.selectOption(locale)
+                        await page.waitForFunction(locale => document.querySelector('.sk-next')?.lang === locale, locale)
                         await page.getByRole('button', { name: google, exact: true }).waitFor()
                         await page.getByRole('button', { name: guest, exact: true }).waitFor()
                         assert.equal(await shell.getAttribute('lang'), locale)
@@ -258,6 +267,7 @@ async function main() {
                 await page.getByRole('button', { name: 'Continue as Guest' }).click()
                 await page.getByRole('textbox', { name: 'Nickname' }).fill('Wave Rider')
                 await language.selectOption('fr')
+                await page.waitForFunction(() => document.querySelector('.sk-next')?.lang === 'fr')
                 assert.equal(await page.getByRole('textbox', { name: 'Pseudo' }).inputValue(), 'Wave Rider')
                 await assertFits()
                 await page.getByRole('button', { name: 'Jouer en tant qu’invité' }).click()
@@ -414,6 +424,7 @@ async function main() {
                 const combined = page.locator('.r1-card-view[data-new-card="true"][aria-disabled="true"]')
                 assert.equal(await combined.count(), 1)
                 await combined.press('Enter')
+                await page.getByRole('status').filter({ hasText: 'Inspected (unavailable): Island' }).waitFor()
                 assert.equal(await combined.count(), 0)
                 assert.equal(await page.getByRole('status').filter({ hasText: 'Inspected (unavailable): Island' }).count(), 1)
                 assert.equal(await page.locator('.r1-card-view[aria-pressed="true"]').count(), 1)
