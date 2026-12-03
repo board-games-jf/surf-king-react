@@ -358,6 +358,30 @@ async function main() {
             await page.getByRole('button', { name: 'Quitter le salon' }).click()
             await page.getByRole('button', { name: 'Jouer', exact: true }).waitFor()
         })
+        // Global mode chooses capacity; density changes only presentation.
+        for (const [edition, cap, theme] of [['classic', 4, 'light'], ['fixed', 5, 'dark'], ['dynamic', 5, 'light']]) {
+            for (const [name, viewport, visible] of [
+                ['States and changes', { width: 1440, height: 900 }, true],
+                ['Compact', { width: 390, height: 844 }, false],
+                ['Responsive', { width: 320, height: 568 }, false],
+                ['Responsive', { width: 1440, height: 900 }, true],
+            ]) {
+                await open('Components/Energy', name, viewport, async page => {
+                    const meters = page.getByRole('meter')
+                    await meters.first().waitFor()
+                    assert.equal(await meters.count(), cap + 4)
+                    assert.ok(await meters.evaluateAll(nodes => nodes.every(node =>
+                        node.querySelectorAll('[data-filled]').length === Number(node.getAttribute('aria-valuemax')) &&
+                        node.querySelectorAll('[data-filled="true"]').length === Number(node.getAttribute('aria-valuenow')))))
+                    assert.equal(await meters.first().getAttribute('aria-valuemax'), String(cap))
+                    assert.equal(await meters.first().locator('.sk-energy-segments').isVisible(), visible)
+                    assert.equal(await page.locator('.sk-energy-meter [data-lost="true"]').count(), 2)
+                    assert.equal(await page.locator('.sk-energy-meter [data-gained="true"]').count(), 2)
+                    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+                    await assertThemeText(meters.first().locator('.sk-energy-value'))
+                }, { edition, theme })
+            }
+        }
         // Isolated shared HUD: real seeded state, independent viewer identity,
         // round progress, responsive disclosure and both coastal surfaces.
         for (const [name, viewport, count, waiting, theme, edition] of [

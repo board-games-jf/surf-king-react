@@ -140,6 +140,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 
 | SK-DEC-110 | Accepted | Organize current Storybook gameplay by functional state rather than repeat the same shared component for each game mode. Provide native global Theme and Game mode selectors; keep edition-specific examples only where actual rules or behavior differ. Review all supported editions and renderer variants without duplicating implementation; inapplicable scenarios must be explicit. | Owner approved the state-first catalog and game mode in the Storybook toolbar on 2026-12-03. No game rule, production route, or specific new gameplay layout approval implied. | [#198](https://github.com/board-games-jf/surf-king-react/issues/198) / [#129](https://github.com/board-games-jf/surf-king-react/issues/129) |
 
+| SK-DEC-111 | Accepted | Use one reusable responsive current-energy presentation across shared gameplay contexts, sourcing actual energy/capacity from edition rules. Do not duplicate energy meters for roster, personal resources, hex inspection or combat. Distinguish current value from signed event deltas; exact styling and density candidates require Storybook review. | Owner requested unification on 2026-12-03. No balance or rule change. | [#198](https://github.com/board-games-jf/surf-king-react/issues/198) / [#82](https://github.com/board-games-jf/surf-king-react/issues/82) |
+
 ## Safeguards
 
 -   A proposal is never an approved technical decision.
