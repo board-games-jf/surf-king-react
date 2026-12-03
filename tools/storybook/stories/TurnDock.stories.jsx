@@ -33,7 +33,7 @@ function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement }) 
 }
 
 export default {
-    title: 'Components/Turn Dock',
+    title: 'Legacy/Gameplay/Turn Dock', id: 'components-turn-dock',
     component: R1Controls,
     render: args => <TurnDockPreview key={[args.edition, args.energy, args.cardCount, args.waiting, args.postMovement].join(':')} {...args}/>,
     args: { edition: 'dynamic', energy: 3, cardCount: 2, waiting: false, postMovement: false },

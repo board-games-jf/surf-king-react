@@ -15,7 +15,7 @@ function DiscardPreview({ empty }) {
 }
 
 export default {
-    title: 'Components/Discard',
+    title: 'Legacy/Gameplay/Discard', id: 'components-discard',
     component: DiscardPanel,
     render: args => <DiscardPreview key={String(args.empty)} {...args}/>,
     args: { empty: false },

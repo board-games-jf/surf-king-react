@@ -21,7 +21,7 @@ function InspectionPreview({ edition, waiting }) {
 }
 
 export default {
-    title: 'Components/Card inspection',
+    title: 'Legacy/Gameplay/Card inspection', id: 'components-card-inspection',
     render: args => <InspectionPreview key={args.edition + ':' + args.waiting} {...args}/>,
     args: { edition: 'dynamic', waiting: true },
     argTypes: { edition: { control: 'select', options: ['dynamic', 'fixed', 'classic'] }, waiting: { control: 'boolean' } },

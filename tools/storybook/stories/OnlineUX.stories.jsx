@@ -210,7 +210,7 @@ function Preview({ screen, identity, count, role, status }) {
 }
 
 export default {
-    title: 'Online/UX Preview',
+    title: 'Legacy/Online', id: 'online-ux-preview',
     component: Preview,
     render: args => <Preview key={JSON.stringify(args)} {...args}/>,
     args: { screen: 'entry', identity: 'google', count: 2, role: 'host', status: 'reconnecting' },

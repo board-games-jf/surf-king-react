@@ -80,7 +80,7 @@ function Actions() {
         <output aria-live="polite">Last action: {last}</output>
     </main>
 }
-export default { title: 'Design System/Foundations', parameters: { layout: 'fullscreen' } }
+export default { title: 'Legacy/Foundations', id: 'design-system-foundations', parameters: { layout: 'fullscreen' } }
 export const BrandAndType = { render: () => <Brand/> }
 export const ExistingPalette = { render: () => <Palette/> }
 export const ActionBaseline = { render: () => <Actions/> }

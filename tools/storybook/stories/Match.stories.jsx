@@ -12,7 +12,7 @@ function Match({ edition, numPlayers, view, bots }) {
 }
 
 export default {
-    title: 'Gameplay/Match',
+    title: 'Legacy/Gameplay/Match', id: 'gameplay-match',
     component: Match,
     args: { edition: 'dynamic', numPlayers: 2, view: '2d', bots: false },
     argTypes: {

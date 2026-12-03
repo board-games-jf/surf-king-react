@@ -20,7 +20,7 @@ function HudPreview({ edition, numPlayers, waiting, roster }) {
 }
 
 export default {
-    title: 'Components/Player HUD',
+    title: 'Legacy/Gameplay/Player HUD', id: 'components-player-hud',
     component: PlayerControlDock,
     render: args => <HudPreview {...args}/>,
     args: { edition: 'dynamic', numPlayers: 4, waiting: false, roster: false },

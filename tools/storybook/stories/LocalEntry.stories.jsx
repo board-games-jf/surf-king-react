@@ -45,7 +45,7 @@ function SetupBaseline({ initialSetup }) {
     return <MatchSetup initialSetup={initialSetup} onPlay={setSubmitted}/>
 }
 
-export default { title: 'Screens/Local entry', parameters: { layout: 'fullscreen' } }
+export default { title: 'Legacy/Local entry', id: 'screens-local-entry', parameters: { layout: 'fullscreen' } }
 export const Home = { render: () => <HomeBaseline/> }
 export const DynamicSetup = { render: () => <SetupBaseline/> }
 export const FixedSetup = { render: () => <SetupBaseline initialSetup={{ ruleset: 'R1', numPlayers: 4 }}/> }

@@ -33,18 +33,18 @@ async function main() {
             } finally { await page.close() }
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
-            await open('Design System/Foundations', 'Brand And Type', viewport, async page => {
+            await open('Legacy/Foundations', 'Brand And Type', viewport, async page => {
                 await page.getByRole('heading', { name: 'Brand and typography baseline' }).waitFor()
                 await page.getByRole('img', { name: 'Surf King' }).evaluate(img => img.decode())
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design System/Foundations', 'Existing Palette', viewport, async page => {
+            await open('Legacy/Foundations', 'Existing Palette', viewport, async page => {
                 await page.getByRole('heading', { name: 'Existing visual foundations' }).waitFor()
                 assert.equal(await page.locator('.sk-review-swatch').count(), 16)
                 assert.equal(await page.locator('.sk-review-swatch > span').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 245, 230)')
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design System/Foundations', 'Action Baseline', viewport, async page => {
+            await open('Legacy/Foundations', 'Action Baseline', viewport, async page => {
                 await page.getByRole('button', { name: 'Online', exact: true }).click()
                 await page.getByText('Last action: Online', { exact: true }).waitFor()
                 await page.getByRole('button', { name: '3', exact: true }).click()
@@ -53,7 +53,7 @@ async function main() {
                 await page.getByRole('button', { name: 'Close', exact: true }).click()
                 await page.getByText('Last action: Close', { exact: true }).waitFor()
             })
-            await open('Screens/Local entry', 'Home', viewport, async page => {
+            await open('Legacy/Local entry', 'Home', viewport, async page => {
                 await page.getByRole('heading', { name: 'Surf King' }).waitFor()
                 await page.getByRole('link', { name: 'Online', exact: true }).click()
                 await page.getByText('Story navigation only: /online', { exact: true }).waitFor()
@@ -62,7 +62,7 @@ async function main() {
                 ['Dynamic Setup', 'adaptive', 'random'], ['Fixed Setup', 'R1', 'random'],
                 ['Classic Setup', 'legacy', 'random'], ['Draft Setup', 'adaptive', 'draft'],
             ]) {
-                await open('Screens/Local entry', name, viewport, async page => {
+                await open('Legacy/Local entry', name, viewport, async page => {
                     await page.getByRole('group', { name: 'Game Edition' }).waitFor()
                     await page.getByRole('button', { name: /Play$/ }).click()
                     await page.getByRole('heading', { name: 'Selected match configuration' }).waitFor()
@@ -75,7 +75,7 @@ async function main() {
             }
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
-            await open('Design Proposal/Surf King', '01 - Visual direction', viewport, async page => {
+            await open('Foundations/Visual direction', 'Visual direction', viewport, async page => {
                 await page.getByRole('heading', { name: 'Surf King — Visual direction' }).waitFor()
                 const brand = page.locator('.sk-next-brand-reference').getByRole('img', { name: 'Surf King', exact: true })
                 await brand.evaluate(img => img.decode())
@@ -83,7 +83,7 @@ async function main() {
                 assert.equal(await page.locator('.sk-next-seat').count(), 7)
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design Proposal/Surf King', '02 - Component library', viewport, async page => {
+            await open('Components/Interface toolkit', 'Component library', viewport, async page => {
                 await page.getByRole('button', { name: 'Play match' }).click()
                 await page.getByText('Primary selected', { exact: true }).waitFor()
                 await page.getByRole('button', { name: 'Bots', exact: true }).click()
@@ -96,7 +96,7 @@ async function main() {
                 await card.locator('img').evaluate(img => img.decode())
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Design Proposal/Surf King', '03 - Public home', viewport, async page => {
+            await open('Screens/Home', 'Public home', viewport, async page => {
                 const logo = page.locator('.sk-next-brand-art').getByRole('img', { name: 'Surf King', exact: true })
                 await logo.evaluate(img => img.decode())
                 const originalSrc = await logo.getAttribute('src')
@@ -179,14 +179,14 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
         }
-        await open('Design Proposal/Surf King', '04 - Development home', { width: 390, height: 844 }, async page => {
+        await open('Screens/Home', 'Development home', { width: 390, height: 844 }, async page => {
             await page.getByRole('button', { name: 'Play local' }).click()
             await page.getByRole('heading', { name: 'Play local', exact: true }).waitFor()
             await page.getByRole('button', { name: 'Back home', exact: true }).click()
             await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
             await page.getByRole('button', { name: 'Play local' }).waitFor()
         })
-        await open('Design Proposal/Surf King', '05 - Online identity', { width: 390, height: 844 }, async page => {
+        await open('Journeys/Online entry', 'New player', { width: 390, height: 844 }, async page => {
             await page.getByRole('button', { name: 'Continue as Guest' }).click()
             assert.equal(await page.getByRole('button', { name: 'Play as Guest' }).isDisabled(), true)
             await page.getByRole('textbox', { name: 'Nickname' }).fill('  Wave Rider  ')
@@ -201,14 +201,14 @@ async function main() {
             await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
         })
-        await open('Design Proposal/Surf King', '06 - Returning player', { width: 390, height: 844 }, async page => {
+        await open('Journeys/Online entry', 'Returning player', { width: 390, height: 844 }, async page => {
             await page.getByRole('heading', { name: 'Welcome, Alex' }).waitFor()
             assert.equal(await page.getByRole('button', { name: 'Sign in with Google' }).count(), 0)
             await page.getByRole('button', { name: 'Resume Game' }).click()
             assert.equal(await page.getByRole('button', { name: 'Resume Game' }).getAttribute('aria-pressed'), 'true')
         })
         for (const viewport of [{ width: 320, height: 460 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 1440, height: 900 }]) {
-            await open('Design Proposal/Surf King', '03 - Public home', viewport, async page => {
+            await open('Screens/Home', 'Public home', viewport, async page => {
                 const language = page.locator('.sk-next-language select')
                 const shell = page.locator('.sk-next')
                 const assertFits = async () => {
@@ -257,7 +257,7 @@ async function main() {
                 await page.getByRole('heading', { name: 'Welcome, Wave Rider' }).waitFor()
             })
         }
-        await open('Design Proposal/Surf King', '07 - Online setup', { width: 390, height: 844 }, async page => {
+        await open('Screens/Online/Match setup', 'Configure participants', { width: 390, height: 844 }, async page => {
             await page.getByRole('button', { name: 'Play', exact: true }).click()
             const picker = page.locator('.sk-next-match-setup .sk-setup-bots')
             assert.equal(await picker.getByRole('button', { name: 'Your seat: Human' }).isDisabled(), true)
@@ -286,7 +286,7 @@ async function main() {
             assert.equal(await page.locator('.sk-next-auth-inline').getAttribute('data-game-action'), 'create')
             assert.equal(await page.getByRole('button', { name: 'Start game', exact: true }).isDisabled(), true)
         })
-        await open('Design Proposal/Surf King', '08 - Private room', { width: 390, height: 844 }, async page => {
+        await open('Screens/Online/Private room', 'Waiting', { width: 390, height: 844 }, async page => {
             const lobby = page.getByRole('region', { name: 'Private room' })
             await lobby.getByRole('heading', { name: 'Private room' }).waitFor()
             assert.equal(await lobby.getByRole('button', { name: 'Start game', exact: true }).isDisabled(), true)
@@ -316,7 +316,7 @@ async function main() {
             await page.getByRole('button', { name: 'Quitter le salon' }).click()
             await page.getByRole('button', { name: 'Jouer', exact: true }).waitFor()
         })
-        await open('Design Proposal/Surf King', '09 - Participant controller', { width: 1440, height: 900 }, async page => {
+        await open('Components/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
             const wrapper = page.locator('.sk-controller-review-width')
             const control = wrapper.locator('.sk-controller-carousel')
             for (const [width, density, columns] of [[500,'full',4],[324,'compact',4],[204,'compact',4],[180,'compact',2],[100,'compact',2],[500,'full',4]]) {
@@ -341,7 +341,7 @@ async function main() {
             }
         })
         for (const [width, height] of [[320,460],[390,844],[780,320],[768,1024],[1440,900]]) {
-            await open('Design Proposal/Surf King', '07 - Online setup', { width, height }, async page => {
+            await open('Screens/Online/Match setup', 'Configure participants', { width, height }, async page => {
                 await page.getByRole('button', { name: 'Play', exact: true }).click()
                 await page.getByRole('button', { name: '7', exact: true }).click()
                 const seats = page.locator('.sk-setup-controller-grid[data-variant="carousel"] > div')
@@ -372,9 +372,12 @@ async function main() {
             await card.click()
             assert.equal(await card.getAttribute('aria-pressed'), 'false')
             await card.locator('img').evaluate(img => img.decode())
+            assert.equal(await card.evaluate(el => getComputedStyle(el).aspectRatio), '5 / 7')
+            const dimensions = await card.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }))
+            assert.ok(Math.abs(dimensions.width / dimensions.height - 5 / 7) < .02)
         })
         for (const name of ['Dynamic / waiting', 'Fixed / waiting', 'Classic / waiting', 'Classic / opening phase']) {
-            await open('Components/Card inspection', name, { width: 390, height: 844 }, async page => {
+            await open('Legacy/Gameplay/Card inspection', name, { width: 390, height: 844 }, async page => {
                 if (name.endsWith('/ waiting')) {
                     await page.getByRole('button', { name: 'Show cards', exact: true }).click()
                 }
@@ -392,13 +395,13 @@ async function main() {
                 await detail.waitFor({ state: 'detached' })
             })
         }
-        await open('Components/Discard', 'Public cards', { width: 390, height: 844 }, async page => {
+        await open('Legacy/Gameplay/Discard', 'Public cards', { width: 390, height: 844 }, async page => {
             await page.getByRole('button', { name: 'Inspect discarded Island' }).click()
             await page.getByRole('status', { name: 'Discarded card detail' }).waitFor()
             await page.getByRole('button', { name: 'Close discarded cards' }).click()
             assert.equal(await page.getByLabel('Discarded cards', { exact: true }).count(), 0)
         })
-        await open('Components/Player HUD', 'Waiting viewer', { width: 320, height: 568 }, async page => {
+        await open('Legacy/Gameplay/Player HUD', 'Waiting viewer', { width: 320, height: 568 }, async page => {
             await page.getByRole('group', { name: /^Your resources:/ }).waitFor()
             assert.match(await page.getByRole('group', { name: /^Your resources:/ }).innerText(), /Waiting/)
         })
@@ -408,7 +411,7 @@ async function main() {
                 { width: 320, height: 460 }, { width: 780, height: 320 },
                 { width: 768, height: 1024 }, { width: 1440, height: 900 },
             ]) {
-                await open('Components/Turn Dock', name, viewport, async page => {
+                await open('Legacy/Gameplay/Turn Dock', name, viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
                     await resources.waitFor()
@@ -435,7 +438,7 @@ async function main() {
         }
         for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
-                await open('Components/Turn Dock', name, viewport, async page => {
+                await open('Legacy/Gameplay/Turn Dock', name, viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
                     assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
@@ -459,7 +462,7 @@ async function main() {
                 })
             }
         }
-        await open('Components/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
+        await open('Legacy/Gameplay/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
             await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
             assert.match(await dock.innerText(), /Waiting/)
@@ -470,7 +473,7 @@ async function main() {
         for (const edition of ['Classic', 'Fixed', 'Dynamic Random', 'Dynamic Draft']) {
             for (const view of ['2D', '3D']) {
                 const name = edition + ' / ' + view + (edition === 'Dynamic Draft' ? ' after setup' : '')
-                await open('Gameplay/Match', name, { width: 390, height: 844 }, async page => {
+                await open('Legacy/Gameplay/Match', name, { width: 390, height: 844 }, async page => {
                     if (edition === 'Dynamic Draft') {
                         const targets = page.getByRole('group', { name: 'Available starting hexes' })
                         await targets.waitFor()
