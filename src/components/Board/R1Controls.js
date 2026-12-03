@@ -343,9 +343,11 @@ export default function R1Controls({
     controllers,
     mobileEventFeedback,
     viewerPlayerId,
+    initialHandOpen,
+    initialInspectionIndex,
 }) {
     const surfboard = useSurfboardHud()
-    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked)
+    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked, initialHandOpen === true)
     const newCards = useNewCards(G.players)
     const humanActionsBlocked = !viewerHand.canAct
     const player = G.players[ctx.currentPlayer]
@@ -467,7 +469,7 @@ export default function R1Controls({
         receivedCard.playerId === Number(ctx.currentPlayer) &&
         receivedCard.rollId === G.dropResult?.id &&
         hand.cards.some((card) => card.id === receivedCard.id)
-    const [handHidden, setHandHidden] = useState(false)
+    const [handHidden, setHandHidden] = useState(initialHandOpen === false)
     const [handOverrideKey, setHandOverrideKey] = useState(null)
     const handSuppressed = (rollingDrop || showDice || !!swapChoice) && handOverrideKey !== diceKey
     // Target selection temporarily hides the hand without changing the user's manual preference.
@@ -938,7 +940,7 @@ export default function R1Controls({
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
-                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
+                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
                 {!humanActionsBlocked && <>
                     <div className="r1-dock-scroll">
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (

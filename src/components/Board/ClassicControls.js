@@ -13,10 +13,10 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex }) {
     const [discardOpen, setDiscardOpen] = useState(false)
     const surfboard = useSurfboardHud()
-    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, rollingDrop)
+    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, rollingDrop, initialHandOpen === true)
     const newCards = useNewCards(G.players)
     const player = G.players[ctx.currentPlayer]
     const inspection = useHandCardInspection(viewerHand.canAct ? player.cards : [], viewerHand.id)
@@ -30,7 +30,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
-            {winner == null && <ViewerHand hand={viewerHand} newCards={newCards} describe={describeClassicCard}/>}
+            {winner == null && <ViewerHand hand={viewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={describeClassicCard}/>}
             {viewerHand.canAct && winner == null && !selection && <>
                 <HandCardInformation card={inspection.card} describe={describeClassicCard} onClose={inspection.clear}/>
                 <div className="sk-classic-hand" aria-label="Current player's hand"

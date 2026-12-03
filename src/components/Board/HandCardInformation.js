@@ -5,8 +5,9 @@ import CloseButton from './CloseButton'
 const cardKey = (card, index) => card.id == null ? 'slot:' + index + ':' + card.Name : 'id:' + card.id
 
 // Inspection is presentation-only and scoped to the current private seat.
-export function useHandCardInspection(cards, seat) {
-    const [selection, setSelection] = useState(null)
+export function useHandCardInspection(cards, seat, initialIndex) {
+    const [selection, setSelection] = useState(() => Number.isInteger(initialIndex) && cards[initialIndex]
+        ? { seat, key: cardKey(cards[initialIndex], initialIndex) } : null)
     const card = selection && selection.seat === seat
         ? cards.find((entry, index) => cardKey(entry, index) === selection.key) : null
     useEffect(() => {

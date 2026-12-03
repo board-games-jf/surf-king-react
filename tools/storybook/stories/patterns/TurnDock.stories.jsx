@@ -6,8 +6,8 @@ import CoastalGameSurface from '../../preview/CoastalGameSurface'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
-    return <ReviewApplicability editions={args.postMovement || args.recovery ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    return <ReviewApplicability editions={args.postMovement || args.recovery || args.initialHandOpen === false ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -21,6 +21,8 @@ export default {
         waiting: { control: 'boolean' },
         postMovement: { control: 'boolean' },
         recovery: { control: false },
+        initialHandOpen: { control: false },
+        initialInspectionIndex: { control: false },
     },
     parameters: { docs: { description: { component:
         'The actual surfboard HUD and edition-specific controls, isolated for visual review. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
@@ -32,36 +34,15 @@ export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
 export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
 export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }
 
-// Set review entry states using the real controls, never a duplicated hand.
-async function clickWhenReady(canvas, selector, done) {
-    for (let attempt = 0; attempt < 120; attempt++) {
-        if (done && canvas.querySelector(done)) return
-        const button = canvas.querySelector(selector)
-        if (button && !button.disabled) { button.click(); return }
-        await new Promise(resolve => setTimeout(resolve, 25))
-    }
-    throw new Error('Review control was not available: ' + selector)
-}
+// Entry states use the real controls' initial presentation state. No
+// DOM polling or simulated click is needed to display the correct story.
 export const WaitingHandOpen = {
-    name: 'Waiting / hand open', args: { waiting: true },
-    play: async ({ canvasElement }) => {
-        await clickWhenReady(canvasElement, '.sk-viewer-hand-toggle[aria-expanded="false"]', '.sk-viewer-hand-toggle[aria-expanded="true"]')
-    },
+    name: 'Waiting / hand open', args: { waiting: true, initialHandOpen: true },
 }
 export const WaitingCardDetail = {
-    name: 'Waiting / card detail', args: { waiting: true },
-    play: async ({ canvasElement }) => {
-        await clickWhenReady(canvasElement, '.sk-viewer-hand-toggle[aria-expanded="false"]', '.sk-viewer-hand-toggle[aria-expanded="true"]')
-        await clickWhenReady(canvasElement, '.sk-viewer-hand button[aria-label^="Inspect "]')
-    },
+    name: 'Waiting / card detail', args: { waiting: true, initialHandOpen: true, initialInspectionIndex: 0 },
 }
 export const ActiveHandCollapsed = {
-    name: 'Active / hand collapsed (R1)',
-    render: args => <ReviewApplicability editions={['dynamic', 'fixed']}><TurnDockReview {...args}/></ReviewApplicability>,
-    play: async ({ canvasElement, globals }) => {
-        if (globals.surfKingMode === 'classic') return
-        await clickWhenReady(canvasElement, '.sk-personal-dock .r1-hand-toggle[aria-expanded="true"]', '.sk-personal-dock .r1-hand-toggle[aria-expanded="false"]')
-    },
+    name: 'Active / hand collapsed (R1)', args: { initialHandOpen: false },
 }
-
 export const Recovery = { name: 'Recovery (R1)', args: { recovery: true, energy: 0, cardCount: 5 } }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import R1Card from './R1Card'
 import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import Chevron from '../Icons/Chevron'
@@ -8,13 +8,19 @@ import { controllerFor, isBot } from '../../game/bots/controllers'
 
 // Private presentation follows the viewer, never the acting opponent. A
 // read-only hand contains no move, target-selection or preview callbacks.
-export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked = false) {
+export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked = false, initialOpen = false) {
     const candidate = viewerPlayerId === undefined ? resolveLocalViewerSeat(G, ctx, controllers) : viewerPlayerId
     const active = candidate != null && String(candidate) === String(ctx.currentPlayer)
     const id = candidate != null && G.players[candidate] && !isBot(controllerFor(controllers, candidate)) &&
         !(botTurn && active) ? Number(candidate) : null
-    const [openSeat, setOpenSeat] = useState(null)
-    useEffect(() => { setOpenSeat(null) }, [id])
+    const [openSeat, setOpenSeat] = useState(() => initialOpen ? id : null)
+    const previousSeat = useRef(id)
+    useEffect(() => {
+        if (previousSeat.current !== id) {
+            previousSeat.current = id
+            setOpenSeat(null)
+        }
+    }, [id])
     const player = id == null ? null : G.players[id]
     const readOnly = !!player && (!active || botTurn || actionsLocked)
     const open = readOnly && openSeat === id
@@ -34,13 +40,13 @@ export function ViewerHandToggle({ hand, cap }) {
     </button>
 }
 
-export function ViewerHand({ hand, describe, newCards }) {
+export function ViewerHand({ hand, describe, newCards, initialInspectionIndex }) {
     if (!hand.open) return null
-    return <InspectableViewerHand key={hand.id} hand={hand} describe={describe} newCards={newCards}/>
+    return <InspectableViewerHand key={hand.id} hand={hand} describe={describe} newCards={newCards} initialInspectionIndex={initialInspectionIndex}/>
 }
 
-function InspectableViewerHand({ hand, describe, newCards }) {
-    const inspection = useHandCardInspection(hand.player.cards, hand.id)
+function InspectableViewerHand({ hand, describe, newCards, initialInspectionIndex }) {
+    const inspection = useHandCardInspection(hand.player.cards, hand.id, initialInspectionIndex)
     return <div className="sk-viewer-hand" role="group" aria-label={'Player ' + (hand.id + 1) + ' hand'}
         onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
         <HandCardInformation card={inspection.card} describe={describe} onClose={inspection.clear} readOnly/>
