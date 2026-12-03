@@ -3,7 +3,7 @@ import Popover from '@mui/material/Popover'
 import Chevron from '../../components/Icons/Chevron'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
-import { visibleControllerCount, visibleControllerOptions, controllerAfterClick } from './controllerCarouselLayout'
+import { controllerLayout, controllerAfterClick } from './controllerCarouselLayout'
 
 const choices = ['human', ...BOT_LEVELS]
 
@@ -25,22 +25,12 @@ export function ControllerIcon({ level, showStrength = true }) {
     </svg>
 }
 
-// Controlled responsive chooser. Width changes never change the selected controller.
+// Controlled direct-choice group. No paging, hidden options or cycling.
 export function ControllerCarousel({ value, onChange, text, disabled = false, botsOnly = false, label }) {
     const options = botsOnly ? BOT_LEVELS : choices
-    const index = Math.max(0, options.indexOf(value))
-    const next = options[(index + 1) % options.length]
     const name = level => text ? text(level) : botLabel(level)
-    const nextLabel = text ? text('nextController', { controller: name(next) }) : 'Next: ' + name(next)
     const root = useRef(null)
     const [width, setWidth] = useState(0)
-    const restoreFocus = useRef(false)
-    useEffect(() => {
-        if (restoreFocus.current) {
-            restoreFocus.current = false
-            root.current?.querySelector('[aria-pressed="true"]')?.focus()
-        }
-    }, [value])
     useEffect(() => {
         const node = root.current
         if (!node) return
@@ -54,23 +44,17 @@ export function ControllerCarousel({ value, onChange, text, disabled = false, bo
         observer.observe(node)
         return () => observer.disconnect()
     }, [])
-    const count = visibleControllerCount(width, options.length)
-    const visible = visibleControllerOptions(options, value, count)
-    const compact = count < options.length
-    return <div ref={root} className="sk-controller-carousel" role="group" aria-label={label} data-controller={value} data-visible-count={count} data-compact={compact}>
-        <div className="sk-controller-visible" style={{ '--sk-controller-count': count }}>
-            {visible.map(level => {
+    const { density, columns } = controllerLayout(width, options.length)
+    return <div ref={root} className="sk-controller-carousel" role="group" aria-label={label} data-controller={value} data-density={density} data-columns={columns}>
+        <div className="sk-controller-visible" style={{ '--sk-controller-count': columns }}>
+            {options.map(level => {
                 const selected = value === level
-                const cycles = compact && selected && !disabled
                 const strength = BOT_LEVELS.indexOf(level) + 1
                 return <button key={level} type="button" className="sk-controller-option" data-option={level} aria-pressed={selected} disabled={disabled}
-                    aria-label={cycles ? name(level) + ' · ' + nextLabel : name(level)}
-                    title={cycles ? nextLabel : name(level)}
-                    onClick={event => {
-                        const nextValue = controllerAfterClick(options, value, level, count)
-                        if (nextValue === value) return
-                        restoreFocus.current = document.activeElement === event.currentTarget
-                        onChange(nextValue)
+                    aria-label={name(level)} title={name(level)}
+                    onClick={() => {
+                        const nextValue = controllerAfterClick(options, value, level)
+                        if (!disabled && nextValue !== value) onChange(nextValue)
                     }}>
                     <ControllerIcon level={level} showStrength={false}/>
                     <span className="sk-controller-option-label">{name(level)}</span>

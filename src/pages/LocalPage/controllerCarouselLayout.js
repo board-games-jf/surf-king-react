@@ -1,19 +1,11 @@
-// Widths match the shared CSS: 112px option and 4px gap; no navigation arrows.
-export function visibleControllerCount(width, total) {
-    if (total <= 1) return total
-    return Math.max(1, Math.min(total, Math.floor((width + 4) / 116)))
+// The chooser never hides controller choices. Density and columns follow its own width.
+export function controllerLayout(width, total) {
+    const full = width >= total * 112 + (total - 1) * 4
+    const columns = width >= total * 48 + (total - 1) * 4
+        ? total : width >= 100 ? Math.min(2, total) : 1
+    return { density: full ? 'full' : 'compact', columns }
 }
 
-export function visibleControllerOptions(options, value, count) {
-    const index = Math.max(0, options.indexOf(value))
-    const start = Math.max(0, Math.min(index - Math.floor((count - 1) / 2), options.length - count))
-    return options.slice(start, start + count)
-}
-
-// Clicking an already selected compact card cycles to the next controller.
-export function controllerAfterClick(options, value, clicked, count) {
-    if (!options.includes(clicked)) return value
-    if (clicked !== value) return clicked
-    if (count >= options.length) return value
-    return options[(options.indexOf(value) + 1) % options.length]
+export function controllerAfterClick(options, value, clicked) {
+    return options.includes(clicked) ? clicked : value
 }
