@@ -816,6 +816,43 @@ export default function R1Controls({
             </div>
         )
 
+    const recoveryActions = G.currentMove === 'recover' && (
+        <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
+            {!surfboard && handToggle}
+            <button
+                type="button"
+                className="r1-recover-button"
+                onClick={() => {
+                    inspectCard(null)
+                    setSelection(null)
+                    moves.recover()
+                }}
+            >
+                Recover free (1 energy)
+            </button>
+            {recoveryCardIndex >= 0 && (
+                <button
+                    type="button"
+                    className="r1-lifeguard-button"
+                    onClick={() => {
+                        if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
+                        inspectCard(null)
+                        setSelection(null)
+                        moves.useCard(recoveryCardIndex)
+                    }}
+                >
+                    Use Lifeguard float (3 energy)
+                </button>
+            )}
+            {reopenDiceButton}
+        </div>
+    )
+    const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
+    const dockInventory = viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand} cap={5}/> :
+        !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
+    const dockDetails = !humanActionsBlocked && <>{diceDetail}{recoveryActions}{compactSwap && swapPanel}</>
+
+
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
             <div
@@ -1074,43 +1111,7 @@ export default function R1Controls({
                             >
                                 {hand.cards.map((card, index) => {
                                     const { reason, playable } = getR1CardFeedback(G, ctx, index)
-                                    const recoveryActions = G.currentMove === 'recover' && (
-                            <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
-                                {!surfboard && handToggle}
-                                <button
-                                    type="button"
-                                    className="r1-recover-button"
-                                    onClick={() => {
-                                        inspectCard(null)
-                                        setSelection(null)
-                                        moves.recover()
-                                    }}
-                                >
-                                    Recover free (1 energy)
-                                </button>
-                                {recoveryCardIndex >= 0 && (
-                                    <button
-                                        type="button"
-                                        className="r1-lifeguard-button"
-                                        onClick={() => {
-                                            if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
-                                            inspectCard(null)
-                                            setSelection(null)
-                                            moves.useCard(recoveryCardIndex)
-                                        }}
-                                    >
-                                        Use Lifeguard float (3 energy)
-                                    </button>
-                                )}
-                                {reopenDiceButton}
-                            </div>
-                        )
-    const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
-    const dockInventory = viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand} cap={5}/> :
-        !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
-    const dockDetails = !humanActionsBlocked && <>{diceDetail}{recoveryActions}{compactSwap && swapPanel}</>
-
-    return (
+                                    return (
                                         <R1Card
                                             interactive
                                             name={card.Name}

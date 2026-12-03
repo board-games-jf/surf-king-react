@@ -13,7 +13,7 @@
     background: var(--sk-next-raised);
 }
 
-/* The personal dock stays content-sized and uses the same theme as its actions. */
+/* Legacy-compatible dock chrome; the current explicit surfboard core owns its own surface. */
 .sk-next-match .surf-match .sk-personal-dock {
     border-radius: var(--sk-next-radius);
     box-shadow: 0 5px 18px var(--sk-next-depth);
