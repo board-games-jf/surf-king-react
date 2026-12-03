@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import { cardArt } from '../../../src/components/Board/r1CardArt'
-import R1Card from '../../../src/components/Board/R1Card'
-import { Action, Panel, Shell } from './CoastalComponents'
+import { cardArt } from '../../../../src/components/Board/r1CardArt'
+import R1Card from '../../../../src/components/Board/R1Card'
+import { Action, Panel, Shell } from '../../preview/CoastalComponents'
 function Components() {
     const [selected, setSelected] = useState('Friends')
     const [nickname, setNickname] = useState('')

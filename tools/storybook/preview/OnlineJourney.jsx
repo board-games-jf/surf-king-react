@@ -5,7 +5,7 @@ import { isBot } from '../../../src/game/bots/controllers'
 import PlayIcon from '@material-ui/icons/PlayArrow'
 import OnlineMatchSetup from './OnlineMatchSetup'
 import PrivateLobby from './PrivateLobby'
-import { createLobbyScenario, applyLobbyScenario, sampleSetup } from './lobbyScenario'
+import { createLobbyScenario, applyLobbyScenario, sampleSetup } from '../fixtures/lobbyScenario'
 
 // Presentation-only scenario: no Auth adapter, credentials, network or room commands.
 export default function OnlineJourney({ initialIdentity = null, initialLobby, t, onGameAction }) {

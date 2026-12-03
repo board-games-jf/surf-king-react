@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { Panel, Shell } from './CoastalComponents'
-import { ControllerCarousel } from '../../../src/pages/LocalPage/PlayerControllerPicker'
+import { Panel, Shell } from '../../preview/CoastalComponents'
+import { ControllerCarousel } from '../../../../src/pages/LocalPage/PlayerControllerPicker'
 function ControllerCarouselDemo() {
     const [value, setValue] = useState('hard')
     return <Shell><main className="sk-next-content"><Panel>

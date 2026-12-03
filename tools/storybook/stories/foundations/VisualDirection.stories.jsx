@@ -1,6 +1,6 @@
 import React from 'react'
-import { PLAYER_BOARD_COLORS } from '../../../src/constants/playerBoardColors'
-import { Mark, Panel, Seat, Shell } from './CoastalComponents'
+import { PLAYER_BOARD_COLORS } from '../../../../src/constants/playerBoardColors'
+import { Mark, Panel, Seat, Shell } from '../../preview/CoastalComponents'
 const colors = [
     ['Canvas', '--sk-next-canvas'], ['Surface', '--sk-next-surface'],
     ['Raised surface', '--sk-next-raised'], ['Text', '--sk-next-text'],

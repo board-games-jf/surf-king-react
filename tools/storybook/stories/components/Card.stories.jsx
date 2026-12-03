@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import R1Card from '../../../src/components/Board/R1Card'
-import { cardArt } from '../../../src/components/Board/r1CardArt'
+import R1Card from '../../../../src/components/Board/R1Card'
+import { cardArt } from '../../../../src/components/Board/r1CardArt'
 
 const names = Object.keys(cardArt)
 

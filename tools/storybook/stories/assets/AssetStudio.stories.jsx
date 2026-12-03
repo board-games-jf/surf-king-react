@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import ObstacleGalleryPage from '../../../src/pages/ObstacleGalleryPage'
-import BoardCatalogPage from '../../../src/pages/BoardCatalogPage'
-import SurferStudioPage from '../../../src/pages/SurferStudioPage'
+import ObstacleGalleryPage from '../../../../src/pages/ObstacleGalleryPage'
+import BoardCatalogPage from '../../../../src/pages/BoardCatalogPage'
+import SurferStudioPage from '../../../../src/pages/SurferStudioPage'
 
 // Reuse the production tools and actual model factories. Keep appearance saves
 // within this review session instead of writing to a player's browser profiles.
