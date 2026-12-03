@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react'
-import { BOT_LEVELS, isBot } from '../../../src/game/bots/controllers'
+import { isBot } from '../../../src/game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../../src/constants/playerBoardColors'
-import { ControllerIcon } from '../../../src/pages/LocalPage/PlayerControllerPicker'
-import Chevron from '../../../src/components/Icons/Chevron'
+import { ControllerIcon, ControllerCarousel } from '../../../src/pages/LocalPage/PlayerControllerPicker'
+import { Action } from './CoastalComponents'
 import CopyIcon from '@material-ui/icons/FileCopyOutlined'
 
 // Read the room projection, not private server state. canStart is supplied by the adapter.
-export default function PrivateLobby({ room, invite, connected = true, busy = false, onCommand, t, Action }) {
+export default function PrivateLobby({ room, invite, connected = true, busy = false, onCommand, t }) {
     const isHost = room.viewerSeat === room.hostSeat
     const ownSeat = room.seats.find(seat => seat.id === room.viewerSeat)
     const readyCount = room.seats.filter(seat => seat.occupied && seat.ready).length
@@ -52,18 +52,16 @@ export default function PrivateLobby({ room, invite, connected = true, busy = fa
         <div className="sk-next-lobby-roster" role="group" aria-label={t('participants')}>
             {room.seats.map(seat => {
                 const editable = isHost && (isBot(seat.controller) || !seat.occupied)
-                const label = seat.controller === 'human' ? (seat.nickname || t('openSeat')) : t(seat.controller)
                 const player = t('player', { number: seat.id + 1 })
+                const label = seat.controller === 'human' ? (seat.nickname || player) : editable ? player : t(seat.controller)
                 return <div key={seat.id} className="sk-next-seat sk-next-lobby-seat" role="group" aria-label={player} style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[seat.id] }}>
                     <div className="sk-next-lobby-player-icon"><ControllerIcon level={seat.controller}/></div>
                     <div className="sk-next-lobby-person">
                         <strong>{label}</strong>
-                        <small>{player}{seat.id === room.viewerSeat ? ' · ' + t('you') : ''}{seat.id === room.hostSeat ? ' · ' + t('host') : ''}</small>
+                        <small>{label !== player ? player : ''}{seat.id === room.viewerSeat ? ' · ' + t('you') : ''}{seat.id === room.hostSeat ? ' · ' + t('host') : ''}</small>
                     </div>
                     <span className="sk-next-chip" data-ready={seat.occupied && seat.ready}>{t(!seat.occupied ? 'openSeat' : seat.ready ? 'ready' : 'notReady')}</span>
-                    {editable && <label className="sk-next-lobby-controller"><span className="sk-next-sr">{t('controllerChange', { controller: player })}</span><select aria-label={t('controllerChange', { controller: player })} disabled={locked} value={seat.controller} onChange={event => command('setController', { seat: seat.id, controller: event.target.value })}>
-                        {['human', ...BOT_LEVELS].map(level => <option key={level} value={level}>{t(level)}</option>)}
-                    </select><Chevron/></label>}
+                    {editable && <div className="sk-next-lobby-controller"><ControllerCarousel value={seat.controller} text={t} label={t('controllerChange', { controller: player })} disabled={locked} onChange={controller => command('setController', { seat: seat.id, controller })}/></div>}
                 </div>
             })}
         </div>

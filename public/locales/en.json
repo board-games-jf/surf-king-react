@@ -135,5 +135,7 @@
     "ui.home.roomCount": "{count} players",
     "ui.home.readyCount": "{ready} of {total} ready",
     "ui.home.rematchLobby": "Rematch · Everyone must be ready again.",
-    "ui.home.unsupportedSetup": "Choose a supported Dynamic Random setup."
+    "ui.home.unsupportedSetup": "Choose a supported Dynamic Random setup.",
+    "ui.home.previousController": "Previous: {controller}",
+    "ui.home.nextController": "Next: {controller}"
 }

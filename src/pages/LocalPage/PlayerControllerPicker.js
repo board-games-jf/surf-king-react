@@ -24,9 +24,24 @@ export function ControllerIcon({ level }) {
     </svg>
 }
 
+// Controlled carousel shared by match setup and the lobby. No admission or game logic.
+export function ControllerCarousel({ value, onChange, text, disabled = false, botsOnly = false, label }) {
+    const options = botsOnly ? BOT_LEVELS : choices
+    const index = Math.max(0, options.indexOf(value))
+    const previous = options[(index + options.length - 1) % options.length]
+    const next = options[(index + 1) % options.length]
+    const name = level => text ? text(level) : botLabel(level)
+    const describe = (key, level) => text ? text(key, { controller: name(level) }) : (key === 'previousController' ? 'Previous: ' : 'Next: ') + name(level)
+    return <div className="sk-controller-carousel" role="group" aria-label={label} data-controller={value}>
+        <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('previousController', previous)} title={describe('previousController', previous)} onClick={() => onChange(previous)}><Chevron direction="left"/></button>
+        <span className="sk-controller-current" aria-live="polite"><ControllerIcon level={value}/><span>{name(value)}</span></span>
+        <button type="button" className="sk-controller-step" disabled={disabled} aria-label={describe('nextController', next)} title={describe('nextController', next)} onClick={() => onChange(next)}><Chevron direction="right"/></button>
+    </div>
+}
+
 const shortLabel = level => botLabel(level).replace(' bot', '')
 
-export default function PlayerControllerPicker({ participants, onChange, onPreset, lockFirst = false, botsOnly = false, text, popoverContainer }) {
+export default function PlayerControllerPicker({ participants, onChange, onPreset, lockFirst = false, botsOnly = false, text, popoverContainer, variant = 'popover' }) {
     const label = (key, values, fallback) => text ? text(key, values) : fallback
     const controllerLabel = level => label(level, undefined, botLabel(level))
     const displayLabel = level => text ? controllerLabel(level) : shortLabel(level)
@@ -45,6 +60,7 @@ export default function PlayerControllerPicker({ participants, onChange, onPrese
         </div>
         <div className="sk-setup-controller-grid">
             {participants.map((value, id) => <div key={id} role="group" aria-label={playerName(id)}>
+                {variant === 'carousel' && !(lockFirst && id === 0) ? <div className="sk-controller-carousel-seat" style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}><span className="sk-controller-number" aria-hidden="true">{id + 1}</span><ControllerCarousel value={value} text={text} label={playerName(id)} botsOnly={botsOnly} onChange={level => onChange(id, level)}/></div> :
                 <button type="button" className="sk-controller-seat" style={{ '--sk-seat-color': PLAYER_BOARD_COLORS[id] }}
                     disabled={lockFirst && id === 0}
                     aria-label={lockFirst && id === 0 ? label('yourSeat', undefined, 'Your seat: Human') : label('controllerChange', { controller: controllerLabel(value) }, 'Change controller: ' + botLabel(value))} aria-haspopup={lockFirst && id === 0 ? undefined : 'dialog'}
@@ -54,7 +70,7 @@ export default function PlayerControllerPicker({ participants, onChange, onPrese
                     <ControllerIcon level={value}/>
                     <span className="sk-controller-label">{displayLabel(value)}</span>
                     {!(lockFirst && id === 0) && <Chevron className="sk-controller-chevron" direction={selected && active.id === id ? 'up' : 'down'}/>}
-                </button>
+                </button>}
             </div>)}
         </div>
         <Popover open={Boolean(selected)} anchorEl={active?.anchor} onClose={close} container={popoverContainer}

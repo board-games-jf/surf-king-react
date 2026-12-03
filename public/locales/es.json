@@ -99,5 +99,7 @@
     "ui.home.roomCount": "{count} jugadores",
     "ui.home.readyCount": "{ready} de {total} listos",
     "ui.home.rematchLobby": "Revancha · Todos deben estar listos de nuevo.",
-    "ui.home.unsupportedSetup": "Elige una configuración dinámica aleatoria compatible."
+    "ui.home.unsupportedSetup": "Elige una configuración dinámica aleatoria compatible.",
+    "ui.home.previousController": "Anterior: {controller}",
+    "ui.home.nextController": "Siguiente: {controller}"
 }
