@@ -83,6 +83,9 @@ Keep branches focused on one coherent change.
 - Prefer small, incremental changes.
 - Reuse existing components and shared utilities.
 - Avoid duplicated business logic.
+- For every UI change, search the existing production components, shared styles/tokens and Storybook catalog first. Reuse or extend the existing component, including its interaction and accessibility states, before proposing a new one. Do not create screen-specific copies of common controls, layouts or behavior; compose shared primitives instead.
+- Keep one implementation of each approved UI component and its semantic tokens across production and Storybook. Storybook may inject scenario data or service adapters, not duplicate production markup, styling or rules. Temporary redesign candidates must be clearly isolated and consolidated during adoption; never treat them as a second permanent component library.
+- Follow `docs/UX_UI.md` for all applicable screens, themes and interaction states. PRs must identify reused/extended/new components, justify any new primitive or exception, and update the story catalog and relevant tests. Review must reject unnecessary duplication or undocumented departures from the approved direction.
 - Do not implement unrelated changes.
 - Treat rule editions and 2D/3D rendering as independent from shared gameplay presentation. For every interface, interaction, animation or feedback change, evaluate Dynamic Board, Fixed Board and Classic in both views, including applicable setup variants. Reuse shared components and authoritative edition-specific rule queries/results. Provide equivalent feedback where applicable; never port incompatible mechanics or silently change balance. Document justified exceptions.
 - Preserve existing behavior unless a change is explicitly approved.

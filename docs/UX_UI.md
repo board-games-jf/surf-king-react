@@ -57,11 +57,23 @@ Incremental sequence: shared foundations/primitives; online entry and setup; pri
 
 After visual acceptance, migrate reusable components/styles into production and make Storybook consume the same implementations. Avoid a permanent second UI system. Preserve shared behavior for Classic, Fixed, Dynamic Random and Strategic Draft, 2D/3D where applicable, supported 2–7 players and bot configurations. Online remains Dynamic Random only; existing draft setup stays 2D. No game-rule changes.
 
+### Mandatory component reuse contract
+
+For every new screen or UX change:
+
+1. Inspect the existing production source, stories and [coverage inventory](../tools/storybook/DESIGN_REVIEW.md). Identify the applicable component, tokens and states before writing code.
+2. Reuse the existing implementation when suitable; extend its variants or compose it with other primitives when needed. Create a new primitive only for a genuinely distinct responsibility and explain why existing components cannot cover it.
+3. Keep theme tokens, accessibility, interaction feedback and responsive behavior centralized. Do not copy component markup, CSS or gameplay logic into a page, story, renderer or edition. Do not add a separate light/dark implementation.
+4. Review the component in Storybook with relevant states, then adopt the approved implementation in production. Inject service fixtures at the boundary, never replace shared UI or authoritative rules with duplicate story implementations.
+5. Update the existing catalog/coverage entry and relevant tests. In the PR, list what was reused, extended or introduced, any migration/duplication debt and its removal path, and the affected screen/theme/edition coverage.
+
+Temporary isolated design candidates are allowed only while reviewing or migrating a redesign; they must not become a permanent parallel UI. Do not delete the working production version until its replacement has been validated. If an exception is necessary, record its rationale, scope and removal criteria in the relevant issue/PR and obtain approval for a departure from the accepted design direction.
+
 ## 6. Review checklist
 
 - Does the screen feel like the same calm, lively, contemporary Surf King game in both themes? Are logo, cards and player colors unchanged?
 - Is there a clear next action, minimal necessary copy and no redundant steps? Are real errors, confirmations and recovery warnings present?
-- Are common controls, semantic tokens and interaction states reused? Does the design work at 320px, typical phone, short portrait, landscape, tablet and desktop?
+- Does the PR identify reused/extended/new components and justify any new primitive? Are common controls, semantic tokens and interaction states reused without parallel implementations? Does the design work at 320px, typical phone, short portrait, landscape, tablet and desktop?
 - Are focus, keyboard, touch, accessible names, contrast, reduced motion and pause behavior validated?
 - Are real rules, privacy, authorization and environment boundaries intact? Are fixture limitations documented outside the player canvas?
 - Is there actual test/build/browser evidence, and separate owner visual acceptance? Is the next action recorded in HANDOFF?
