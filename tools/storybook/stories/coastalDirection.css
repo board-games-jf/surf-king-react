@@ -161,3 +161,18 @@
     .sk-next-scene-stack { width:156px; }
 }
 @media(prefers-reduced-motion:reduce) { .sk-next-scene-stack { animation:none; } }
+
+/* Let the beach extend behind the whole entry instead of confining it to a card. */
+.sk-next[data-beach] .sk-next-top { background:var(--beach-overlay); }
+.sk-next[data-beach] .sk-next-hero { background:transparent; border:0; box-shadow:none; overflow:visible; gap:clamp(12px,3vw,40px); align-items:center; }
+.sk-next[data-beach] .sk-next-hero-copy { background:var(--beach-overlay); border-radius:26px; border:1px solid var(--sk-next-edge); box-shadow:0 8px 36px var(--sk-next-depth); }
+.sk-next[data-beach] .sk-next-hero-art { background:none; overflow:visible; min-height:0; }
+.sk-next[data-beach] .sk-next-scene-sun,.sk-next[data-beach] .sk-next-scene-wave { display:none; }
+.sk-next[data-beach] .sk-next-footer { background:var(--beach-overlay); padding:4px 16px; border-radius:14px; }
+@media(max-width:700px) {
+    .sk-next[data-beach] .sk-next-hero-copy { border-radius:20px; }
+    .sk-next[data-beach] .sk-next-hero-art { height:clamp(166px,28vh,245px); }
+}
+@media(max-width:700px) and (max-height:600px) {
+    .sk-next[data-beach] .sk-next-hero-art { height:132px; }
+}

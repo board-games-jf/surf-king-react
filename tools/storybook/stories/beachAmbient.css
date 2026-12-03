@@ -1,0 +1,47 @@
+/* Full-screen decorative landscape. No interaction or gameplay state. */
+.sk-next {
+    --beach-sky:#a6e5f8; --beach-horizon:#fff3d4; --beach-sun:#ffe49a;
+    --beach-island-far:#8fc9d0; --beach-island:#6cb6bd;
+    --beach-ocean:#45b9d1; --beach-water:#73d4dc; --beach-shallow:#a1e2d9;
+    --beach-reflection:#e0ffff; --beach-foam:#fffdf3;
+    --beach-sand:#f9e9c9; --beach-wet-sand:#dbcdb0; --beach-foreground:#edd7ab;
+    --beach-bird:#356b80; --beach-overlay:#ffffffef;
+}
+.sk-next[data-theme="dark"] {
+    --beach-sky:#183f65; --beach-horizon:#b4818b; --beach-sun:#ffd5a1;
+    --beach-island-far:#56728a; --beach-island:#395b73;
+    --beach-ocean:#17536e; --beach-water:#246f81; --beach-shallow:#438e92;
+    --beach-reflection:#b2e0df; --beach-foam:#c5e8e4;
+    --beach-sand:#7b737b; --beach-wet-sand:#59666e; --beach-foreground:#5e586a;
+    --beach-bird:#c2d7e4; --beach-overlay:#113345f2;
+}
+.sk-next[data-beach] { position:relative; isolation:isolate; }
+.sk-beach { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:linear-gradient(180deg,var(--beach-sky),var(--beach-horizon) 43%,var(--beach-sand) 85%); }
+.sk-beach-landscape { position:absolute; inset:0; width:100%; height:100%; }
+.sk-beach-sun { position:absolute; top:12%; right:19%; width:clamp(72px,13vw,190px); aspect-ratio:1; border-radius:50%; background:var(--beach-sun); box-shadow:0 0 85px #ffe0a25c; }
+.sk-beach-tide { transform-box:view-box; animation:sk-beach-tide 13s ease-in-out infinite; }
+.sk-beach-tide--back { animation-duration:17s; animation-delay:-6s; }
+.sk-beach-tide--shore { animation-duration:11s; animation-delay:-2s; }
+.sk-beach-ripples { animation:sk-beach-ripples 15s ease-in-out infinite; }
+.sk-beach-sky-birds { position:absolute; inset:0; color:var(--beach-bird); }
+.sk-beach-flight { position:absolute; width:100%; left:0; animation:sk-beach-flight var(--flight-duration) linear var(--flight-delay) both; }
+.sk-beach-bird { display:block; opacity:.72; }
+.sk-beach-wings { transform-box:fill-box; transform-origin:center; animation:sk-beach-wings var(--wing-duration) ease-in-out infinite; }
+@keyframes sk-beach-flight {
+    0% { transform:translate(var(--flight-start),0); }
+    25% { transform:translate(calc(var(--flight-start) * .75 + var(--flight-end) * .25),var(--flight-drift)); }
+    50% { transform:translate(calc((var(--flight-start) + var(--flight-end)) / 2),0); }
+    75% { transform:translate(calc(var(--flight-start) * .25 + var(--flight-end) * .75),calc(var(--flight-drift) * -1)); }
+    100% { transform:translate(var(--flight-end),0); }
+}
+@keyframes sk-beach-wings { 0%,35%,100% { transform:scaleY(1); } 16% { transform:scaleY(-.65); } 27% { transform:scaleY(.75); } }
+@keyframes sk-beach-tide { 0%,100% { transform:translateY(-13px); } 50% { transform:translateY(17px); } }
+@keyframes sk-beach-ripples { 0%,100% { transform:translateX(-12px); opacity:.5; } 50% { transform:translateX(12px); opacity:.9; } }
+.sk-next[data-motion="paused"] .sk-beach *, .sk-next[data-motion="paused"] .sk-next-scene-stack { animation-play-state:paused!important; }
+@media(prefers-reduced-motion:reduce) {
+    .sk-beach *, .sk-next .sk-next-scene-stack { animation:none!important; }
+    .sk-beach-flight:nth-child(1) { transform:translateX(17%); }
+    .sk-beach-flight:nth-child(2) { transform:translateX(37%); }
+    .sk-beach-flight:nth-child(3) { transform:translateX(71%); }
+    .sk-beach-flight:nth-child(4) { transform:translateX(88%); }
+}

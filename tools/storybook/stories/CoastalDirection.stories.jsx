@@ -5,6 +5,7 @@ import R1Card from '../../../src/components/Board/R1Card'
 import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import { MAX_NICKNAME, normalizeNickname } from '../../../src/auth/onlineProfile'
 import './coastalDirection.css'
+import BeachAmbient from './BeachAmbient'
 
 // Candidate primitives: deliberately isolated until visual approval.
 // The same components and semantic tokens compose all candidate screens.
@@ -28,12 +29,14 @@ function Seat({ color, number, children }) {
 }
 function Shell({ children, onHome, heroBrand = false }) {
     const [theme, setTheme] = useState('light')
-    return <div className="sk-next" data-theme={theme}><header className="sk-next-top">
+    const [paused, setPaused] = useState(false)
+    return <div className="sk-next" data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
         {!heroBrand && <Mark/>}<span className="sk-next-header-name">Surf King</span><span className="sk-next-review-label">Design candidate · Storybook</span>
         <div className="sk-next-row sk-next-theme" role="group" aria-label="Color theme">
             <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ Light</Action>
             <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ Dark</Action>
         </div>
+        {heroBrand && <Action tone="quiet" onClick={() => setPaused(value => !value)}>{paused ? 'Resume scenery' : 'Pause scenery'}</Action>}
         {onHome && <Action tone="quiet" onClick={onHome}>Back home</Action>}
     </header>{children}</div>
 }
