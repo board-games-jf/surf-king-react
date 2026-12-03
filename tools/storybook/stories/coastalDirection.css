@@ -254,3 +254,32 @@
 .sk-next .sk-next-controller-popover .sk-controller-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .sk-next .sk-next-controller-popover .sk-controller-choices button { color:var(--sk-next-text); background:var(--sk-next-raised); border-color:var(--sk-next-edge); overflow-wrap:anywhere; }
 .sk-next .sk-next-controller-popover .sk-controller-choices button[aria-pressed=true] { background:var(--sk-next-selection); border-color:var(--sk-next-selected-edge); }
+
+/* Private room: reuse candidate actions, chips, seats and semantic tokens. */
+.sk-next-lobby { display:grid; gap:14px; min-width:0; max-width:100%; }
+.sk-next-lobby-heading,.sk-next-lobby-progress,.sk-next-lobby-actions { display:grid; gap:6px; min-width:0; }
+.sk-next-lobby-heading small,.sk-next-lobby-progress small { color:var(--sk-next-muted); overflow-wrap:anywhere; }
+.sk-next-lobby-invite { display:grid; gap:6px; padding:10px; border:1px solid var(--sk-next-edge); background:var(--sk-next-raised); border-radius:12px; min-width:0; }
+.sk-next-lobby-invite-heading { justify-content:space-between; gap:4px; }
+.sk-next-lobby-invite-heading .sk-next-action { font-size:12px; padding-inline:6px; }
+.sk-next-lobby-invite-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:6px; }
+.sk-next-lobby-invite-row input,.sk-next-lobby-controller select { font:inherit; font-size:12px; min-width:0; width:100%; min-height:44px; border:1px solid var(--sk-next-edge); border-radius:10px; color:var(--sk-next-text); background:var(--sk-next-surface); padding:6px 10px; }
+.sk-next-lobby-invite-row .sk-next-action { padding:0; }
+.sk-next-lobby-progress progress { appearance:none; width:100%; height:7px; border:0; border-radius:99px; overflow:hidden; background:var(--sk-next-raised); accent-color:var(--sk-next-action); }
+.sk-next-lobby-progress progress::-webkit-progress-bar { background:var(--sk-next-raised); }
+.sk-next-lobby-progress progress::-webkit-progress-value { background:var(--sk-next-action); border-radius:99px; }
+.sk-next-lobby-roster { display:grid; gap:6px; min-width:0; }
+.sk-next-lobby-seat { display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:8px; padding:8px; border-inline-start:3px solid var(--sk-seat-color); }
+.sk-next-lobby-player-icon { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; background:var(--sk-seat-color); color:#12394a; }
+.sk-next-lobby-player-icon svg { width:25px; height:25px; }
+.sk-next-lobby-person { display:grid; min-width:0; gap:1px; overflow-wrap:anywhere; }
+.sk-next-lobby-person small { color:var(--sk-next-muted); }
+.sk-next-lobby-seat .sk-next-chip { font-size:11px; max-width:100%; overflow-wrap:anywhere; }
+.sk-next-lobby-seat .sk-next-chip[data-ready="true"] { border-color:var(--sk-next-selected-edge); background:var(--sk-next-selection); }
+.sk-next-lobby-controller { grid-column:2/-1; display:grid; position:relative; min-width:0; }
+.sk-next-lobby-controller select { appearance:none; padding-inline-end:30px; }
+.sk-next-lobby-controller .sk-chevron { position:absolute; inset-inline-end:8px; top:14px; pointer-events:none; }
+.sk-next-lobby-nav { justify-content:space-between; }
+.sk-next-lobby-actions .sk-next-action { white-space:normal; overflow-wrap:anywhere; }
+.sk-next-lobby-controller select:focus-visible,.sk-next-lobby-invite-row input:focus-visible { outline:2px solid var(--sk-next-focus); outline-offset:2px; }
+@media(max-width:390px) { .sk-next-lobby-seat { grid-template-columns:32px minmax(0,1fr); } .sk-next-lobby-player-icon { width:32px; height:32px; } .sk-next-lobby-seat .sk-next-chip,.sk-next-lobby-controller { grid-column:2/-1; justify-self:start; } .sk-next-lobby-controller { width:100%; } }

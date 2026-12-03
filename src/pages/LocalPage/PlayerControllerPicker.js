@@ -6,7 +6,7 @@ import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 
 const choices = ['human', ...BOT_LEVELS]
 
-function ControllerIcon({ level }) {
+export function ControllerIcon({ level }) {
     const strength = BOT_LEVELS.indexOf(level) + 1
     return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {level === 'human' ? <>

@@ -8,6 +8,8 @@ import './coastalDirection.css'
 import BeachAmbient from './BeachAmbient'
 import { englishHomeText, homeText, initializeHomeLocale } from './homeLocale'
 import LanguagePicker from './LanguagePicker'
+import PrivateLobby from './PrivateLobby'
+import { createLobbyScenario, applyLobbyScenario, sampleSetup } from './lobbyScenario'
 import PlayerControllerPicker from '../../../src/pages/LocalPage/PlayerControllerPicker'
 import { BOT_LEVELS, isBot } from '../../../src/game/bots/controllers'
 import '../../../src/pages/LocalPage/MatchSetup.css'
@@ -122,13 +124,14 @@ function OnlineMatchSetup({ t, onBack, onSubmit }) {
 }
 
 // Presentation-only scenario: no Auth adapter, credentials, network or room commands.
-function OnlineJourney({ initialIdentity = null, t, onGameAction }) {
+function OnlineJourney({ initialIdentity = null, initialLobby, t, onGameAction }) {
     const [identity, setIdentity] = useState(initialIdentity)
     const [guestEntry, setGuestEntry] = useState(false)
     const [nickname, setNickname] = useState('')
-    const [choice, setChoice] = useState('')
+    const [choice, setChoice] = useState(initialLobby ? 'lobby' : '')
     const [invite, setInvite] = useState('')
-    const [submitted, setSubmitted] = useState(null)
+    const [submitted, setSubmitted] = useState(initialLobby ? { action: 'create', setup: sampleSetup } : null)
+    const [lobby, setLobby] = useState(() => initialLobby ? createLobbyScenario({ scenario: initialLobby, nickname: initialLobby === 'member' ? 'Alex' : initialIdentity?.nickname }) : null)
     const [editing, setEditing] = useState(false)
     const [avatar, setAvatar] = useState('default')
     const [showExit, setShowExit] = useState(false)
@@ -139,6 +142,7 @@ function OnlineJourney({ initialIdentity = null, t, onGameAction }) {
         setChoice('')
         setInvite('')
         setSubmitted(null)
+        setLobby(null)
         setEditing(false)
         setAvatar('default')
         setShowExit(false)
@@ -186,7 +190,7 @@ function OnlineJourney({ initialIdentity = null, t, onGameAction }) {
                 const action = setup.controllers.slice(1).every(isBot) ? 'createSolo' : 'create'
                 setSubmitted({ action, setup })
                 onGameAction?.({ action, setup })
-                if (action === 'create') setChoice('lobby')
+                if (action === 'create') { setLobby(createLobbyScenario({ setup, nickname: identity.nickname })); setChoice('lobby') }
             }}/> : choice === 'join' ? <form className="sk-next-auth-form" onSubmit={event => {
                 event.preventDefault()
                 if (invite.trim()) { setSubmitted({ action: 'join' }); onGameAction?.({ action: 'join', invite: invite.trim() }) }
@@ -194,21 +198,21 @@ function OnlineJourney({ initialIdentity = null, t, onGameAction }) {
                 <label className="sk-next-field">{t('invite')}<input value={invite} maxLength={400} onChange={event => setInvite(event.target.value)}/></label>
                 <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!invite.trim()}>{t('join')}</button>
                 <Action tone="quiet" onClick={() => setChoice('')}>{t('cancel')}</Action>
-            </form> : choice === 'lobby' && submitted?.setup ? <section className="sk-next-match-setup" aria-label={t('waiting')}>
-                <h2>{t('waiting')}</h2>
-                {submitted.setup.controllers.map((level, id) => <div className="sk-next-seat" key={id}><span className="sk-next-seat-dot" style={{ backgroundColor: PLAYER_BOARD_COLORS[id] }} aria-hidden="true"/><strong>{id === 0 ? identity.nickname : t('player', { number: id + 1 })}</strong><small>{id === 0 ? t('host') : t(level)}</small></div>)}
-                <Action disabled>{t('startGame')}</Action>
-                <Action tone="quiet" onClick={() => { setChoice(''); setSubmitted(null) }}>{t('back')}</Action>
-            </section> : <div className="sk-next-play-options" role="group" aria-label={t("playOptions")}>
+            </form> : choice === 'lobby' && lobby ? <PrivateLobby room={lobby.room} invite={lobby.invite} connected={lobby.connected} t={t} Action={Action} onCommand={command => {
+                onGameAction?.(command)
+                if (command.action === 'leave') { setLobby(null); setSubmitted(null); setChoice('') }
+                else if (command.action === 'startMatch') setSubmitted(previous => ({ ...previous, action: 'startMatch' }))
+                else setLobby(previous => applyLobbyScenario(previous, command))
+            }}/> : <div className="sk-next-play-options" role="group" aria-label={t("playOptions")}>
                 {identity.hasMatch && <Action aria-pressed={choice === 'resume'} onClick={() => { setChoice('resume'); onGameAction?.({ action: 'resume' }) }}><span>{t('resume')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>}
                 <Action tone={identity.hasMatch ? 'secondary' : 'primary'} onClick={() => { setSubmitted(null); setChoice('play') }}><PlayIcon aria-hidden="true"/><span>{t('play')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
                 <Action tone="secondary" onClick={() => { setSubmitted(null); setChoice('join') }}><span>{t('joinGame')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
                 <Action disabled>{t("quick")}</Action>
             </div>}
-            <div className="sk-next-row sk-next-account-actions">
+            {choice !== 'lobby' && <div className="sk-next-row sk-next-account-actions">
                 <Action tone="quiet" onClick={editProfile}>{t("edit")}</Action>
                 <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>{t("signout")}</Action>
-            </div>
+            </div>}
             {showExit && <div className="sk-next-notice"><p>{t("guestExit")}</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>{t("confirmExit")}</Action><Action tone="quiet" onClick={() => setShowExit(false)}>{t("cancel")}</Action></div></div>}
         </>}
     </div>
@@ -232,7 +236,7 @@ function OceanScene({ t }) {
     </div>
 }
 
-function Home({ development = false, initialIdentity = null, onGameAction }) {
+function Home({ development = false, initialIdentity = null, initialLobby, onGameAction }) {
     const [destination, setDestination] = useState('')
     const [locale, setLocale] = useState('en')
     const [ready, setReady] = useState(false)
@@ -261,7 +265,7 @@ function Home({ development = false, initialIdentity = null, onGameAction }) {
             <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">{t("eyebrow")}</p>
                 <h1>{t("headlineStart")}<br/><em>{t("headlineEnd")}</em></h1>
                 <p className="sk-next-lead">{t("lead")}</p>
-                <OnlineJourney initialIdentity={initialIdentity} t={t} onGameAction={onGameAction}/>
+                <OnlineJourney initialIdentity={initialIdentity} initialLobby={initialLobby} t={t} onGameAction={onGameAction}/>
                 {development && <Action tone="quiet" onClick={() => setDestination('local')}>{t('local')}</Action>}
             </div>
             <OceanScene t={t}/>
@@ -285,10 +289,18 @@ function Home({ development = false, initialIdentity = null, onGameAction }) {
 export default { title: 'Design Proposal/Surf King', parameters: { layout: 'fullscreen' }, argTypes: { onGameAction: { action: 'game action' } } }
 export const VisualDirection = { name: '01 - Visual direction', render: () => <Foundations/> }
 export const ComponentLibrary = { name: '02 - Component library', render: () => <Components/> }
-const playerScreenDocs = { docs: { description: { story: 'Player-facing presentation only. Sign-in, profile and game setup use local scenario data. Submit emits the actual setup shape to Storybook Actions; no provider, real room, match or account command is connected. The mixed lobby is illustrative; no real invites or readiness commands. Developer destinations are navigation-only pending redesign. Privacy and Terms link to the current repository documents, which remain drafts.' } } }
+const playerScreenDocs = { docs: { description: { story: 'Player-facing presentation only. Sign-in, profile and game setup use local scenario data. Submit emits the actual setup shape to Storybook Actions; no provider, real room, match or account command is connected. The private lobby consumes local room projections and emits scenario commands; the copyable sample invitation is intentionally invalid for production. No live invitations, membership, readiness, or game start. Developer destinations are navigation-only pending redesign. Privacy and Terms link to the current repository documents, which remain drafts.' } } }
 export const HomeScreen = { parameters: playerScreenDocs, name: '03 - Public home', render: args => <Home onGameAction={args.onGameAction}/> }
 export const DevelopmentHome = { parameters: playerScreenDocs, name: '04 - Development home', render: args => <Home development onGameAction={args.onGameAction}/> }
 export const OnlineIdentity = { parameters: playerScreenDocs, name: '05 - Online identity', render: () => <Home/> }
 export const ReturningPlayer = { parameters: playerScreenDocs, name: '06 - Returning player', render: args => <Home onGameAction={args.onGameAction} initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google', hasMatch: true }}/> }
 
 export const OnlineSetup = { parameters: playerScreenDocs, name: '07 - Online setup', render: args => <Home onGameAction={args.onGameAction} initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google' }}/> }
+
+export const PrivateRoom = {
+    name: '08 - Private room',
+    parameters: playerScreenDocs,
+    args: { scenario: 'waiting' },
+    argTypes: { scenario: { control: 'select', options: ['waiting', 'ready', 'member', 'reconnecting', 'rematch'] } },
+    render: args => <Home key={args.scenario} initialLobby={args.scenario} initialIdentity={{ nickname: args.scenario === 'member' ? 'Kai' : 'Alex', guest: false, avatar: 'google' }} onGameAction={args.onGameAction}/>,
+}
