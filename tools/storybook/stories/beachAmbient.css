@@ -24,27 +24,24 @@
 .sk-beach-tide--shore { animation-duration:11s; animation-delay:-2s; }
 .sk-beach-ripples { animation:sk-beach-ripples 15s ease-in-out infinite; }
 .sk-beach-sky-birds { position:absolute; inset:0; color:var(--beach-bird); }
-.sk-beach-flight { position:absolute; width:100%; left:0; animation:sk-beach-flight var(--flight-duration) linear var(--flight-delay) both; }
+.sk-beach-flight { position:absolute; width:max-content; top:17%; left:17%; }
+.sk-beach-flight:nth-child(2) { left:37%; top:21%; }
+.sk-beach-flight:nth-child(3) { left:71%; top:14%; }
+.sk-beach-flight:nth-child(4) { left:88%; top:25%; }
+@supports (offset-path: path("M 0 0 C 1 1 2 2 3 3")) {
+    .sk-beach-flight[data-route-ready="true"] { top:0; left:0; offset-path:var(--flight-path); offset-anchor:50% 50%; offset-rotate:0deg; animation:sk-beach-flight var(--flight-duration) cubic-bezier(.36,.28,.64,.72) var(--flight-delay) both; }
+}
 .sk-beach-bird { display:block; opacity:.72; }
-.sk-beach-glide { width:max-content; animation:sk-beach-glide var(--flight-duration) ease-in-out var(--flight-delay) both; }
+.sk-beach-glide { width:max-content; animation:sk-beach-glide var(--bank-duration) ease-in-out infinite; }
 .sk-beach-wing { transform-box:view-box; transform-origin:16px 10px; animation-duration:var(--wing-duration); animation-delay:var(--wing-delay); animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
 .sk-beach-wing--left { animation-name:sk-beach-wing-left; }
 .sk-beach-wing--right { animation-name:sk-beach-wing-right; }
-@keyframes sk-beach-flight {
-    0% { transform:translateX(var(--flight-start)); animation-timing-function:cubic-bezier(.36,.28,.64,.76); }
-    19% { transform:translateX(var(--flight-x1)); animation-timing-function:cubic-bezier(.32,.23,.62,.8); }
-    43% { transform:translateX(var(--flight-x2)); animation-timing-function:cubic-bezier(.34,.24,.68,.78); }
-    67% { transform:translateX(var(--flight-x3)); animation-timing-function:cubic-bezier(.34,.28,.66,.72); }
-    85% { transform:translateX(var(--flight-x4)); animation-timing-function:cubic-bezier(.34,.25,.68,.77); }
-    100% { transform:translateX(var(--flight-end)); }
-}
+/* Arc-length motion follows actual cubic curves, not interpolated horizontal positions. */
+@keyframes sk-beach-flight { from { offset-distance:0%; } to { offset-distance:100%; } }
 @keyframes sk-beach-glide {
-    0% { transform:translateY(0) rotate(0deg); }
-    19% { transform:translateY(var(--flight-y1)) rotate(var(--flight-bank)); }
-    43% { transform:translateY(var(--flight-y2)) rotate(calc(-1 * var(--flight-bank))); }
-    67% { transform:translateY(var(--flight-y3)) rotate(var(--flight-bank)); }
-    85% { transform:translateY(var(--flight-y4)) rotate(calc(-.6 * var(--flight-bank))); }
-    100% { transform:translateY(var(--flight-y5)) rotate(0deg); }
+    0%,100% { transform:rotate(0deg); }
+    25% { transform:rotate(var(--flight-bank)); }
+    75% { transform:rotate(calc(-1 * var(--flight-bank))); }
 }
 /* Brief paired wing beats separated by long glides; shoulders stay attached. */
 @keyframes sk-beach-wing-left {
@@ -62,10 +59,10 @@
 .sk-next[data-motion="paused"] .sk-beach * { animation-play-state:paused!important; }
 @media(prefers-reduced-motion:reduce) {
     .sk-beach * { animation:none!important; }
-    .sk-beach-flight:nth-child(1) { transform:translateX(17%); }
-    .sk-beach-flight:nth-child(2) { transform:translateX(37%); }
-    .sk-beach-flight:nth-child(3) { transform:translateX(71%); }
-    .sk-beach-flight:nth-child(4) { transform:translateX(88%); }
+    .sk-beach-flight[data-route-ready="true"] { offset-path:none; top:17%; left:17%; }
+    .sk-beach-flight[data-route-ready="true"]:nth-child(2) { left:37%; top:21%; }
+    .sk-beach-flight[data-route-ready="true"]:nth-child(3) { left:71%; top:14%; }
+    .sk-beach-flight[data-route-ready="true"]:nth-child(4) { left:88%; top:25%; }
 }
 
 /* Static fine grain softens flat color fields without animated filters. */

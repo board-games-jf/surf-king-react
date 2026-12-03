@@ -1,46 +1,23 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { createBirdFlight, birdFlightPath } from './birdFlight.mjs'
 import './beachAmbient.css'
 
-// Decorative only: randomness is isolated from match engines and player state.
-const range = (min, max) => min + Math.random() * (max - min)
-function nextFlight(index, first = false) {
-    const direction = (first ? index % 2 === 0 : Math.random() < .5) ? 1 : -1
-    const start = direction === 1 ? -8 : 108
-    const end = direction === 1 ? 108 : -8
-    const x = fraction => start + (end - start) * fraction
-    const altitude = range(14, 24)
-    return {
-        direction, start, end,
-        x1: x(range(.13, .26)), x2: x(range(.36, .51)), x3: x(range(.61, .77)), x4: x(range(.83, .91)),
-        height: altitude,
-        y1: range(-5, 2), y2: range(-3, 5), y3: range(-5, 3), y4: range(-2, 5), y5: range(-3, 3),
-        duration: range(27, 49),
-        delay: first ? -range(1, 21) : range(1, 6),
-        size: range(17, 29),
-        wing: range(5.5, 9.5),
-        wingDelay: -range(0, 5),
-        bank: range(4, 9),
-    }
-}
-function Bird({ index }) {
-    const [flight, setFlight] = useState(() => nextFlight(index, true))
+// Decorative only: CSS motion paths are independent of match engines and player state.
+function Bird({ index, width, height }) {
+    const [flight, setFlight] = useState(() => createBirdFlight(index, true))
     const [cycle, setCycle] = useState(0)
-    return <div key={cycle} className="sk-beach-flight" style={{
-        top: flight.height + '%',
-        '--flight-start': flight.start + '%',
-        '--flight-end': flight.end + '%',
-        '--flight-x1': flight.x1 + '%', '--flight-x2': flight.x2 + '%',
-        '--flight-x3': flight.x3 + '%', '--flight-x4': flight.x4 + '%',
-        '--flight-y1': flight.y1 + 'vh', '--flight-y2': flight.y2 + 'vh',
-        '--flight-y3': flight.y3 + 'vh', '--flight-y4': flight.y4 + 'vh', '--flight-y5': flight.y5 + 'vh',
+    const ready = width > 0 && height > 0
+    return <div key={cycle} className="sk-beach-flight" data-route-ready={ready} data-direction={flight.direction} data-returning={flight.returning} style={{
+        '--flight-path': ready ? 'path("' + birdFlightPath(flight.segments,width,height) + '")' : 'none',
         '--flight-duration': flight.duration + 's',
         '--flight-delay': flight.delay + 's',
         '--wing-duration': flight.wing + 's',
         '--wing-delay': flight.wingDelay + 's',
         '--flight-bank': flight.bank + 'deg',
+        '--bank-duration': flight.bankDuration + 's',
     }} onAnimationEnd={event => {
         if (event.target !== event.currentTarget || event.animationName !== 'sk-beach-flight') return
-        setFlight(nextFlight(index))
+        setFlight(createBirdFlight(index))
         setCycle(value => value + 1)
     }}>
         <div className="sk-beach-glide">
@@ -55,6 +32,28 @@ function Bird({ index }) {
             </svg>
         </div>
     </div>
+}
+
+function SkyBirds() {
+    const sky = useRef(null)
+    const [size, setSize] = useState({ width: 0, height: 0 })
+    useEffect(() => {
+        const node = sky.current
+        if (!node) return
+        const update = () => {
+            const width = node.clientWidth, height = node.clientHeight
+            setSize(previous => previous.width === width && previous.height === height ? previous : { width, height })
+        }
+        update()
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', update)
+            return () => window.removeEventListener('resize', update)
+        }
+        const observer = new ResizeObserver(update)
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [])
+    return <div ref={sky} className="sk-beach-sky-birds">{[0,1,2,3].map(index => <Bird key={index} index={index} {...size}/>)}</div>
 }
 
 export default function BeachAmbient() {
@@ -105,6 +104,6 @@ export default function BeachAmbient() {
             <path d="M0 843Q220 809 440 847T900 845T1440 821V900H0Z" fill="var(--beach-foreground)" opacity=".15"/>
         </svg>
         <div className="sk-beach-grain"/>
-        <div className="sk-beach-sky-birds">{[0, 1, 2, 3].map(index => <Bird key={index} index={index}/>)}</div>
+        <SkyBirds/>
     </div>
 }
