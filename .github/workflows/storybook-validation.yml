@@ -32,8 +32,10 @@ jobs:
           name: storybook-tooling-lock
           path: tools/storybook/package-lock.json
           retention-days: 3
-      - name: Test shared match setup
-        run: npm test -- --watchAll=false --runInBand src/pages/LocalPage/MatchSetup.test.js
+      - name: Test shared match setup and participant chooser
+        run: npm test -- --watchAll=false --runInBand src/pages/LocalPage/MatchSetup.test.js src/pages/LocalPage/ControllerCarousel.test.js
+      - name: Test ambient motion geometry
+        run: node --test tools/storybook/preview/birdFlight.test.mjs
       - name: Build local Storybook
         run: npm run build:storybook
       - name: Exercise real stories in Chromium

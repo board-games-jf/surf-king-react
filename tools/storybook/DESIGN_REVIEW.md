@@ -1,25 +1,24 @@
-# UX/UI review inventory — #198 / #129
+# UX/UI coverage inventory — #198 / #129
 
-Baseline: main `8ff768f0`. This is a coverage map, not a completed catalog. Follow [the approved UX/UI direction](../../docs/UX_UI.md); the production baseline is comparison inventory only. Story names below refer to the current Storybook sidebar.
+Current direction: [UX/UI guidelines](../../docs/UX_UI.md), SK-DEC-109. Legacy stories are regression/comparison, not the target. Current design approval does not imply production adoption or full coverage.
 
-| Surface | Real source / route | Story coverage | Next gap |
+| Surface | Real source | Current catalog | Remaining work |
 | --- | --- | --- | --- |
-| Brand, typography, palette, actions | MatchSetup.css, R1Hud.css, playerBoardColors, Fab, PanelHeader | Design Proposal / Surf King / 01–02; Design System / Foundations (comparison) | Extract shared candidate tokens and primitives after review |
-| Homepage | HomePage / #/ | Design Proposal / Surf King / 03–04; Screens / Local entry / Home (comparison) | Adopt approved direction in production, enforce environment boundary |
-| Local setup | MatchSetup / #/local | Screens / Local entry (new, four actual setups) | Local resume, leave confirmation, error and empty states |
-| Identity / profile / online entry | OnlineAuthRoute, OnlineEntry / #/online | Design Proposal / Surf King / 05–06; Online / UX Preview (older prototype) | Actual screens with injected service fixtures; role/error/loading coverage |
-| Private rooms / lobby / resume / reconnect | PrivateRooms | Design Proposal / Surf King / 08 - Private room; Online / UX Preview (older prototype) | Adopt real room adapter, verify invite validity, host/member, recovery, abandonment and rematch |
-| Gameplay / draft / renderer | SessionBoard, LocalHistoryGame, DraftBoard, Board | Gameplay / Match (seeded real engine) | Deterministic advanced scenarios, online scoped presentation |
-| Cards / hand / discard | R1Card, ViewerHand, HandCardInformation, DiscardPanel | Components / Cards, Card inspection, Discard | All card states, private visibility, newly received cards |
-| HUD / turn actions / resources | PlayerHud, PlayerControlDock, R1Controls, ClassicControls | Components / Turn Dock, Player HUD | Recovery, combat choices, camera, inspector, history |
-| Combat / dice / effects / victory | DiceTray, MatchVictory, shared presentation queue | Playable match only | Isolated actual components and legal command scenarios |
-| Surfer customization | SurferStudioPage / #/customize (aliases /surfers, /art-review) | Missing | Appearance, poses, hands, asset loading, keyboard/touch |
-| Catalogs / studio | ObstacleGalleryPage, BoardCatalogPage / #/obstacles, #/catalog, #/animations | Missing | Actual model preview, playback and responsive inspector |
-| Privacy / terms | Public standalone /privacy, /terms | Home links to existing static documents (drafts) | Legal operator approval; themed review if needed |
-| Not found | Error / wildcard route | Missing | Verify current routing and return-home interaction |
+| Brand, tokens, actions | Existing assets, shared preview, original player colors | Foundations / Visual direction; Components / Interface toolkit | Extract approved shared UI to production |
+| Cards | R1Card, r1CardArt, R1Hud.css | Components / Cards | Preserve 5:7 art/frame/states; localization and responsive validation |
+| Participant controller | PlayerControllerPicker | Components / Participant controller | Adopt shared direct-choice presentation |
+| Home | HomePage | Screens / Home | Real environment gate, auth, persistence |
+| Identity and profile | OnlineAuthRoute, OnlineEntry | Journeys / Online entry | Real adapter, errors, recovery |
+| Setup | MatchSetup, PlayerControllerPicker | Screens / Online / Match setup | Real solo/mixed room creation; local setup redesign |
+| Lobby | PrivateRooms | Screens / Online / Private room | Real membership, invite, readiness, reconnect and start |
+| Match, draft, renderer | LocalHistoryGame, SessionBoard, DraftBoard, Board | Legacy / Gameplay / Match | Current Gameplay HUD, actions, feedback, camera, inspector, history, result; parity |
+| Hand inspection/discard/turn/HUD | Actual shared game components | Legacy / Gameplay | Migrate UI without changing card structure/rules |
+| Obstacles | ObstacleGalleryPage, live model factory | Assets & Studio / 3D library / Obstacles | Verify all models, controls and route migration |
+| Surfboards, surfers, pose/hand rig | SurferStudioPage, ArtReviewPage | Assets & Studio / 3D library / Surfers, boards, poses and hands | Verify GLB, both hands, pose and persistence isolation; distinguish player customization |
+| Full 3D board | BoardCatalogPage, Board3D | Assets & Studio / 3D library / Board catalog | Verify tool parity and route migration |
+| Animation and effects | BoardCatalogPage animationStudio, VictoryStudio | Assets & Studio / 3D library / Animation studio and effects | Verify full playback library and route migration |
+| Legal and not found | Static legal routes, ErrorPage | Home links to drafts | Legal approval, localized document/error review |
 
-## Review workflow
+Review current stories in both themes and five languages across the supported viewport matrix. Keep old screens in Legacy until equivalent production migration and regression coverage. Technical tooling routes remain during parity review. Test story index/title consistency, keyboard/touch, translated text expansion, contrast, reduced motion, actual WebGL loading, state preservation, and no private data or real service calls. Current 3D stories reuse production tools rather than replicate their internals. No live match authority is proven by fixtures.
 
-Open the existing local Storybook at http://localhost:6006 using `./storybook.sh` from the checked-out branch. Start with Design Proposal / Surf King (especially 03 - Public home and 06 - Returning player), in both themes. Use the viewport toolbar. Design System / Foundations and Screens / Local entry are comparison inventory, not the target. The home story uses the bundled English locale and records link destinations; it does not navigate away or contact an online service. Setup stories use the real MatchSetup component, showing the actual submitted configuration without starting a game. No changes to production code, rules, dependencies or existing story IDs.
-
-Known differences to review: legacy Material UI Fab on Home, separate tropical setup surfaces, maritime HUD variables, global system typography and mixed home copy. Player colors remain authoritative. Do not equate color swatches with tested contrast. Existing online previews remain explicitly design-only. Full screen/component state inventory, visual review, accessibility checks and regression baselines are ongoing, not completed by this increment. Track delivery in #198 and reuse #129/#82/#138 and existing scoped issues.
+See [catalog](README.md) for folder ownership and run instructions; #198 tracks delivery, #129 tooling, #82 gameplay parity, #138 online and existing asset issues.
