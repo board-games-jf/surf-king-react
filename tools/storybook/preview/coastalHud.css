@@ -366,25 +366,45 @@
     .sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle):active { transform: none; }
 }
 
-/* Surfboard dock: an asymmetric longboard outline with a quiet rail and
-   deck finish. The actual controls remain ordinary accessible DOM elements.
-   Expanded decisions retain a practical panel; never mask or clip content. */
-.sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) {
-    border-radius: 18px 48px 48px 18px / 18px 50% 50% 18px;
-    background-color: var(--sk-next-surface);
-    background-image: linear-gradient(180deg,
-        var(--sk-next-raised) 0, var(--sk-next-surface) 7px,
-        var(--sk-next-surface) calc(100% - 7px), var(--sk-next-raised) 100%);
-    border-color: var(--sk-next-edge);
-    box-shadow: inset 0 0 0 2px var(--sk-next-raised),
-        inset 0 -3px 0 var(--sk-next-edge), 0 5px 16px var(--sk-next-depth);
-    padding: 6px 22px 6px 12px;
+
+/* The actual silhouette is a scalable, decorative SVG behind the real
+   controls. No clip-path, no mask on the content, no duplicated actions.
+   Desktop ordinary turns use a three-zone composition; compact and expanded
+   decisions retain the existing accessible wrapping and scroll behavior. */
+.sk-next-match .surf-match .sk-personal-dock {
+    position: relative;
+    isolation: isolate;
 }
-.sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) .sk-personal-resources {
-    background-color: var(--sk-next-surface);
+.sk-next-match .surf-match .sk-personal-dock > .sk-surfboard-deck {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: -1;
+}
+.sk-next-match .surf-match .sk-personal-dock .sk-surfboard-outline {
+    fill: var(--sk-next-surface);
+    stroke: var(--sk-next-edge);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+}
+.sk-next-match .surf-match .sk-personal-dock .sk-surfboard-rail {
+    fill: none;
+    stroke: var(--sk-next-edge);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.sk-next-match .surf-match .sk-personal-dock .sk-surfboard-stringer {
+    fill: none;
+    stroke: var(--sk-next-edge);
+    stroke-width: .8;
+    vector-effect: non-scaling-stroke;
 }
 .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle:not([aria-expanded='true']):not([data-card-state='used']):not(:disabled) {
-    background: transparent;
+    background: var(--sk-next-surface);
     border-color: transparent;
     box-shadow: none;
     border-radius: 18px;
@@ -393,56 +413,103 @@
     background: var(--sk-next-raised);
     border-color: var(--sk-next-edge);
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle[aria-expanded='true'] {
-    border-radius: 18px;
-}
 .sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut) {
     border-radius: 999px;
 }
-/* The avatar and life indicator form one visual unit. Use the same meter
-   markup and capacity; the desktop hand stays on the left when waiting. */
-@media (min-width: 1000px) and (min-height: 651px) {
-    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) {
-        border-radius: 26px 68px 68px 26px / 26px 50% 50% 26px;
-        padding: 7px 30px 7px 16px;
-        gap: 6px 14px;
+/* The deck is a real layout on ordinary, roomy desktop turns. The left
+   inventory has a reserved wing; the avatar is centered on the board;
+   remaining actions occupy the nose. Waiting has no invented action. */
+@media (min-width: 1200px) and (min-height: 651px) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) {
+        width: min(660px, 100%);
+        max-width: 100%;
+        min-height: 132px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(94px, max-content) minmax(0, 1fr);
+        grid-template-areas: "inventory identity actions" "guidance guidance guidance";
+        align-items: center;
+        justify-items: center;
+        gap: 2px 6px;
+        padding: 6px 40px 10px 24px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
     }
-    .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-surfboard-deck {
+        display: block;
+        filter: drop-shadow(0 4px 8px var(--sk-next-depth));
+    }
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-resources {
+        grid-area: identity;
         grid-template-areas: "avatar" "identity" "energy";
         grid-template-columns: minmax(0, max-content);
         row-gap: 3px;
-        padding: 0 8px;
+        padding: 0 7px;
+        background-color: var(--sk-next-surface);
+        border-radius: 24px;
     }
-    .sk-next-match .surf-match .sk-personal-dock .sk-personal-resources:has(> .sk-personal-cards) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)):is(:has(> .sk-viewer-hand-toggle), :has(> .r1-turn-progress), :not(:has(> :not(.sk-personal-resources, .sk-surfboard-deck)))) > .sk-personal-resources:has(> .sk-personal-cards) {
         grid-template-areas: "cards avatar" "cards identity" "cards energy";
         grid-template-columns: auto minmax(0, max-content);
+    }
+    .sk-next-match .surf-match .sk-personal-resources > .r1-player-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 26px;
     }
     .sk-next-match .surf-match .sk-personal-resources > .sk-energy-meter {
         display: inline-flex;
         font-size: 13px;
         gap: 4px;
     }
-    .sk-next-match .surf-match .sk-personal-resources > .r1-player-avatar {
-        width: 52px;
-        height: 52px;
+    .sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle {
+        grid-area: inventory;
+        order: 0;
+    }
+    .sk-next-match .surf-match .sk-personal-dock:not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) > .r1-turn-progress {
+        grid-area: actions;
+        justify-self: stretch;
+        width: 100%;
+        min-width: 0;
+        background-color: var(--sk-next-surface);
+        border-radius: 20px;
+        align-items: center;
+    }
+    .sk-next-match .surf-match .sk-personal-dock:not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) > .r1-turn-progress > .r1-turn-summary {
+        width: 100%;
+        justify-content: center;
+        align-items: center;
+        position: static;
+    }
+    .sk-next-match .surf-match .sk-personal-dock:not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) > .r1-turn-progress > .r1-turn-summary > .r1-turn-card {
+        position: absolute;
+        left: 18%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+    }
+    .sk-next-match .surf-match .sk-personal-dock > .sk-personal-dock-guidance {
+        grid-area: guidance;
+        background-color: var(--sk-next-surface);
+        border-radius: 10px;
+        padding-inline: 5px;
+    }
+    .sk-next-match .surf-match .sk-personal-dock > .surf-turn,
+    .sk-next-match .surf-match .sk-personal-dock > .r1-action-bar {
+        grid-area: actions;
     }
     .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-icon {
-        width: 34px;
-        height: 36px;
-        flex-basis: 34px;
+        width: 30px;
+        height: 30px;
+        flex-basis: 30px;
     }
-    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-art[hidden] {
-        width: 22px;
-    }
-    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-icon::before {
-        width: 20px;
-    }
+    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-art[hidden] { width: 20px; }
+    .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .sk-hand-inventory-icon::before { width: 18px; }
 }
-/* Shallow surfboard rails on small displays; no extra map obstruction. */
-@media (max-width: 570px), (max-height: 520px) {
-    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice)) {
+/* Compact deck: preserve legibility and avoid consuming extra map height.
+   Expanded combat and recovery use the ordinary panel, never the outline. */
+@media (max-width: 1199px), (max-height: 650px) {
+    .sk-next-match .surf-match .sk-personal-dock:has(> .sk-personal-resources):not(:has(> .sk-personal-dock-detail, > .r1-dock-scroll, > .r1-swap-choice, > .r1-recovery-actions)) {
         border-radius: 14px 30px 30px 14px / 14px 50% 50% 14px;
         padding: 4px 10px 4px 7px;
-        gap: 3px 5px;
     }
 }

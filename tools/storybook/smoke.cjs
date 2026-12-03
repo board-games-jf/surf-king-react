@@ -665,7 +665,7 @@ async function main() {
                 { width: 320, height: 460 }, { width: 780, height: 320 },
                 { width: 1440, height: 900 },
             ]) {
-                await open('Patterns/Turn dock', 'Opening turn', viewport, async page => {
+                await open('Patterns/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
                     await resources.waitFor()
@@ -696,7 +696,7 @@ async function main() {
         }
         for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-                await open('Patterns/Turn dock', 'Post-movement decision (R1)', viewport, async page => {
+                await open('Patterns/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
                     assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
@@ -714,13 +714,17 @@ async function main() {
                     assert.equal(boxes.length, 4)
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
-                    if (viewport.width >= 1280)
-                        assert.ok(Math.max(...boxes.map(b => b.top)) - Math.min(...boxes.map(b => b.top)) < 2,
-                            'Cards, Drop In, dice and End turn must share a desktop row')
+                    if (viewport.width >= 1200 && viewport.height >= 651) {
+                        const hand = await row.locator('.r1-turn-card > button').boundingBox()
+                        const avatar = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
+                        const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
+                        assert.ok(hand && avatar && endTurn && hand.x < avatar.x && endTurn.x > avatar.x,
+                            'Inventory, avatar and actions occupy separate deck zones')
+                    }
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
         }
-        await open('Patterns/Turn dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
+        await open('Patterns/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
             await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
             assert.match(await dock.innerText(), /Waiting/)
@@ -736,7 +740,7 @@ async function main() {
             ['classic', 'light', { width: 390, height: 844 }],
             ['dynamic', 'dark', { width: 780, height: 320 }],
         ]) {
-            await open('Patterns/Turn dock', 'Waiting viewer', viewport, async page => {
+            await open('Patterns/Surfboard HUD', 'Waiting viewer', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 const resources = dock.getByRole('group', { name: /^Your resources: Player / })
                 await resources.waitFor()
@@ -759,14 +763,11 @@ async function main() {
                 const meter = await energy.boundingBox()
                 assert.ok(avatar && meter)
                 await assertThemeText(resources.locator('.r1-player-avatar'))
-                const silhouette = await dock.evaluate(el => {
-                    const style = getComputedStyle(el)
-                    return { nose: parseFloat(style.borderTopRightRadius), tail: parseFloat(style.borderTopLeftRadius),
-                        clipped: style.clipPath !== 'none', deck: style.backgroundImage }
-                })
-                assert.ok(silhouette.nose > silhouette.tail && !silhouette.clipped && silhouette.deck.includes('linear-gradient'),
-                    'A surfboard deck must have an asymmetric nose and tail without clipping controls')
-                if (viewport.width >= 1000 && viewport.height >= 651) {
+                if (viewport.width >= 1200 && viewport.height >= 651) {
+                    const deck = dock.locator('.sk-surfboard-deck')
+                    await deck.waitFor()
+                    assert.equal(await deck.getAttribute('aria-hidden'), 'true')
+                    assert.equal(await deck.locator('.sk-surfboard-outline').count(), 1)
                     const meterBounds = await resources.locator('.sk-energy-meter').boundingBox()
                     assert.ok(avatar.width >= 52 && cardBounds.x < avatar.x &&
                         meterBounds.y >= avatar.y + avatar.height &&
@@ -782,6 +783,24 @@ async function main() {
                 await dock.getByRole('button', { name: 'Hide cards', exact: true }).click()
                 await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor({ state: 'detached' })
                 assert.equal(await resources.getAttribute('aria-label'), identity)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            }, { edition, theme })
+        }
+        for (const [name, edition, theme, viewport] of [
+            ['Waiting / hand open', 'dynamic', 'light', { width: 1440, height: 900 }],
+            ['Waiting / card detail', 'classic', 'dark', { width: 390, height: 844 }],
+            ['Active / hand collapsed (R1)', 'fixed', 'dark', { width: 1440, height: 900 }],
+        ]) {
+            await open('Patterns/Surfboard HUD', name, viewport, async page => {
+                const dock = page.getByRole('group', { name: 'Player control dock' })
+                if (name.startsWith('Waiting')) {
+                    await dock.getByRole('button', { name: 'Hide cards', exact: true }).waitFor()
+                    await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
+                    if (name.includes('detail')) await page.getByRole('status', { name: 'Card information' }).waitFor()
+                } else {
+                    await dock.getByRole('button', { name: 'Show cards', exact: true }).waitFor()
+                    await page.locator('.r1-hand').waitFor({ state: 'detached' })
+                }
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }

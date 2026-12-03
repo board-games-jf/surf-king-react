@@ -12,17 +12,17 @@ function TurnDockReview(args) {
 }
 
 export default {
-    title: 'Patterns/Turn dock', id: 'current-turn-dock',
+    title: 'Patterns/Surfboard HUD', id: 'current-turn-dock',
     component: TurnDockReview,
     args: { energy: 3, cardCount: 2, waiting: false, postMovement: false },
     argTypes: {
-        energy: { control: { type: 'range', min: 1, max: 5, step: 1 } },
+        energy: { control: { type: 'range', min: 0, max: 5, step: 1 } },
         cardCount: { control: { type: 'range', min: 0, max: 5, step: 1 } },
         waiting: { control: 'boolean' },
         postMovement: { control: 'boolean' },
     },
     parameters: { docs: { description: { component:
-        'Real edition-specific controls and personal dock, isolated for visual review. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
+        'The actual surfboard HUD and edition-specific controls, isolated for visual review. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
 }
 
 export const RoundOne = { name: 'Opening turn' }
@@ -30,3 +30,34 @@ export const EmptyHand = { name: 'Empty hand', args: { cardCount: 0 } }
 export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
 export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
 export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }
+
+// Set review entry states using the real controls, never a duplicated hand.
+async function clickWhenReady(canvas, selector) {
+    for (let attempt = 0; attempt < 120; attempt++) {
+        const button = canvas.querySelector(selector)
+        if (button && !button.disabled) { button.click(); return }
+        await new Promise(resolve => setTimeout(resolve, 25))
+    }
+    throw new Error('Review control was not available: ' + selector)
+}
+export const WaitingHandOpen = {
+    name: 'Waiting / hand open', args: { waiting: true },
+    play: async ({ canvasElement }) => {
+        await clickWhenReady(canvasElement, '.sk-viewer-hand-toggle[aria-expanded="false"]')
+    },
+}
+export const WaitingCardDetail = {
+    name: 'Waiting / card detail', args: { waiting: true },
+    play: async ({ canvasElement }) => {
+        await clickWhenReady(canvasElement, '.sk-viewer-hand-toggle[aria-expanded="false"]')
+        await clickWhenReady(canvasElement, '.sk-viewer-hand button[aria-label^="Inspect "]')
+    },
+}
+export const ActiveHandCollapsed = {
+    name: 'Active / hand collapsed (R1)',
+    render: args => <ReviewApplicability editions={['dynamic', 'fixed']}><TurnDockReview {...args}/></ReviewApplicability>,
+    play: async ({ canvasElement }) => {
+        if (canvasElement.querySelector('.sk-next-content') && !canvasElement.querySelector('.sk-personal-dock')) return
+        await clickWhenReady(canvasElement, '.sk-personal-dock .r1-hand-toggle[aria-expanded="true"]')
+    },
+}
