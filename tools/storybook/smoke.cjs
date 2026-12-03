@@ -127,12 +127,18 @@ async function main() {
                 assert.equal(await shore.evaluate(el => getComputedStyle(el).animationName), 'sk-beach-tide')
                 assert.equal(await birds.first().evaluate(el => getComputedStyle(el).animationName), 'sk-beach-flight')
                 assert.notEqual(await birds.nth(0).evaluate(el => el.style.getPropertyValue('--flight-start')), await birds.nth(1).evaluate(el => el.style.getPropertyValue('--flight-start')))
-                await page.getByRole('button', { name: 'Pause scenery' }).click()
+                const scenery = page.getByRole('button', { name: 'Pause scenery' })
+                assert.equal(await scenery.getAttribute('data-scenery-control'), 'pause')
+                assert.equal(await scenery.locator('svg').count(), 1)
+                assert.equal(await scenery.innerText(), '')
+                await scenery.click()
                 assert.equal(await shore.evaluate(el => getComputedStyle(el).animationPlayState), 'paused')
                 assert.equal(await birds.first().evaluate(el => getComputedStyle(el).animationPlayState), 'paused')
                 assert.equal(await glide.evaluate(el => getComputedStyle(el).animationPlayState), 'paused')
                 assert.equal(await wing.evaluate(el => getComputedStyle(el).animationPlayState), 'paused')
-                await page.getByRole('button', { name: 'Resume scenery' }).click()
+                const resumeScenery = page.getByRole('button', { name: 'Resume scenery' })
+                assert.equal(await resumeScenery.getAttribute('data-scenery-control'), 'play')
+                await resumeScenery.click()
                 assert.equal(await shore.evaluate(el => getComputedStyle(el).animationPlayState), 'running')
                 await page.emulateMedia({ reducedMotion: 'reduce' })
                 assert.equal(await shore.evaluate(el => getComputedStyle(el).animationName), 'none')
@@ -207,6 +213,11 @@ async function main() {
                 assert.equal(await page.locator('.sk-next-language-flag').count(), 1)
                 assert.equal(await page.locator('.sk-next-language-chevron').count(), 1)
                 const pickerWidth = await page.locator('.sk-next-language').evaluate(el => el.getBoundingClientRect().width)
+                const compactHeader = viewport.width <= 900 || viewport.height <= 480
+                for (const label of await shell.locator('.sk-next-theme .sk-next-header-label').all()) assert.equal(await label.isVisible(), !compactHeader)
+                const sceneryControl = shell.locator('[data-scenery-control]')
+                assert.equal(await sceneryControl.innerText(), '')
+                assert.ok(await sceneryControl.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))
                 for (const theme of ['light', 'dark']) {
                     await shell.locator('.sk-next-theme button').nth(theme === 'light' ? 0 : 1).click()
                     for (const [locale, google, guest] of [
@@ -223,6 +234,8 @@ async function main() {
                         assert.equal(await shell.getAttribute('data-theme'), theme)
                         assert.equal(await page.locator('.sk-next-language').evaluate(el => el.getBoundingClientRect().width), pickerWidth)
                         await assertFits()
+                        assert.ok(await sceneryControl.getAttribute('aria-label'))
+                        assert.ok(await shell.locator('.sk-next-theme button').first().getAttribute('aria-label'))
                     }
                 }
                 await page.getByRole('button', { name: 'Continue as Guest' }).click()

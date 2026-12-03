@@ -8,6 +8,10 @@ import './coastalDirection.css'
 import BeachAmbient from './BeachAmbient'
 import { englishHomeText, homeText, initializeHomeLocale } from './homeLocale'
 import LanguagePicker from './LanguagePicker'
+import SunIcon from '@material-ui/icons/Brightness7'
+import MoonIcon from '@material-ui/icons/Brightness2'
+import PauseIcon from '@material-ui/icons/Pause'
+import PlayIcon from '@material-ui/icons/PlayArrow'
 
 // Candidate primitives: deliberately isolated until visual approval.
 // The same components and semantic tokens compose all candidate screens.
@@ -20,8 +24,14 @@ const colors = [
 function Mark() {
     return <img className="sk-next-mark" src={cardBack} alt="Surf King"/>
 }
-function Action({ tone = 'primary', children, ...props }) {
-    return <button type="button" className={'sk-next-action sk-next-action--' + tone} {...props}>{children}</button>
+function Action({ tone = 'primary', children, className = '', ...props }) {
+    return <button type="button" className={['sk-next-action', 'sk-next-action--' + tone, className].filter(Boolean).join(' ')} {...props}>{children}</button>
+}
+function HeaderAction({ icon: Icon, label, compact = false, ...props }) {
+    return <Action tone="secondary" className={'sk-next-header-action' + (compact ? ' sk-next-header-action--icon' : '')} aria-label={label} title={label} {...props}>
+        <Icon aria-hidden="true" focusable="false" className="sk-next-header-icon"/>
+        {!compact && <span className="sk-next-header-label">{label}</span>}
+    </Action>
 }
 function Panel({ children, className = '' }) {
     return <section className={'sk-next-panel ' + className}>{children}</section>
@@ -35,11 +45,11 @@ function Shell({ children, onHome, heroBrand = false, t = englishHomeText, local
     return <div className="sk-next" lang={locale || "en"} data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
         {!heroBrand && <Mark/>}<span className="sk-next-header-name">Surf King</span>
         <div className="sk-next-row sk-next-theme" role="group" aria-label={t("theme")}>
-            <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ {t("light")}</Action>
-            <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ {t("dark")}</Action>
+            <HeaderAction icon={SunIcon} label={t("light")} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}/>
+            <HeaderAction icon={MoonIcon} label={t("dark")} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}/>
         </div>
         {onLocaleChange && <LanguagePicker locale={locale} onChange={onLocaleChange} disabled={changingLocale} label={t("language")}/>}
-        {heroBrand && <Action tone="quiet" onClick={() => setPaused(value => !value)}>{t(paused ? 'resumeScenery' : 'pause')}</Action>}
+        {heroBrand && <HeaderAction compact icon={paused ? PlayIcon : PauseIcon} label={t(paused ? 'resumeScenery' : 'pause')} data-scenery-control={paused ? 'play' : 'pause'} onClick={() => setPaused(value => !value)}/>}
         {onHome && <Action tone="quiet" onClick={onHome}>{t('back')}</Action>}
     </header>{children}</div>
 }

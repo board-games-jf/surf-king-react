@@ -222,3 +222,16 @@
     .sk-next-hero-copy { padding:clamp(20px,3vw,32px); }
     .sk-next-hero h1 { font-size:clamp(36px,4.7vw,54px); }
 }
+
+/* Responsive icon controls: one action, same localized accessible name at every size. */
+.sk-next-header-action { flex:0 0 auto; gap:6px; min-width:44px; min-height:44px; padding:8px 12px; }
+.sk-next-header-action .sk-next-header-icon { width:20px; height:20px; flex:none; }
+.sk-next-theme .sk-next-header-action { min-height:44px; min-width:44px; }
+.sk-next-header-action--icon { width:44px; padding:0; }
+.sk-next-header-label { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:900px), (max-height:480px) {
+    .sk-next-top .sk-next-theme .sk-next-header-action { width:44px; min-width:44px; padding:0; }
+    .sk-next-header-label { display:none; }
+    .sk-next-top .sk-next-theme { flex:0 0 auto; flex-wrap:nowrap; }
+    .sk-next-top .sk-next-header-name { font-size:clamp(17px,4vw,20px); }
+}

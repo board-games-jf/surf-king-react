@@ -1,5 +1,6 @@
 import React from 'react'
 import { localeOptions } from './homeLocale'
+import Chevron from '../../../src/components/Icons/Chevron'
 
 // Compact regional markers, with full language names in the native select.
 // SVG keeps flags visible even on systems without flag emoji fonts.
@@ -44,7 +45,7 @@ export default function LanguagePicker({ locale, onChange, disabled, label }) {
     return <label className="sk-next-language" title={current[1]}>
         <span className="sk-next-language-display" aria-hidden="true">
             <LocaleFlag locale={current[0]}/>
-            <svg className="sk-next-language-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+            <Chevron className="sk-next-language-chevron"/>
         </span>
         <select aria-label={label} value={current[0]} disabled={disabled} onChange={event => onChange(event.target.value)}>
             {localeOptions.map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
