@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { PLAYER_BOARD_COLORS } from '../../../src/constants/playerBoardColors'
 import { cardArt } from '../../../src/components/Board/r1CardArt'
 import R1Card from '../../../src/components/Board/R1Card'
@@ -6,6 +6,7 @@ import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import { MAX_NICKNAME, normalizeNickname } from '../../../src/auth/onlineProfile'
 import './coastalDirection.css'
 import BeachAmbient from './BeachAmbient'
+import { englishHomeText, homeText, initializeHomeLocale, localeOptions } from './homeLocale'
 
 // Candidate primitives: deliberately isolated until visual approval.
 // The same components and semantic tokens compose all candidate screens.
@@ -27,17 +28,18 @@ function Panel({ children, className = '' }) {
 function Seat({ color, number, children }) {
     return <div className="sk-next-seat"><span className="sk-next-seat-dot" style={{ backgroundColor: color }} aria-hidden="true"/><strong>Player {number}</strong>{children}</div>
 }
-function Shell({ children, onHome, heroBrand = false }) {
+function Shell({ children, onHome, heroBrand = false, t = englishHomeText, locale, onLocaleChange, changingLocale = false }) {
     const [theme, setTheme] = useState('light')
     const [paused, setPaused] = useState(false)
-    return <div className="sk-next" data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
+    return <div className="sk-next" lang={locale || "en"} data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
         {!heroBrand && <Mark/>}<span className="sk-next-header-name">Surf King</span>
-        <div className="sk-next-row sk-next-theme" role="group" aria-label="Color theme">
-            <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ Light</Action>
-            <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ Dark</Action>
+        <div className="sk-next-row sk-next-theme" role="group" aria-label={t("theme")}>
+            <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ {t("light")}</Action>
+            <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ {t("dark")}</Action>
         </div>
-        {heroBrand && <Action tone="quiet" onClick={() => setPaused(value => !value)}>{paused ? 'Resume scenery' : 'Pause scenery'}</Action>}
-        {onHome && <Action tone="quiet" onClick={onHome}>Back home</Action>}
+        {onLocaleChange && <label className="sk-next-language"><span className="sk-next-sr">{t('language')}</span><select aria-label={t('language')} value={locale} disabled={changingLocale} onChange={event => onLocaleChange(event.target.value)}>{localeOptions.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}</select></label>}
+        {heroBrand && <Action tone="quiet" onClick={() => setPaused(value => !value)}>{t(paused ? 'resumeScenery' : 'pause')}</Action>}
+        {onHome && <Action tone="quiet" onClick={onHome}>{t('back')}</Action>}
     </header>{children}</div>
 }
 function Foundations() {
@@ -80,9 +82,7 @@ function Components() {
     </main></Shell>
 }
 // Presentation-only scenario: no Auth adapter, credentials, network or room commands.
-const guestLimit = 'Guests can resume only in this browser while their session is retained.'
-
-function OnlineJourney({ initialIdentity = null }) {
+function OnlineJourney({ initialIdentity = null, t }) {
     const [identity, setIdentity] = useState(initialIdentity)
     const [guestEntry, setGuestEntry] = useState(false)
     const [nickname, setNickname] = useState('')
@@ -104,55 +104,55 @@ function OnlineJourney({ initialIdentity = null }) {
         setAvatar(identity.avatar)
         setEditing(true)
     }
-    if (!identity) return <div className="sk-next-auth-inline" aria-label="Sign-in options">
+    if (!identity) return <div className="sk-next-auth-inline" aria-label={t("signin")}>
         <Action tone="secondary" onClick={() => {
             // Illustrates the return from a successful verified OAuth callback with usable profile defaults.
             // Production must complete the real callback and profile save before enabling play.
             setIdentity({ nickname: 'Alex', guest: false, avatar: 'google' })
             setGuestEntry(false)
-        }}><span className="sk-next-google-mark" aria-hidden="true">G</span>Sign in with Google</Action>
-        {!guestEntry ? <Action onClick={() => setGuestEntry(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14c3 0 3-4 6-4s3 4 6 4 3-4 6-4M3 19c3 0 3-4 6-4s3 4 6 4 3-4 6-4"/><path d="m9 5 3-2 3 2"/></svg>Continue as Guest<span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action> :
+        }}><span className="sk-next-google-mark" aria-hidden="true">G</span>{t("google")}</Action>
+        {!guestEntry ? <Action onClick={() => setGuestEntry(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14c3 0 3-4 6-4s3 4 6 4 3-4 6-4M3 19c3 0 3-4 6-4s3 4 6 4 3-4 6-4"/><path d="m9 5 3-2 3 2"/></svg>{t("guest")}<span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action> :
             <form className="sk-next-auth-form" onSubmit={event => {
                 event.preventDefault()
                 const name = normalizeNickname(nickname)
                 if (name) { setIdentity({ nickname: name, guest: true, avatar: 'default' }); setGuestEntry(false) }
             }}>
-                <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder="Your surfer name" /></label>
-                <small>{guestLimit} Your nickname cannot recover a lost session.</small>
-                <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Play as Guest</button>
-                <Action tone="quiet" onClick={() => setGuestEntry(false)}>Cancel</Action>
+                <label className="sk-next-field">{t("nickname")}<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder={t("placeholder")} /></label>
+                <small>{t("guestLimit")}</small>
+                <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>{t("playGuest")}</button>
+                <Action tone="quiet" onClick={() => setGuestEntry(false)}>{t("cancel")}</Action>
             </form>}
     </div>
-    return <div className="sk-next-auth-inline" aria-label="Online play">
-        <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>Welcome, {identity.nickname}</h2><small>{identity.guest ? 'Guest' : 'Google account'}</small></div></div>
+    return <div className="sk-next-auth-inline" aria-label={t("online")}>
+        <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>{t("welcome", { name: identity.nickname })}</h2><small>{t(identity.guest ? 'guestAccount' : 'googleAccount')}</small></div></div>
         {editing ? <form className="sk-next-auth-form" onSubmit={event => {
             event.preventDefault()
             const name = normalizeNickname(nickname)
             if (name) { setIdentity({ ...identity, nickname: name, avatar }); setEditing(false) }
         }}>
-            <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)}/></label>
-            <fieldset className="sk-next-avatar-options"><legend>Avatar</legend>
-                <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>Default</label>
-                {!identity.guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>Google photo</label>}
+            <label className="sk-next-field">{t("nickname")}<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)}/></label>
+            <fieldset className="sk-next-avatar-options"><legend>{t("avatar")}</legend>
+                <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>{t("defaultAvatar")}</label>
+                {!identity.guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>{t("googlePhoto")}</label>}
             </fieldset>
-            <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Save profile</button>
-            <Action tone="quiet" onClick={() => setEditing(false)}>Cancel</Action>
+            <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>{t("save")}</button>
+            <Action tone="quiet" onClick={() => setEditing(false)}>{t("cancel")}</Action>
         </form> : <>
-            <div className="sk-next-play-options" role="group" aria-label="Online play options">
-                {['Resume Game', 'Play with Friends', 'Play vs Bots'].map(title => <Action key={title} tone={title === 'Resume Game' && identity.hasMatch ? 'primary' : title === 'Play with Friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'Resume Game' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}><span className="sk-next-menu-icon" aria-hidden="true">{title === 'Resume Game' ? '↗' : title === 'Play with Friends' ? '✦' : '◈'}</span><span>{title}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>)}
-                <Action disabled>Quick Play · Coming soon</Action>
+            <div className="sk-next-play-options" role="group" aria-label={t("playOptions")}>
+                {['resume', 'friends', 'bots'].map(title => <Action key={title} tone={title === 'resume' && identity.hasMatch ? 'primary' : title === 'friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'resume' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}><span className="sk-next-menu-icon" aria-hidden="true">{title === 'resume' ? '↗' : title === 'friends' ? '✦' : '◈'}</span><span>{t(title)}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>)}
+                <Action disabled>{t("quick")}</Action>
             </div>
             <div className="sk-next-row sk-next-account-actions">
-                <Action tone="quiet" onClick={editProfile}>Edit profile</Action>
-                <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>Sign out</Action>
+                <Action tone="quiet" onClick={editProfile}>{t("edit")}</Action>
+                <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>{t("signout")}</Action>
             </div>
-            {showExit && <div className="sk-next-notice"><p>Signing out may permanently lose access to this Guest identity.</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>Confirm sign out</Action><Action tone="quiet" onClick={() => setShowExit(false)}>Cancel</Action></div></div>}
+            {showExit && <div className="sk-next-notice"><p>{t("guestExit")}</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>{t("confirmExit")}</Action><Action tone="quiet" onClick={() => setShowExit(false)}>{t("cancel")}</Action></div></div>}
         </>}
     </div>
 }
 
 // Original card art, composed as a decorative game scene rather than a new brand.
-function OceanScene() {
+function OceanScene({ t }) {
     return <div className="sk-next-hero-art">
         <div className="sk-next-scene-sun" aria-hidden="true"/>
         <svg className="sk-next-scene-wave" viewBox="0 0 640 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -162,8 +162,8 @@ function OceanScene() {
             <path d="M0 345C145 285 215 400 370 336S530 240 640 295" fill="none" stroke="var(--sk-next-scene-foam)" strokeWidth="2" opacity=".55"/>
         </svg>
         <div className="sk-next-scene-stack">
-            <div className="sk-next-scene-card sk-next-scene-card--wave" aria-hidden="true"><img src={cardArt['Big wave']} alt="" draggable={false}/><span>Big wave</span></div>
-            <div className="sk-next-scene-card sk-next-scene-card--hang" aria-hidden="true"><img src={cardArt['Hang loose']} alt="" draggable={false}/><span>Hang loose</span></div>
+            <div className="sk-next-scene-card sk-next-scene-card--wave" aria-hidden="true"><img src={cardArt['Big wave']} alt="" draggable={false}/><span>{t("wave")}</span></div>
+            <div className="sk-next-scene-card sk-next-scene-card--hang" aria-hidden="true"><img src={cardArt['Hang loose']} alt="" draggable={false}/><span>{t("hang")}</span></div>
             <div className="sk-next-crest"><Mark/></div>
         </div>
     </div>
@@ -171,32 +171,50 @@ function OceanScene() {
 
 function Home({ development = false, initialIdentity = null }) {
     const [destination, setDestination] = useState('')
-    if (destination) return <Shell onHome={() => setDestination('')}><main className="sk-next-content">
-        <h1>{destination}</h1>
+    const [locale, setLocale] = useState('en')
+    const [ready, setReady] = useState(false)
+    const [changingLocale, setChangingLocale] = useState(false)
+    useEffect(() => {
+        let active = true
+        initializeHomeLocale('en').then(() => { if (active) setReady(true) })
+        return () => { active = false }
+    }, [])
+    async function changeLocale(next) {
+        setChangingLocale(true)
+        try {
+            await initializeHomeLocale(next)
+            setLocale(next)
+        } finally { setChangingLocale(false) }
+    }
+    const t = ready ? homeText : englishHomeText
+    const languageProps = { t, locale, onLocaleChange: changeLocale, changingLocale: !ready || changingLocale }
+    if (!ready) return null
+    if (destination) return <Shell {...languageProps} onHome={() => setDestination('')}><main className="sk-next-content">
+        <h1>{t(destination)}</h1>
         
     </main></Shell>
-    return <Shell heroBrand><main className="sk-next-home">
+    return <Shell {...languageProps} heroBrand><main className="sk-next-home">
         <section className="sk-next-hero">
-            <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">The surfing board game</p>
-                <h1>Find your<br/><em>next wave.</em></h1>
-                <p className="sk-next-lead">Catch waves. Play your cards. Race to the beach.</p>
-                <OnlineJourney initialIdentity={initialIdentity}/>
-                {development && <Action tone="quiet" onClick={() => setDestination('Play local')}>Play local</Action>}
+            <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">{t("eyebrow")}</p>
+                <h1>{t("headlineStart")}<br/><em>{t("headlineEnd")}</em></h1>
+                <p className="sk-next-lead">{t("lead")}</p>
+                <OnlineJourney initialIdentity={initialIdentity} t={t}/>
+                {development && <Action tone="quiet" onClick={() => setDestination('local')}>{t('local')}</Action>}
             </div>
-            <OceanScene/>
+            <OceanScene t={t}/>
         </section>
-        {development && <section className="sk-next-home-tools" aria-label="Development tools">
+        {development && <section className="sk-next-home-tools" aria-label={t("devTools")}>
             {[
-                ['Customize', 'Create your surfer', 'Make your rider your own.'],
-                ['Obstacle gallery', 'Explore the ocean', 'Get to know the obstacles.'],
-                ['Animation studio', 'Behind the action', 'Explore the existing effects and poses.'],
-            ].map(([target, title, copy]) => <Panel key={target}><p className="sk-next-eyebrow">{target}</p><h2>{title}</h2><p>{copy}</p><Action tone="quiet" onClick={() => setDestination(target)}>Explore <span aria-hidden="true">→</span><span className="sk-next-sr"> {target}</span></Action></Panel>)}
+                ['customize', 'createSurfer', 'surferCopy'],
+                ['obstacles', 'exploreOcean', 'obstacleCopy'],
+                ['studio', 'behind', 'studioCopy'],
+            ].map(([target, title, copy]) => <Panel key={target}><p className="sk-next-eyebrow">{t(target)}</p><h2>{t(title)}</h2><p>{t(copy)}</p><Action tone="quiet" aria-label={t("explore", { target: t(target) })} onClick={() => setDestination(target)}>{t("exploreLabel")} <span aria-hidden="true">→</span></Action></Panel>)}
         </section>}
         <footer className="sk-next-footer">
-            <nav aria-label="Legal information" className="sk-next-legal">
-                <a href="/privacy/index.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            <nav aria-label={t("legal")} className="sk-next-legal">
+                <a href="/privacy/index.html" target="_blank" rel="noopener noreferrer">{t("privacy")}</a>
                 <span aria-hidden="true">·</span>
-                <a href="/terms/index.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+                <a href="/terms/index.html" target="_blank" rel="noopener noreferrer">{t("terms")}</a>
             </nav>
         </footer>
     </main></Shell>

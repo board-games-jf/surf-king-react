@@ -187,3 +187,8 @@
 @media(max-width:700px) and (max-height:600px) {
     .sk-next[data-beach] .sk-next-hero-art { height:132px; }
 }
+
+.sk-next-language { display:inline-flex; min-width:0; max-width:100%; }
+.sk-next-language select { font:inherit; font-size:13px; color:var(--sk-next-text); background:var(--sk-next-surface); border:1px solid var(--sk-next-edge); border-radius:12px; min-height:44px; padding:6px 10px; max-width:100%; }
+.sk-next-language select:focus-visible { outline:3px solid var(--sk-next-focus); outline-offset:2px; }
+.sk-next-auth-inline .sk-next-action { white-space:normal; overflow-wrap:anywhere; }
