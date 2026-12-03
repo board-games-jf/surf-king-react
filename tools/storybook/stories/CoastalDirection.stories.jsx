@@ -77,110 +77,95 @@ function Components() {
     </main></Shell>
 }
 // Presentation-only scenario: no Auth adapter, credentials, network or room commands.
-const guestLimit = 'Guests can resume only while this browser retains their session. A nickname cannot recover a lost session.'
+const guestLimit = 'Guests can resume only in this browser while their session is retained.'
 
-function OnlineJourney() {
-    const [stage, setStage] = useState('options')
+function OnlineJourney({ initialIdentity = null }) {
+    const [identity, setIdentity] = useState(initialIdentity)
+    const [guestEntry, setGuestEntry] = useState(false)
     const [nickname, setNickname] = useState('')
-    const [guest, setGuest] = useState(false)
-    const [saved, setSaved] = useState(false)
     const [choice, setChoice] = useState('')
+    const [editing, setEditing] = useState(false)
     const [avatar, setAvatar] = useState('default')
     const [showExit, setShowExit] = useState(false)
     function reset() {
-        setStage('options')
+        setIdentity(null)
+        setGuestEntry(false)
         setNickname('')
-        setGuest(false)
-        setSaved(false)
         setChoice('')
+        setEditing(false)
         setAvatar('default')
         setShowExit(false)
     }
-    function previewProfile(isGuest) {
-        setGuest(isGuest)
-        if (!isGuest) {
-            setNickname('Alex')
-            setAvatar('google')
-        }
-        setSaved(isGuest)
-        setStage('profile')
+    function editProfile() {
+        setNickname(identity.nickname)
+        setAvatar(identity.avatar)
+        setEditing(true)
     }
-    return <div className="sk-next-auth-grid">
-        <Panel className="sk-next-auth-panel">
-            {stage === 'options' && <>
-                <p className="sk-next-eyebrow">Welcome to Surf King</p>
-                <h2>Choose how to sign in</h2>
-                <p className="sk-next-lead">Pick up where you left off, or start a new adventure.</p>
-                <Action tone="secondary" onClick={() => setStage('google')}>
-                    Sign in with Google
-                </Action>
-                <div className="sk-next-auth-divider"><span>or</span></div>
-                <Action onClick={() => setStage('guest')}>Continue as Guest</Action>
-                <small>Google lets you resume your match on another device.</small>
-            </>}
-            {stage === 'google' && <>
-                <h2>Google sign-in</h2>
-                <p role="status">In the game, you continue through Google. No provider is connected to this story.</p>
-                <Action onClick={() => previewProfile(false)}>Preview Google profile</Action>
-                <Action tone="quiet" onClick={reset}>Cancel sign-in</Action>
-            </>}
-            {stage === 'guest' && <>
-                <h2>Choose your nickname</h2>
-                <form className="sk-next-auth-form" onSubmit={event => {
-                    event.preventDefault()
-                    if (normalizeNickname(nickname)) { setNickname(normalizeNickname(nickname)); previewProfile(true) }
-                }}>
-                    <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder="Your surfer name" /></label>
-                    <p className="sk-next-notice">{guestLimit}</p>
-                    <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Play as Guest</button>
-                </form>
-                <Action tone="quiet" onClick={reset}>Back to sign-in options</Action>
-            </>}
-            {stage === 'profile' && <>
-                <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{nickname.trim().slice(0,1).toUpperCase() || 'S'}</span><div><h2>{guest ? 'Guest profile' : 'Your profile'}</h2><small>{guest ? 'Guest preview' : 'Google profile preview'}</small></div></div>
-                <form className="sk-next-auth-form" onSubmit={event => {
-                    event.preventDefault()
-                    if (normalizeNickname(nickname)) { setNickname(normalizeNickname(nickname)); setSaved(true) }
-                }}>
-                    <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => { setNickname(event.target.value); setSaved(false); setChoice('') }}/></label>
-                    <fieldset className="sk-next-avatar-options"><legend>Avatar</legend>
-                        <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'default'} onChange={() => { setAvatar('default'); setSaved(false) }}/>Default</label>
-                        {!guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => { setAvatar('google'); setSaved(false) }}/>Google photo (fixture)</label>}
-                    </fieldset>
-                    <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname) || saved}>Save profile</button>
-                </form>
-                {saved && <><h2>Choose how to play</h2>
-                    <div className="sk-next-play-options" role="group" aria-label="Online play options">
-                        {['Play with Friends', 'Play vs Bots', 'Resume Game'].map(title => <Action key={title} tone="secondary" aria-pressed={choice === title} onClick={() => setChoice(title)}>{title}</Action>)}
-                        <Action disabled>Quick Play · Coming soon</Action>
-                    </div>
-                    {choice && <p role="status" className="sk-next-notice">{choice} · Preview only. No room or match was opened.</p>}
-                </>}
-                {guest && <small>{guestLimit}</small>}
-                {showExit ? <div className="sk-next-notice"><p>Leaving a Guest session may permanently lose access to that identity.</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>Confirm sign out</Action><Action tone="quiet" onClick={() => setShowExit(false)}>Cancel</Action></div></div> : <Action tone="quiet" onClick={() => guest ? setShowExit(true) : reset()}>Sign out</Action>}
-            </>}
-        </Panel>
-        <Panel className="sk-next-auth-context"><h2>Your account</h2><p>Choose the nickname and avatar other players will see.</p><p>Google supports cross-device recovery with the same account. Guest recovery is limited to the retained browser session.</p><small>Storybook scenario only. No real identity is created or verified. Hosted Guest-to-Google linking is not offered before provider validation.</small></Panel>
+    if (!identity) return <div className="sk-next-auth-inline" aria-label="Online sign-in preview">
+        <Action tone="secondary" onClick={() => {
+            // Illustrates the return from a successful verified OAuth callback with usable profile defaults.
+            // Production must complete the real callback and profile save before enabling play.
+            setIdentity({ nickname: 'Alex', guest: false, avatar: 'google' })
+            setGuestEntry(false)
+        }}>Sign in with Google</Action>
+        {!guestEntry ? <Action onClick={() => setGuestEntry(true)}>Continue as Guest</Action> :
+            <form className="sk-next-auth-form" onSubmit={event => {
+                event.preventDefault()
+                const name = normalizeNickname(nickname)
+                if (name) { setIdentity({ nickname: name, guest: true, avatar: 'default' }); setGuestEntry(false) }
+            }}>
+                <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder="Your surfer name" /></label>
+                <small>{guestLimit} Your nickname cannot recover a lost session.</small>
+                <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Play as Guest</button>
+                <Action tone="quiet" onClick={() => setGuestEntry(false)}>Cancel</Action>
+            </form>}
+        <small>Storybook only · sign-in uses fixtures.</small>
+    </div>
+    return <div className="sk-next-auth-inline" aria-label="Online play preview">
+        <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>Welcome, {identity.nickname}</h2><small>{identity.guest ? 'Guest preview' : 'Google preview'}</small></div></div>
+        {editing ? <form className="sk-next-auth-form" onSubmit={event => {
+            event.preventDefault()
+            const name = normalizeNickname(nickname)
+            if (name) { setIdentity({ ...identity, nickname: name, avatar }); setEditing(false) }
+        }}>
+            <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)}/></label>
+            <fieldset className="sk-next-avatar-options"><legend>Avatar</legend>
+                <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>Default</label>
+                {!identity.guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>Google photo (fixture)</label>}
+            </fieldset>
+            <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Save profile</button>
+            <Action tone="quiet" onClick={() => setEditing(false)}>Cancel</Action>
+        </form> : <>
+            <div className="sk-next-play-options" role="group" aria-label="Online play options">
+                {['Resume Game', 'Play with Friends', 'Play vs Bots'].map(title => <Action key={title} tone={title === 'Resume Game' && identity.hasMatch ? 'primary' : title === 'Play with Friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'Resume Game' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}>{title}</Action>)}
+                <Action disabled>Quick Play · Coming soon</Action>
+            </div>
+            {choice && <small role="status">{choice} · Preview only. No room or match was opened.</small>}
+            <div className="sk-next-row sk-next-account-actions">
+                <Action tone="quiet" onClick={editProfile}>Edit profile</Action>
+                <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>Sign out</Action>
+            </div>
+            {showExit && <div className="sk-next-notice"><p>Signing out may permanently lose access to this Guest identity.</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>Confirm sign out</Action><Action tone="quiet" onClick={() => setShowExit(false)}>Cancel</Action></div></div>}
+        </>}
     </div>
 }
 
-function Home({ development = false }) {
+function Home({ development = false, initialIdentity = null }) {
     const [destination, setDestination] = useState('')
     if (destination) return <Shell onHome={() => setDestination('')}><main className="sk-next-content">
         <p className="sk-next-eyebrow">Navigation preview</p><h1>{destination}</h1>
         <p className="sk-next-lead">Design review only. No account, room, match or production navigation is created.</p>
-        {destination === 'Play online' && <OnlineJourney/>}
         <Action onClick={() => setDestination('')}>Return to home</Action>
     </main></Shell>
     return <Shell heroBrand><main className="sk-next-home">
         <section className="sk-next-hero">
             <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">The surfing board game</p>
                 <h1>Find your<br/><em>next wave.</em></h1>
-                <p className="sk-next-lead">A board game inspired by the ocean. Ride the waves, play with friends and find your way to the beach.</p>
-                <div className="sk-next-row"><Action onClick={() => setDestination('Play online')}>Play online <span aria-hidden="true">→</span></Action>{development && <Action tone="secondary" onClick={() => setDestination('Play local')}>Play local</Action>}</div>
-                <small>{development ? 'Development only · local play needs no account.' : 'Invite friends or challenge online bots.'}</small>
+                <p className="sk-next-lead">A surf board game to enjoy with friends or bots.</p>
+                <OnlineJourney initialIdentity={initialIdentity}/>
+                {development && <Action tone="quiet" onClick={() => setDestination('Play local')}>Play local</Action>}
             </div>
-            <div className="sk-next-hero-art"><div className="sk-next-crest"><Mark/></div><span className="sk-next-art-caption">Ocean energy. Island spirit.</span></div>
+            <div className="sk-next-hero-art"><div className="sk-next-crest"><Mark/></div></div>
         </section>
         {development && <section className="sk-next-home-tools" aria-label="Development tools">
             {[
@@ -197,4 +182,5 @@ export const VisualDirection = { name: '01 - Visual direction', render: () => <F
 export const ComponentLibrary = { name: '02 - Component library', render: () => <Components/> }
 export const HomeScreen = { name: '03 - Public home', render: () => <Home/> }
 export const DevelopmentHome = { name: '04 - Development home', render: () => <Home development/> }
-export const OnlineIdentity = { name: '05 - Online identity', render: () => <Shell><main className="sk-next-content"><h1>Play online</h1><OnlineJourney/></main></Shell> }
+export const OnlineIdentity = { name: '05 - Online identity', render: () => <Home/> }
+export const ReturningPlayer = { name: '06 - Returning player', render: () => <Home initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google', hasMatch: true }}/> }

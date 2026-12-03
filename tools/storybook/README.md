@@ -41,4 +41,4 @@ The pull-request workflow builds the local Storybook, exercises component storie
 
 References: https://storybook.js.org/docs/8/get-started/frameworks/react-webpack5 and https://storybook.js.org/docs/8/essentials/viewport.
 
-The proposed Online identity story and Public Home's Play online path show the existing Google/Guest flow in the new theme using explicit local scenario state. Google profile data is illustrative; no provider sign-in, real identity or room command. Guest warnings and the existing nickname normalization are retained.
+Public Home offers Google and Guest directly, with inline nickname and post-sign-in play choices. The Online identity and Returning player stories reuse Home. Profile editing is optional; the Google fixture illustrates a verified callback with successfully saved defaults, not a real provider call. Real profile persistence and session checks remain prerequisites. Guest warnings and existing nickname normalization are retained.
