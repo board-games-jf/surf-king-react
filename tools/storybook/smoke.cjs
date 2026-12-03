@@ -195,26 +195,49 @@ async function main() {
             await page.getByRole('button', { name: 'Resume Game' }).click()
             assert.equal(await page.getByRole('button', { name: 'Resume Game' }).getAttribute('aria-pressed'), 'true')
         })
-        await open('Design Proposal/Surf King', '03 - Public home', { width: 320, height: 568 }, async page => {
-            const language = page.locator('.sk-next-language select')
-            for (const [locale, google, guest] of [
-                ['pt-PT', 'Iniciar sessão com Google', 'Continuar como convidado'],
-                ['pt-BR', 'Entrar com Google', 'Continuar como convidado'],
-                ['fr', 'Se connecter avec Google', 'Continuer en tant qu’invité'],
-                ['es', 'Iniciar sesión con Google', 'Continuar como invitado'],
-                ['en', 'Sign in with Google', 'Continue as Guest'],
-            ]) {
-                await language.selectOption(locale)
-                await page.getByRole('button', { name: google, exact: true }).waitFor()
-                await page.getByRole('button', { name: guest, exact: true }).waitFor()
-                assert.equal(await page.locator('.sk-next').getAttribute('lang'), locale)
-                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-            }
-            await page.getByRole('button', { name: 'Sign in with Google' }).click()
-            await language.selectOption('fr')
-            await page.getByRole('heading', { name: 'Bienvenue, Alex' }).waitFor()
-            await page.getByRole('button', { name: 'Jouer avec des amis' }).waitFor()
-        })
+        for (const viewport of [{ width: 320, height: 460 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 1440, height: 900 }]) {
+            await open('Design Proposal/Surf King', '03 - Public home', viewport, async page => {
+                const language = page.locator('.sk-next-language select')
+                const shell = page.locator('.sk-next')
+                const assertFits = async () => {
+                    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal page overflow')
+                    assert.deepEqual(await page.locator('.sk-next-top, .sk-next-hero-copy, .sk-next-auth-inline, .sk-next-auth-inline button, .sk-next-legal').evaluateAll(nodes => nodes.filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className)), [], 'clipped localized controls')
+                }
+                assert.equal(await language.locator('option').count(), 5)
+                assert.equal(await page.locator('.sk-next-language-flag').count(), 1)
+                assert.equal(await page.locator('.sk-next-language-chevron').count(), 1)
+                const pickerWidth = await page.locator('.sk-next-language').evaluate(el => el.getBoundingClientRect().width)
+                for (const theme of ['light', 'dark']) {
+                    await shell.locator('.sk-next-theme button').nth(theme === 'light' ? 0 : 1).click()
+                    for (const [locale, google, guest] of [
+                        ['pt-PT', 'Iniciar sessão com Google', 'Continuar como convidado'],
+                        ['pt-BR', 'Entrar com Google', 'Continuar como convidado'],
+                        ['fr', 'Se connecter avec Google', 'Continuer en tant qu’invité'],
+                        ['es', 'Iniciar sesión con Google', 'Continuar como invitado'],
+                        ['en', 'Sign in with Google', 'Continue as Guest'],
+                    ]) {
+                        await language.selectOption(locale)
+                        await page.getByRole('button', { name: google, exact: true }).waitFor()
+                        await page.getByRole('button', { name: guest, exact: true }).waitFor()
+                        assert.equal(await shell.getAttribute('lang'), locale)
+                        assert.equal(await shell.getAttribute('data-theme'), theme)
+                        assert.equal(await page.locator('.sk-next-language').evaluate(el => el.getBoundingClientRect().width), pickerWidth)
+                        await assertFits()
+                    }
+                }
+                await page.getByRole('button', { name: 'Continue as Guest' }).click()
+                await page.getByRole('textbox', { name: 'Nickname' }).fill('Wave Rider')
+                await language.selectOption('fr')
+                assert.equal(await page.getByRole('textbox', { name: 'Pseudo' }).inputValue(), 'Wave Rider')
+                await assertFits()
+                await page.getByRole('button', { name: 'Jouer en tant qu’invité' }).click()
+                await page.getByRole('heading', { name: 'Bienvenue, Wave Rider' }).waitFor()
+                await page.getByRole('button', { name: 'Jouer avec des amis' }).waitFor()
+                await assertFits()
+                await language.selectOption('en')
+                await page.getByRole('heading', { name: 'Welcome, Wave Rider' }).waitFor()
+            })
+        }
         await open('Components/Cards', 'Interactive face', { width: 390, height: 844 }, async page => {
             const card = page.getByRole('button', { name: 'Island', exact: true })
             await card.click()

@@ -45,7 +45,7 @@ All repository content must be written in English:
 
 Conversations with the project owner must be in Portuguese unless requested otherwise.
 
-User-facing application language follows the approved product requirements. Internationalization is mandatory from inception: English (en), European Portuguese (pt-PT), Brazilian Portuguese (pt-BR), French (fr), and Spanish (es). Use the existing message catalogs and react-intl-universal; do not hardcode player-facing labels, messages or accessibility text. Add all five translations with each new key and validate locale coverage and responsive layouts. Translation catalogs are an explicit exception to English-only repository content.
+User-facing application language follows the approved product requirements. Internationalization is mandatory from inception: English (en), European Portuguese (pt-PT), Brazilian Portuguese (pt-BR), French (fr), and Spanish (es). Use the existing message catalogs and react-intl-universal; do not hardcode player-facing labels, messages or accessibility text. Add all five translations with each new key and validate locale coverage and responsive layouts. UI review must include longer translated strings and text expansion across themes and narrow/short screens; no clipped text, horizontal overflow, fixed-height labels or lost actions. Use the shared language picker and preserve state when changing locale. Translation catalogs are an explicit exception to English-only repository content.
 
 ## 3. Mandatory Development Workflow
 

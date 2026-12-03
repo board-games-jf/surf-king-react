@@ -6,7 +6,8 @@ import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import { MAX_NICKNAME, normalizeNickname } from '../../../src/auth/onlineProfile'
 import './coastalDirection.css'
 import BeachAmbient from './BeachAmbient'
-import { englishHomeText, homeText, initializeHomeLocale, localeOptions } from './homeLocale'
+import { englishHomeText, homeText, initializeHomeLocale } from './homeLocale'
+import LanguagePicker from './LanguagePicker'
 
 // Candidate primitives: deliberately isolated until visual approval.
 // The same components and semantic tokens compose all candidate screens.
@@ -37,7 +38,7 @@ function Shell({ children, onHome, heroBrand = false, t = englishHomeText, local
             <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ {t("light")}</Action>
             <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ {t("dark")}</Action>
         </div>
-        {onLocaleChange && <label className="sk-next-language"><span className="sk-next-sr">{t('language')}</span><select aria-label={t('language')} value={locale} disabled={changingLocale} onChange={event => onLocaleChange(event.target.value)}>{localeOptions.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}</select></label>}
+        {onLocaleChange && <LanguagePicker locale={locale} onChange={onLocaleChange} disabled={changingLocale} label={t("language")}/>}
         {heroBrand && <Action tone="quiet" onClick={() => setPaused(value => !value)}>{t(paused ? 'resumeScenery' : 'pause')}</Action>}
         {onHome && <Action tone="quiet" onClick={onHome}>{t('back')}</Action>}
     </header>{children}</div>
