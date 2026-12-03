@@ -4,14 +4,22 @@ import './beachAmbient.css'
 // Decorative only: randomness is isolated from match engines and player state.
 const range = (min, max) => min + Math.random() * (max - min)
 function nextFlight(index, first = false) {
+    const direction = (first ? index % 2 === 0 : Math.random() < .5) ? 1 : -1
+    const start = direction === 1 ? -8 : 108
+    const end = direction === 1 ? 108 : -8
+    const x = fraction => start + (end - start) * fraction
+    const altitude = range(14, 24)
     return {
-        direction: (first ? index % 2 === 0 : Math.random() < .5) ? 1 : -1,
-        height: range(8, 29),
-        duration: range(24, 46),
+        direction, start, end,
+        x1: x(range(.13, .26)), x2: x(range(.36, .51)), x3: x(range(.61, .77)), x4: x(range(.83, .91)),
+        height: altitude,
+        y1: range(-5, 2), y2: range(-3, 5), y3: range(-5, 3), y4: range(-2, 5), y5: range(-3, 3),
+        duration: range(27, 49),
         delay: first ? -range(1, 21) : range(1, 6),
         size: range(17, 29),
-        drift: range(8, 27),
-        wing: range(1.7, 3.2),
+        wing: range(5.5, 9.5),
+        wingDelay: -range(0, 5),
+        bank: range(4, 9),
     }
 }
 function Bird({ index }) {
@@ -19,23 +27,33 @@ function Bird({ index }) {
     const [cycle, setCycle] = useState(0)
     return <div key={cycle} className="sk-beach-flight" style={{
         top: flight.height + '%',
-        '--flight-start': flight.direction === 1 ? '-8%' : '108%',
-        '--flight-end': flight.direction === 1 ? '108%' : '-8%',
+        '--flight-start': flight.start + '%',
+        '--flight-end': flight.end + '%',
+        '--flight-x1': flight.x1 + '%', '--flight-x2': flight.x2 + '%',
+        '--flight-x3': flight.x3 + '%', '--flight-x4': flight.x4 + '%',
+        '--flight-y1': flight.y1 + 'vh', '--flight-y2': flight.y2 + 'vh',
+        '--flight-y3': flight.y3 + 'vh', '--flight-y4': flight.y4 + 'vh', '--flight-y5': flight.y5 + 'vh',
         '--flight-duration': flight.duration + 's',
         '--flight-delay': flight.delay + 's',
-        '--flight-drift': flight.drift + 'px',
         '--wing-duration': flight.wing + 's',
+        '--wing-delay': flight.wingDelay + 's',
+        '--flight-bank': flight.bank + 'deg',
     }} onAnimationEnd={event => {
         if (event.target !== event.currentTarget || event.animationName !== 'sk-beach-flight') return
         setFlight(nextFlight(index))
         setCycle(value => value + 1)
     }}>
-        <svg className="sk-beach-bird" width={flight.size} height={flight.size * .6} viewBox="0 0 32 19">
-            <g className="sk-beach-wings" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                <path d="M2 5Q10 1 16 11Q22 1 30 5"/>
-            </g>
-            <path d="M14 11Q16 13 18 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-        </svg>
+        <div className="sk-beach-glide">
+            <svg className="sk-beach-bird" width={flight.size} height={flight.size * .6} viewBox="0 0 32 19">
+                <g className="sk-beach-wing sk-beach-wing--left">
+                    <path d="M16 10C12 6 8 3 2 4C5 6 7 9 10 10Q13 11 16 11Z" fill="currentColor"/>
+                </g>
+                <g className="sk-beach-wing sk-beach-wing--right">
+                    <path d="M16 10C20 6 24 3 30 4C27 6 25 9 22 10Q19 11 16 11Z" fill="currentColor"/>
+                </g>
+                <path d="M14.4 8.8Q16 7 17.6 8.8L17 13.5L16 15L15 13.5Z" fill="currentColor"/>
+            </svg>
+        </div>
     </div>
 }
 
@@ -43,28 +61,50 @@ export default function BeachAmbient() {
     return <div className="sk-beach" aria-hidden="true">
         <div className="sk-beach-sun"/>
         <svg className="sk-beach-landscape" viewBox="0 0 1440 900" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="sk-beach-sea-paint" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop stopColor="var(--beach-ocean)"/>
+                    <stop offset="60%" stopColor="var(--beach-water)"/>
+                    <stop offset="100%" stopColor="var(--beach-shallow)"/>
+                </linearGradient>
+                <linearGradient id="sk-beach-sand-paint" x1="0%" y1="0%" x2="18%" y2="100%">
+                    <stop stopColor="var(--beach-wet-sand)"/>
+                    <stop offset="30%" stopColor="var(--beach-sand)"/>
+                    <stop offset="100%" stopColor="var(--beach-foreground)"/>
+                </linearGradient>
+                <linearGradient id="sk-beach-wash-paint" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop stopColor="var(--beach-water)" stopOpacity=".1"/>
+                    <stop offset="70%" stopColor="var(--beach-shallow)" stopOpacity=".85"/>
+                    <stop offset="100%" stopColor="var(--beach-foam)" stopOpacity=".7"/>
+                </linearGradient>
+            </defs>
             <path d="M0 368Q70 318 155 350Q220 308 289 360L350 390H0Z" fill="var(--beach-island-far)"/>
             <path d="M950 390Q1020 360 1060 338Q1100 317 1150 355Q1200 311 1270 355Q1370 320 1440 353V410H950Z" fill="var(--beach-island)"/>
-            <path d="M0 385Q720 373 1440 385V900H0Z" fill="var(--beach-ocean)"/>
-            <path d="M0 458Q340 444 730 459T1440 458V900H0Z" fill="var(--beach-water)"/>
+            <path d="M0 385Q720 373 1440 385V900H0Z" fill="url(#sk-beach-sea-paint)"/>
+            <path d="M0 458Q340 444 730 459T1440 458V900H0Z" fill="url(#sk-beach-sea-paint)" opacity=".55"/>
             <g className="sk-beach-ripples" fill="none" stroke="var(--beach-reflection)" strokeLinecap="round">
                 <path d="M40 423Q135 419 220 424M460 437Q570 432 690 437M1030 420Q1145 415 1250 420" strokeWidth="2"/>
                 <path d="M80 505Q230 494 350 505M665 475Q785 469 885 475M1050 512Q1170 503 1370 511" strokeWidth="3" opacity=".65"/>
                 <path d="M0 555Q235 540 440 553M780 548Q955 532 1110 548" strokeWidth="2" opacity=".48"/>
             </g>
-            <path d="M0 693C240 653 465 710 730 681S1220 625 1440 670V900H0Z" fill="var(--beach-sand)"/>
+            <path d="M0 693C240 653 465 710 730 681S1220 625 1440 670V900H0Z" fill="url(#sk-beach-sand-paint)"/>
             <path d="M0 703C240 663 465 720 730 691S1220 635 1440 680L1440 710C1220 670 985 694 730 722S240 697 0 737Z" fill="var(--beach-wet-sand)" opacity=".8"/>
             <g className="sk-beach-tide sk-beach-tide--back">
-                <path d="M-50 610C235 582 460 628 735 600S1230 549 1490 595L1490 659C1230 613 1010 634 735 663S235 645 -50 673Z" fill="var(--beach-shallow)" opacity=".62"/>
+                <path d="M-50 610C235 582 460 628 735 600S1230 549 1490 595L1490 659C1230 613 1010 634 735 663S235 645 -50 673Z" fill="url(#sk-beach-wash-paint)" opacity=".62"/>
                 <path d="M-50 673C235 645 460 691 735 663S1230 613 1490 659" stroke="var(--beach-foam)" strokeWidth="3" fill="none" opacity=".68"/>
             </g>
             <g className="sk-beach-tide sk-beach-tide--shore">
-                <path d="M-50 640C235 612 465 660 730 630S1230 577 1490 625V680C1230 634 985 658 730 688S235 670 -50 710Z" fill="var(--beach-shallow)"/>
-                <path d="M-50 710C235 670 465 718 730 688S1230 634 1490 680" stroke="var(--beach-foam)" strokeWidth="6" fill="none"/>
-                <path d="M-50 701C235 661 465 709 730 679S1230 625 1490 671" stroke="var(--beach-foam)" strokeWidth="2" fill="none" opacity=".45"/>
+                <path d="M-50 640C235 612 465 660 730 630S1230 577 1490 625V680C1230 634 985 658 730 688S235 670 -50 710Z" fill="url(#sk-beach-wash-paint)"/>
+                <path d="M-50 710C235 670 465 718 730 688S1230 634 1490 680" stroke="var(--beach-foam)" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity=".8"/>
+                <path d="M-50 701C235 661 465 709 730 679S1230 625 1490 671" stroke="var(--beach-foam)" strokeWidth="1.8" strokeDasharray="23 5 7 9 42 13" strokeLinecap="round" fill="none" opacity=".42"/>
             </g>
-            <path d="M0 843Q220 809 440 847T900 845T1440 821V900H0Z" fill="var(--beach-foreground)" opacity=".48"/>
+            <g fill="none" stroke="var(--beach-wet-sand)" strokeLinecap="round" opacity=".22">
+                <path d="M34 782Q92 773 140 778M300 811Q340 802 402 809M610 766Q660 758 728 761M1020 786Q1100 767 1170 779M1270 842Q1340 829 1410 835" strokeWidth="2"/>
+                <path d="M188 852Q205 847 227 849M475 866Q504 858 546 861M815 835Q858 826 897 831" strokeWidth="1.2"/>
+            </g>
+            <path d="M0 843Q220 809 440 847T900 845T1440 821V900H0Z" fill="var(--beach-foreground)" opacity=".15"/>
         </svg>
+        <div className="sk-beach-grain"/>
         <div className="sk-beach-sky-birds">{[0, 1, 2, 3].map(index => <Bird key={index} index={index}/>)}</div>
     </div>
 }

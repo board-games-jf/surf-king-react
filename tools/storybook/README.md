@@ -46,3 +46,5 @@ Public Home offers Google and Guest directly, with inline nickname and post-sign
 The proposed Home uses the original Big wave and Hang loose art as a decorative ocean scene alongside the unchanged card-back logo, with day/dusk tokens and a reduced-motion-safe entrance. It retains direct sign-in and the compact play menu.
 
 Public and Development Home use a full-screen BeachAmbient landscape with independent slow shoreline and ripple loops, randomized decorative bird flights and a pause/resume control. Reduced motion disables animation. No gameplay RNG, provider, network or new dependency is involved.
+
+The ambient art refinement uses gradient shading and static fine grain, varied bird waypoints, smooth glides and separately articulated wings. The visual treatment remains a Storybook candidate, not a fully painted background asset.

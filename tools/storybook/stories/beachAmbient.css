@@ -16,9 +16,9 @@
     --beach-bird:#c2d7e4; --beach-overlay:#113345f2;
 }
 .sk-next[data-beach] { position:relative; isolation:isolate; }
-.sk-beach { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:linear-gradient(180deg,var(--beach-sky),var(--beach-horizon) 43%,var(--beach-sand) 85%); }
+.sk-beach { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:radial-gradient(ellipse at 74% 21%,#ffe4a94a,transparent 42%),linear-gradient(180deg,var(--beach-sky),var(--beach-horizon) 43%,var(--beach-sand) 85%); }
 .sk-beach-landscape { position:absolute; inset:0; width:100%; height:100%; }
-.sk-beach-sun { position:absolute; top:12%; right:19%; width:clamp(72px,13vw,190px); aspect-ratio:1; border-radius:50%; background:var(--beach-sun); box-shadow:0 0 85px #ffe0a25c; }
+.sk-beach-sun { position:absolute; top:12%; right:19%; width:clamp(72px,13vw,190px); aspect-ratio:1; border-radius:50%; background:var(--beach-sun); box-shadow:0 0 85px #ffe0a25c; background:radial-gradient(circle at 50% 50%,var(--beach-sun) 35%,#ffe8b2ba 68%,#ffe8b200 74%); }
 .sk-beach-tide { transform-box:view-box; animation:sk-beach-tide 13s ease-in-out infinite; }
 .sk-beach-tide--back { animation-duration:17s; animation-delay:-6s; }
 .sk-beach-tide--shore { animation-duration:11s; animation-delay:-2s; }
@@ -26,15 +26,37 @@
 .sk-beach-sky-birds { position:absolute; inset:0; color:var(--beach-bird); }
 .sk-beach-flight { position:absolute; width:100%; left:0; animation:sk-beach-flight var(--flight-duration) linear var(--flight-delay) both; }
 .sk-beach-bird { display:block; opacity:.72; }
-.sk-beach-wings { transform-box:fill-box; transform-origin:center; animation:sk-beach-wings var(--wing-duration) ease-in-out infinite; }
+.sk-beach-glide { width:max-content; animation:sk-beach-glide var(--flight-duration) ease-in-out var(--flight-delay) both; }
+.sk-beach-wing { transform-box:view-box; transform-origin:16px 10px; animation-duration:var(--wing-duration); animation-delay:var(--wing-delay); animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
+.sk-beach-wing--left { animation-name:sk-beach-wing-left; }
+.sk-beach-wing--right { animation-name:sk-beach-wing-right; }
 @keyframes sk-beach-flight {
-    0% { transform:translate(var(--flight-start),0); }
-    25% { transform:translate(calc(var(--flight-start) * .75 + var(--flight-end) * .25),var(--flight-drift)); }
-    50% { transform:translate(calc((var(--flight-start) + var(--flight-end)) / 2),0); }
-    75% { transform:translate(calc(var(--flight-start) * .25 + var(--flight-end) * .75),calc(var(--flight-drift) * -1)); }
-    100% { transform:translate(var(--flight-end),0); }
+    0% { transform:translateX(var(--flight-start)); animation-timing-function:cubic-bezier(.36,.28,.64,.76); }
+    19% { transform:translateX(var(--flight-x1)); animation-timing-function:cubic-bezier(.32,.23,.62,.8); }
+    43% { transform:translateX(var(--flight-x2)); animation-timing-function:cubic-bezier(.34,.24,.68,.78); }
+    67% { transform:translateX(var(--flight-x3)); animation-timing-function:cubic-bezier(.34,.28,.66,.72); }
+    85% { transform:translateX(var(--flight-x4)); animation-timing-function:cubic-bezier(.34,.25,.68,.77); }
+    100% { transform:translateX(var(--flight-end)); }
 }
-@keyframes sk-beach-wings { 0%,35%,100% { transform:scaleY(1); } 16% { transform:scaleY(-.65); } 27% { transform:scaleY(.75); } }
+@keyframes sk-beach-glide {
+    0% { transform:translateY(0) rotate(0deg); }
+    19% { transform:translateY(var(--flight-y1)) rotate(var(--flight-bank)); }
+    43% { transform:translateY(var(--flight-y2)) rotate(calc(-1 * var(--flight-bank))); }
+    67% { transform:translateY(var(--flight-y3)) rotate(var(--flight-bank)); }
+    85% { transform:translateY(var(--flight-y4)) rotate(calc(-.6 * var(--flight-bank))); }
+    100% { transform:translateY(var(--flight-y5)) rotate(0deg); }
+}
+/* Brief paired wing beats separated by long glides; shoulders stay attached. */
+@keyframes sk-beach-wing-left {
+    0%,35%,100% { transform:rotate(0deg); }
+    7%,22% { transform:rotate(20deg); }
+    14%,29% { transform:rotate(-25deg); }
+}
+@keyframes sk-beach-wing-right {
+    0%,35%,100% { transform:rotate(0deg); }
+    7%,22% { transform:rotate(-20deg); }
+    14%,29% { transform:rotate(25deg); }
+}
 @keyframes sk-beach-tide { 0%,100% { transform:translateY(-13px); } 50% { transform:translateY(17px); } }
 @keyframes sk-beach-ripples { 0%,100% { transform:translateX(-12px); opacity:.5; } 50% { transform:translateX(12px); opacity:.9; } }
 .sk-next[data-motion="paused"] .sk-beach *, .sk-next[data-motion="paused"] .sk-next-scene-stack { animation-play-state:paused!important; }
@@ -45,3 +67,6 @@
     .sk-beach-flight:nth-child(3) { transform:translateX(71%); }
     .sk-beach-flight:nth-child(4) { transform:translateX(88%); }
 }
+
+/* Static fine grain softens flat color fields without animated filters. */
+.sk-beach-grain { position:absolute; inset:0; opacity:.085; pointer-events:none; background-size:160px 160px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E"); }
