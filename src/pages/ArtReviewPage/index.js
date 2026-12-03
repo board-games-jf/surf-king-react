@@ -6,6 +6,7 @@ import { BOARD_TYPES, BOARD_COLORS, PRESET_SURFERS, normalizeSurferStyle } from 
 import { LOCAL_PLAYER_COUNT, readLastLocalSurferPlayer, readLocalSurferProfiles, saveLocalSurferProfile } from '../../map/views/Board3D/localSurferProfiles'
 import { createFreePoseEditor } from './freePoseEditor'
 import { extendPreviewFingerRig } from './previewFingerRig'
+import { isolateHandSurface, handReviewFrame } from './handReviewView'
 import { HAND_SIDES, HAND_GESTURES } from './handGestures'
 import './ArtReviewPage.css'
 
@@ -88,7 +89,7 @@ const HAND_GESTURE_LABELS = {
 }
 const HAND_SIDE_LABELS = { Left: 'Esquerda', Right: 'Direita' }
 
-export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll, onGesture, onResetHand, onFocusJoint, onFullBody, fingerRig }) {
+export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, onResetJoint, onResetAll, onGesture, onResetHand, onFocusJoint, onHandView, onFullBody, fingerRig }) {
   const [reverse, setReverse] = useState({ Left: false, Right: false })
   const [both, setBoth] = useState(false)
   const jointName = pose?.joints.find(joint => joint.id === pose.selectedId)?.name || ''
@@ -157,6 +158,10 @@ export function FreePoseControls({ ready, pose, onToggle, onSelect, onRotate, on
       </div>}
       {onFocusJoint && <div className="free-pose-actions">
         <button type="button" onClick={onFocusJoint}>Aproximar articulação</button>
+        {side && available.includes(side) && onHandView && <>
+          <button type="button" onClick={() => onHandView('palm')}>Palma da mão</button>
+          <button type="button" onClick={() => onHandView('back')}>Dorso da mão</button>
+        </>}
         <button type="button" onClick={onFullBody}>Corpo inteiro</button>
       </div>}
       <div className="free-pose-actions">
@@ -313,6 +318,7 @@ export default function ArtReviewPage({ previewStorage } = {}) {
       let poseEditor = null
       let fingerResult = null
       let originalView = null
+      let handReview = null
       const jointAxes = new THREE.AxesHelper(.22)
       jointAxes.visible = false
       jointAxes.material.depthTest = false
@@ -325,7 +331,7 @@ export default function ArtReviewPage({ previewStorage } = {}) {
         frameId = requestAnimationFrame(render)
         if (!poseEditor) art?.animate(clock.getElapsedTime(), reduceMotion)
         const selectedBone = poseEditor?.selectedBone()
-        jointAxes.visible = !!selectedBone
+        jointAxes.visible = !!selectedBone && !handReview
         if (selectedBone) {
           selectedBone.getWorldPosition(jointAxes.position)
           selectedBone.getWorldQuaternion(jointAxes.quaternion)
@@ -341,6 +347,8 @@ export default function ArtReviewPage({ previewStorage } = {}) {
         if (observer) observer.disconnect()
         else window.removeEventListener('resize', resize)
         controls.dispose()
+        handReview?.restore()
+        handReview = null
         jointAxes.dispose()
         loadedRoots.forEach(root => {
           root.removeFromParent()
@@ -363,26 +371,49 @@ export default function ArtReviewPage({ previewStorage } = {}) {
         boardType: initialStyle.current.boardType, color: BOARD_COLORS[initialStyle.current.boardColor]
       })
       scene.add(art.display)
+      const clearHandReview = () => {
+        handReview?.restore()
+        handReview = null
+        delete renderer.domElement.dataset.handReview
+      }
       const restoreView = () => {
+        clearHandReview()
         if (!originalView) return
         controls.minDistance = originalView.minDistance
         controls.target.copy(originalView.target)
         camera.position.copy(originalView.position)
+        camera.near = originalView.near
+        camera.updateProjectionMatrix()
         controls.update()
         originalView = null
       }
-      const focusJoint = () => {
+      const focusJoint = (view = 'palm') => {
         const bone = poseEditor?.selectedBone()
         if (!bone) return
-        if (!originalView) originalView = { minDistance: controls.minDistance, target: controls.target.clone(), position: camera.position.clone() }
+        if (!originalView) originalView = { minDistance: controls.minDistance, target: controls.target.clone(),
+          position: camera.position.clone(), near: camera.near }
+        clearHandReview()
+        let wrist = bone
+        while (wrist && !wrist.userData.previewFistGeometry) wrist = wrist.parent
+        if (wrist) {
+          handReview = isolateHandSurface(art.display, wrist, ground)
+          if (handReview) {
+            const frame = handReviewFrame(THREE, wrist, wrist.userData.previewFistGeometry)
+            const halfFov = THREE.MathUtils.degToRad(camera.fov / 2)
+            const limiting = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect))
+            const distance = frame.radius / Math.sin(limiting) * 1.12
+            controls.target.copy(frame.center)
+            controls.minDistance = frame.radius * 1.2
+            camera.near = Math.max(.001, frame.radius * .03)
+            camera.updateProjectionMatrix()
+            camera.position.copy(frame.center).addScaledVector(frame.normal, view === 'back' ? -distance : distance)
+            renderer.domElement.dataset.handReview = wrist.name + ':' + view + ':' + handReview.triangles
+            controls.update()
+            return
+          }
+        }
         const direction = camera.position.clone().sub(controls.target).normalize()
         bone.getWorldPosition(controls.target)
-        let wrist = bone
-        while (wrist && !wrist.userData.previewPalmNormal) wrist = wrist.parent
-        if (wrist) {
-          direction.fromArray(wrist.userData.previewPalmNormal)
-            .applyQuaternion(wrist.getWorldQuaternion(new THREE.Quaternion())).normalize()
-        }
         controls.minDistance = .045
         camera.position.copy(controls.target).addScaledVector(direction, /Hand/.test(bone.name) ? .35 : .8)
         controls.update()
@@ -416,7 +447,11 @@ export default function ArtReviewPage({ previewStorage } = {}) {
           return state
         },
         endFreePose,
-        selectJoint: id => poseEditor?.select(id),
+        selectJoint: id => {
+          const state = poseEditor?.select(id)
+          if (handReview) focusJoint()
+          return state
+        },
         rotateJoint: (axis, degrees) => poseEditor?.setAxis(axis, degrees),
         resetJoint: () => poseEditor?.resetJoint(),
         resetPose: () => poseEditor?.resetAll(),
@@ -488,6 +523,7 @@ export default function ArtReviewPage({ previewStorage } = {}) {
             onGesture={(side, gesture, direction) => setFreePose(active.current?.applyGesture(side, gesture, direction) || null)}
             onResetHand={side => setFreePose(active.current?.resetHand(side) || null)}
             onFocusJoint={() => active.current?.focusJoint()}
+            onHandView={view => active.current?.focusJoint(view)}
             onFullBody={() => active.current?.restoreView()} />
         </div>
         <section className="art-review-stage" aria-label="Pré-visualização 3D real">
