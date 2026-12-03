@@ -48,3 +48,5 @@ The proposed Home uses the original Big wave and Hang loose art as a decorative 
 Public and Development Home use a full-screen BeachAmbient landscape with independent slow shoreline and ripple loops, randomized decorative bird flights and a pause/resume control. Reduced motion disables animation. No gameplay RNG, provider, network or new dependency is involved.
 
 The ambient art refinement uses gradient shading and static fine grain, varied bird waypoints, smooth glides and separately articulated wings. The visual treatment remains a Storybook candidate, not a fully painted background asset.
+
+Proposed player-facing Home stories now use product copy only; simulation notes are in story documentation rather than in the game screen. The quiet footer links to existing Privacy Policy and Terms of Service documents in public/; those documents retain their draft notices. Authentication and play actions remain local fixtures, not a connected game. Developer destination screens remain navigation-only.

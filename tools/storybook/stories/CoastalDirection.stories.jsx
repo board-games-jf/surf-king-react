@@ -31,7 +31,7 @@ function Shell({ children, onHome, heroBrand = false }) {
     const [theme, setTheme] = useState('light')
     const [paused, setPaused] = useState(false)
     return <div className="sk-next" data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
-        {!heroBrand && <Mark/>}<span className="sk-next-header-name">Surf King</span><span className="sk-next-review-label">Design candidate · Storybook</span>
+        {!heroBrand && <Mark/>}<span className="sk-next-header-name">Surf King</span>
         <div className="sk-next-row sk-next-theme" role="group" aria-label="Color theme">
             <Action tone="secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>☀ Light</Action>
             <Action tone="secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>☾ Dark</Action>
@@ -104,7 +104,7 @@ function OnlineJourney({ initialIdentity = null }) {
         setAvatar(identity.avatar)
         setEditing(true)
     }
-    if (!identity) return <div className="sk-next-auth-inline" aria-label="Online sign-in preview">
+    if (!identity) return <div className="sk-next-auth-inline" aria-label="Sign-in options">
         <Action tone="secondary" onClick={() => {
             // Illustrates the return from a successful verified OAuth callback with usable profile defaults.
             // Production must complete the real callback and profile save before enabling play.
@@ -122,10 +122,9 @@ function OnlineJourney({ initialIdentity = null }) {
                 <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Play as Guest</button>
                 <Action tone="quiet" onClick={() => setGuestEntry(false)}>Cancel</Action>
             </form>}
-        <small>Storybook only · sign-in uses fixtures.</small>
     </div>
-    return <div className="sk-next-auth-inline" aria-label="Online play preview">
-        <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>Welcome, {identity.nickname}</h2><small>{identity.guest ? 'Guest preview' : 'Google preview'}</small></div></div>
+    return <div className="sk-next-auth-inline" aria-label="Online play">
+        <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>Welcome, {identity.nickname}</h2><small>{identity.guest ? 'Guest' : 'Google account'}</small></div></div>
         {editing ? <form className="sk-next-auth-form" onSubmit={event => {
             event.preventDefault()
             const name = normalizeNickname(nickname)
@@ -134,7 +133,7 @@ function OnlineJourney({ initialIdentity = null }) {
             <label className="sk-next-field">Nickname<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)}/></label>
             <fieldset className="sk-next-avatar-options"><legend>Avatar</legend>
                 <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>Default</label>
-                {!identity.guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>Google photo (fixture)</label>}
+                {!identity.guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>Google photo</label>}
             </fieldset>
             <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>Save profile</button>
             <Action tone="quiet" onClick={() => setEditing(false)}>Cancel</Action>
@@ -143,7 +142,6 @@ function OnlineJourney({ initialIdentity = null }) {
                 {['Resume Game', 'Play with Friends', 'Play vs Bots'].map(title => <Action key={title} tone={title === 'Resume Game' && identity.hasMatch ? 'primary' : title === 'Play with Friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'Resume Game' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}><span className="sk-next-menu-icon" aria-hidden="true">{title === 'Resume Game' ? '↗' : title === 'Play with Friends' ? '✦' : '◈'}</span><span>{title}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>)}
                 <Action disabled>Quick Play · Coming soon</Action>
             </div>
-            {choice && <small role="status">{choice} · Preview only. No room or match was opened.</small>}
             <div className="sk-next-row sk-next-account-actions">
                 <Action tone="quiet" onClick={editProfile}>Edit profile</Action>
                 <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>Sign out</Action>
@@ -174,9 +172,8 @@ function OceanScene() {
 function Home({ development = false, initialIdentity = null }) {
     const [destination, setDestination] = useState('')
     if (destination) return <Shell onHome={() => setDestination('')}><main className="sk-next-content">
-        <p className="sk-next-eyebrow">Navigation preview</p><h1>{destination}</h1>
-        <p className="sk-next-lead">Design review only. No account, room, match or production navigation is created.</p>
-        <Action onClick={() => setDestination('')}>Return to home</Action>
+        <h1>{destination}</h1>
+        
     </main></Shell>
     return <Shell heroBrand><main className="sk-next-home">
         <section className="sk-next-hero">
@@ -195,13 +192,20 @@ function Home({ development = false, initialIdentity = null }) {
                 ['Animation studio', 'Behind the action', 'Explore the existing effects and poses.'],
             ].map(([target, title, copy]) => <Panel key={target}><p className="sk-next-eyebrow">{target}</p><h2>{title}</h2><p>{copy}</p><Action tone="quiet" onClick={() => setDestination(target)}>Explore <span aria-hidden="true">→</span><span className="sk-next-sr"> {target}</span></Action></Panel>)}
         </section>}
-        <footer className="sk-next-footer"><span>Surf King</span><div className="sk-next-row"><Action tone="quiet" onClick={() => setDestination('Privacy Policy')}>Privacy</Action><Action tone="quiet" onClick={() => setDestination('Terms of Service')}>Terms</Action></div></footer>
+        <footer className="sk-next-footer">
+            <nav aria-label="Legal information" className="sk-next-legal">
+                <a href="/privacy/index.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                <span aria-hidden="true">·</span>
+                <a href="/terms/index.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+            </nav>
+        </footer>
     </main></Shell>
 }
 export default { title: 'Design Proposal/Surf King', parameters: { layout: 'fullscreen' } }
 export const VisualDirection = { name: '01 - Visual direction', render: () => <Foundations/> }
 export const ComponentLibrary = { name: '02 - Component library', render: () => <Components/> }
-export const HomeScreen = { name: '03 - Public home', render: () => <Home/> }
-export const DevelopmentHome = { name: '04 - Development home', render: () => <Home development/> }
-export const OnlineIdentity = { name: '05 - Online identity', render: () => <Home/> }
-export const ReturningPlayer = { name: '06 - Returning player', render: () => <Home initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google', hasMatch: true }}/> }
+const playerScreenDocs = { docs: { description: { story: 'Player-facing presentation only. Sign-in, profile and play selection use local scenario data. No provider, real room, match or account command is connected. Developer destinations are navigation-only pending redesign. Privacy and Terms link to the current repository documents, which remain drafts.' } } }
+export const HomeScreen = { parameters: playerScreenDocs, name: '03 - Public home', render: () => <Home/> }
+export const DevelopmentHome = { parameters: playerScreenDocs, name: '04 - Development home', render: () => <Home development/> }
+export const OnlineIdentity = { parameters: playerScreenDocs, name: '05 - Online identity', render: () => <Home/> }
+export const ReturningPlayer = { parameters: playerScreenDocs, name: '06 - Returning player', render: () => <Home initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google', hasMatch: true }}/> }
