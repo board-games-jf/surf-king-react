@@ -329,7 +329,7 @@
     flex-wrap: wrap;
     gap: 4px;
 }
-.r1-floating-hud .r1-dice-results span {
+.r1-floating-hud .r1-dice-results :is(.r1-dice-role, .r1-dice-versus, .r1-no-energy-lost) {
     border: 1px solid var(--hud-edge);
     border-radius: 8px;
     background: #234c55;

@@ -67,6 +67,25 @@ async function assertSurfboardCore(dock) {
         assert.ok(box && box.width >= 44 && box.height >= 44 && box.x + box.width <= avatar.x + 2,
             'Inventory stays left of the medallion')
     }
+    // Test the actual SVG silhouette, not merely the rectangular viewport.
+    // The avatar is the only intentional overlap; all resource labels and
+    // controls on the deck must remain inside the painted outline.
+    const containment = await core.evaluate(el => {
+        const path = el.querySelector('.sk-surfboard-outline')
+        const inverse = path.getScreenCTM().inverse()
+        const board = el.querySelector('.sk-surfboard-deck-slot').getBoundingClientRect()
+        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-personal-copy, .sk-personal-resources .sk-energy-meter, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span, .sk-surfboard-actions .sk-personal-dock-guidance'
+        return [...el.querySelectorAll(selectors)].filter(node => node.getClientRects().length).flatMap(node => {
+            const rect = node.getBoundingClientRect()
+            if (rect.bottom <= board.top + 1 && node.closest('.sk-surfboard-actions')) return []
+            const inset = 2
+            const corners = [[rect.left+inset,rect.top+inset], [rect.right-inset,rect.top+inset], [rect.left+inset,rect.bottom-inset], [rect.right-inset,rect.bottom-inset]]
+            return corners.every(([x,y]) => path.isPointInFill(new DOMPoint(x,y).matrixTransform(inverse))) ? [] :
+                [{ element: node.className, text: node.textContent.trim(), rect: [rect.x,rect.y,rect.width,rect.height] }]
+        })
+    })
+    assert.deepEqual(containment, [], 'Deck content crosses its real silhouette')
+    assert.equal(await core.locator('.sk-surfboard-stringer').count(), 1)
     await assertThemeText(resources.locator('.sk-personal-copy small'))
     return outline
 }
@@ -740,6 +759,13 @@ async function main() {
                     assert.equal(await result.locator('[data-role="defender"] .r1-dice-role').innerText(), 'Defender')
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const before = await assertSurfboardCore(dock)
+                    for (const meter of await result.locator('.sk-energy-meter').all()) {
+                        const value = meter.locator('.sk-energy-value')
+                        await assertThemeText(value)
+                        assert.equal(await meter.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+                        assert.equal(await value.evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
+                        assert.equal(await meter.locator('.sk-energy-segments').evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
+                    }
                     assert.ok(await dock.locator('.sk-surfboard-tray').isVisible())
                     assert.ok(await dock.locator('.sk-surfboard-tray').locator('[aria-label="Drop In dice results"]').count())
                     await page.getByRole('button', { name: 'Close dice result' }).click()
@@ -762,8 +788,8 @@ async function main() {
                         const hand = await dock.locator('.sk-surfboard-inventory button.r1-hand-toggle').boundingBox()
                         const avatar = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
                         const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
-                        assert.ok(hand && avatar && endTurn && hand.x < avatar.x && endTurn.x > avatar.x,
-                            'Inventory, avatar and actions occupy separate deck zones')
+                        assert.ok(hand && avatar && endTurn && hand.x < avatar.x && endTurn.y + endTurn.height <= avatar.y + 2,
+                            'Dense post-movement controls occupy the attached action row above the avatar')
                     }
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }

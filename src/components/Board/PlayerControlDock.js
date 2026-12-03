@@ -12,8 +12,9 @@ function SurfboardDeck() {
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox="0 0 360 128" preserveAspectRatio="none">
-            <path className="sk-surfboard-outline" d="M20 14 C104 -2 217 0 282 19 Q333 32 355 64 Q333 96 282 109 C217 128 104 130 20 114 Q-10 64 20 14Z"/>
-            <path className="sk-surfboard-rail" d="M24 19 C105 3 216 5 281 24 Q326 37 347 64 Q326 91 281 104 C216 123 105 125 24 109 Q-1 64 24 19Z"/>
+            <path className="sk-surfboard-outline" d="M24 10 Q68 3 120 3 L250 3 Q318 3 355 64 Q318 125 250 125 L120 125 Q68 125 24 118 Q0 64 24 10Z"/>
+            <path className="sk-surfboard-rail" d="M28 15 Q72 8 120 8 L250 8 Q313 8 348 64 Q313 120 250 120 L120 120 Q72 120 28 113 Q7 64 28 15Z"/>
+            <path className="sk-surfboard-stringer" d="M10 64 H350"/>
         </svg>
     </div>
 }

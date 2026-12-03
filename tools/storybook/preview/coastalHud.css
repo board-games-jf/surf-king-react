@@ -287,7 +287,7 @@
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 136px) minmax(0, 1fr);
-    grid-template-rows: calc(var(--sk-medallion-size) / 2 + 3px) minmax(94px, auto);
+    grid-template-rows: calc(var(--sk-medallion-size) / 2 + 5px) minmax(108px, auto);
     align-items: stretch;
     position: relative;
     isolation: isolate;
@@ -323,6 +323,13 @@
     vector-effect: non-scaling-stroke;
     opacity: .8;
 }
+.sk-next-match .surf-match .sk-surfboard-stringer {
+    fill: none;
+    stroke: var(--sk-next-edge);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: .65;
+}
 .sk-next-match .surf-match .sk-surfboard-core .sk-personal-resources {
     grid-area: 2 / 2 / 3 / 3;
     width: 100%;
@@ -334,9 +341,9 @@
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 4px;
-    padding: calc(var(--sk-medallion-size) / 2 + 5px) 2px 9px;
+    padding: calc(var(--sk-medallion-size) / 2 + 6px) 2px 14px;
     box-sizing: border-box;
     background: transparent;
     border: 0;
@@ -364,6 +371,7 @@
     min-width: 0;
     line-height: 1.15;
     gap: 3px;
+    background: var(--sk-next-surface);
 }
 .sk-next-match .surf-match .sk-surfboard-core .sk-personal-copy strong {
     color: var(--sk-next-text);
@@ -393,6 +401,7 @@
     max-width: 100%;
     font-size: 13px;
     justify-content: center;
+    background: var(--sk-next-surface);
 }
 .sk-next-match .surf-match .sk-surfboard-inventory,
 .sk-next-match .surf-match .sk-surfboard-actions {
@@ -409,11 +418,13 @@
 }
 .sk-next-match .surf-match .sk-surfboard-inventory {
     grid-area: 2 / 1 / 3 / 2;
-    padding: 9px 5px 9px 24px;
+    padding: 14px 5px 14px 34px;
 }
 .sk-next-match .surf-match .sk-surfboard-actions {
     grid-area: 2 / 3 / 3 / 4;
-    padding: 10px 40px 10px 6px;
+    padding: 22px 76px 22px 8px;
+    flex-wrap: nowrap;
+    justify-content: center;
 }
 .sk-next-match .surf-match .sk-surfboard-actions > :is(.r1-turn-progress, .r1-action-bar, .surf-turn, .sk-personal-dock-guidance, .sk-classic-dice) {
     min-width: 0;
@@ -444,7 +455,7 @@
     text-align: center;
     max-width: 100%;
     min-width: 0;
-    gap: 3px;
+    gap: 4px;
     white-space: normal;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance > span {
@@ -474,7 +485,7 @@
     font-weight: 700;
 }
 .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle:not([aria-expanded='true']):not([data-card-state='used']):not(:disabled) {
-    background: transparent;
+    background: var(--sk-next-surface);
     border-color: transparent;
     box-shadow: none;
 }
@@ -510,7 +521,7 @@
     }
     .sk-next-match .surf-match .sk-surfboard-inventory {
         grid-area: 3 / 1 / 4 / 2;
-        padding: 5px 3px 5px 13px;
+        padding: 12px 4px 12px 20px;
     }
     .sk-next-match .surf-match .sk-surfboard-actions {
         grid-area: 1 / 1 / 2 / -1;
@@ -545,4 +556,105 @@
         grid-template-rows: auto calc(var(--sk-medallion-size) / 2 + 3px) minmax(64px, auto);
     }
     .sk-next-match .surf-match .sk-surfboard-tray { max-height: 30dvh; padding: 4px 6px; }
+}
+
+/* The board's nose and tail are decorative, not content territory. Keep the
+   action wing within the wider part of the deck. A dense decision belongs
+   in an attached action row, rather than stretching past the rails. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] {
+    container-type: inline-size;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-progress {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    background: transparent;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary > button {
+    max-width: 100%;
+    white-space: normal;
+    box-sizing: border-box;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .sk-personal-dock-guidance {
+    font-size: 11px;
+    line-height: 1.3;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance {
+    line-height: 1.3;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button),
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .surf-turn),
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .r1-action-bar) {
+    grid-template-rows: auto calc(var(--sk-medallion-size) / 2 + 5px) minmax(108px, auto);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button) > .sk-surfboard-deck-slot,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .surf-turn) > .sk-surfboard-deck-slot,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .r1-action-bar) > .sk-surfboard-deck-slot {
+    grid-area: 3 / 1 / 4 / -1;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button) > .sk-personal-resources,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .surf-turn) > .sk-personal-resources,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .r1-action-bar) > .sk-personal-resources {
+    grid-area: 3 / 2 / 4 / 3;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button) > .sk-surfboard-inventory,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .surf-turn) > .sk-surfboard-inventory,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .r1-action-bar) > .sk-surfboard-inventory {
+    grid-area: 3 / 1 / 4 / 2;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button) > .sk-surfboard-actions,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .surf-turn) > .sk-surfboard-actions,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .r1-action-bar) > .sk-surfboard-actions {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: center;
+    max-width: 100%;
+    padding: 6px 12px;
+    background: var(--sk-next-surface);
+    border: 1px solid var(--sk-next-edge);
+    border-radius: 14px;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button) .r1-turn-summary {
+    width: max-content;
+    margin-inline: auto;
+}
+@container (max-width: 540px) {
+    .sk-next-match .surf-match .sk-surfboard-core {
+        --sk-medallion-size: 44px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 118px) minmax(0, 1fr);
+        grid-template-rows: auto calc(var(--sk-medallion-size) / 2 + 5px) minmax(84px, auto);
+    }
+    .sk-next-match .surf-match .sk-surfboard-core > .sk-surfboard-deck-slot { grid-area: 3 / 1 / 4 / -1; }
+    .sk-next-match .surf-match .sk-surfboard-core > .sk-personal-resources {
+        grid-area: 3 / 2 / 4 / 3;
+        padding-top: calc(var(--sk-medallion-size) / 2 + 5px);
+        padding-bottom: 10px;
+    }
+    .sk-next-match .surf-match .sk-surfboard-core > .sk-surfboard-inventory {
+        grid-area: 3 / 1 / 4 / 2;
+        padding: 12px 4px 12px 20px;
+    }
+    .sk-next-match .surf-match .sk-surfboard-core > .sk-surfboard-actions {
+        grid-area: 1 / 1 / 2 / -1;
+        justify-self: center;
+        max-width: 100%;
+        padding: 4px 8px;
+        border: 1px solid var(--sk-next-edge);
+        border-radius: 12px;
+        background: var(--sk-next-surface);
+    }
+    .sk-next-match .surf-match .sk-surfboard-actions:not(:has(> :not(.r1-sr-only))) { display: none; }
+    .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle {
+        padding: 4px;
+        gap: 3px;
+    }
+}
+@media (max-height: 420px) {
+    .sk-next-match .surf-match .sk-surfboard-core {
+        --sk-medallion-size: 36px;
+    }
+    .sk-next-match .surf-match .sk-surfboard-core:has(.r1-turn-summary > button + button),
+    .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .surf-turn),
+    .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-actions > .r1-action-bar) {
+        grid-template-rows: auto calc(var(--sk-medallion-size) / 2 + 5px) minmax(76px, auto);
+    }
 }
