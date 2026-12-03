@@ -235,3 +235,22 @@
     .sk-next-top .sk-next-theme { flex:0 0 auto; flex-wrap:nowrap; }
     .sk-next-top .sk-next-header-name { font-size:clamp(17px,4vw,20px); }
 }
+
+/* Candidate layout around the existing shared controller picker. */
+.sk-next-match-setup { display:grid; gap:12px; min-width:0; max-width:100%; }
+.sk-next-count { display:grid; gap:6px; min-width:0; }
+.sk-next-count-options { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+.sk-next-count-options .sk-next-action { padding:6px 0; min-height:44px; }
+.sk-next .sk-controller-header { gap:8px; }
+.sk-next .sk-controller-presets { gap:6px; }
+.sk-next .sk-controller-presets button,.sk-next .sk-controller-seat { display:flex; align-items:center; gap:6px; min-height:44px; padding:7px; color:var(--sk-next-text); border:1px solid var(--sk-next-edge); background:var(--sk-next-surface); border-radius:12px; cursor:pointer; font:inherit; }
+.sk-next .sk-controller-presets button { font-size:12px; overflow-wrap:anywhere; }
+.sk-next .sk-controller-seat { width:100%; min-width:0; border-left:3px solid var(--sk-seat-color); text-align:start; }
+.sk-next .sk-controller-seat:disabled { cursor:default; opacity:1; }
+.sk-next .sk-controller-label { overflow-wrap:anywhere; font-size:12px; }
+.sk-next .sk-controller-seat svg,.sk-next .sk-controller-presets svg { flex:none; }
+.sk-next .sk-controller-presets button:focus-visible,.sk-next .sk-controller-seat:focus-visible { outline:2px solid var(--sk-next-focus); outline-offset:2px; }
+.sk-next .sk-next-controller-popover .sk-controller-popup-content { color:var(--sk-next-text); background:var(--sk-next-surface); }
+.sk-next .sk-next-controller-popover .sk-controller-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sk-next .sk-next-controller-popover .sk-controller-choices button { color:var(--sk-next-text); background:var(--sk-next-raised); border-color:var(--sk-next-edge); overflow-wrap:anywhere; }
+.sk-next .sk-next-controller-popover .sk-controller-choices button[aria-pressed=true] { background:var(--sk-next-selection); border-color:var(--sk-next-selected-edge); }

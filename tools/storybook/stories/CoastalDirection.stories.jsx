@@ -8,6 +8,9 @@ import './coastalDirection.css'
 import BeachAmbient from './BeachAmbient'
 import { englishHomeText, homeText, initializeHomeLocale } from './homeLocale'
 import LanguagePicker from './LanguagePicker'
+import PlayerControllerPicker from '../../../src/pages/LocalPage/PlayerControllerPicker'
+import { BOT_LEVELS, isBot } from '../../../src/game/bots/controllers'
+import '../../../src/pages/LocalPage/MatchSetup.css'
 import SunIcon from '@material-ui/icons/Brightness7'
 import MoonIcon from '@material-ui/icons/Brightness2'
 import PauseIcon from '@material-ui/icons/Pause'
@@ -92,12 +95,40 @@ function Components() {
         <Panel><h2>Feedback and status</h2><div className="sk-next-row"><span className="sk-next-chip">Ready</span><span className="sk-next-chip">Waiting</span><span className="sk-next-chip sk-next-chip--alert">Reconnecting</span></div><p className="sk-next-notice">Your connection was interrupted. Game actions remain unavailable.</p></Panel>
     </main></Shell>
 }
+// The same production controller picker and controller IDs are used in this review.
+function OnlineMatchSetup({ t, onBack, onSubmit }) {
+    const [numPlayers, setNumPlayers] = useState(4)
+    const [controllers, setControllers] = useState(() => ['human', ...Array(6).fill('hard')])
+    const participants = controllers.slice(0, numPlayers)
+    const solo = participants.slice(1).every(isBot)
+    return <section className="sk-next-match-setup" aria-label={t('newGame')}>
+        <h2>{t('newGame')}</h2>
+        <div className="sk-next-count">
+            <strong>{t('playerCount')}</strong>
+            <div className="sk-next-count-options" role="group" aria-label={t('playerCount')}>
+                {[2, 3, 4, 5, 6, 7].map(count => <Action key={count} tone="secondary" aria-pressed={count === numPlayers} onClick={() => setNumPlayers(count)}>{count}</Action>)}
+            </div>
+        </div>
+        <PlayerControllerPicker participants={participants} lockFirst text={t}
+            popoverContainer={() => document.querySelector('.sk-next')}
+            onPreset={preset => setControllers(previous => previous.map((level, id) => id === 0 ? 'human' : id >= numPlayers ? level : preset === 'human' ? 'human' : isBot(level) ? level : 'hard'))}
+            onChange={(id, value) => {
+                if (id === 0 || !['human', ...BOT_LEVELS].includes(value)) return
+                setControllers(previous => previous.map((level, index) => index === id ? value : level))
+            }}/>
+        <Action onClick={() => onSubmit({ numPlayers, ruleset: 'adaptive', positions: 'random', controllers: participants })}>{t(solo ? 'startGame' : 'createRoom')}</Action>
+        <Action tone="quiet" onClick={onBack}>{t('cancel')}</Action>
+    </section>
+}
+
 // Presentation-only scenario: no Auth adapter, credentials, network or room commands.
-function OnlineJourney({ initialIdentity = null, t }) {
+function OnlineJourney({ initialIdentity = null, t, onGameAction }) {
     const [identity, setIdentity] = useState(initialIdentity)
     const [guestEntry, setGuestEntry] = useState(false)
     const [nickname, setNickname] = useState('')
     const [choice, setChoice] = useState('')
+    const [invite, setInvite] = useState('')
+    const [submitted, setSubmitted] = useState(null)
     const [editing, setEditing] = useState(false)
     const [avatar, setAvatar] = useState('default')
     const [showExit, setShowExit] = useState(false)
@@ -106,6 +137,8 @@ function OnlineJourney({ initialIdentity = null, t }) {
         setGuestEntry(false)
         setNickname('')
         setChoice('')
+        setInvite('')
+        setSubmitted(null)
         setEditing(false)
         setAvatar('default')
         setShowExit(false)
@@ -134,7 +167,7 @@ function OnlineJourney({ initialIdentity = null, t }) {
                 <Action tone="quiet" onClick={() => setGuestEntry(false)}>{t("cancel")}</Action>
             </form>}
     </div>
-    return <div className="sk-next-auth-inline" aria-label={t("online")}>
+    return <div className="sk-next-auth-inline" aria-label={t("online")} data-game-action={submitted?.action}>
         <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>{t("welcome", { name: identity.nickname })}</h2><small>{t(identity.guest ? 'guestAccount' : 'googleAccount')}</small></div></div>
         {editing ? <form className="sk-next-auth-form" onSubmit={event => {
             event.preventDefault()
@@ -149,10 +182,29 @@ function OnlineJourney({ initialIdentity = null, t }) {
             <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>{t("save")}</button>
             <Action tone="quiet" onClick={() => setEditing(false)}>{t("cancel")}</Action>
         </form> : <>
-            <div className="sk-next-play-options" role="group" aria-label={t("playOptions")}>
-                {['resume', 'friends', 'bots'].map(title => <Action key={title} tone={title === 'resume' && identity.hasMatch ? 'primary' : title === 'friends' && !identity.hasMatch ? 'primary' : 'secondary'} disabled={title === 'resume' && !identity.hasMatch} aria-pressed={choice === title} onClick={() => setChoice(title)}><span className="sk-next-menu-icon" aria-hidden="true">{title === 'resume' ? '↗' : title === 'friends' ? '✦' : '◈'}</span><span>{t(title)}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>)}
+            {choice === 'play' ? <OnlineMatchSetup t={t} onBack={() => setChoice('')} onSubmit={setup => {
+                const action = setup.controllers.slice(1).every(isBot) ? 'createSolo' : 'create'
+                setSubmitted({ action, setup })
+                onGameAction?.({ action, setup })
+                if (action === 'create') setChoice('lobby')
+            }}/> : choice === 'join' ? <form className="sk-next-auth-form" onSubmit={event => {
+                event.preventDefault()
+                if (invite.trim()) { setSubmitted({ action: 'join' }); onGameAction?.({ action: 'join', invite: invite.trim() }) }
+            }}>
+                <label className="sk-next-field">{t('invite')}<input value={invite} maxLength={400} onChange={event => setInvite(event.target.value)}/></label>
+                <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!invite.trim()}>{t('join')}</button>
+                <Action tone="quiet" onClick={() => setChoice('')}>{t('cancel')}</Action>
+            </form> : choice === 'lobby' && submitted?.setup ? <section className="sk-next-match-setup" aria-label={t('waiting')}>
+                <h2>{t('waiting')}</h2>
+                {submitted.setup.controllers.map((level, id) => <div className="sk-next-seat" key={id}><span className="sk-next-seat-dot" style={{ backgroundColor: PLAYER_BOARD_COLORS[id] }} aria-hidden="true"/><strong>{id === 0 ? identity.nickname : t('player', { number: id + 1 })}</strong><small>{id === 0 ? t('host') : t(level)}</small></div>)}
+                <Action disabled>{t('startGame')}</Action>
+                <Action tone="quiet" onClick={() => { setChoice(''); setSubmitted(null) }}>{t('back')}</Action>
+            </section> : <div className="sk-next-play-options" role="group" aria-label={t("playOptions")}>
+                {identity.hasMatch && <Action aria-pressed={choice === 'resume'} onClick={() => { setChoice('resume'); onGameAction?.({ action: 'resume' }) }}><span>{t('resume')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>}
+                <Action tone={identity.hasMatch ? 'secondary' : 'primary'} onClick={() => { setSubmitted(null); setChoice('play') }}><PlayIcon aria-hidden="true"/><span>{t('play')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
+                <Action tone="secondary" onClick={() => { setSubmitted(null); setChoice('join') }}><span>{t('joinGame')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
                 <Action disabled>{t("quick")}</Action>
-            </div>
+            </div>}
             <div className="sk-next-row sk-next-account-actions">
                 <Action tone="quiet" onClick={editProfile}>{t("edit")}</Action>
                 <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>{t("signout")}</Action>
@@ -180,7 +232,7 @@ function OceanScene({ t }) {
     </div>
 }
 
-function Home({ development = false, initialIdentity = null }) {
+function Home({ development = false, initialIdentity = null, onGameAction }) {
     const [destination, setDestination] = useState('')
     const [locale, setLocale] = useState('en')
     const [ready, setReady] = useState(false)
@@ -209,7 +261,7 @@ function Home({ development = false, initialIdentity = null }) {
             <div className="sk-next-hero-copy"><p className="sk-next-eyebrow">{t("eyebrow")}</p>
                 <h1>{t("headlineStart")}<br/><em>{t("headlineEnd")}</em></h1>
                 <p className="sk-next-lead">{t("lead")}</p>
-                <OnlineJourney initialIdentity={initialIdentity} t={t}/>
+                <OnlineJourney initialIdentity={initialIdentity} t={t} onGameAction={onGameAction}/>
                 {development && <Action tone="quiet" onClick={() => setDestination('local')}>{t('local')}</Action>}
             </div>
             <OceanScene t={t}/>
@@ -230,11 +282,13 @@ function Home({ development = false, initialIdentity = null }) {
         </footer>
     </main></Shell>
 }
-export default { title: 'Design Proposal/Surf King', parameters: { layout: 'fullscreen' } }
+export default { title: 'Design Proposal/Surf King', parameters: { layout: 'fullscreen' }, argTypes: { onGameAction: { action: 'game action' } } }
 export const VisualDirection = { name: '01 - Visual direction', render: () => <Foundations/> }
 export const ComponentLibrary = { name: '02 - Component library', render: () => <Components/> }
-const playerScreenDocs = { docs: { description: { story: 'Player-facing presentation only. Sign-in, profile and play selection use local scenario data. No provider, real room, match or account command is connected. Developer destinations are navigation-only pending redesign. Privacy and Terms link to the current repository documents, which remain drafts.' } } }
-export const HomeScreen = { parameters: playerScreenDocs, name: '03 - Public home', render: () => <Home/> }
-export const DevelopmentHome = { parameters: playerScreenDocs, name: '04 - Development home', render: () => <Home development/> }
+const playerScreenDocs = { docs: { description: { story: 'Player-facing presentation only. Sign-in, profile and game setup use local scenario data. Submit emits the actual setup shape to Storybook Actions; no provider, real room, match or account command is connected. The mixed lobby is illustrative; no real invites or readiness commands. Developer destinations are navigation-only pending redesign. Privacy and Terms link to the current repository documents, which remain drafts.' } } }
+export const HomeScreen = { parameters: playerScreenDocs, name: '03 - Public home', render: args => <Home onGameAction={args.onGameAction}/> }
+export const DevelopmentHome = { parameters: playerScreenDocs, name: '04 - Development home', render: args => <Home development onGameAction={args.onGameAction}/> }
 export const OnlineIdentity = { parameters: playerScreenDocs, name: '05 - Online identity', render: () => <Home/> }
-export const ReturningPlayer = { parameters: playerScreenDocs, name: '06 - Returning player', render: () => <Home initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google', hasMatch: true }}/> }
+export const ReturningPlayer = { parameters: playerScreenDocs, name: '06 - Returning player', render: args => <Home onGameAction={args.onGameAction} initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google', hasMatch: true }}/> }
+
+export const OnlineSetup = { parameters: playerScreenDocs, name: '07 - Online setup', render: args => <Home onGameAction={args.onGameAction} initialIdentity={{ nickname: 'Alex', guest: false, avatar: 'google' }}/> }
