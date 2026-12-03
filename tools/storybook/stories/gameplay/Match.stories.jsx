@@ -1,36 +1,28 @@
 import React from 'react'
 import PlayableMatch from '../../preview/PlayableMatch'
-import { games } from '../../fixtures/gameFixtures'
+import { useReviewMode } from '../../preview/ReviewTheme'
 import CoastalGameSurface from '../../preview/CoastalGameSurface'
 
 // Theme is presentation-only: switching it never remounts the live local match.
 function CoastalMatch(args) {
+    const { mode, view } = useReviewMode()
     return <CoastalGameSurface>
-        <PlayableMatch {...args}/>
+        <PlayableMatch {...args} edition={mode} view={view}/>
     </CoastalGameSurface>
 }
 
 export default {
     title: 'Gameplay/Match', id: 'current-gameplay-match',
     component: CoastalMatch,
-    args: { edition: 'dynamic', numPlayers: 4, view: '3d', bots: false },
+    args: { numPlayers: 4, bots: false },
     argTypes: {
-        edition: { control: 'select', options: Object.keys(games) },
         numPlayers: { control: 'select', options: [2, 3, 4, 5, 6, 7] },
-        view: { control: 'inline-radio', options: ['2d', '3d'] },
         bots: { control: 'boolean' },
     },
     parameters: { docs: { description: { component:
-        'First current gameplay composition: the real local session, map, roster, personal dock, cards and tools, with scoped coastal chrome. Use the global Theme toolbar and Controls for player count and edition. The draft is the existing 2D setup; the renderer applies after setup. Legacy remains available for comparison. Detailed feedback, inspection, localization and results are follow-up design work; this does not connect to a live online room.' } } },
+        'First current gameplay composition: the real local session, map, roster, personal dock, cards and tools, with scoped coastal chrome. Use global Game mode, Board view and Theme; Controls configure player count and bots. Changing game mode or renderer creates a new seeded preview; theme changes preserve state. The draft is the existing 2D setup; the renderer applies after setup. Legacy remains available for comparison. Detailed feedback, inspection, localization and results are follow-up design work; this does not connect to a live online room.' } } },
 }
 
-export const DynamicRandom3D = { name: 'Dynamic Random / 3D' }
-export const DynamicRandom2D = { name: 'Dynamic Random / 2D', args: { view: '2d' } }
-export const Fixed3D = { name: 'Fixed / 3D', args: { edition: 'fixed' } }
-export const Fixed2D = { name: 'Fixed / 2D', args: { edition: 'fixed', view: '2d' } }
-export const Classic3D = { name: 'Classic / 3D', args: { edition: 'classic' } }
-export const Classic2D = { name: 'Classic / 2D', args: { edition: 'classic', view: '2d' } }
-export const DynamicDraft3D = { name: 'Dynamic Draft / 3D after setup', args: { edition: 'draft' } }
-export const DynamicDraft2D = { name: 'Dynamic Draft / 2D after setup', args: { edition: 'draft', view: '2d' } }
-export const SevenPlayers = { name: 'Seven players / compact roster', args: { numPlayers: 7, view: '2d' }, parameters: { viewport: { defaultViewport: 'mobileSmall' } } }
+export const Playable = { name: 'Playable match' }
+export const SevenPlayers = { name: 'Seven players / compact roster', args: { numPlayers: 7 }, parameters: { viewport: { defaultViewport: 'mobileSmall' } } }
 export const SoloWithBots = { name: 'Solo with bots', args: { bots: true } }

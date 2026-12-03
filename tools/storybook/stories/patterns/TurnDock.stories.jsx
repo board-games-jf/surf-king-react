@@ -1,29 +1,32 @@
 import React from 'react'
-import R1Controls from '../../../../src/components/Board/R1Controls'
+import { useReviewMode } from '../../preview/ReviewTheme'
+import ReviewApplicability from '../../preview/ReviewApplicability'
 import TurnDockPreview from '../../preview/TurnDockPreview'
 import CoastalGameSurface from '../../preview/CoastalGameSurface'
 
+function TurnDockReview(args) {
+    const { edition } = useReviewMode()
+    return <ReviewApplicability editions={args.postMovement ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    </ReviewApplicability>
+}
+
 export default {
     title: 'Patterns/Turn dock', id: 'current-turn-dock',
-    component: R1Controls,
-    render: (args) => <CoastalGameSurface><TurnDockPreview key={[args.edition, args.energy, args.cardCount, args.waiting, args.postMovement].join(':')} {...args}/></CoastalGameSurface>,
-    args: { edition: 'dynamic', energy: 3, cardCount: 2, waiting: false, postMovement: false },
+    component: TurnDockReview,
+    args: { energy: 3, cardCount: 2, waiting: false, postMovement: false },
     argTypes: {
-        edition: { control: 'inline-radio', options: ['dynamic', 'fixed'] },
         energy: { control: { type: 'range', min: 1, max: 5, step: 1 } },
         cardCount: { control: { type: 'range', min: 0, max: 5, step: 1 } },
         waiting: { control: 'boolean' },
         postMovement: { control: 'boolean' },
     },
     parameters: { docs: { description: { component:
-        'Full production R1 HUD and personal dock, isolated for visual review. Round one shows Cards, disabled Drop In and movement guidance together. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Classic, Strategic Draft and real map rendering.' } } },
+        'Real edition-specific controls and personal dock, isolated for visual review. Opening turn preserves the selected edition's rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
 }
 
-export const RoundOne = { name: 'Round one' }
-export const FixedRoundOne = { name: 'Fixed round one', args: { edition: 'fixed' } }
+export const RoundOne = { name: 'Opening turn' }
 export const EmptyHand = { name: 'Empty hand', args: { cardCount: 0 } }
 export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
 export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
-
-export const PostMovement = { name: 'Post movement / Dynamic', args: { postMovement: true, energy: 4 } }
-export const FixedPostMovement = { name: 'Post movement / Fixed', args: { edition: 'fixed', postMovement: true, energy: 4 } }
+export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }

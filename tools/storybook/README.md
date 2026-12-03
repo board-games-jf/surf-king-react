@@ -12,10 +12,10 @@ From repository root, `./storybook.sh` (or `npm run storybook` after installing 
 | --- | --- |
 | Foundations | Visual direction: original brand, semantic colors, player colors, typography, spacing. |
 | Components | Interface toolkit; Player HUD (round, roster, active/waiting viewer resources); Participant controller (responsive direct choices); Cards (actual R1Card, uniform 5:7 full faces, original artwork grouped by functional tone, interactive/selected/blocked/new/combined and state comparison). |
-| Patterns | Turn dock (opening, empty/full hand, waiting viewer, post-movement dice and end turn); Card inspection (Classic/Fixed/Dynamic); Hex inspection (free/risky movement, mixed actions, full hex, protected opponent, Classic blocked terrain and fixed dice). Uses real controls and shared coastal surfaces; isolated commands are inert. |
+| Patterns | Turn dock (opening, empty/full hand, waiting viewer, post-movement dice and end turn); Card inspection (waiting, Classic opening phase); Hex inspection (free/risky movement, mixed actions, full hex, protected opponent, Classic blocked terrain and fixed dice). Uses real controls and shared coastal surfaces; isolated commands are inert. |
 | Screens | Home (public and development); Online / Match setup; Online / Private room (waiting, ready, member, reconnecting, rematch). |
 | Journeys | Online entry (new and returning player), with local scenario actions. |
-| Gameplay | Match: real seeded Classic, Fixed, Dynamic Random and Dynamic Draft (both renderers after setup), coastal roster and main-action chrome, theme/player controls, seven-player and bot scenarios. Detailed feedback and result redesign pending. |
+| Gameplay | Match: real seeded Classic, Fixed, Dynamic Random and Dynamic Draft (both renderers after setup), coastal roster and main-action chrome, global game mode, board view and theme; player controls, seven-player and bot scenarios. Detailed feedback and result redesign pending. |
 | Assets & Studio | 3D library: obstacles; surfers, boards, poses and hands; board catalog; animation studio and effects. Real application tools and model factories. |
 | Legacy | Previous foundations, local entry, online prototypes, HUD, card inspection, discard, turn dock and playable seeded match presentations. Existing editions and rule behavior remain supported. |
 
@@ -27,6 +27,7 @@ tools/storybook/
   stories/
     foundations/
     components/
+    patterns/
     screens/
     journeys/
     gameplay/
@@ -43,7 +44,7 @@ Add one story declaration per subject, with state stories or Controls for varian
 
 ## Review and boundaries
 
-Use the native Storybook **Theme** toolbar to switch Light/Dark across current player-facing stories. The selection is global rather than tied to the scenario, and the in-game header switches use the same global. Legacy and technical Assets & Studio retain their original presentation. Use the viewport toolbar for narrow portrait, typical phone, short portrait, landscape, tablet and desktop. Review Light/Dark and all five locales. The original R1Card remains a current shared component with 5:7 full-face proportions; do not restyle or replace it as part of the redesign. Component gallery/inspection states remain separate from match authority.
+Use the native Storybook **Theme**, **Game mode** and **Board view** toolbar controls. Theme is independent of mode and story. Game mode selects Classic, Fixed, Dynamic Random or Dynamic Draft; Board view selects 2D or 3D in playable matches. Isolated patterns use Dynamic post-setup rules for both Dynamic setups; only Gameplay/Match runs the actual draft. State stories are shared across editions unless behavior truly differs. Inapplicable states show a developer-only explanation rather than silently substitute an edition. Changing mode or view resets a seeded playable preview; changing theme does not. The selection is global rather than tied to the scenario, and the in-game header switches use the same global. Legacy and technical Assets & Studio retain their original presentation. Use the viewport toolbar for narrow portrait, typical phone, short portrait, landscape, tablet and desktop. Review Light/Dark and all five locales. The original R1Card remains a current shared component with 5:7 full-face proportions; do not restyle or replace it as part of the redesign. Component gallery/inspection states remain separate from match authority.
 
 Public Home shows Google/Guest directly and only online play; Development Home includes local play. Online setup supports 2–7 players, Hard defaults, All bots/All humans, stable directly selectable controller options and responsive multi-column seats. Private lobby uses scoped fixture projections, host-only commands, readiness and revisioned actions. No real sign-in, room, invite or match is created. Sample invitation is deliberately invalid. Resume/Join actions are scenario-only; actual recovery and route gating remain migration work. Legal links open existing draft documents.
 
@@ -57,4 +58,4 @@ Current and Legacy Gameplay share the same PlayableMatch review wrapper and real
 
 The current gameplay theme uses paired semantic surface/text tokens for the complete shared chrome, including nested read-only notices, dock, inspectors, combat results, history and camera. Card art, physical dice and identity colors are independent. The computed-color regression checks cover the reported read-only notice, dock, history and available-action heading; the actual 2D match is also sampled for contextual inspection. Visual approval and remaining states still require browser review.
 
-The PR workflow builds Storybook, runs shared setup tests and Chromium checks, and retains screenshots; no deploy. New browser checks cover the current catalog, responsive setup, private lobby, 5:7 card and real 3D tools. Storybook CI 47103967285 passed on feb8bb6d; the newer hex inspection candidate requires exact-head browser/Jest/build and visual review. Track gaps and adoption in #198, #129 and existing scoped issues.
+The PR workflow builds Storybook, runs shared setup tests and Chromium checks, and retains screenshots; no deploy. New browser checks cover the current catalog, responsive setup, private lobby, 5:7 card and real 3D tools. Storybook CI 47106000669 passed on efea77d4. The subsequent theme/catalog changes require exact-head browser/Jest/build and visual review. Track gaps and adoption in #198, #129 and existing scoped issues.

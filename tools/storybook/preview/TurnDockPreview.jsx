@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import R1Controls from '../../../src/components/Board/R1Controls'
+import ClassicControls from '../../../src/components/Board/ClassicControls'
+import { createDeck } from '../../../src/game/SurfKingGame'
+import { editionEnergyCap } from '../../../src/game/editionPresentation'
 import { createR1Deck } from '../../../src/game/r1/SurfKingR1'
 import { initialState } from '../fixtures/gameFixtures'
 
@@ -13,11 +16,11 @@ export default function TurnDockPreview({ edition, energy, cardCount, waiting, p
     const { G, ctx, viewer } = useMemo(() => {
         const { G: initial, ctx } = initialState(edition, 4)
         const viewer = waiting ? (Number(ctx.currentPlayer) + 1) % 4 : Number(ctx.currentPlayer)
-        const deck = createR1Deck(edition === 'dynamic')
+        const deck = edition === 'classic' ? createDeck(() => 0.5) : createR1Deck(edition === 'dynamic')
         const cards = cardNames.slice(0, cardCount).map(name => deck.find(card => card.Name === name))
         return {
             ctx, viewer,
-            G: { ...initial, players: { ...initial.players, [viewer]: { ...initial.players[viewer], energy, cards } },
+            G: { ...initial, players: { ...initial.players, [viewer]: { ...initial.players[viewer], energy: Math.min(energy, editionEnergyCap(initial)), cards } },
                 ...(postMovement ? { turn: 2, currentMove: 'swap_attack', moved: true,
                     atkDices: [4], defDices: [2], dropResult: { id: 1, attackerId: Number(ctx.currentPlayer),
                         defenderId: (Number(ctx.currentPlayer) + 1) % 4, attackerLoss: 0, defenderLoss: 1 } } : {}) },
@@ -25,9 +28,13 @@ export default function TurnDockPreview({ edition, energy, cardCount, waiting, p
     }, [edition, energy, cardCount, waiting, postMovement])
     const [selection, setSelection] = useState(null)
     return <div className="r1-local-history-game">
-        <div className="surf-match surf-match-r1">
-            <R1Controls G={G} ctx={ctx} viewerPlayerId={viewer} moves={previewMoves}
-                selection={selection} setSelection={setSelection} onTarget={noop}/>
+        <div className={'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>
+            {edition === 'classic'
+                ? <ClassicControls G={G} ctx={ctx} viewerPlayerId={viewer} moves={previewMoves}
+                    selection={selection} onCancel={() => setSelection(null)} onCard={noop} onPass={noop}/>
+                : <R1Controls G={G} ctx={ctx} viewerPlayerId={viewer} moves={previewMoves}
+                    selection={selection} setSelection={setSelection} onTarget={noop}/>}
+
         </div>
     </div>
 }

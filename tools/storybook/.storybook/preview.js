@@ -11,13 +11,32 @@ const size = (name, width, height, type) => ({ name, styles: { width: width + 'p
 // A theme update must not remount or reset the current story.
 function withReviewTheme(Story) {
     const [globals, updateGlobals] = useGlobals()
-    return <ReviewThemeProvider theme={globals.surfKingTheme} setTheme={theme => updateGlobals({ surfKingTheme: theme })}>
+    return <ReviewThemeProvider theme={globals.surfKingTheme} mode={globals.surfKingMode} view={globals.surfKingView} setTheme={theme => updateGlobals({ surfKingTheme: theme })}>
         <Story/>
     </ReviewThemeProvider>
 }
 
 export default {
     globalTypes: {
+        surfKingMode: {
+            description: 'Game mode for current gameplay stories',
+            toolbar: {
+                title: 'Game mode', icon: 'grid', dynamicTitle: true,
+                items: [
+                    { value: 'dynamic', title: 'Dynamic Random' },
+                    { value: 'fixed', title: 'Fixed' },
+                    { value: 'classic', title: 'Classic' },
+                    { value: 'draft', title: 'Dynamic Draft' },
+                ],
+            },
+        },
+        surfKingView: {
+            description: 'Renderer for playable matches',
+            toolbar: {
+                title: 'Board view', icon: 'eye', dynamicTitle: true,
+                items: [{ value: '2d', title: '2D' }, { value: '3d', title: '3D' }],
+            },
+        },
         surfKingTheme: {
             description: 'Surf King theme (current player-facing stories)',
             toolbar: {
@@ -27,7 +46,7 @@ export default {
             },
         },
     },
-    initialGlobals: { surfKingTheme: 'light' },
+    initialGlobals: { surfKingTheme: 'light', surfKingMode: 'dynamic', surfKingView: '3d' },
     decorators: [withReviewTheme],
     parameters: {
         layout: 'fullscreen',

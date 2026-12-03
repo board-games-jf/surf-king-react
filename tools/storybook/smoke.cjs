@@ -36,36 +36,6 @@ async function assertThemeText(locator, expectedSurface) {
     assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
 }
 
-// Keep the existing light/dark test matrix using global values instead of story args.
-const darkThemeCases = {
-    "Components/Player HUD": [
-        "Dynamic / waiting viewer",
-        "Fixed / active viewer",
-        "Classic / waiting viewer"
-    ],
-    "Patterns/Turn dock": [
-        "Fixed round one",
-        "Waiting viewer",
-        "Post movement / Fixed"
-    ],
-    "Patterns/Card inspection": [
-        "Fixed / waiting",
-        "Classic / opening phase"
-    ],
-    "Patterns/Hex inspection": [
-        "Dynamic / hazardous movement",
-        "Fixed / full hex",
-        "Classic / movement",
-        "Classic / fixed dice"
-    ],
-    "Gameplay/Match": [
-        "Fixed / 3D",
-        "Classic / 2D",
-        "Dynamic Draft / 3D after setup",
-        "Solo with bots"
-    ]
-}
-
 async function main() {
     const response = await fetch(base + '/index.json')
     assert.ok(response.ok, 'Storybook index must be served')
@@ -79,8 +49,7 @@ async function main() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true,
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
     try {
-        async function open(title, name, viewport, check) {
-            const theme = darkThemeCases[title]?.includes(name) ? 'dark' : 'light'
+        async function open(title, name, viewport, check, { edition = 'dynamic', theme = 'light', view = '3d' } = {}) {
             const id = find(title, name)
             const page = await browser.newPage({ viewport })
             const errors = []
@@ -88,10 +57,10 @@ async function main() {
             page.setDefaultTimeout(60000)
             try {
                 console.log('Checking ' + id + ' at ' + viewport.width + 'x' + viewport.height)
-                await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story&globals=surfKingTheme:' + theme)
+                await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story&globals=surfKingTheme:' + theme + ';surfKingMode:' + edition + ';surfKingView:' + view)
                 await check(page)
                 assert.deepEqual(errors, [], id + ' must render without uncaught errors')
-                await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
+                await page.screenshot({ path: path.join(output, id + '-' + edition + '-' + view + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
             } catch (error) {
                 console.error('Failed story: ' + id + ' at ' + viewport.width + 'x' + viewport.height)
                 await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '-failure.png'), timeout: 10000 }).catch(() => {})
@@ -391,14 +360,14 @@ async function main() {
         })
         // Isolated shared HUD: real seeded state, independent viewer identity,
         // round progress, responsive disclosure and both coastal surfaces.
-        for (const [name, viewport, count, waiting, theme] of [
-            ['Dynamic / active viewer', { width: 1440, height: 900 }, 4, false, 'light'],
-            ['Dynamic / waiting viewer', { width: 320, height: 568 }, 4, true, 'dark'],
-            ['Fixed / active viewer', { width: 768, height: 1024 }, 4, false, 'dark'],
-            ['Fixed / waiting viewer', { width: 780, height: 320 }, 4, true, 'light'],
-            ['Classic / active viewer', { width: 1440, height: 900 }, 4, false, 'light'],
-            ['Classic / waiting viewer', { width: 390, height: 844 }, 4, true, 'dark'],
-            ['Seven players / compact roster', { width: 320, height: 568 }, 7, false, 'light'],
+        for (const [name, viewport, count, waiting, theme, edition] of [
+            ['Active viewer', { width: 1440, height: 900 }, 4, false, 'light', 'dynamic'],
+            ['Waiting viewer', { width: 320, height: 568 }, 4, true, 'dark', 'dynamic'],
+            ['Active viewer', { width: 768, height: 1024 }, 4, false, 'dark', 'fixed'],
+            ['Waiting viewer', { width: 780, height: 320 }, 4, true, 'light', 'fixed'],
+            ['Active viewer', { width: 1440, height: 900 }, 4, false, 'light', 'classic'],
+            ['Waiting viewer', { width: 390, height: 844 }, 4, true, 'dark', 'classic'],
+            ['Seven players / compact roster', { width: 320, height: 568 }, 7, false, 'light', 'dynamic'],
         ]) {
             await open('Components/Player HUD', name, viewport, async page => {
                 const shell = page.locator('.sk-next-match')
@@ -428,7 +397,7 @@ async function main() {
                 assert.equal(await roster.getAttribute('aria-expanded'), 'false')
                 assert.equal(await resources.getAttribute('aria-label'), identity)
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-            })
+            }, { edition, theme })
         }
         await open('Components/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
             const wrapper = page.locator('.sk-controller-review-width')
@@ -587,7 +556,7 @@ async function main() {
                 })
             }
         }
-        for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
+        for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
                 await open('Legacy/Gameplay/Turn Dock', name, viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
@@ -610,7 +579,7 @@ async function main() {
                     if (viewport.width >= 1280)
                         assert.ok(Math.max(...boxes.map(b => b.top)) - Math.min(...boxes.map(b => b.top)) < 2,
                             'Cards, Drop In, dice and End turn must share a desktop row')
-                })
+                }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
         }
         await open('Legacy/Gameplay/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
@@ -621,16 +590,20 @@ async function main() {
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
         })
-        for (const name of ['Dynamic / waiting', 'Fixed / waiting', 'Classic / waiting', 'Classic / opening phase']) {
+        for (const [name, edition, theme, waiting] of [
+            ['Waiting for turn', 'dynamic', 'light', true],
+            ['Waiting for turn', 'fixed', 'dark', true],
+            ['Waiting for turn', 'classic', 'light', true],
+            ['Opening phase (Classic)', 'classic', 'dark', false],
+        ]) {
             await open('Patterns/Card inspection', name, { width: 390, height: 844 }, async page => {
-                if (name.endsWith('/ waiting')) {
+                if (waiting) {
                     await page.getByRole('button', { name: 'Show cards', exact: true }).click()
                 }
                 const inspect = page.getByRole('button', { name: /^Inspect / }).first()
                 await inspect.focus()
                 const detail = page.getByRole('status', { name: 'Card information' })
                 await detail.waitFor()
-                const theme = name === 'Fixed / waiting' || name === 'Classic / opening phase' ? 'dark' : 'light'
                 assert.equal(await page.locator('.sk-next-match').getAttribute('data-theme'), theme)
                 assert.equal(await detail.evaluate(el => getComputedStyle(el).backgroundColor),
                     theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
@@ -640,7 +613,7 @@ async function main() {
                 await detail.waitFor()
                 assert.equal(await inspect.getAttribute('aria-pressed'), 'true')
                 await assertThemeText(detail.locator('p'), theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
-                if (name.endsWith('/ waiting')) {
+                if (waiting) {
                     assert.match(await detail.innerText(), /Read only/)
                     const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
                     await assertThemeText(detail.locator('small'), raised)
@@ -652,14 +625,14 @@ async function main() {
                 }
                 await page.getByRole('button', { name: 'Close card information' }).click()
                 await detail.waitFor({ state: 'detached' })
-            })
+            }, { edition, theme })
         }
-        for (const name of ['Round one', 'Fixed round one']) {
+        for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [
                 { width: 320, height: 460 }, { width: 780, height: 320 },
                 { width: 1440, height: 900 },
             ]) {
-                await open('Patterns/Turn dock', name, viewport, async page => {
+                await open('Patterns/Turn dock', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
                     await resources.waitFor()
@@ -671,7 +644,7 @@ async function main() {
                     assert.ok(await cards.evaluate(el => el.getBoundingClientRect().height >= 44))
                     assert.ok(await drop.evaluate(el => el.getBoundingClientRect().height >= 44))
                     assert.equal(await drop.evaluate(el => getComputedStyle(el).backgroundColor),
-                        name === 'Fixed round one' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)')
+                        edition === 'fixed' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)')
                     await dock.locator('.r1-drop-unavailable').waitFor()
                     assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
                     await dock.locator('.r1-select-hex').waitFor()
@@ -684,13 +657,13 @@ async function main() {
                     assert.equal(await cards.getAttribute('aria-expanded'), 'true')
                     const box = await dock.boundingBox()
                     assert.ok(box && box.x >= -1 && box.x + box.width <= viewport.width + 1, 'Dock must fit the viewport')
-                    await dock.screenshot({ path: path.join(output, 'current-turn-dock-' + name.replaceAll(' ', '-') + '-' + viewport.width + 'x' + viewport.height + '.png') })
-                })
+                    await dock.screenshot({ path: path.join(output, 'current-turn-dock-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png') })
+                }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
         }
         for (const name of ['Post movement / Dynamic', 'Post movement / Fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-                await open('Patterns/Turn dock', name, viewport, async page => {
+                await open('Patterns/Turn dock', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
                     assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
@@ -721,16 +694,16 @@ async function main() {
             assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
-        })
-        for (const [name, viewport, theme, options, choice, confirm] of [
-            ['Dynamic / free movement', { width: 1440, height: 900 }, 'light', 1, /Move.*Free/, 'Confirm move'],
-            ['Dynamic / hazardous movement', { width: 320, height: 568 }, 'dark', 1, /Move.*energy/, 'Confirm move'],
-            ['Fixed / move or Drop In', { width: 1440, height: 900 }, 'light', 2, /Drop In.*Player/, 'Choose dice'],
-            ['Fixed / full hex', { width: 390, height: 844 }, 'dark', 2, /Drop In.*Player/, 'Choose dice'],
-            ['Dynamic / protected opponent', { width: 768, height: 1024 }, 'light', 1, /Move/, 'Confirm move'],
-            ['Classic / movement', { width: 780, height: 320 }, 'dark', 1, /Move/, 'Confirm move'],
-            ['Classic / blocking Stone', { width: 320, height: 460 }, 'light', 0, null, null],
-            ['Classic / fixed dice', { width: 1440, height: 900 }, 'dark', 1, /Drop In.*Player/, 'Confirm Drop In'],
+        }, { theme: 'dark' })
+        for (const [name, viewport, theme, options, choice, confirm, edition] of [
+            ['Free movement', { width: 1440, height: 900 }, 'light', 1, /Move.*Free/, 'Confirm move', 'dynamic'],
+            ['Hazardous movement', { width: 320, height: 568 }, 'dark', 1, /Move.*energy/, 'Confirm move', 'dynamic'],
+            ['Move or Drop In (R1)', { width: 1440, height: 900 }, 'light', 2, /Drop In.*Player/, 'Choose dice', 'fixed'],
+            ['Full hex (R1)', { width: 390, height: 844 }, 'dark', 2, /Drop In.*Player/, 'Choose dice', 'fixed'],
+            ['Protected opponent (R1)', { width: 768, height: 1024 }, 'light', 1, /Move/, 'Confirm move', 'dynamic'],
+            ['Free movement', { width: 780, height: 320 }, 'dark', 1, /Move/, 'Confirm move', 'classic'],
+            ['Blocking Stone (Classic)', { width: 320, height: 460 }, 'light', 0, null, null, 'classic'],
+            ['Fixed dice (Classic)', { width: 1440, height: 900 }, 'dark', 1, /Drop In.*Player/, 'Confirm Drop In', 'classic'],
         ]) {
             await open('Patterns/Hex inspection', name, viewport, async page => {
                 const panel = page.locator('.r1-hex-inspector')
@@ -745,9 +718,9 @@ async function main() {
                     bounds.x + bounds.width <= viewport.width + 1 && bounds.y + bounds.height <= viewport.height + 1)
                 assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 2))
                 assert.equal(await panel.locator('.r1-hex-confirm').count(), 0)
-                if (name.includes('protected')) assert.match(await panel.innerText(), /Amulet/)
-                if (name.includes('blocking Stone')) assert.match(await panel.innerText(), /Blocks movement/)
-                if (name.includes('fixed dice')) assert.match(await panel.innerText(), /Fixed dice/)
+                if (name.includes('Protected')) assert.match(await panel.innerText(), /Amulet/)
+                if (name.includes('Blocking Stone')) assert.match(await panel.innerText(), /Blocks movement/)
+                if (name.includes('Fixed dice')) assert.match(await panel.innerText(), /Fixed dice/)
                 if (choice) {
                     const option = actions.getByRole('button', { name: choice }).first()
                     await option.click()
@@ -759,7 +732,7 @@ async function main() {
                 await panel.getByRole('button', { name: 'Close hex information' }).click()
                 await panel.waitFor({ state: 'detached' })
                 assert.equal(await review.getAttribute('data-review-closed'), 'true')
-            })
+            }, { edition, theme })
         }
         await open('Assets & Studio/3D library', 'Obstacles', { width: 1440, height: 900 }, async page => {
             await page.getByLabel('Interactive 3D obstacle model').waitFor()
@@ -806,21 +779,21 @@ async function main() {
         // Current gameplay shares the exact same local engine and fixtures.
         // Sample both themes, all editions/renderers and four viewport classes.
         const currentCases = [
-            ['Dynamic Random / 3D', { width: 1440, height: 900 }, '3D', 'light'],
-            ['Dynamic Random / 2D', { width: 320, height: 568 }, '2D', 'light'],
-            ['Fixed / 3D', { width: 780, height: 320 }, '3D', 'dark'],
-            ['Fixed / 2D', { width: 768, height: 1024 }, '2D', 'light'],
-            ['Classic / 3D', { width: 1440, height: 900 }, '3D', 'light'],
-            ['Classic / 2D', { width: 390, height: 844 }, '2D', 'dark'],
-            ['Dynamic Draft / 3D after setup', { width: 390, height: 844 }, '3D', 'dark'],
-            ['Dynamic Draft / 2D after setup', { width: 1440, height: 900 }, '2D', 'light'],
-            ['Seven players / compact roster', { width: 320, height: 568 }, '2D', 'light'],
+            ['Playable match', { width: 1440, height: 900 }, '3D', 'light', 'dynamic'],
+            ['Playable match', { width: 320, height: 568 }, '2D', 'light', 'dynamic'],
+            ['Playable match', { width: 780, height: 320 }, '3D', 'dark', 'fixed'],
+            ['Playable match', { width: 768, height: 1024 }, '2D', 'light', 'fixed'],
+            ['Playable match', { width: 1440, height: 900 }, '3D', 'light', 'classic'],
+            ['Playable match', { width: 390, height: 844 }, '2D', 'dark', 'classic'],
+            ['Playable match', { width: 390, height: 844 }, '3D', 'dark', 'draft'],
+            ['Playable match', { width: 1440, height: 900 }, '2D', 'light', 'draft'],
+            ['Seven players / compact roster', { width: 320, height: 568 }, '2D', 'light', 'dynamic'],
         ]
-        for (const [name, viewport, view, theme] of currentCases) {
+        for (const [name, viewport, view, theme, edition] of currentCases) {
             await open('Gameplay/Match', name, viewport, async page => {
                 const shell = page.locator('.sk-next-match')
                 assert.equal(await shell.getAttribute('data-theme'), theme)
-                if (name.startsWith('Dynamic Draft')) {
+                if (edition === 'draft') {
                     const targets = page.getByRole('group', { name: 'Available starting hexes' })
                     await targets.waitFor()
                     for (let i = 0; i < 3; i++) await targets.getByRole('button').first().click()
@@ -850,7 +823,7 @@ async function main() {
                 await history.click()
                 // In the actual 2D match, inspect a highlighted destination.
                 // Opening/closing the inspector must not dispatch a move.
-                if (view === '2D' && !name.startsWith('Classic')) {
+                if (view === '2D' && edition !== 'classic') {
                     const target = board.locator('.surf-map-2d g:has(> [data-target-highlight="move"]) > polygon[data-cell-id]').first()
                     if (await target.count()) {
                         await target.dispatchEvent('click')
@@ -862,15 +835,15 @@ async function main() {
                         await inspector.waitFor({ state: 'detached' })
                     }
                 }
-            })
+            }, { edition, theme, view: view.toLowerCase() })
         }
         // Exercise the actual manager toolbar, not just iframe URL globals.
         const manager = await browser.newPage({ viewport: { width: 1440, height: 900 } })
         manager.setDefaultTimeout(60000)
         try {
-            const first = find('Patterns/Card inspection', 'Dynamic / waiting')
-            const second = find('Patterns/Card inspection', 'Fixed / waiting')
-            await manager.goto(base + '/?path=/story/' + encodeURIComponent(first) + '&globals=surfKingTheme:light')
+            const first = find('Patterns/Card inspection', 'Waiting for turn')
+            const second = find('Components/Player HUD', 'Waiting viewer')
+            await manager.goto(base + '/?path=/story/' + encodeURIComponent(first) + '&globals=surfKingTheme:light;surfKingMode:dynamic')
             const frame = manager.frameLocator('#storybook-preview-iframe')
             await frame.locator('.sk-next-match[data-theme="light"]').waitFor()
             await frame.getByRole('button', { name: 'Show cards', exact: true }).click()
@@ -887,8 +860,12 @@ async function main() {
             assert.equal(await card.getAttribute('aria-label'), selected)
             assert.equal(await card.getAttribute('aria-pressed'), 'true')
             await detail.waitFor()
+            const modes = manager.getByRole('button', { name: /Game mode|Dynamic Random/ }).first()
+            await modes.click()
+            await manager.getByText('Fixed', { exact: true }).click()
+            await frame.locator('.sk-next-match[data-theme="dark"] .surf-match-r1').waitFor()
             await manager.locator('a[href*="' + second + '"]').first().click()
-            await frame.getByRole('button', { name: 'Show cards', exact: true }).waitFor()
+            await frame.getByRole('group', { name: /^Your resources:/ }).waitFor()
             await frame.locator('.sk-next-match[data-theme="dark"]').waitFor()
             await toolbar.click()
             await manager.getByText('Light', { exact: true }).click()
