@@ -17,6 +17,7 @@ import {
     DROP_IN_RANGE,
     r1AttackUnavailableReason,
     r1MaxAttackDice,
+    MAX_ENERGY,
 } from '../../game/r1/SurfKingR1'
 import { HexBadge, CardEffects, FeedbackIcon } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
@@ -193,7 +194,7 @@ function DropResultDice({ result, players, attackDice, defenseDice, revealFall }
                                     <span className="r1-dice-role" aria-hidden="true">
                                         {role}
                                     </span>
-                                    <EnergyMeter energy={energy} lost={loss} />
+                                    <EnergyMeter energy={energy} cap={MAX_ENERGY} lost={loss} />
                                 </div>
                             )}
                             {hasLoss && (
@@ -646,18 +647,13 @@ export default function R1Controls({
                               onClick={() => onTarget(G.players[id].cellPosition, id)}
                           >
                               <PlayerIcon playerId={id} variant="r1-hex-player-avatar" />
-                              <span className="r1-drop-target-energy" aria-hidden="true">
-                                  {Array.from({ length: 5 }, (_, i) => (
-                                      <span key={i} data-filled={i < G.players[id].energy}>
-                                          <FeedbackIcon kind="energy" />
-                                      </span>
-                                  ))}
-                              </span>
+                              <EnergyMeter energy={G.players[id].energy} cap={MAX_ENERGY} decorative
+                                  className="r1-drop-target-energy"/>
                               <DropInAdvantage
                                   odds={getDropInAdvantage(player.energy, G.players[id].energy, maxAttackDice)}
                               />
                               <span id={'r1-drop-target-' + id} className="r1-sr-only">
-                                  Hex {hexNumber(G.players[id].cellPosition, G.activeCellIds)}; {G.players[id].energy} of 5 energy;{' '}
+                                  Hex {hexNumber(G.players[id].cellPosition, G.activeCellIds)}; {G.players[id].energy} of {MAX_ENERGY} energy;{' '}
                                   {getDropInAdvantage(player.energy, G.players[id].energy, maxAttackDice)?.tone} with{' '}
                                   {maxAttackDice} {maxAttackDice === 1 ? 'die' : 'dice'}
                               </span>
@@ -1001,27 +997,9 @@ export default function R1Controls({
                                             playerId={selection.targetPlayerId}
                                             variant="r1-legend-player-avatar"
                                         />
-                                        <span
-                                            className="r1-drop-target-energy"
-                                            role="img"
-                                            aria-label={
-                                                'Player ' +
-                                                (selection.targetPlayerId + 1) +
-                                                ', ' +
-                                                selectedDefender.energy +
-                                                ' of 5 energy'
-                                            }
-                                        >
-                                            {Array.from({ length: 5 }, (_, i) => (
-                                                <span
-                                                    key={i}
-                                                    data-filled={i < selectedDefender.energy}
-                                                    aria-hidden="true"
-                                                >
-                                                    <FeedbackIcon kind="energy" />
-                                                </span>
-                                            ))}
-                                        </span>
+                                        <EnergyMeter energy={selectedDefender.energy} cap={MAX_ENERGY}
+                                            label={'Player ' + (selection.targetPlayerId + 1)}
+                                            className="r1-drop-target-energy"/>
                                     </div>
                                     <DiceChoices
                                         attackerEnergy={player.energy}

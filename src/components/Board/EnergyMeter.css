@@ -1,0 +1,81 @@
+/* A single resource indicator. Only density and inherited theme vary. */
+.sk-energy-meter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: clamp(3px, .35em, 6px);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0;
+    color: var(--sk-energy-ink, #ffe0a1);
+    font-size: .85em;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+.sk-energy-meter > .r1-feedback-icon {
+    width: 1em;
+    height: 1.15em;
+    flex: 0 0 1em;
+}
+.sk-energy-meter .sk-energy-segments {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sk-energy-meter .sk-energy-segments > span {
+    display: block;
+    box-sizing: border-box;
+    width: clamp(5px, .65em, 10px);
+    min-width: 3px;
+    height: .66em;
+    flex: 1 1 auto;
+    border-radius: 2px;
+    border: 1px solid var(--sk-energy-outline, #a4d5d4);
+    background: var(--sk-energy-empty, #3a606a);
+}
+.sk-energy-meter .sk-energy-segments > span[data-filled='true'] {
+    background: var(--sk-energy-fill, #ffd477);
+    border-color: var(--sk-energy-fill, #ffd477);
+}
+.sk-energy-meter .sk-energy-segments > span[data-lost='true'] {
+    border-color: var(--sk-energy-loss, #ffad96);
+    background: repeating-linear-gradient(135deg, transparent 0 2px, var(--sk-energy-loss, #ffad96) 2px 3px);
+}
+.sk-energy-meter .sk-energy-segments > span[data-gained='true'] {
+    background: var(--sk-energy-gain, #92e4b7);
+    border-color: var(--sk-energy-gain, #92e4b7);
+}
+.sk-energy-meter .sk-energy-value {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+}
+.sk-energy-meter[data-density='compact'] .sk-energy-segments {
+    display: none;
+}
+@media (max-width: 480px), (max-height: 420px) {
+    .sk-energy-meter[data-density='auto'] .sk-energy-segments {
+        display: none;
+    }
+}
+@keyframes sk-energy-resolved-loss {
+    from { transform: scale(1.2); opacity: .7; }
+    to { transform: scale(1); opacity: 1; }
+}
+.sk-energy-meter .sk-energy-segments > span[data-lost='true'] {
+    animation: sk-energy-resolved-loss 500ms ease-out both;
+}
+.r1-dice-event[data-reopened='true'] .sk-energy-meter .sk-energy-segments > span[data-lost='true'] {
+    animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-energy-meter .sk-energy-segments > span[data-lost='true'] { animation: none; }
+}

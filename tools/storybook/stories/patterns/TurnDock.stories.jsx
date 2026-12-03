@@ -22,7 +22,7 @@ export default {
         postMovement: { control: 'boolean' },
     },
     parameters: { docs: { description: { component:
-        'Real edition-specific controls and personal dock, isolated for visual review. Opening turn preserves the selected edition's rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
+        'Real edition-specific controls and personal dock, isolated for visual review. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
 }
 
 export const RoundOne = { name: 'Opening turn' }

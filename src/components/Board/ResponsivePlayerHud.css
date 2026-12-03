@@ -74,9 +74,9 @@
     .sk-player-hud .r1-sidebar-player-rank .r1-feedback-icon,
     .sk-player-hud .r1-sidebar-player-rank .r1-player-played,
     .sk-player-hud .r1-sidebar-hand-count .r1-feedback-icon { width: 10px; height: 10px; flex-basis: 10px; }
-    .sk-player-hud .r1-player-compact-energy { gap: 3px; font-size: 10px; min-width: 0; }
-    .sk-player-hud .r1-player-energy-segments { gap: 2px; min-width: 0; }
-    .sk-player-hud .r1-player-energy-segments > span { height: 5px; min-width: 0; }
+
+
+
     .sk-player-hud .r1-player-compact-state { font-size: 9px; gap: 2px; }
     .sk-player-hud .sk-bot-controls { grid-column: 1 / -1; justify-self: start; align-self: center; pointer-events: auto; }
     .sk-player-hud .sk-bot-controls button { min-width: 36px; min-height: 36px; padding: 3px; }
@@ -236,8 +236,8 @@
 }
 .sk-personal-copy {display:flex;flex-direction:column;flex:0 1 auto;min-width:0;line-height:1.2;}
 .sk-personal-copy small {color:var(--hud-mute);font-size:10px;}
-.sk-personal-resources .r1-player-compact-energy {width:78px;min-width:68px;flex:0 1 78px;}
-.sk-personal-resources .r1-player-energy-segments {min-width:20px;}
+
+
 .sk-personal-cards {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 .sk-personal-cards svg {width:15px;height:15px;}
 
@@ -392,11 +392,11 @@
 @media (max-width:480px) {
     .sk-personal-dock {gap:3px 6px;padding:4px 6px;max-width:100%;}
     .sk-personal-resources {gap:5px;flex-wrap:nowrap;}
-    .sk-personal-player-label,.sk-personal-status-extra,
-    .sk-personal-resources .r1-player-energy-segments,
-    .sk-personal-dock .r1-hand-toggle .r1-rail-copy,
-    .sk-personal-dock .sk-compact-control-label {display:none;}
-    .sk-personal-resources .r1-player-compact-energy {width:auto;min-width:0;flex:0 0 auto;gap:3px;}
+.sk-personal-player-label,
+.sk-personal-status-extra,
+.sk-personal-dock .r1-hand-toggle .r1-rail-copy,
+.sk-personal-dock .sk-compact-control-label {display:none;}
+
     .sk-personal-resources .r1-player-avatar {width:24px;height:24px;flex-basis:24px;}
     .surf-match .sk-personal-dock .r1-hand-toggle,
     .surf-match .sk-personal-dock .r1-drop-shortcut {
@@ -439,3 +439,7 @@
     .surf-match .sk-classic-card-info {min-height:44px;}
     .sk-hand-card-information {max-width:100%;}
 }
+
+/* Placement only: EnergyMeter owns its appearance. */
+.r1-player-badge .sk-energy-meter { width: 100%; }
+.sk-personal-resources .sk-energy-meter { flex: 0 1 auto; }

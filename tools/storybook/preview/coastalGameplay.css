@@ -43,19 +43,14 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
-.sk-next-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon),
-.sk-next-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-energy {
+.sk-next-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
     color: var(--sk-next-action);
 }
 .sk-next-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-hand-count, .r1-player-compact-state) {
     color: var(--sk-next-text);
 }
-.sk-next-match .sk-player-hud-roster .r1-player-energy-segments > span {
-    background: var(--sk-next-edge);
-}
-.sk-next-match .sk-player-hud-roster .r1-player-energy-segments > span[data-filled='true'] {
-    background: var(--sk-next-action);
-}
+
+
 .sk-next-match .surf-match .sk-player-hud .sk-roster-toggle {
     min-height: 44px;
 }
@@ -85,15 +80,9 @@
     border-radius: 10px;
     padding: 3px 6px;
 }
-.sk-next-match .sk-personal-resources .r1-player-compact-energy {
-    color: var(--sk-next-action);
-}
-.sk-next-match .sk-personal-resources .r1-player-energy-segments > span {
-    background: var(--sk-next-edge);
-}
-.sk-next-match .sk-personal-resources .r1-player-energy-segments > span[data-filled='true'] {
-    background: var(--sk-next-action);
-}
+
+
+
 .sk-next-match .sk-personal-resources .sk-personal-cards {
     color: var(--sk-next-text);
 }
@@ -248,14 +237,11 @@
 .sk-next-match .r1-hex-inspector .r1-hex-capacity i {
     border-color: var(--sk-next-muted);
 }
-.sk-next-match .r1-hex-inspector .r1-hex-capacity i[data-occupied='true'],
-.sk-next-match .r1-hex-inspector .r1-energy-meter > span[data-filled='true'] {
+.sk-next-match .r1-hex-inspector .r1-hex-capacity i[data-occupied='true'] {
     background: var(--sk-next-action);
     border-color: var(--sk-next-action);
 }
-.sk-next-match .r1-hex-inspector .r1-energy-meter > span[data-filled='false'] {
-    background: var(--sk-next-edge);
-}
+
 .sk-next-match .r1-hex-inspector .r1-effect-chip {
     background: var(--sk-next-raised);
     color: var(--sk-next-text);
@@ -416,8 +402,8 @@
 .sk-next-match .surf-match .r1-hex-capacity i[data-occupied='true'] {
     background: var(--sk-next-action); border-color: var(--sk-next-action);
 }
-.sk-next-match .surf-match .r1-energy-meter > span[data-filled] { background: var(--sk-next-edge); }
-.sk-next-match .surf-match .r1-energy-meter > span[data-filled='true'] { background: var(--sk-next-action); }
+
+
 
 /* Compact contextual inspection: facts first, actual available options second.
    Keep the selected hex connector and explicit confirmation behavior. */
@@ -538,4 +524,14 @@
     .sk-next-match .surf-match .sk-player-hud .r1-round-order {
         gap: 6px;
     }
+}
+
+/* Shared energy palette, inherited by every meter. */
+.sk-next, .sk-next-match {
+    --sk-energy-ink: var(--sk-next-accent-ink);
+    --sk-energy-fill: var(--sk-next-action);
+    --sk-energy-empty: var(--sk-next-raised);
+    --sk-energy-outline: var(--sk-next-muted);
+    --sk-energy-loss: var(--sk-next-danger);
+    --sk-energy-gain: var(--sk-next-positive);
 }

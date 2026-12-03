@@ -16,7 +16,7 @@ export default function PersonalResources({ G, ctx, controllers, viewerPlayerId,
         <PlayerIcon playerId={Number(id)}/>
         <span className="sk-personal-copy"><strong><span className="sk-personal-player-label">Player {Number(id) + 1} · </span>You</strong>
             <small>{active ? 'Your turn' : <>Waiting<span className="sk-personal-status-extra"> for your turn</span></>}</small></span>
-        <PlayerEnergy energy={player.energy} cap={cap}/>
+        <PlayerEnergy energy={player.energy} cap={cap} density="auto"/>
         {showCardCount && <span className="sk-personal-cards" aria-hidden="true"><FeedbackIcon kind="cards"/>{player.cards.length}</span>}
     </div>
 }
