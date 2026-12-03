@@ -12,7 +12,7 @@ function CoastalMatch({ theme, ...args }) {
 }
 
 export default {
-    title: 'Gameplay/Match',
+    title: 'Gameplay/Match', id: 'current-gameplay-match',
     component: CoastalMatch,
     args: { edition: 'dynamic', numPlayers: 4, view: '3d', bots: false, theme: 'light' },
     argTypes: {
