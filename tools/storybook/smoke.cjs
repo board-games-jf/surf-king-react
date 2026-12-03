@@ -36,6 +36,36 @@ async function assertThemeText(locator, expectedSurface) {
     assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
 }
 
+// Keep the existing light/dark test matrix using global values instead of story args.
+const darkThemeCases = {
+    "Components/Player HUD": [
+        "Dynamic / waiting viewer",
+        "Fixed / active viewer",
+        "Classic / waiting viewer"
+    ],
+    "Patterns/Turn dock": [
+        "Fixed round one",
+        "Waiting viewer",
+        "Post movement / Fixed"
+    ],
+    "Patterns/Card inspection": [
+        "Fixed / waiting",
+        "Classic / opening phase"
+    ],
+    "Patterns/Hex inspection": [
+        "Dynamic / hazardous movement",
+        "Fixed / full hex",
+        "Classic / movement",
+        "Classic / fixed dice"
+    ],
+    "Gameplay/Match": [
+        "Fixed / 3D",
+        "Classic / 2D",
+        "Dynamic Draft / 3D after setup",
+        "Solo with bots"
+    ]
+}
+
 async function main() {
     const response = await fetch(base + '/index.json')
     assert.ok(response.ok, 'Storybook index must be served')
@@ -50,6 +80,7 @@ async function main() {
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
     try {
         async function open(title, name, viewport, check) {
+            const theme = darkThemeCases[title]?.includes(name) ? 'dark' : 'light'
             const id = find(title, name)
             const page = await browser.newPage({ viewport })
             const errors = []
@@ -57,7 +88,7 @@ async function main() {
             page.setDefaultTimeout(60000)
             try {
                 console.log('Checking ' + id + ' at ' + viewport.width + 'x' + viewport.height)
-                await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story')
+                await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story&globals=surfKingTheme:' + theme)
                 await check(page)
                 assert.deepEqual(errors, [], id + ' must render without uncaught errors')
                 await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
@@ -194,7 +225,7 @@ async function main() {
                 assert.equal(await page.getByRole('button', { name: 'Play online', exact: true }).count(), 0)
                 assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'light')
                 await page.getByRole('button', { name: /Dark/ }).click()
-                assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'dark')
+                await page.locator('.sk-next[data-theme="dark"]').waitFor()
                 assert.equal(await logo.getAttribute('src'), originalSrc)
                 assert.equal(await primary.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(117, 223, 212)')
                 await page.getByRole('button', { name: 'Sign in with Google' }).click()
@@ -211,7 +242,7 @@ async function main() {
                 await page.getByRole('button', { name: 'Sign out', exact: true }).click()
                 await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
                 await page.getByRole('button', { name: /Light/ }).click()
-                assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'light')
+                await page.locator('.sk-next[data-theme="light"]').waitFor()
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
         }
@@ -265,6 +296,7 @@ async function main() {
                 assert.ok(await sceneryControl.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))
                 for (const theme of ['light', 'dark']) {
                     await shell.locator('.sk-next-theme button').nth(theme === 'light' ? 0 : 1).click()
+                    await page.locator('.sk-next[data-theme="' + theme + '"]').waitFor()
                     for (const [locale, google, guest] of [
                         ['pt-PT', 'Iniciar sessão com Google', 'Continuar como convidado'],
                         ['pt-BR', 'Entrar com Google', 'Continuar como convidado'],
@@ -438,6 +470,7 @@ async function main() {
                     await page.waitForFunction(locale => document.querySelector('.sk-next')?.lang === locale, locale)
                     for (const theme of ['light','dark']) {
                         await page.locator('.sk-next-theme button').nth(theme === 'light' ? 0 : 1).click()
+                        await page.locator('.sk-next[data-theme="' + theme + '"]').waitFor()
                         assert.equal(await controls.locator('.sk-controller-option').count(), 24)
                         assert.equal(await controls.locator('[aria-pressed="true"]').count(), 6)
                         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -464,6 +497,7 @@ async function main() {
                 await cards.first().waitFor()
                 for (const theme of ['Light', 'Dark']) {
                     await page.getByRole('button', { name: theme, exact: true }).click()
+                    await page.locator('.sk-next[data-theme="' + theme.toLowerCase() + '"]').waitFor()
                     await assertUniformCards(cards, 14)
                     const groups = await page.locator('[data-card-category]').evaluateAll(nodes => nodes.map(el => ({
                         tone: el.dataset.cardCategory, cards: [...el.children].map(card => card.dataset.cardTone),
@@ -507,17 +541,7 @@ async function main() {
                 await inspect.click()
                 await detail.waitFor()
                 assert.equal(await inspect.getAttribute('aria-pressed'), 'true')
-                await assertThemeText(detail.locator('p'), theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
-                if (name.endsWith('/ waiting')) {
-                    assert.match(await detail.innerText(), /Read only/)
-                    const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
-                    await assertThemeText(detail.locator('small'), raised)
-                    await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
-                    await assertThemeText(page.locator('.sk-personal-dock .sk-personal-copy small'),
-                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
-                    assert.equal(await page.locator('.sk-personal-dock').evaluate(el => getComputedStyle(el).backgroundColor),
-                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
-                }
+                if (name.endsWith('/ waiting')) assert.match(await detail.innerText(), /Read only/)
                 await page.getByRole('button', { name: 'Close card information' }).click()
                 await detail.waitFor({ state: 'detached' })
             })
@@ -615,7 +639,17 @@ async function main() {
                 await inspect.click()
                 await detail.waitFor()
                 assert.equal(await inspect.getAttribute('aria-pressed'), 'true')
-                if (name.endsWith('/ waiting')) assert.match(await detail.innerText(), /Read only/)
+                await assertThemeText(detail.locator('p'), theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                if (name.endsWith('/ waiting')) {
+                    assert.match(await detail.innerText(), /Read only/)
+                    const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
+                    await assertThemeText(detail.locator('small'), raised)
+                    await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
+                    await assertThemeText(page.locator('.sk-personal-dock .sk-personal-copy small'),
+                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                    assert.equal(await page.locator('.sk-personal-dock').evaluate(el => getComputedStyle(el).backgroundColor),
+                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                }
                 await page.getByRole('button', { name: 'Close card information' }).click()
                 await detail.waitFor({ state: 'detached' })
             })

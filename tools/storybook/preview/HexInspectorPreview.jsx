@@ -7,7 +7,7 @@ import CoastalGameSurface from './CoastalGameSurface'
 
 // The same inspector and placement helper are mounted by Board in both views.
 // Selection is local UI state; confirming captures a key, never a game move.
-export default function HexInspectorPreview({ edition, scenario, theme }) {
+export default function HexInspectorPreview({ edition, scenario }) {
     const { G, ctx, id } = useMemo(() => hexInspectionFixture(edition, scenario), [edition, scenario])
     const inspection = useMemo(() => getEditionHexInspection(G, ctx, id), [G, ctx, id])
     const [viewport, setViewport] = useState(() => [window.innerWidth, window.innerHeight])
@@ -20,7 +20,7 @@ export default function HexInspectorPreview({ edition, scenario, theme }) {
     }, [])
     const [width, height] = viewport
     const placement = placeHexInspector(width, height, width / 2, height / 2)
-    return <CoastalGameSurface theme={theme}>
+    return <CoastalGameSurface>
         <div className={'surf-match sk-hex-review ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}
             data-confirmed-option={confirmed} data-review-closed={closed}>
             {!closed && <HexInspector {...inspection} placement={placement}

@@ -1,3 +1,6 @@
+import React from 'react'
+import { useGlobals } from '@storybook/preview-api'
+import { ReviewThemeProvider } from '../preview/ReviewTheme'
 import '../../../src/index.css'
 import '../../../src/components/Board/Board.css'
 import '../../../src/components/Board/R1Hud.css'
@@ -5,7 +8,27 @@ import '../../../src/components/Board/ResponsivePlayerHud.css'
 
 const size = (name, width, height, type) => ({ name, styles: { width: width + 'px', height: height + 'px' }, type })
 
+// A theme update must not remount or reset the current story.
+function withReviewTheme(Story) {
+    const [globals, updateGlobals] = useGlobals()
+    return <ReviewThemeProvider theme={globals.surfKingTheme} setTheme={theme => updateGlobals({ surfKingTheme: theme })}>
+        <Story/>
+    </ReviewThemeProvider>
+}
+
 export default {
+    globalTypes: {
+        surfKingTheme: {
+            description: 'Surf King theme (current player-facing stories)',
+            toolbar: {
+                title: 'Theme', icon: 'circlehollow',
+                items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }],
+                dynamicTitle: false,
+            },
+        },
+    },
+    initialGlobals: { surfKingTheme: 'light' },
+    decorators: [withReviewTheme],
     parameters: {
         layout: 'fullscreen',
         viewport: {

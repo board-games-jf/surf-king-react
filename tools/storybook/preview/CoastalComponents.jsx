@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { cardArt } from '../../../src/components/Board/r1CardArt'
 import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import BeachAmbient from './BeachAmbient'
+import { useReviewTheme } from './ReviewTheme'
 import LanguagePicker from './LanguagePicker'
 import { englishHomeText } from './homeLocale'
 import SunIcon from '@material-ui/icons/Brightness7'
@@ -29,7 +30,7 @@ export function Seat({ color, number, children }) {
     return <div className="sk-next-seat"><span className="sk-next-seat-dot" style={{ backgroundColor: color }} aria-hidden="true"/><strong>Player {number}</strong>{children}</div>
 }
 export function Shell({ children, onHome, heroBrand = false, t = englishHomeText, locale, onLocaleChange, changingLocale = false }) {
-    const [theme, setTheme] = useState('light')
+    const [theme, setTheme] = useReviewTheme()
     const [paused, setPaused] = useState(false)
     return <div className="sk-next" lang={locale || "en"} data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
         <Brand compact={heroBrand}/>
