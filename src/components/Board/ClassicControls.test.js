@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ClassicControls from './ClassicControls'
+import { SurfboardHudContext } from './PlayerControlDock'
 import { setup } from '../../game/SurfKingGame'
 
 test('Classic shows actual four-energy cap, fixed ordinals, hand counts and only the current hand', () => {
@@ -130,4 +131,22 @@ test('Classic dice label the combat roles and preserve zero-valued dice', () => 
     G.defDices = [2, 0]
     render(<ClassicControls G={G} ctx={ctx} moves={{}}/>)
     expect(screen.getByText('Attacker 5 · 0 / Defender 2 · 0')).toBeInTheDocument()
+})
+
+
+test('Classic surfboard opens only the waiting viewer hand and retains Classic capacity', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.players[0].cards = [{ Name: 'Energy' }]
+    G.players[1].cards = [{ Name: 'Jumping' }]
+    const onCard = jest.fn()
+    render(<SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} onCard={onCard}
+        viewerPlayerId={1} initialHandOpen initialInspectionIndex={0}/></SurfboardHudContext.Provider>)
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock.querySelector('.sk-surfboard-core')).toContainElement(screen.getByRole('group', { name: /Your resources: Player 2, 4 of 4 energy/ }))
+    expect(screen.getByRole('group', { name: 'Player 2 hand' })).not.toHaveTextContent('Energy')
+    expect(screen.getByRole('status', { name: 'Card information' })).toHaveTextContent('Jumping')
+    expect(onCard).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide cards' }))
+    expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
 })

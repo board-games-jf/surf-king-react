@@ -27,13 +27,48 @@ async function assertThemeText(locator, expectedSurface) {
             return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
         }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0)
         let background = style.backgroundColor
-        for (let parent = el.parentElement; rgb(background)[3] === 0 && parent; parent = parent.parentElement)
+        for (let parent = el.parentElement; rgb(background)[3] === 0 && parent; parent = parent.parentElement) {
+            if (parent.classList.contains('sk-surfboard-core')) {
+                background = getComputedStyle(parent.querySelector('.sk-surfboard-outline')).fill
+                break
+            }
             background = getComputedStyle(parent).backgroundColor
+        }
         const a = lum(style.color), b = lum(background)
         return { text: el.textContent.trim(), foreground: style.color, background, ratio: (Math.max(a,b)+.05)/(Math.min(a,b)+.05) }
     })
     if (expectedSurface) assert.equal(result.background, expectedSurface, JSON.stringify(result))
     assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
+}
+
+async function assertSurfboardCore(dock) {
+    const core = dock.locator('.sk-surfboard-core')
+    const deck = core.locator('.sk-surfboard-deck-slot')
+    const resources = core.locator('.sk-personal-resources')
+    await deck.waitFor()
+    const avatar = await resources.locator('.r1-player-avatar').boundingBox()
+    const outline = await deck.boundingBox()
+    const meter = await resources.locator('.sk-energy-meter').boundingBox()
+    assert.ok(avatar && outline && meter)
+    const center = avatar.x + avatar.width / 2
+    assert.ok(Math.abs(center - (outline.x + outline.width / 2)) <= 2, 'Medallion is centered on the board')
+    assert.ok(avatar.y < outline.y - 8 && avatar.y + avatar.height > outline.y + 8,
+        'Medallion overlaps the upper rail, rather than sitting entirely inside the board')
+    assert.ok(meter.y >= avatar.y + avatar.height &&
+        Math.abs(meter.x + meter.width / 2 - center) <= 2, 'Energy remains below the medallion')
+    assert.equal(await resources.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+    assert.equal(await deck.getAttribute('aria-hidden'), 'true')
+    assert.equal(await core.locator('.sk-surfboard-outline').count(), 1)
+    const inventory = core.locator('.sk-surfboard-inventory')
+    const button = inventory.locator('button.r1-hand-toggle')
+    if (await button.count()) {
+        assert.equal(await button.count(), 1)
+        const box = await button.boundingBox()
+        assert.ok(box && box.width >= 44 && box.height >= 44 && box.x + box.width <= avatar.x + 2,
+            'Inventory stays left of the medallion')
+    }
+    await assertThemeText(resources.locator('.sk-personal-copy small'))
+    return outline
 }
 
 async function main() {
@@ -411,7 +446,8 @@ async function main() {
                 const activeId = playerId(await active.getAttribute('aria-label'))
                 assert.equal(viewerId === activeId, !waiting)
                 assert.match(await resources.locator('.sk-personal-copy small').innerText(), waiting ? /Waiting/ : /Your turn/)
-                assert.equal(await resources.evaluate(el => getComputedStyle(el).backgroundColor),
+                await assertSurfboardCore(shell.getByRole('group', { name: 'Player control dock' }))
+                assert.equal(await shell.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
                     theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(17, 51, 69)')
                 for (const avatar of await shell.locator('.r1-player-badge .r1-player-avatar').all())
                     await assertThemeText(avatar)
@@ -653,7 +689,7 @@ async function main() {
                     await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
                     await assertThemeText(page.locator('.sk-personal-dock .sk-personal-copy small'),
                         theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
-                    assert.equal(await page.locator('.sk-personal-dock').evaluate(el => getComputedStyle(el).backgroundColor),
+                    assert.equal(await page.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
                         theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
                 }
                 await page.getByRole('button', { name: 'Close card information' }).click()
@@ -669,6 +705,7 @@ async function main() {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
                     await resources.waitFor()
+                    await assertSurfboardCore(dock)
                     const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
                     const drop = dock.getByRole('button', { name: 'Drop In', exact: true })
                     await cards.waitFor()
@@ -701,21 +738,28 @@ async function main() {
                     await result.waitFor()
                     assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
                     assert.equal(await result.locator('[data-role="defender"] .r1-dice-role').innerText(), 'Defender')
-                    await page.getByRole('button', { name: 'Close dice result' }).click()
                     const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const before = await assertSurfboardCore(dock)
+                    assert.ok(await dock.locator('.sk-surfboard-tray').isVisible())
+                    assert.ok(await dock.locator('.sk-surfboard-tray').locator('[aria-label="Drop In dice results"]').count())
+                    await page.getByRole('button', { name: 'Close dice result' }).click()
+                    await dock.locator('.sk-surfboard-tray').waitFor({ state: 'hidden' })
+                    const after = await assertSurfboardCore(dock)
+                    assert.ok(Math.abs(before.width - after.width) <= 2 && Math.abs(before.x - after.x) <= 2,
+                        'Closing the dice tray preserves the deck width and horizontal anchor')
                     const row = dock.locator('.r1-turn-summary')
                     await row.getByRole('button', { name: 'End turn' }).waitFor()
                     await row.getByRole('button', { name: 'Reopen dice result' }).waitFor()
-                    const boxes = await row.locator(':scope > button, :scope > .r1-turn-card > button').evaluateAll(buttons =>
+                    const boxes = await row.locator(':scope > button').evaluateAll(buttons =>
                         buttons.filter(b => b.getClientRects().length).map(b => {
                             const r = b.getBoundingClientRect()
                             return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
                         }))
-                    assert.equal(boxes.length, 4)
+                    assert.equal(boxes.length, 3)
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
                     if (viewport.width >= 1200 && viewport.height >= 651) {
-                        const hand = await row.locator('.r1-turn-card > button').boundingBox()
+                        const hand = await dock.locator('.sk-surfboard-inventory button.r1-hand-toggle').boundingBox()
                         const avatar = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
                         const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
                         assert.ok(hand && avatar && endTurn && hand.x < avatar.x && endTurn.x > avatar.x,
@@ -763,19 +807,7 @@ async function main() {
                 const meter = await energy.boundingBox()
                 assert.ok(avatar && meter)
                 await assertThemeText(resources.locator('.r1-player-avatar'))
-                if (viewport.width >= 1200 && viewport.height >= 651) {
-                    const deck = dock.locator('.sk-surfboard-deck')
-                    await deck.waitFor()
-                    assert.equal(await deck.getAttribute('aria-hidden'), 'true')
-                    assert.equal(await deck.locator('.sk-surfboard-outline').count(), 1)
-                    const meterBounds = await resources.locator('.sk-energy-meter').boundingBox()
-                    assert.ok(avatar.width >= 52 && cardBounds.x < avatar.x &&
-                        meterBounds.y >= avatar.y + avatar.height &&
-                        Math.abs((meterBounds.x + meterBounds.width / 2) - (avatar.x + avatar.width / 2)) <= 2,
-                        'Roomy HUD keeps the life meter under the medallion and the hand on the left')
-                } else {
-                    assert.ok(cardBounds.x >= bounds.x, 'Compact hand stays on the right')
-                }
+                await assertSurfboardCore(dock)
                 const identity = await resources.getAttribute('aria-label')
                 await card.click()
                 await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
@@ -814,7 +846,9 @@ async function main() {
                 await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
                 assert.equal(await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).isEnabled(), true)
                 assert.match(await dock.locator('.sk-energy-value').innerText(), /0\/5/)
-                assert.equal(await dock.locator('.sk-surfboard-deck').isVisible(), false)
+                await assertSurfboardCore(dock)
+                assert.ok(await dock.locator('.sk-surfboard-tray').isVisible())
+                assert.ok(await dock.locator('.sk-surfboard-tray').getByRole('group', { name: 'Recovery options' }).count())
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }

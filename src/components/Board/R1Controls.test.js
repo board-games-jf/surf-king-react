@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, within, fireEvent, act } from '@testing-library/react'
 import R1Controls from './R1Controls'
+import { SurfboardHudContext } from './PlayerControlDock'
 import { getR1HexFeedback } from './r1HexFeedback'
 import { createR1Deck, setupR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
 
@@ -1454,4 +1455,56 @@ test('one control dock survives normal, conquest, recovery and blocked action mo
     expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeInTheDocument()
     expect(within(dock).queryByRole('group', { name: 'Recovery options' })).not.toBeInTheDocument()
     expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+})
+
+
+test('surfboard core persists while recovery and post-movement actions change', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const moves = { recover: jest.fn(), useCard: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), initialHandOpen: false }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const core = dock.querySelector('.sk-surfboard-core')
+    const inventory = core.querySelector('.sk-surfboard-inventory')
+    const tray = dock.querySelector('.sk-surfboard-tray')
+    const identity = within(core).getByRole('group', { name: /Your resources: Player 1/ })
+    expect(within(inventory).getByRole('button', { name: 'Show cards' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    expect(tray).toBeEmptyDOMElement()
+    G.currentMove = 'swap_attack'
+    G.turn = 2
+    G.moved = true
+    rerender(frame())
+    expect(core.querySelector('.sk-surfboard-actions')).toContainElement(screen.getByRole('button', { name: 'End turn' }))
+    G.currentMove = 'recover'
+    G.players[0].energy = 0
+    rerender(frame())
+    expect(dock.querySelector('.sk-surfboard-core')).toBe(core)
+    expect(within(core).getByRole('group', { name: /Your resources: Player 1/ })).toBe(identity)
+    expect(tray).toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
+    expect(within(inventory).getByRole('button', { name: /^(Show|Hide) cards$/ })).toBeInTheDocument()
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    fireEvent.click(within(tray).getByRole('button', { name: 'Recover free (1 energy)' }))
+    expect(moves.recover).toHaveBeenCalledTimes(1)
+})
+
+test('initial read-only inspection is private and can be closed normally', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Stone')]
+    G.players[1].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    const moves = { useCard: jest.fn() }
+    render(<SurfboardHudContext.Provider value={true}><R1Controls G={G} ctx={ctx} moves={moves} selection={null}
+        setSelection={jest.fn()} onTarget={jest.fn()} viewerPlayerId={1} initialHandOpen initialInspectionIndex={0}/></SurfboardHudContext.Provider>)
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(hand).toHaveTextContent('Amulet')
+    expect(hand).not.toHaveTextContent('Stone')
+    expect(screen.getByRole('status', { name: 'Card information' })).toHaveTextContent('Amulet')
+    expect(moves.useCard).not.toHaveBeenCalled()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Hide cards' }))
+    expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
 })
