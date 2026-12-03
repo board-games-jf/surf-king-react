@@ -47,11 +47,15 @@ Avoid redundant screens, forced cosmetic editing and unnecessary choices. Show t
 | Signed out | Google and Guest directly on Home, without an extra Play Online screen. |
 | Guest | Reveal nickname inline; explain retained browser session and inability to recover by nickname; continue after successful verified entry. |
 | Google | Real OAuth consent/callback; use saved profile or valid provider defaults; show required missing fields or save errors only when necessary. |
-| Signed in | Friends, Bots, Resume when available; Quick Play remains disabled/Coming soon. |
+| Signed in | One Play entry, Join game, Resume when available; Quick Play remains disabled/Coming soon. |
 | Existing session/match | Restore session and prioritize recovery/Resume without asking for sign-in again unnecessarily. |
 | Profile | Edit nickname/avatar on demand; keep saved preferences and Guest sign-out warning. |
 
 The Home stories currently simulate a successful identity and profile save; play choices are local selection states, not actual room/match entry. Before production enablement, reuse the real adapter and preserve verified subject, profile persistence, membership/invite authorization, private information, pending/error/reconnect states and hosted Guest-to-Google linking gate. See the online architecture. Do not remove essential validation to reduce clicks.
+
+### Unified online setup (SK-DEC-107)
+
+Use a single Play button instead of separate Friends/Bots menus. Preserve Join game for an invitation and prioritize Resume for an existing match. One participant setup supports 2–7 players, host always Human, each opponent Human or Easy/Medium/Hard bot. Default new bots to Hard. All bots preserves customized bot difficulty and converts Human opponent draft slots to Hard; All humans converts opponent draft slots to Human. Only change unoccupied draft slots, never an admitted human. Reuse PlayerControllerPicker; keep the same stable IDs and original player colors. If all opponents are bots, emit the existing createSolo setup; otherwise create a private invite-only room and require normal readiness. No public room discovery or new matchmaking. Medium takeover after explicit abandonment remains unchanged. The Storybook candidate emits scenario actions only; production auth, invitation, admission and start commands are not connected.
 
 ## 5. End-to-end adoption
 
