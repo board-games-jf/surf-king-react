@@ -337,6 +337,47 @@ async function main() {
             await page.getByRole('button', { name: 'Quitter le salon' }).click()
             await page.getByRole('button', { name: 'Jouer', exact: true }).waitFor()
         })
+        // Isolated shared HUD: real seeded state, independent viewer identity,
+        // round progress, responsive disclosure and both coastal surfaces.
+        for (const [name, viewport, count, waiting, theme] of [
+            ['Dynamic / active viewer', { width: 1440, height: 900 }, 4, false, 'light'],
+            ['Dynamic / waiting viewer', { width: 320, height: 568 }, 4, true, 'dark'],
+            ['Fixed / active viewer', { width: 768, height: 1024 }, 4, false, 'dark'],
+            ['Fixed / waiting viewer', { width: 780, height: 320 }, 4, true, 'light'],
+            ['Classic / active viewer', { width: 1440, height: 900 }, 4, false, 'light'],
+            ['Classic / waiting viewer', { width: 390, height: 844 }, 4, true, 'dark'],
+            ['Seven players / compact roster', { width: 320, height: 568 }, 7, false, 'light'],
+        ]) {
+            await open('Components/Player HUD', name, viewport, async page => {
+                const shell = page.locator('.sk-next-match')
+                const resources = shell.getByRole('group', { name: /^Your resources: Player / })
+                await resources.waitFor()
+                assert.equal(await shell.getAttribute('data-theme'), theme)
+                const round = shell.getByRole('progressbar', { name: 'Completed turns this round' })
+                assert.equal(Number(await round.getAttribute('aria-valuemax')), count)
+                assert.ok(Number(await round.getAttribute('aria-valuenow')) >= 0)
+                const roster = shell.locator('.sk-roster-toggle')
+                if (await roster.getAttribute('aria-expanded') === 'false') await roster.click()
+                await page.waitForFunction(count => document.querySelectorAll('.sk-next-match .r1-player-badge').length === count, count)
+                const active = shell.locator('.r1-player-badge[aria-current="step"]')
+                assert.equal(await active.count(), 1)
+                const playerId = label => label.match(/Player (\d+)/)[1]
+                const viewerId = playerId(await resources.getAttribute('aria-label'))
+                const activeId = playerId(await active.getAttribute('aria-label'))
+                assert.equal(viewerId === activeId, !waiting)
+                assert.match(await resources.locator('.sk-personal-copy small').innerText(), waiting ? /Waiting/ : /Your turn/)
+                assert.equal(await resources.evaluate(el => getComputedStyle(el).backgroundColor),
+                    theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(17, 51, 69)')
+                const colors = await shell.locator('.r1-player-badge').evaluateAll(nodes =>
+                    nodes.map(el => el.style.getPropertyValue('--r1-player-color')))
+                assert.equal(new Set(colors).size, count)
+                const identity = await resources.getAttribute('aria-label')
+                await roster.click()
+                assert.equal(await roster.getAttribute('aria-expanded'), 'false')
+                assert.equal(await resources.getAttribute('aria-label'), identity)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            })
+        }
         await open('Components/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
             const wrapper = page.locator('.sk-controller-review-width')
             const control = wrapper.locator('.sk-controller-carousel')

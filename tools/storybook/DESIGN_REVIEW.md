@@ -12,7 +12,7 @@ Current direction: [UX/UI guidelines](../../docs/UX_UI.md), SK-DEC-109. Legacy s
 | Setup | MatchSetup, PlayerControllerPicker | Screens / Online / Match setup | Real solo/mixed room creation; local setup redesign |
 | Lobby | PrivateRooms | Screens / Online / Private room | Real membership, invite, readiness, reconnect and start |
 | Match, draft, renderer | LocalHistoryGame, SessionBoard, DraftBoard, Board | Gameplay / Match; Legacy / Gameplay / Match | First coastal composition added; detailed HUD, feedback, camera, inspector, history, result and localization review; browser parity pending |
-| Hand inspection/discard/turn/HUD | Actual shared game components | Gameplay / Match (shared live components); Legacy / Gameplay | Detailed design and migration without changing card structure/rules |
+| Hand inspection/discard/turn/HUD | Actual shared game components | Components / Player HUD; Gameplay / Match (shared live components); Legacy / Gameplay | Coastal round/roster/resource band candidate; detailed actions, hand inspection, discard, combat and feedback design/localization pending |
 | Obstacles | ObstacleGalleryPage, live model factory | Assets & Studio / 3D library / Obstacles | Verify all models, controls and route migration |
 | Surfboards, surfers, pose/hand rig | SurferStudioPage, ArtReviewPage | Assets & Studio / 3D library / Surfers, boards, poses and hands | Verify GLB, both hands, pose and persistence isolation; distinguish player customization |
 | Full 3D board | BoardCatalogPage, Board3D | Assets & Studio / 3D library / Board catalog | Verify tool parity and route migration |

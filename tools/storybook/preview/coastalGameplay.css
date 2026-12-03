@@ -61,6 +61,45 @@
     min-height: 44px;
 }
 
+/* Keep the round segments and the persistent personal resources legible in
+   both themes. The original player icon and numerical energy/card counts
+   remain untouched. Only this resource band changes surface, not the
+   surrounding decision/feedback panels or original card artwork. */
+.sk-next-match .surf-match .r1-hud-brand .r1-round-progress-label {
+    border-color: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span {
+    background: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span[data-status='played'] {
+    background: var(--sk-next-action);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span[data-status='now'] {
+    background: var(--sk-next-sun);
+    box-shadow: inset 0 0 0 1px var(--sk-next-muted);
+}
+.sk-next-match .surf-match .sk-personal-dock .sk-personal-resources {
+    --hud-ink: var(--sk-next-text);
+    --hud-mute: var(--sk-next-muted);
+    color: var(--hud-ink);
+    background: var(--sk-next-surface);
+    border: 1px solid var(--sk-next-edge);
+    border-radius: 10px;
+    padding: 3px 6px;
+}
+.sk-next-match .sk-personal-resources .r1-player-compact-energy {
+    color: var(--sk-next-action);
+}
+.sk-next-match .sk-personal-resources .r1-player-energy-segments > span {
+    background: var(--sk-next-edge);
+}
+.sk-next-match .sk-personal-resources .r1-player-energy-segments > span[data-filled='true'] {
+    background: var(--sk-next-action);
+}
+.sk-next-match .sk-personal-resources .sk-personal-cards {
+    color: var(--sk-next-text);
+}
+
 /* The personal dock stays content-sized. Use the existing contrast-safe
    ocean surface for expanded decisions while bringing the main actions
    into the same solid coastal hierarchy as Home and setup. */

@@ -1,14 +1,13 @@
 import React from 'react'
 import PlayableMatch from '../../preview/PlayableMatch'
 import { games } from '../../fixtures/gameFixtures'
-import '../../preview/coastalDirection.css'
-import '../../preview/coastalGameplay.css'
+import CoastalGameSurface from '../../preview/CoastalGameSurface'
 
 // Theme is presentation-only: switching it never remounts the live local match.
 function CoastalMatch({ theme, ...args }) {
-    return <div className="sk-next-match" data-theme={theme}>
+    return <CoastalGameSurface theme={theme}>
         <PlayableMatch {...args}/>
-    </div>
+    </CoastalGameSurface>
 }
 
 export default {
