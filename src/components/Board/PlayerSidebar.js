@@ -69,7 +69,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 (botStatus ? ', ' + botStatus : '') +
                                 (local ? ', ' + intl.get('ui.home.you').d('You') : '')
                             }
-                            title={'Focus camera on Player ' + (p.position + 1)}
+                            title={'Focus camera on Player ' + (p.position + 1) + ' · ' + (botStatus || TURN_STATUS_LABELS[turnStatus]) + ' · ' + turnPosition + (state ? ' · ' + state : '') + (isBot(level) ? ' · ' + botLabel(level) : '')}
                             onClick={() => onFocusPlayer(p.position)}
                         >
                             <span className="r1-sidebar-player-heading">
@@ -80,7 +80,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                     <small className="r1-sidebar-turn-label">{botStatus || TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>
                                 <span className="r1-sidebar-player-meta" aria-hidden="true">
-                                    <span className="r1-sidebar-player-rank">
+                                    <span className="r1-sidebar-player-rank" title={TURN_STATUS_LABELS[turnStatus] + ' · ' + turnPosition}>
                                         <span className={status === 'played' ? 'r1-player-played' : 'r1-sidebar-status-icon'}>
                                             <FeedbackIcon kind={status === 'played' ? 'check' : status === 'now' ? 'active' : turnStatus === 'upNext' ? 'move' : 'clock'} />
                                         </span>
@@ -104,7 +104,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                                 : 'warning'
                                         }
                                     />
-                                    {state}
+                                    <span className="sk-roster-condition-label">{state}</span>
                                 </span>
                             )}
                         </button>

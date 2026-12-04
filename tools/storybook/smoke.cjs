@@ -559,7 +559,14 @@ async function main() {
                 assert.equal(await active.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(7, 86, 98)')
                 for (const badge of await shell.locator('.r1-player-badge').all()) {
                     await assertThemeText(badge.locator('.r1-sidebar-player-copy strong'))
-                    await assertThemeText(badge.locator('.r1-sidebar-turn-label'))
+                    assert.equal(await badge.locator('.r1-sidebar-turn-label').isVisible(), false)
+                    assert.equal(await badge.locator('.r1-sidebar-turn-position').isVisible(), false)
+                    assert.equal(await badge.locator('.sk-energy-segments').isVisible(), false)
+                    assert.ok(await badge.locator('.r1-sidebar-player-rank').isVisible())
+                    assert.ok(await badge.locator('.r1-sidebar-hand-count').isVisible())
+                    const geometry = await badge.boundingBox()
+                    assert.ok(geometry.height >= 44 && geometry.height <= 64, 'Compact badge height: ' + geometry.height)
+                    assert.ok(await badge.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
                     await assertThemeText(badge.locator('.sk-energy-value'))
                 }
                 for (const avatar of await shell.locator('.r1-player-badge .r1-player-avatar').all())
@@ -593,6 +600,8 @@ async function main() {
                 assert.equal(await roster.locator('.sk-bot-identity').count(), 3)
                 assert.equal(await page.locator('.sk-surfboard-core').count(), 0)
                 await assertThemeText(fallen.locator('.r1-player-compact-state'))
+                assert.ok(await fallen.locator('.r1-player-compact-state svg').isVisible())
+                assert.equal(await fallen.locator('.sk-roster-condition-label').isVisible(), false)
                 const active = roster.locator('[data-current="true"]')
                 await active.hover()
                 await active.focus()
@@ -963,7 +972,7 @@ async function main() {
                     const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
                     await assertThemeText(detail.locator('small'), raised)
                     await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
-                    await assertThemeText(page.locator('.r1-player-badge[data-viewer="true"] .r1-sidebar-turn-label'))
+                    await assertThemeText(page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value'))
                     assert.match(await page.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill), /url\(.*-rim/ )
                 }
                 await page.getByRole('button', { name: 'Close card information' }).click()
