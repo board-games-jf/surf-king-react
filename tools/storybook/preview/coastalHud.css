@@ -539,14 +539,14 @@
 }
 
 /* One surface per command: the rail itself is the illustrated Attack face.
-   Overscan removes the baked outer frame of the supplied screenshot crop.
+   The approved art-only crop has no baked frame; keep the wave curl visible.
    The fallback for wrapped rows also fills its entire button. */
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut {
     padding: 0; border: 0; overflow: hidden; box-shadow: none;
 }
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut > .sk-attack-command-art {
     display: block; width: 100%; height: 100%; min-width: 0;
-    object-fit: cover; transform: scale(1.18); pointer-events: none;
+    object-fit: cover; object-position: right center; pointer-events: none;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
     border: 0; border-radius: 0; background: transparent; box-shadow: none;

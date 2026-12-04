@@ -108,6 +108,8 @@ async function assertSurfboardCore(dock) {
                 getComputedStyle(button).borderRadius === '0px' &&
                 (cap.dataset.command !== 'attack' || (
                     cap.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('href')?.includes('attack-command') &&
+                    cap.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('preserveAspectRatio') === 'xMaxYMid slice' &&
+                    getComputedStyle(button.querySelector('.sk-attack-command-art')).objectPosition === '100% 50%' &&
                     getComputedStyle(button.querySelector('.sk-attack-command-art')).opacity === '0'
                 ))
         })
@@ -1023,13 +1025,14 @@ async function main() {
                         assert.equal(await drop.isEnabled(), true)
                         const art = drop.locator('img.sk-attack-command-art')
                         await art.evaluate(img => img.decode())
-                        assert.ok(await art.evaluate(img => img.naturalWidth === 139 && img.naturalHeight === 144))
+                        assert.ok(await art.evaluate(img => img.naturalWidth === 498 && img.naturalHeight === 332))
                         await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
                         const hand = page.locator('.r1-hand')
                         await hand.waitFor()
                         const beforeAttack = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                         const slots = () => dock.locator('.sk-surfboard-core button').evaluateAll(nodes => nodes.map(node => node.className))
                         const previousSlots = await slots()
+                        await dock.locator('.sk-surfboard-core').screenshot({path: path.join(output, 'attack-art-idle-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
                         await drop.click()
                         await page.getByText('Choose an opponent', {exact: true}).waitFor()
                         await hand.waitFor({state: 'detached'})
@@ -1042,6 +1045,7 @@ async function main() {
                         const during = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                         assert.ok(Math.abs(beforeAttack.width - during.width) <= 2 && Math.abs(beforeAttack.height - during.height) <= 2, 'Attack selection preserves board dimensions')
                         await assertSurfboardCore(dock)
+                        await dock.screenshot({path: path.join(output, 'attack-art-selected-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
                         await page.getByRole('button', { name: 'Close attack selection' }).click()
                         assert.equal(await hand.count(), 0)
                         assert.equal(await drop.getAttribute('aria-pressed'), 'false')

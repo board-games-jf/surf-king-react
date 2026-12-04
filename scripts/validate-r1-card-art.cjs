@@ -21,7 +21,8 @@ const approved = {
     "shark": "4e153b2cfd9ee6e0dc94f30dcef62c756c2af197",
     "cardback": "df869e98c874632a9cc0815f7e5e61dd35a84ace",
     "cardback-full": "e8a07ccfea10a600cade0a8b941b178b246a3a3e",
-    "recovery": "7dc17cef061d2b91afd790df1a8a988b425665a2"
+    "recovery": "7dc17cef061d2b91afd790df1a8a988b425665a2",
+    "attack-command": "a062b5be14336d35d9d3c577a62ac2e4f2987c01"
 }
 for (const [name, expected] of Object.entries(approved)) {
     const data = fs.readFileSync(path.join(__dirname, '../src/assets/cards/r1', name + '.webp'))

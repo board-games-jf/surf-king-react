@@ -32,8 +32,8 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 viewBox={`${start} 0 ${end-start} ${h}`} overflow="hidden">
                 <path className="sk-surfboard-command-fill" d={rail}/>
                 {kind === 'attack' && <image className="sk-surfboard-attack-fill"
-                    href={attackCommandArt} x={start - (end-start)*.09} y={-h*.09}
-                    width={(end-start)*1.18} height={h*1.18} preserveAspectRatio="xMidYMid slice"
+                    href={attackCommandArt} x={start} y={0}
+                    width={end-start} height={h} preserveAspectRatio="xMaxYMid slice"
                     clipPath={`url(#${railClip})`}/>}
             </svg>)}
             {nose < w && <svg className="sk-surfboard-nose-cap" x={nose} y="0" width={w-nose} height={h}
