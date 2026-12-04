@@ -125,3 +125,8 @@ The owner approved exploring finger articulation on the existing approved athlet
 ## Drop In command artwork (PR #199)
 
 - Source: owner-approved ChatGPT-generated Surf King HUD concept, 2026-12-04, generation `d191d1df-77b8-44d4-94c7-90ca6d12b43f` (2172×724). Direct interior crop of the red wave segment, source rectangle (1102, 232) to (1600, 564), converted to 498×332 WebP, 25,912 bytes; Git blob `a062b5be14336d35d9d3c577a62ac2e4f2987c01`. No regeneration, drawing, baked frame or geometric stretching. This replaces the earlier 139×144 owner-supplied screenshot crop. Used by the same existing Attack command and SVG rail; the right-aligned cover crop preserves the wave curl in the narrower real command. The semantic category SVG, other commands and surfboard geometry remain unchanged.
+
+
+### Surfboard command reference (PR #199)
+
+- Source: owner-approved generated concept a2aacf99-006a-41f2-a959-331838531561, 1672×941, 2026-12-04. The inventory depiction is explicitly excluded. Direct local extraction, no additional generated artwork: sample the red face row by row to exclude curved external frame and resize to 180×120 WebP; crop the actual die silhouette and mask the background, resize to 80×85 transparent WebP. Preserve the prior approved attack-command.webp and all existing card art. These optimized review assets are not full-resolution originals; verify quality at intended sizes before adoption. Git blobs: attack-command-reference.webp `5b5b3044cd103b8923610b7ffd283dbd6f71d846`; dice-command-reference.webp `38b836f679ff79a5ae9f9dd63c4acb75b78383dd`. Use only decorative command assets; actual card count, interactions and dice outcomes remain live.

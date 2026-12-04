@@ -2,7 +2,7 @@ import React, { createContext, useContext, useId, useLayoutEffect, useRef, useSt
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import { surfboardGeometry, surfboardBand, surfboardAttackFace } from './surfboardGeometry'
-import attackCommandArt from '../../assets/cards/r1/attack-command.webp'
+import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
 // layout until the owner approves adoption; the game controls are shared.
@@ -29,21 +29,31 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
             <defs>
                 <clipPath id={railClip}><path d={rail}/></clipPath>
                 <linearGradient id={id('rim')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#fff8e4"/><stop offset=".48" stopColor="#f9e6bd"/><stop offset="1" stopColor="#c49154"/>
+                    <stop stopColor="#fffdf3"/><stop offset=".2" stopColor="#fff1cd"/><stop offset=".78" stopColor="#ffe2aa"/><stop offset="1" stopColor="#e0a550"/>
                 </linearGradient>
                 <linearGradient id={id('ivory')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#fff5d8"/><stop offset=".49" stopColor="#f9e6b7"/><stop offset=".51" stopColor="#eed19c"/><stop offset="1" stopColor="#fff0ca"/>
+                    <stop stopColor="#fff1ca"/><stop offset=".46" stopColor="#ffedc3"/><stop offset=".5" stopColor="#f6d79e"/><stop offset=".9" stopColor="#ffe5b1"/><stop offset="1" stopColor="#dba968"/>
                 </linearGradient>
                 <linearGradient id={id('ocean')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#087c89"/><stop offset=".49" stopColor="#076772"/><stop offset=".51" stopColor="#075964"/><stop offset="1" stopColor="#08727f"/>
+                    <stop stopColor="#087c89"/><stop offset=".19" stopColor="#087b85"/><stop offset=".49" stopColor="#00717b"/><stop offset=".51" stopColor="#005c66"/><stop offset=".95" stopColor="#00727d"/><stop offset="1" stopColor="#004d57"/>
                 </linearGradient>
                 <linearGradient id={id('attack-bevel')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#ffdcaa"/><stop offset=".28" stopColor="#ff9462"/>
-                    <stop offset=".7" stopColor="#a3211a"/><stop offset="1" stopColor="#661610"/>
+                    <stop stopColor="#ff7850"/><stop offset=".28" stopColor="#ed4c2b"/>
+                    <stop offset=".7" stopColor="#ae2119"/><stop offset="1" stopColor="#711a13"/>
                 </linearGradient>
+                <linearGradient id={id('ivory-bevel')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#fffdf0"/><stop offset=".48" stopColor="#fff0c8"/><stop offset="1" stopColor="#c18b49"/>
+                </linearGradient>
+                <linearGradient id={id('dice-bevel')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#49c6cd"/><stop offset=".48" stopColor="#0d8c96"/><stop offset="1" stopColor="#005360"/>
+                </linearGradient>
+                <pattern id={id('grain')} width="47" height="9" patternUnits="userSpaceOnUse">
+                    <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
+                </pattern>
                 {face && <clipPath id={id('attack-face')}><path d={face.path}/></clipPath>}
                 {bands.map(band => <clipPath key={band.kind} id={id(band.kind)}><path d={band.path}/></clipPath>)}
             </defs>
+            <path className="sk-surfboard-rim-depth" d={outline} transform={`translate(0 ${h * .025})`} fill="#d39a50"/>
             <path className="sk-surfboard-outline" d={outline} fill={`url(#${id('rim')})`}/>
             <g clipPath={`url(#${railClip})`}>
                 <path d={rail} fill={`url(#${id('ocean')})`}/>
@@ -54,6 +64,11 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                     return <g key={kind} className={`sk-surfboard-${cap}-cap`} data-command={kind}
                         data-band-start={start} data-band-end={end} clipPath={`url(#${id(kind)})`}>
                         <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={fill}/>
+                        {cap !== 'command' && <path d={rail} fill={`url(#${id('grain')})`}/>}
+                        {kind !== 'attack' && <>
+                            <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .05}/>
+                            {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .075}/>}
+                        </>}
                         {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
                     </g>
                 })}
@@ -66,7 +81,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             preserveAspectRatio="xMidYMid meet"/>
                     </g>
                     <path className="sk-surfboard-attack-bevel" d={face.path}
-                        stroke={`url(#${id('attack-bevel')})`} strokeWidth={h * .035}/>
+                        stroke={`url(#${id('attack-bevel')})`} strokeWidth={h * .045}/>
                 </g>}
             </g>
             <path className="sk-surfboard-rail" d={rail}/>

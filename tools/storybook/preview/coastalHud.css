@@ -541,7 +541,7 @@
 }
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut > .sk-attack-command-art {
     display: block; width: 100%; height: 100%; min-width: 0;
-    object-fit: cover; object-position: 64% 25%; pointer-events: none;
+    object-fit: cover; object-position: 56% 40%; pointer-events: none;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
@@ -574,7 +574,7 @@
     color: #536868;
 }
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
-    width: calc(34px * var(--sk-deck-scale)); height: calc(34px * var(--sk-deck-scale)); flex: 0 0 calc(34px * var(--sk-deck-scale));
+    width: calc(39px * var(--sk-deck-scale)); height: calc(42px * var(--sk-deck-scale)); flex: 0 0 calc(39px * var(--sk-deck-scale)); object-fit: contain;
     filter: drop-shadow(0 2px 2px #06383f80);
 }
 .sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon {
@@ -585,10 +585,10 @@
 }
 @media (min-width: 600px) {
     .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary > button.r1-drop-shortcut {
-        width: calc(84px * var(--sk-deck-scale)); flex-basis: calc(84px * var(--sk-deck-scale));
+        width: calc(94px * var(--sk-deck-scale)); flex-basis: calc(94px * var(--sk-deck-scale));
     }
     .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary > button.r1-reopen-dice {
-        width: calc(64px * var(--sk-deck-scale)); flex-basis: calc(64px * var(--sk-deck-scale));
+        width: calc(70px * var(--sk-deck-scale)); flex-basis: calc(70px * var(--sk-deck-scale));
     }
     .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
         min-width: calc(94px * var(--sk-deck-scale));
@@ -626,4 +626,28 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .sk-next-match .surf-match .sk-surfboard-attack-face { transition: none; }
+}
+
+/* Match the approved illustrated reference: layered warm rails, polished
+   panel lips and the original painted die. No card component overrides. */
+.sk-next-match .surf-match .sk-surfboard-rim-depth {
+    stroke: #bd8139; stroke-width: 1; vector-effect: non-scaling-stroke;
+}
+.sk-next-match .surf-match .sk-surfboard-deck {
+    filter: drop-shadow(0 4px 4px #4e391c55);
+}
+.sk-next-match .surf-match .sk-surfboard-outline {
+    stroke: #fff2d6; stroke-width: 2;
+}
+.sk-next-match .surf-match .sk-surfboard-panel-lip {
+    fill: none; stroke-linejoin: round; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-surfboard-band-seam {
+    stroke-width: 2;
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon {
+    width: calc(34px * var(--sk-deck-scale)); height: calc(34px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
+    filter: drop-shadow(0 3px 2px #06383f80);
 }

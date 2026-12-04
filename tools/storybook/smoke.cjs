@@ -107,7 +107,7 @@ async function assertSurfboardCore(dock) {
                     el.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('href')?.includes('attack-command') &&
                     el.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('preserveAspectRatio') === 'xMidYMid meet' &&
                     el.querySelector('.sk-surfboard-attack-face .sk-surfboard-attack-bevel')?.getAttribute('stroke')?.includes('attack-bevel') &&
-                    getComputedStyle(button.querySelector('.sk-attack-command-art')).objectPosition === '64% 25%' &&
+                    getComputedStyle(button.querySelector('.sk-attack-command-art')).objectPosition === '56% 40%' &&
                     getComputedStyle(button.querySelector('.sk-attack-command-art')).opacity === '0'
                 ))
         })
@@ -1002,6 +1002,11 @@ async function main() {
                     const row = dock.locator('.r1-turn-summary')
                     await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).waitFor()
                     await row.getByRole('button', { name: 'Dice result' }).waitFor()
+                    const die = row.locator('img.sk-surfboard-die')
+                    await die.evaluate(img => img.decode())
+                    assert.ok(await die.evaluate(img => img.naturalWidth === 80 && img.naturalHeight === 85))
+                    assert.ok(await dock.locator('.sk-surfboard-rim-depth').count())
+                    assert.ok(await dock.locator('.sk-surfboard-panel-lip').count())
                     const boxes = await row.locator(':scope > button').evaluateAll(buttons =>
                         buttons.filter(b => b.getClientRects().length).map(b => {
                             const r = b.getBoundingClientRect()
@@ -1014,7 +1019,7 @@ async function main() {
                             node.closest('.sk-surfboard-core').dataset.integratedCommands === 'true',
                             node.classList.contains('r1-drop-shortcut') ? 'attack' : 'dice']
                     }))
-                    assert.ok(geometry.every(g => g[0] === (viewport.width >= 600 ? (g[4] === 'attack' ? 84 : 64) : 48) * deckScale(viewport) &&
+                    assert.ok(geometry.every(g => g[0] === (viewport.width >= 600 ? (g[4] === 'attack' ? 94 : 70) : 48) * deckScale(viewport) &&
                         g[1] === 48 * deckScale(viewport) &&
                         parseFloat(g[2]) === (g[3] ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
@@ -1022,7 +1027,7 @@ async function main() {
                         assert.equal(await drop.isEnabled(), true)
                         const art = drop.locator('img.sk-attack-command-art')
                         await art.evaluate(img => img.decode())
-                        assert.ok(await art.evaluate(img => img.naturalWidth === 498 && img.naturalHeight === 332))
+                        assert.ok(await art.evaluate(img => img.naturalWidth === 180 && img.naturalHeight === 120))
                         await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
                         const hand = page.locator('.r1-hand')
                         await hand.waitFor()

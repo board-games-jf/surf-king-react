@@ -22,7 +22,9 @@ const approved = {
     "cardback": "df869e98c874632a9cc0815f7e5e61dd35a84ace",
     "cardback-full": "e8a07ccfea10a600cade0a8b941b178b246a3a3e",
     "recovery": "7dc17cef061d2b91afd790df1a8a988b425665a2",
-    "attack-command": "a062b5be14336d35d9d3c577a62ac2e4f2987c01"
+    "attack-command": "a062b5be14336d35d9d3c577a62ac2e4f2987c01",
+    "attack-command-reference": "5b5b3044cd103b8923610b7ffd283dbd6f71d846",
+    "dice-command-reference": "38b836f679ff79a5ae9f9dd63c4acb75b78383dd"
 }
 for (const [name, expected] of Object.entries(approved)) {
     const data = fs.readFileSync(path.join(__dirname, '../src/assets/cards/r1', name + '.webp'))
