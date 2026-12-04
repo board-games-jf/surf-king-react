@@ -41,21 +41,26 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 <linearGradient id={id('attack-bevel')} x1="0" y1="0" x2="0" y2="1">
                     <stop stopColor="#fff0b6"/><stop offset=".12" stopColor="#ffb16d"/>
                     <stop offset=".38" stopColor="#ff7544"/><stop offset=".65" stopColor="#b32b1b"/>
-                    <stop offset="1" stopColor="#65150e"/>
+                    <stop offset="1" stopColor="#8c2c1d"/>
                 </linearGradient>
                 <linearGradient id={id('attack-socket')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#4a140f"/><stop offset=".45" stopColor="#85251a"/>
-                    <stop offset="1" stopColor="#430f0d"/>
+                    <stop stopColor="#79291d"/><stop offset=".45" stopColor="#b33b25"/>
+                    <stop offset="1" stopColor="#8d2b1d"/>
                 </linearGradient>
                 <linearGradient id={id('attack-glaze')} x1="0" y1="0" x2=".22" y2="1">
                     <stop stopColor="#fff0c8" stopOpacity=".23"/><stop offset=".28" stopColor="#fff0c8" stopOpacity="0"/>
                     <stop offset=".65" stopColor="#57100c" stopOpacity="0"/><stop offset="1" stopColor="#57100c" stopOpacity=".22"/>
                 </linearGradient>
+                <linearGradient id={id('panel-depth')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#263c35" stopOpacity=".12"/>
+                    <stop offset=".55" stopColor="#263c35" stopOpacity=".04"/>
+                    <stop offset="1" stopColor="#263c35" stopOpacity=".32"/>
+                </linearGradient>
                 <linearGradient id={id('ivory-bevel')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#fffdf0"/><stop offset=".48" stopColor="#fff0c8"/><stop offset="1" stopColor="#c18b49"/>
+                    <stop stopColor="#fffdf0"/><stop offset=".25" stopColor="#fff5d5"/><stop offset="1" stopColor="#b77c40"/>
                 </linearGradient>
                 <linearGradient id={id('dice-bevel')} x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#49c6cd"/><stop offset=".48" stopColor="#0d8c96"/><stop offset="1" stopColor="#005360"/>
+                    <stop stopColor="#82d8d8"/><stop offset=".30" stopColor="#35aab1"/><stop offset="1" stopColor="#004c56"/>
                 </linearGradient>
                 <pattern id={id('grain')} width="47" height="9" patternUnits="userSpaceOnUse">
                     <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
@@ -74,10 +79,16 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                     return <g key={kind} className={`sk-surfboard-${cap}-cap`} data-command={kind}
                         data-band-start={start} data-band-end={end} clipPath={`url(#${id(kind)})`}>
                         <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={fill}/>
-                        {cap !== 'command' && <path d={rail} fill={`url(#${id('grain')})`}/>}
                         {kind !== 'attack' && <>
-                            <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .05}/>
-                            {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .075}/>}
+                            <path className="sk-surfboard-panel-socket" d={rail} fill={`url(#${id('panel-depth')})`}/>
+                            <g className="sk-surfboard-panel-keycap">
+                                <g transform={`translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .95)`}>
+                                    <path d={rail} fill={fill}/>
+                                    {cap !== 'command' && <path d={rail} fill={`url(#${id('grain')})`}/>}
+                                    <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .065}/>
+                                    {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .075}/>}
+                                </g>
+                            </g>
                         </>}
                         {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
                     </g>
@@ -91,7 +102,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             only its painted surface; the real button never moves. */}
                         <g className="sk-surfboard-attack-cap">
                             <g transform={`translate(${(face.left + face.faceWidth / 2) * .036} ${h * .01}) scale(.964 1)`}>
-                                <g transform={`translate(0 ${face.top * .12}) scale(1 .88)`}>
+                                <g transform={`translate(0 ${face.top * .075}) scale(1 .925)`}>
                                     <g clipPath={`url(#${id('attack-face')})`}>
                                         <image className="sk-surfboard-attack-fill" href={attackCommandArt}
                                             x={face.x} y={face.y} width={face.width} height={face.height}
@@ -99,7 +110,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                                         <path d={face.path} fill={`url(#${id('attack-glaze')})`}/>
                                     </g>
                                     <path className="sk-surfboard-attack-bevel" d={face.path}
-                                        stroke={`url(#${id('attack-bevel')})`} strokeWidth={h * .075}/>
+                                        stroke={`url(#${id('attack-bevel')})`} strokeWidth={h * .07}/>
                                 </g>
                             </g>
                         </g>

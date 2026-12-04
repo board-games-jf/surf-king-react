@@ -1,5 +1,8 @@
 # Project Handoff
 
+- PR #199: owner approved the raised Attack treatment, requested a softer lower edge and consistent tactile depth on the other buttons. Reduce the attack face compression from 12% to 7.5%, use a warmer red socket and lighter shadow, keep the approved artwork and curved clips. Add shared clipped material keycaps to inventory, Dice and end-turn nose with shallower depression, hover/focus/disabled feedback and reduced-motion support. Apply tactile shadows to real recovery buttons without changing their artwork or layout. Keep passive inventory noninteractive and all semantic controls unchanged. Extend isolated command browser checks for inventory/Dice disclosures and end-turn press in both themes. Shared Fixed/Dynamic and Classic applicable controls retain their existing legality in both renderers. Smoke syntax checked; integrated and rendered review pending. No merge/deploy.
+
+
 - PR #199: owner approved stronger Attack button relief. Preserve the existing wave asset and curved slot; add a recessed dark socket, separate raised illustrated keycap, stronger gradient bevel and subtle glaze. Hover brightens, press/selection physically lowers only the cap into its socket, keyboard focus follows the outer curve, disabled remains subdued, and reduced motion removes transitions. Wrapped fallback retains tactile shadow. No gameplay or other command changes; Fixed/Dynamic share both renderers, Classic has no R1 attack shortcut. Extend isolated command browser checks in both themes with idle/hover/pressed/selected screenshots and no deck resizing. Correct the double-escaped hand-label regex from failed Storybook run 47395553233 (153 unit tests passed). Smoke syntax checked; integrated and exact-head visual review pending. No merge/deploy.
 
 

@@ -1166,7 +1166,35 @@ async function main() {
                     }, selected ? 3 * deckScale({ width: 1440, height: 900 }) : 0)
                     assert.ok(selected ? await offset() > 2 : Math.abs(await offset()) < .1)
                     const bounds = await deck.boundingBox()
+                    for (const kind of ['tail', 'dice', 'nose']) {
+                        const panel = deck.locator('[data-command="' + kind + '"] .sk-surfboard-panel-keycap')
+                        assert.equal(await panel.count(), 1, 'Shared tactile surface: ' + kind)
+                    }
                     if (!selected) {
+                        const inventory = dock.getByRole('button', { name: 'Show cards', exact: true })
+                        const waitForPanel = (kind, pressed) => page.waitForFunction(({ kind, pressed }) => {
+                            const panel = document.querySelector('[data-command="' + kind + '"] .sk-surfboard-panel-keycap')
+                            return panel && (pressed ? new DOMMatrix(getComputedStyle(panel).transform).m42 > 1 : Math.abs(new DOMMatrix(getComputedStyle(panel).transform).m42) < .1)
+                        }, { kind, pressed })
+                        // Real disclosure controls, no duplicate visual fixture.
+                        await inventory.click()
+                        await waitForPanel('tail', true)
+                        await deck.screenshot({path: path.join(output, 'inventory-raised-open-' + theme + '.png'), animations: 'disabled'})
+                        await dock.getByRole('button', { name: 'Hide cards', exact: true }).click()
+                        await waitForPanel('tail', false)
+                        await dice.click()
+                        await waitForPanel('dice', true)
+                        await deck.screenshot({path: path.join(output, 'dice-raised-open-' + theme + '.png'), animations: 'disabled'})
+                        await page.getByRole('button', { name: 'Close dice result', exact: true }).click()
+                        await waitForPanel('dice', false)
+                        await finish.hover()
+                        await page.mouse.down()
+                        await waitForPanel('nose', true)
+                        await deck.screenshot({path: path.join(output, 'finish-pressed-' + theme + '.png'), animations: 'disabled'})
+                        // Move off before release; do not invoke the finish action.
+                        await page.mouse.move(0, 0)
+                        await page.mouse.up()
+                        await waitForPanel('nose', false)
                         await cap.locator('.sk-surfboard-attack-bevel').evaluate(el => {
                             if (parseFloat(getComputedStyle(el).strokeWidth) < 4) throw Error('Raised cap requires a visible bevel')
                         })

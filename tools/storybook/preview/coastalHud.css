@@ -396,7 +396,7 @@
 .sk-next-match .surf-match .sk-surfboard-tail-fill { stroke: none; }
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle[aria-expanded='true']) .sk-surfboard-tail-fill,
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):hover) .sk-surfboard-tail-fill {
-    filter: brightness(1.05) saturate(1.2);
+    filter: none;
 }
 .sk-next-match .surf-match .sk-surfboard-nose-fill { stroke: none; }
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:hover) .sk-surfboard-nose-fill { filter: brightness(1.12); }
@@ -513,7 +513,7 @@
    Wrapped layouts retain their original individual button backgrounds. */
 /* Band colors are provided by the shared SVG gradients. */
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice[aria-expanded='true']) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
-    filter: brightness(1.2);
+    filter: none;
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
     filter: brightness(.8) saturate(.55);
@@ -602,11 +602,11 @@
     transition: filter 120ms ease;
 }
 .sk-next-match .surf-match .sk-surfboard-attack-socket {
-    stroke: #55150e; stroke-width: 1.5; stroke-linejoin: round;
+    stroke: #8d2b1d; stroke-width: 1; stroke-linejoin: round;
 }
 .sk-next-match .surf-match .sk-surfboard-attack-cap {
     transform: translateY(0);
-    filter: drop-shadow(0 2px 1px #270806b3);
+    filter: drop-shadow(0 1px 1px #75271a85);
     transition: transform 110ms ease, filter 110ms ease;
 }
 .sk-next-match .surf-match .sk-surfboard-attack-bevel {
@@ -625,7 +625,7 @@
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):active) .sk-surfboard-attack-cap,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-cap {
     transform: translateY(calc(3px * var(--sk-deck-scale)));
-    filter: drop-shadow(0 0 0 #270806);
+    filter: none;
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:focus-visible) .sk-surfboard-attack-focus {
     stroke: #fff3cc;
@@ -732,4 +732,50 @@
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-turn-guidance > .r1-select-hex {
     color: #fff5d8; background: #075662;
+}
+
+
+/* Shared tactile treatment for the other curved surfboard commands. The
+   decorative keycaps move inside their rail clips, never the real buttons.
+   Passive inventory retains the material but does not acquire an interaction. */
+.sk-next-match .surf-match .sk-surfboard-panel-keycap {
+    transform: translateY(0);
+    transition: transform 110ms ease, filter 110ms ease;
+    filter: drop-shadow(0 1px 1px #253c3555);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):hover) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):hover) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):hover) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+    filter: brightness(1.055) drop-shadow(0 1px 1px #253c3555);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active,[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:active,[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):active) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+    transform: translateY(calc(1.5px * var(--sk-deck-scale)));
+    filter: brightness(.96);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:disabled) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:disabled) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+    filter: saturate(.72) brightness(.98);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:focus-visible {
+    outline: none; border-radius: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:focus-visible) .sk-surfboard-tail-cap .sk-surfboard-panel-lip {
+    stroke: #06434b; stroke-width: 3;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled) {
+    box-shadow: inset 0 2px 1px #fff3cc90, inset 0 -2px 1px #06383f80, 0 2px 2px #06383f66;
+    transition: filter 110ms ease, box-shadow 110ms ease;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled):hover {
+    filter: brightness(1.07);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled):active {
+    box-shadow: inset 0 2px 3px #06383f90;
+    filter: brightness(.96);
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match :is(.sk-surfboard-panel-keycap, .r1-recovery-actions > button) { transition: none; }
 }
