@@ -30,13 +30,17 @@ export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, acti
 
 export function ViewerHandToggle({ hand, cap }) {
     if (!hand.readOnly) return null
-    const count = hand.player.cards.length
-    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0} aria-expanded={hand.open}
-        aria-label={hand.open ? 'Hide cards' : 'Show cards'} title={hand.open ? 'Hide cards' : 'Show cards'} onClick={hand.toggle}>
-        <HandInventoryIcon readOnly/>
+    return <HandInventoryToggle count={hand.player.cards.length} cap={cap} open={hand.open} onToggle={hand.toggle} readOnly/>
+}
+
+export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = false }) {
+    const expanded = count > 0 && open
+    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0} aria-expanded={expanded}
+        aria-label={expanded ? 'Hide cards' : 'Show cards'} title={expanded ? 'Hide cards' : 'Show cards'} onClick={onToggle}>
+        <HandInventoryIcon readOnly={readOnly}/>
         <strong className="sk-compact-control-label">Cards</strong>
         <span className="r1-hand-count">{count}{cap ? '/' + cap : ''}</span>
-        <Chevron direction={hand.open ? 'down' : 'up'}/>
+        <Chevron direction={expanded ? 'down' : 'up'}/>
     </button>
 }
 

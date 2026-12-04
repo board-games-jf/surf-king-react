@@ -61,40 +61,34 @@ async function assertCenteredHand(page, dock, selector) {
 async function assertSurfboardCore(dock) {
     const core = dock.locator('.sk-surfboard-core')
     const deck = core.locator('.sk-surfboard-deck-slot')
-    const resources = core.locator('.sk-personal-resources')
     await deck.waitFor()
-    const avatar = await resources.locator('.r1-player-avatar').boundingBox()
     const outline = await deck.boundingBox()
-    const meter = await resources.locator('.sk-energy-meter').boundingBox()
-    assert.ok(avatar && outline && meter)
-    const center = avatar.x + avatar.width / 2
-    assert.ok(Math.abs(center - (outline.x + outline.width / 2)) <= 2, 'Medallion is centered on the board')
-    assert.ok(avatar.y < outline.y - 8 && avatar.y + avatar.height > outline.y + 8,
-        'Medallion overlaps the upper rail, rather than sitting entirely inside the board')
-    assert.ok(meter.y >= avatar.y + avatar.height &&
-        Math.abs(meter.x + meter.width / 2 - center) <= 2, 'Energy remains below the medallion')
-    assert.equal(await resources.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+    assert.ok(outline)
+    assert.equal(await core.locator('.sk-personal-resources, .sk-surfboard-turn-context').count(), 0)
     assert.equal(await deck.getAttribute('aria-hidden'), 'true')
     assert.equal(await core.locator('.sk-surfboard-outline').count(), 1)
+    assert.equal(await core.locator('.sk-surfboard-rail').count(), 1)
     const inventory = core.locator('.sk-surfboard-inventory')
     const button = inventory.locator('button.r1-hand-toggle')
     if (await button.count()) {
         assert.equal(await button.count(), 1)
         const box = await button.boundingBox()
-        assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= avatar.x + avatar.width - 2,
-            'Inventory stays right of the medallion')
+        assert.ok(box && box.width >= 44 && box.height >= 44)
+        if (!(await core.locator('.sk-surfboard-actions').count()) || !(await core.locator('.sk-surfboard-actions').isVisible())) {
+            assert.ok(outline.width <= 251, 'Idle deck is compact')
+            assert.ok(Math.abs(box.x + box.width / 2 - outline.x - outline.width / 2) <= 3,
+                'Compact inventory is centered')
+        }
     }
     // Test the actual SVG silhouette, not merely the rectangular viewport.
-    // The avatar is the only intentional overlap; all resource labels and
-    // controls on the deck must remain inside the painted outline.
+    // Every visible command and inventory control must fit the painted outline.
     const containment = await core.evaluate(el => {
         const path = el.querySelector('.sk-surfboard-outline')
         const inverse = path.getScreenCTM().inverse()
         const board = el.querySelector('.sk-surfboard-deck-slot').getBoundingClientRect()
-        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-personal-copy, .sk-personal-resources .sk-energy-meter, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span,  .sk-surfboard-actions .sk-personal-dock-guidance, .sk-surfboard-turn-context > strong, .sk-surfboard-turn-context > small, .sk-surfboard-turn-context > .r1-player-avatar'
+        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span, .sk-surfboard-actions .sk-personal-dock-guidance'
         return [...el.querySelectorAll(selectors)].filter(node => node.getClientRects().length).flatMap(node => {
             const rect = node.getBoundingClientRect()
-            if (rect.bottom <= board.top + 1 && node.closest('.sk-surfboard-actions')) return []
             const inset = 2
             const corners = [[rect.left+inset,rect.top+inset], [rect.right-inset,rect.top+inset], [rect.left+inset,rect.bottom-inset], [rect.right-inset,rect.bottom-inset]]
             return corners.every(([x,y]) => path.isPointInFill(new DOMPoint(x,y).matrixTransform(inverse))) ? [] :
@@ -103,7 +97,6 @@ async function assertSurfboardCore(dock) {
     })
     assert.deepEqual(containment, [], 'Deck content crosses its real silhouette')
     assert.equal(await core.locator('.sk-surfboard-stringer').count(), 1)
-    await assertThemeText(resources.locator('.sk-personal-copy small'))
     return outline
 }
 
@@ -466,7 +459,7 @@ async function main() {
         ]) {
             await open('Components/Player HUD', name, viewport, async page => {
                 const shell = page.locator('.sk-next-match')
-                const resources = shell.getByRole('group', { name: /^Your resources: Player / })
+                const resources = shell.locator('.r1-player-badge[data-viewer="true"]')
                 await resources.waitFor()
                 assert.equal(await shell.getAttribute('data-theme'), theme)
                 const round = shell.getByRole('progressbar', { name: 'Completed turns this round' })
@@ -481,14 +474,13 @@ async function main() {
                 const viewerId = playerId(await resources.getAttribute('aria-label'))
                 const activeId = playerId(await active.getAttribute('aria-label'))
                 assert.equal(viewerId === activeId, !waiting)
-                assert.match(await resources.locator('.sk-personal-copy small').innerText(), waiting ? /Waiting/ : /Your turn/)
+                assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/)
                 await assertSurfboardCore(shell.getByRole('group', { name: 'Player control dock' }))
                 assert.equal(await shell.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
                     theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(17, 51, 69)')
                 for (const avatar of await shell.locator('.r1-player-badge .r1-player-avatar').all())
                     await assertThemeText(avatar)
-                assert.ok(await resources.locator('.r1-player-avatar').evaluate(el =>
-                    el.getBoundingClientRect().width >= 34))
+                assert.ok(await resources.locator('.r1-player-avatar').evaluate(el => el.getBoundingClientRect().width >= 20))
                 const segments = round.locator('[data-status]')
                 assert.equal(await segments.count(), count)
                 assert.ok(await segments.evaluateAll(nodes => nodes.every(node =>
@@ -638,7 +630,7 @@ async function main() {
             ]) {
                 await open('Legacy/Gameplay/Turn Dock', name, viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
-                    const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
+                    const resources = page.locator('.r1-player-badge[data-viewer="true"]')
                     await resources.waitFor()
                     const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
                     const drop = dock.getByRole('button', { name: 'Drop In', exact: true })
@@ -689,8 +681,8 @@ async function main() {
         }
         await open('Legacy/Gameplay/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
-            await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
-            assert.match(await dock.innerText(), /Waiting/)
+            await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
+            assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
             assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
@@ -757,16 +749,16 @@ async function main() {
                     await guidance.waitFor()
                     const actionBox = await drop.boundingBox()
                     const hintBox = await guidance.boundingBox()
-                    const avatarBox = await resources.locator('.r1-player-avatar').boundingBox()
+                    const inventoryBox = await cards.boundingBox()
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                     const wing = dock.locator('.sk-surfboard-actions')
-                    assert.ok(actionBox && hintBox && avatarBox && deckBox)
+                    assert.ok(actionBox && hintBox && inventoryBox && deckBox)
                     assert.ok(Math.abs(actionBox.x + actionBox.width / 2 - hintBox.x - hintBox.width / 2) <= 3,
                         'The action and its guidance share a horizontal center')
                     assert.ok(hintBox.y >= actionBox.y + actionBox.height - 1, 'Guidance follows the action')
                     if (viewport.width >= 1024) assert.ok(deckBox.width > 440, 'Wide short canvas must offer a roomy deck')
                     if (deckBox.width > 440) {
-                        assert.ok(actionBox.x + actionBox.width <= avatarBox.x + 2, 'Opening action stays left of the medallion')
+                        assert.ok(actionBox.x + actionBox.width <= inventoryBox.x + 2, 'Opening action stays left of inventory')
                         assert.ok(actionBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height,
                             'Opening action and guidance stay on the deck even in short landscape')
                         assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
@@ -821,9 +813,8 @@ async function main() {
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
                     if (viewport.width >= 1200 && viewport.height >= 651) {
                         const hand = await dock.locator('.sk-surfboard-inventory button.r1-hand-toggle').boundingBox()
-                        const avatar = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
                         const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
-                        assert.ok(hand && avatar && endTurn && hand.x >= avatar.x + avatar.width - 2 && endTurn.x + endTurn.width <= avatar.x + 2 &&
+                        assert.ok(hand && endTurn && endTurn.x + endTurn.width <= hand.x + 2 &&
                             endTurn.y >= after.y && endTurn.y + endTurn.height <= after.y + after.height,
                             'Post-movement commands stay in the left deck wing')
                     }
@@ -848,17 +839,12 @@ async function main() {
         ]) {
             await open('Patterns/Surfboard HUD', 'Waiting viewer', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
-                const resources = dock.getByRole('group', { name: /^Your resources: Player / })
+                const resources = page.locator('.r1-player-badge[data-viewer="true"]')
                 await resources.waitFor()
-                assert.equal(await resources.getAttribute('data-turn-active'), 'false')
-                const context = dock.locator('.sk-surfboard-turn-context')
-                await context.waitFor()
-                assert.match(await context.locator('strong').innerText(), /^Player \d+'s turn$/)
-                const actor = await context.locator('.r1-player-avatar').innerText()
-                assert.notEqual(actor, await resources.locator('.r1-player-avatar').innerText())
-                assert.equal(await dock.locator('.sk-surfboard-actions').getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
-                assert.match(await resources.locator('.sk-personal-copy strong').innerText(), /^You/)
-                assert.equal(await resources.evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
+                assert.notEqual(await resources.getAttribute('aria-current'), 'step')
+                assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
+                assert.equal(await dock.locator('.sk-surfboard-actions').count(), 0)
+                assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/)
                 const energy = resources.locator('.sk-energy-value')
                 assert.match(await energy.innerText(), edition === 'classic' ? /3\/4/ : /3\/5/)
                 await assertThemeText(energy)
@@ -1122,7 +1108,7 @@ async function main() {
                 await group.click()
             }
             await nextStory.click()
-            await frame.getByRole('group', { name: /^Your resources:/ }).waitFor()
+            await frame.locator('.r1-player-badge[data-viewer="true"]').waitFor()
             await frame.locator('.sk-next-match[data-theme="dark"]').waitFor()
             await toolbar.click()
             await manager.getByText('Light', { exact: true }).click()

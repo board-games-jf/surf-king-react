@@ -901,7 +901,7 @@ export default function R1Controls({
                     onClose={() => setDiscardOpen(false)}/>}
             </div>
             <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
-                players={<PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
+                players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
                 feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
@@ -1146,9 +1146,9 @@ export default function R1Controls({
                     </div>
                 </>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
-                    showCardCount={false} inventory={surfboard ? dockInventory : null} details={surfboard ? dockDetails : null}>
+                    showCardCount={false} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null} details={surfboard ? dockDetails : null}>
                     {!surfboard && viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
-                    {!showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
+                    {!surfboard && !showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
 
                     {!humanActionsBlocked && <>
                         {!surfboard && diceDetail}

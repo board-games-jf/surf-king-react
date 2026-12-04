@@ -11,7 +11,7 @@ export default function HudPreview({ edition, numPlayers, waiting, roster }) {
     return <div className={'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>
         <div className={'r1-floating-hud' + (edition === 'classic' ? ' sk-classic-sidebar' : '')}>
             {roster && <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>}
-                players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={() => {}}/>}/>}
+                players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={viewer} onFocusPlayer={() => {}}/>}/>}
             <div className="r1-hud-dock">
                 <PlayerControlDock G={G} ctx={ctx} viewerPlayerId={viewer}/>
             </div>

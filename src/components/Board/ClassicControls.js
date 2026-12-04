@@ -4,7 +4,7 @@ import PlayerHud from './PlayerHud'
 import PlayerControlDock, { useSurfboardHud } from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { describeClassicCard } from './classicCardDescriptions'
-import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
+import { useViewerHand, ViewerHand, ViewerHandToggle, HandInventoryToggle } from './ViewerHand'
 import useNewCards from './useNewCards'
 import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
@@ -15,23 +15,32 @@ import { editionWinner, classicCardOptions } from '../../game/editionPresentatio
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
 export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex }) {
     const [discardOpen, setDiscardOpen] = useState(false)
+    const [activeHandHidden, setActiveHandHidden] = useState(initialHandOpen === false)
     const surfboard = useSurfboardHud()
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, rollingDrop, initialHandOpen === true)
     const newCards = useNewCards(G.players)
     const player = G.players[ctx.currentPlayer]
     const inspection = useHandCardInspection(viewerHand.canAct ? player.cards : [], viewerHand.id)
     const winner = editionWinner(G)
+    const activeHandOpen = viewerHand.canAct && player.cards.length > 0 && !activeHandHidden && !selection
     const canPlay = winner == null && ctx.phase !== 'phaseA' && G.currentMove === 'use_card'
     const phaseLabel = { use_card: 'Play a card or skip', drop_in: 'Drop In or skip', maneuver: 'Choose a destination' }[G.currentMove]
+    const piles = <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length}
+                        <button type="button" className="sk-classic-discard-toggle" aria-expanded={discardOpen}
+                            aria-label={'Discard ' + G.discardedCards.length} onClick={() => setDiscardOpen(value => !value)}>
+                            Discard {G.discardedCards.length}
+                        </button>
+                    </span>
+    const dice = !rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</div>
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
+            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
             {winner == null && <ViewerHand hand={viewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={describeClassicCard}/>}
-            {viewerHand.canAct && winner == null && !selection && <>
+            {viewerHand.canAct && winner == null && !selection && (!surfboard || activeHandOpen) && <>
                 <HandCardInformation card={inspection.card} describe={describeClassicCard} onClose={inspection.clear}/>
                 <div className="sk-classic-hand" aria-label="Current player's hand"
                     onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
@@ -54,24 +63,23 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             </div></>}
             {discardOpen && <DiscardPanel cards={G.discardedCards} describe={describeClassicCard}
                 onClose={() => setDiscardOpen(false)}/>}
+            {surfboard && <div className="sk-classic-public-controls">{piles}{dice}</div>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                 showCardCount={!viewerHand.readOnly || winner != null}
-                inventory={surfboard && viewerHand.readOnly && winner == null ? <ViewerHandToggle hand={viewerHand}/> : null}>
+                compact={surfboard && !viewerHand.canAct && winner == null}
+                inventory={surfboard && winner == null ? (viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand}/> :
+                    viewerHand.canAct ? <HandInventoryToggle count={player.cards.length} open={activeHandOpen}
+                        onToggle={() => { inspection.clear(); setActiveHandHidden(value => !value) }}/> : null) : null}>
                 {!surfboard && winner == null && <ViewerHandToggle hand={viewerHand}/>}
 
                 <div className="surf-turn">
                     {(!surfboard || winner != null || String(viewerHand.id) === String(ctx.currentPlayer)) && <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
-                        'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>}
-                    <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length}
-                        <button type="button" className="sk-classic-discard-toggle" aria-expanded={discardOpen}
-                            aria-label={'Discard ' + G.discardedCards.length} onClick={() => setDiscardOpen(value => !value)}>
-                            Discard {G.discardedCards.length}
-                        </button>
-                    </span>
+                        (surfboard ? '' : 'Player ' + (player.position + 1) + ' · ') + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>}
+                    {!surfboard && piles}
                     {viewerHand.canAct && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
                         winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
                 </div>
-                {!rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</div>}
+                {!surfboard && dice}
             </PlayerControlDock>
         </section>
     </>

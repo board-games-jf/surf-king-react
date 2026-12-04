@@ -18,7 +18,7 @@ export default {
         roster: { control: 'boolean' },
     },
     parameters: { docs: { description: { component:
-        'Review the actual PlayerHud, RoundStatus, PlayerSidebar, PlayerControlDock and PersonalResources using real seeded initial state. The same components and coastal theme are used in playable Gameplay/Match stories. Viewer identity and turn initiative are deliberately independent. Camera focus is inert in this isolated story; use the playable match for interaction with the board. Existing gameplay labels are retained pending localization.' } } },
+        'Review the actual PlayerHud, RoundStatus, PlayerSidebar, PlayerControlDock; personal identity and energy are in the roster using real seeded initial state. The same components and coastal theme are used in playable Gameplay/Match stories. Viewer identity and turn initiative are deliberately independent. Camera focus is inert in this isolated story; use the playable match for interaction with the board. Existing gameplay labels are retained pending localization.' } } },
 }
 
 export const Active = { name: 'Active viewer' }

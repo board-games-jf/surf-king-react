@@ -1,4 +1,5 @@
 import React, { useContext } from 'react'
+import intl from 'react-intl-universal'
 import { RosterExpandedContext } from './PlayerHud'
 import PlayerEnergy from './PlayerEnergy'
 import PlayerIcon from './PlayerIcon'
@@ -9,7 +10,7 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import { editionEnergyCap, editionWinner, editionRoundOrder } from '../../game/editionPresentation'
 import { getPlayerHudStatus, getTurnPositionLabel, TURN_STATUS_LABELS } from './r1HudState'
 
-export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer, controllers }) {
+export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPlayer, controllers, viewerPlayerId }) {
     const botHud = useBotHud()
     const expanded = useContext(RosterExpandedContext)
     const roundOrder = editionRoundOrder(G, ctx)
@@ -19,7 +20,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
         <>
             <div className="r1-round-order" aria-label="Round play order">
                 {roundOrder.map(({ id, status }, slot) => {
-                    if (!expanded && String(id) !== String(ctx.currentPlayer)) return null
+                    const local = viewerPlayerId != null && String(id) === String(viewerPlayerId)
+                    if (!expanded && !local && String(id) !== String(ctx.currentPlayer)) return null
                     const p = G.players[id]
                     const level = controllerFor(controllers, p.position)
                     const botStatus = isBot(level) && botHud?.activePlayerId === p.position ? botHud.status : null
@@ -46,6 +48,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 '--r1-player-color': PLAYER_BOARD_COLORS[p.position % PLAYER_BOARD_COLORS.length],
                             }}
                             data-current={status === 'now'}
+                            data-viewer={local || undefined}
                             data-order-status={status}
                             data-turn-status={turnStatus}
                             data-attack-target={targetPlayerIds.includes(p.position) || false}
@@ -62,7 +65,8 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 ', ' + turnPosition + ' in turn order' +
                                 (state ? ', ' + state : '') +
                                 (isBot(level) ? ', ' + botLabel(level) : '') +
-                                (botStatus ? ', ' + botStatus : '')
+                                (botStatus ? ', ' + botStatus : '') +
+                                (local ? ', ' + intl.get('ui.home.you').d('You') : '')
                             }
                             title={'Focus camera on Player ' + (p.position + 1)}
                             onClick={() => onFocusPlayer(p.position)}
@@ -70,7 +74,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                             <span className="r1-sidebar-player-heading">
                                 <PlayerIcon playerId={p.position} />
                                 <span className="r1-sidebar-player-copy">
-                                    <strong>Player {p.position + 1}</strong>
+                                    <strong>Player {p.position + 1}{local && <span className="sk-roster-you"> · {intl.get('ui.home.you').d('You')}</span>}</strong>
                                     {isBot(level) && <BotIdentity level={level} />}
                                     <small className="r1-sidebar-turn-label">{botStatus || TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>

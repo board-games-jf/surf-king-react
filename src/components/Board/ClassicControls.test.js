@@ -143,11 +143,29 @@ test('Classic surfboard opens only the waiting viewer hand and retains Classic c
     render(<SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} onCard={onCard}
         viewerPlayerId={1} initialHandOpen initialInspectionIndex={0}/></SurfboardHudContext.Provider>)
     const dock = screen.getByRole('group', { name: 'Player control dock' })
-    expect(dock.querySelector('.sk-surfboard-core')).toContainElement(screen.getByRole('group', { name: /Your resources: Player 2, 4 of 4 energy/ }))
-    expect(dock.querySelector('.sk-surfboard-turn-context')).toHaveTextContent("Player 1's turn")
+    expect(dock.querySelector('.sk-personal-resources')).toBeNull()
+    expect(dock.querySelector('.sk-surfboard-core')).toHaveAttribute('data-compact', 'true')
+    expect(screen.getByRole('button', { name: /Focus camera on Player 2, 4 of 4 energy.*You/ })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Player 2 hand' })).not.toHaveTextContent('Energy')
     expect(screen.getByRole('status', { name: 'Card information' })).toHaveTextContent('Jumping')
     expect(onCard).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Hide cards' }))
     expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
+})
+
+
+test('current Classic active inventory can close, reopen and cannot open an empty hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.players[0].cards = [{ Name: 'Energy' }]
+    const frame = () => <SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} viewerPlayerId={0}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    fireEvent.click(screen.getByRole('button', { name: 'Hide cards' }))
+    expect(screen.queryByLabelText("Current player's hand")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    expect(screen.getByLabelText("Current player's hand")).toBeInTheDocument()
+    G.players[0].cards = []
+    rerender(frame())
+    expect(screen.getByRole('button', { name: 'Show cards' })).toBeDisabled()
+    expect(screen.queryByLabelText("Current player's hand")).not.toBeInTheDocument()
 })

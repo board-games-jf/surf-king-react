@@ -6,8 +6,8 @@ import CoastalGameSurface from '../../preview/CoastalGameSurface'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
-    return <ReviewApplicability editions={args.postMovement || args.recovery || args.initialHandOpen === false ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    return <ReviewApplicability editions={args.postMovement || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -23,6 +23,7 @@ export default {
         recovery: { control: false },
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
+        movePhase: { control: false },
     },
     parameters: { docs: { description: { component:
         'The actual surfboard HUD and edition-specific controls, isolated for visual review. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
@@ -47,3 +48,7 @@ export const ActiveHandCollapsed = {
     name: 'Active / hand collapsed (R1)', args: { initialHandOpen: false },
 }
 export const Recovery = { name: 'Recovery (R1)', args: { recovery: true, energy: 0, cardCount: 5 } }
+
+export const FreeRecovery = { name: 'Recovery / free only (R1)', args: { recovery: true, energy: 0, cardCount: 0 } }
+export const CurrentFirst = { name: 'Current / first step (R1)', args: { movePhase: 'current_first' } }
+export const CurrentSecond = { name: 'Current / second step (R1)', args: { movePhase: 'current_second' } }
