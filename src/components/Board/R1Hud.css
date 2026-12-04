@@ -4101,7 +4101,7 @@
 :is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone] > strong {
     position: relative; z-index: 1; background: var(--sk-card-cream); color: #093e53;
     display: flex; justify-content: center; align-items: center;
-    width: 100%; height: auto; min-height: 0; flex: 0 0 20%;
+    width: 100%; height: auto; min-height: 3.2em; flex: 0 0 25%;
     box-sizing: border-box; margin: -4% 0 5%; padding: 1px 3px;
     border-radius: 50% 50% 22% 22% / 25% 25% 18% 18%;
     font-style: italic; font-weight: 850; font-size: .79em; line-height: 1.05;
@@ -4162,6 +4162,6 @@ button.sk-card-compact:focus-visible { outline: 2px solid currentColor; outline-
 }
 :is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] > strong,
 :is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone] > strong {
-    width: 100%; border-radius: 0; padding-inline: 8%;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath fill='%23fff3dc' d='M1 15Q4 4 25 3Q50 -2 75 3Q96 4 99 15Q91 9 88 17Q86 22 94 24Q91 29 78 25Q50 20 22 25Q9 29 6 24Q14 22 12 17Q9 9 1 15Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+    width: 100%; border-radius: 0; padding-inline: 12%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath fill='%23fff3dc' d='M1 15Q4 3 22 2Q50 -1 78 2Q96 3 99 15Q91 9 88 16Q86 22 94 24Q91 29 78 28Q50 30 22 28Q9 29 6 24Q14 22 12 16Q9 9 1 15Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
 }

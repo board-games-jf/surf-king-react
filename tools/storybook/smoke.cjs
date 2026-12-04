@@ -612,6 +612,22 @@ async function main() {
                     assert.ok(faces.every(face => face.family === face.tone && face.visible && face.icon && face.text === face.title))
                     assert.equal(new Set(faces.map(face => face.icon)).size, 6)
                     assert.equal(new Set(faces.map(face => face.color)).size, 6)
+                    const overflowingTitles = await cards.evaluateAll(nodes => nodes.flatMap(card => {
+                        const title = card.querySelector('strong')
+                        const box = title.getBoundingClientRect()
+                        const range = document.createRange()
+                        range.selectNodeContents(title)
+                        const lines = [...range.getClientRects()]
+                        // The central ivory portion of the wave ribbon is wider
+                        // and taller than its decorative curled ends.
+                        return lines.every(line =>
+                            line.left >= box.left + box.width * .10 - 1 &&
+                            line.right <= box.right - box.width * .10 + 1 &&
+                            line.top >= box.top + box.height * .10 - 1 &&
+                            line.bottom <= box.bottom - box.height * .10 + 1
+                        ) ? [] : [title.textContent]
+                    }))
+                    assert.deepEqual(overflowingTitles, [], 'Every title fits inside the ivory ribbon, including wrapped names')
                     assert.ok(await cards.evaluateAll(nodes => nodes.every(el => el.tagName === 'DIV' && !el.hasAttribute('aria-disabled'))))
                     await cards.locator('img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())))
                     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
