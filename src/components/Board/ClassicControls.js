@@ -68,7 +68,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 showCardCount={!viewerHand.readOnly || winner != null}
                 compact={surfboard && !viewerHand.canAct && winner == null}
                 inventory={surfboard && winner == null ? (viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand}/> :
-                    viewerHand.canAct ? <HandInventoryToggle count={player.cards.length} open={activeHandOpen}
+                    viewerHand.canAct ? <HandInventoryToggle count={player.cards.length} open={activeHandOpen} disabled={!!selection}
                         onToggle={() => { inspection.clear(); setActiveHandHidden(value => !value) }}/> : null) : null}>
                 {!surfboard && winner == null && <ViewerHandToggle hand={viewerHand}/>}
 

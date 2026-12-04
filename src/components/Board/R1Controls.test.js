@@ -1538,3 +1538,22 @@ test('current surfboard empty active hand is closed and disabled until a card is
     expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeDisabled()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
 })
+
+
+test('current surfboard shows Drop In only while the real attack query permits it', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[1].cellPosition = 14
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+    expect(within(dock).getByText('Select a hex')).toBeInTheDocument()
+    G.turn = 2
+    rerender(frame())
+    expect(within(dock).getByRole('button', { name: 'Drop In' })).toBeEnabled()
+    G.players[0].energy = 1
+    rerender(frame())
+    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+})

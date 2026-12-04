@@ -358,6 +358,7 @@ export default function R1Controls({
     const playerTargets = r1SelectionPlayerTargets(G, ctx, selection)
     const dropTargets = r1DropPlayerTargets(G, ctx)
     const dropReason = r1AttackUnavailableReason(G, ctx, DROP_IN_RANGE, dropTargets)
+    const dropDisabled = !!dropReason || (!!selection && selection.kind !== 'drop')
     const maxAttackDice = r1MaxAttackDice(player.energy)
     const selectedDefender =
         selection?.kind === 'drop' && selection.targetPlayerId !== undefined
@@ -1145,6 +1146,7 @@ export default function R1Controls({
                         )}
                     </div>
                 </>}
+                {surfboard && !showDice && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                     showCardCount={false} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null} details={surfboard ? dockDetails : null}>
                     {!surfboard && viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
@@ -1167,11 +1169,11 @@ export default function R1Controls({
                             <div className="r1-turn-progress" aria-label="Turn progress">
                                 <div className="r1-turn-summary">
                                     {!surfboard && handCard}
-                                    <button
+                                    {(!surfboard || !dropDisabled) && <button
                                         type="button"
                                         className="r1-drop-shortcut"
                                         aria-label="Drop In"
-                                        disabled={!!dropReason || (!!selection && selection.kind !== 'drop')}
+                                        disabled={dropDisabled}
                                         aria-pressed={selection?.kind === 'drop'}
                                         aria-describedby="r1-drop-status"
                                         title={
@@ -1191,7 +1193,7 @@ export default function R1Controls({
                                     >
                                         <FeedbackIcon kind="dropIn" />
                                         <span className="sk-compact-control-label">Drop In</span>
-                                    </button>
+                                    </button>}
                                     {reopenDiceButton}
                                     {finishButton}
                                 </div>
@@ -1209,7 +1211,7 @@ export default function R1Controls({
                                             <span aria-hidden="true">↗</span>
                                         </span>
                                     )}
-                                    {dropReason && !selection && (
+                                    {!surfboard && dropReason && !selection && (
                                         <span className="r1-drop-unavailable">{dropReason}</span>
                                     )}
                                 </div>

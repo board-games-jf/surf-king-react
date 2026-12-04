@@ -33,9 +33,9 @@ export function ViewerHandToggle({ hand, cap }) {
     return <HandInventoryToggle count={hand.player.cards.length} cap={cap} open={hand.open} onToggle={hand.toggle} readOnly/>
 }
 
-export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = false }) {
+export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = false, disabled = false }) {
     const expanded = count > 0 && open
-    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0} aria-expanded={expanded}
+    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0 || disabled} aria-expanded={expanded}
         aria-label={expanded ? 'Hide cards' : 'Show cards'} title={expanded ? 'Hide cards' : 'Show cards'} onClick={onToggle}>
         <HandInventoryIcon readOnly={readOnly}/>
         <strong className="sk-compact-control-label">Cards</strong>

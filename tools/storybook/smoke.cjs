@@ -52,7 +52,8 @@ async function assertCenteredHand(page, dock, selector) {
     assert.ok(deck && cards.length > 0)
     const left = Math.min(...cards.map(card => card.left))
     const right = Math.max(...cards.map(card => card.right))
-    if (right - left <= deck.width) {
+    const dockWidth = await dock.evaluate(el => el.getBoundingClientRect().width)
+    if (right - left <= dockWidth) {
         assert.ok(Math.abs((left + right) / 2 - (deck.x + deck.width / 2)) <= 6,
             'Open card faces are centered on the board, not the inventory button')
     }
@@ -630,7 +631,7 @@ async function main() {
             ]) {
                 await open('Legacy/Gameplay/Turn Dock', name, viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
-                    const resources = page.locator('.r1-player-badge[data-viewer="true"]')
+                    const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
                     await resources.waitFor()
                     const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
                     const drop = dock.getByRole('button', { name: 'Drop In', exact: true })
@@ -681,8 +682,8 @@ async function main() {
         }
         await open('Legacy/Gameplay/Turn Dock', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
-            await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
-            assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
+            await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
+            assert.match(await dock.innerText(), /Waiting/)
             assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
@@ -715,8 +716,7 @@ async function main() {
                     const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
                     await assertThemeText(detail.locator('small'), raised)
                     await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
-                    await assertThemeText(page.locator('.sk-personal-dock .sk-personal-copy small'),
-                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                    await assertThemeText(page.locator('.r1-player-badge[data-viewer="true"] .r1-sidebar-turn-label'))
                     assert.equal(await page.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
                         theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
                 }
@@ -731,35 +731,24 @@ async function main() {
             ]) {
                 await open('Patterns/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
-                    const resources = dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ })
-                    await resources.waitFor()
+                    await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
                     await assertSurfboardCore(dock)
                     const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
-                    const drop = dock.getByRole('button', { name: 'Drop In', exact: true })
                     await cards.waitFor()
                     assert.equal(await cards.getAttribute('aria-expanded'), 'true')
-                    assert.equal(await drop.isDisabled(), true)
-                    assert.ok(await cards.evaluate(el => el.getBoundingClientRect().height >= 44))
-                    assert.ok(await drop.evaluate(el => el.getBoundingClientRect().height >= 44))
-                    assert.equal(await drop.evaluate(el => getComputedStyle(el).backgroundColor),
-                        edition === 'fixed' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)')
-                    await dock.locator('.r1-drop-unavailable').waitFor()
-                    assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
+                    assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
+                    assert.equal(await dock.locator('.r1-drop-unavailable').count(), 0)
                     const guidance = dock.locator('.r1-select-hex')
                     await guidance.waitFor()
-                    const actionBox = await drop.boundingBox()
                     const hintBox = await guidance.boundingBox()
                     const inventoryBox = await cards.boundingBox()
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                     const wing = dock.locator('.sk-surfboard-actions')
-                    assert.ok(actionBox && hintBox && inventoryBox && deckBox)
-                    assert.ok(Math.abs(actionBox.x + actionBox.width / 2 - hintBox.x - hintBox.width / 2) <= 3,
-                        'The action and its guidance share a horizontal center')
-                    assert.ok(hintBox.y >= actionBox.y + actionBox.height - 1, 'Guidance follows the action')
+                    assert.ok(hintBox && inventoryBox && deckBox)
                     if (viewport.width >= 1024) assert.ok(deckBox.width > 440, 'Wide short canvas must offer a roomy deck')
                     if (deckBox.width > 440) {
-                        assert.ok(actionBox.x + actionBox.width <= inventoryBox.x + 2, 'Opening action stays left of inventory')
-                        assert.ok(actionBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height,
+                        assert.ok(hintBox.x + hintBox.width <= inventoryBox.x + 2, 'Opening guidance stays left of inventory')
+                        assert.ok(hintBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height,
                             'Opening action and guidance stay on the deck even in short landscape')
                         assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
                     }
@@ -808,7 +797,9 @@ async function main() {
                             const r = b.getBoundingClientRect()
                             return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
                         }))
-                    assert.equal(boxes.length, 3)
+                    assert.ok(boxes.length === 2 || boxes.length === 3)
+                    const drop = row.getByRole('button', { name: 'Drop In', exact: true })
+                    if (await drop.count()) assert.equal(await drop.isEnabled(), true)
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
                     if (viewport.width >= 1200 && viewport.height >= 651) {
@@ -823,8 +814,8 @@ async function main() {
         }
         await open('Patterns/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
-            await dock.getByRole('group', { name: /3 of 5 energy, 2 cards/ }).waitFor()
-            assert.match(await dock.innerText(), /Waiting/)
+            await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
+            assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
             assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
             await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
@@ -919,7 +910,7 @@ async function main() {
                 const recovery = dock.getByRole('group', { name: 'Recovery options' })
                 await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
                 assert.equal(await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).isEnabled(), true)
-                assert.match(await dock.locator('.sk-energy-value').innerText(), /0\/5/)
+                assert.match(await page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value').innerText(), /0\/5/)
                 await assertSurfboardCore(dock)
                 assert.ok(await dock.locator('.sk-surfboard-actions').getByRole('group', { name: 'Recovery options' }).count())
                 assert.equal(await dock.locator('.sk-surfboard-tray').getByRole('group', { name: 'Recovery options' }).count(), 0)

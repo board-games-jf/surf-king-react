@@ -284,6 +284,10 @@
    The same roster card is reused; there is no second resource display. */
 .sk-next-match .surf-match .sk-player-hud[data-expanded='false'] .sk-player-hud-list:has([data-viewer='true']) { display: block; min-width: 0; }
 .sk-next-match .surf-match .sk-roster-you { color: var(--sk-next-action); font-weight: 750; }
+.sk-next-match .surf-match .sk-surfboard-message {
+    max-width: 100%; padding: 5px 9px; border-radius: 8px; text-align: center;
+    font-size: 11px; overflow-wrap: anywhere;
+}
 .sk-next-match .surf-match .sk-classic-public-controls {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
     gap: 5px 10px; color: var(--sk-next-text); max-width: 100%;
@@ -310,7 +314,7 @@
     width: min(250px, 100%);
     min-height: 76px;
     grid-template-columns: minmax(0, 1fr);
-    padding-inline: 16%;
+    padding-inline: min(32px, 10cqi);
 }
 .sk-next-match .surf-match .sk-surfboard-core:is([data-compact='true'], :not(:has(> .sk-surfboard-actions > :not(.r1-sr-only)))) > .sk-surfboard-actions { display: none; }
 .sk-next-match .surf-match .sk-surfboard-deck-slot {
@@ -341,6 +345,7 @@
     padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent;
     color: var(--sk-next-text); overflow-wrap: anywhere;
 }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary:empty { display: none; }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-progress {
     display: grid; justify-items: center; gap: 4px;
 }
@@ -424,7 +429,7 @@
     .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll .r1-hud-context[data-attack-open='true'] { align-self: flex-start; }
 }
 @container (max-width: 440px) {
-    .sk-next-match .surf-match .sk-surfboard-core:not([data-compact='true']) { padding-inline: 8% 15%; gap: 4px; }
+    .sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > :not(.r1-sr-only)) { padding-inline: 8% 15%; gap: 4px; }
     .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle { padding: 4px; gap: 3px; }
     .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon { width: 25px; height: 27px; flex-basis: 25px; }
     .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-art[hidden] { width: 16px; }
