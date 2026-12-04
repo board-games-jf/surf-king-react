@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
+import { surfboardGeometry } from './surfboardGeometry'
 
 // Temporary current-review composition boundary. Legacy keeps its original
 // layout until the owner approves adoption; the game controls are shared.
@@ -8,18 +9,26 @@ export const SurfboardHudContext = createContext(false)
 export const useSurfboardHud = () => useContext(SurfboardHudContext)
 
 // The deck is a decorative, noninteractive layer, never a content mask.
-function SurfboardDeck({ width, height }) {
-    // The ends retain their curvature as the middle expands with real content.
-    const w = Math.max(width, 80), h = Math.max(height, 60), mid = h / 2
-    const tail = Math.min(20, w * .15), nose = Math.min(38, w * .25)
-    const outline = `M${tail} 2 Q4 2 3 ${mid} Q4 ${h-2} ${tail} ${h-2} H${w-nose} Q${w-12} ${h-2} ${w-2} ${mid} Q${w-12} 2 ${w-nose} 2Z`
-    const rail = `M${tail+2} 7 Q9 7 8 ${mid} Q9 ${h-7} ${tail+2} ${h-7} H${w-nose} Q${w-17} ${h-7} ${w-8} ${mid} Q${w-17} 7 ${w-nose} 7Z`
+function SurfboardDeck({ width, height, tailEnd, noseStart }) {
+    const { width: w, height: h, outline, rail, stringer } = surfboardGeometry(width, height)
+    const tail = Math.min(w, Math.max(0, tailEnd))
+    const nose = Math.min(w, Math.max(0, noseStart ?? w))
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
             <path className="sk-surfboard-outline" d={outline}/>
+            <path className="sk-surfboard-stringer" d={stringer}/>
+            {/* Each endcap is the original inner rail, cropped to its slot.
+                The button is transparent so no second shape fights the deck. */}
+            {tail > 0 && <svg className="sk-surfboard-tail-cap" x="0" y="0" width={tail} height={h}
+                viewBox={`0 0 ${tail} ${h}`} overflow="hidden">
+                <path className="sk-surfboard-tail-fill" d={rail}/>
+            </svg>}
+            {nose < w && <svg className="sk-surfboard-nose-cap" x={nose} y="0" width={w-nose} height={h}
+                viewBox={`${nose} 0 ${w-nose} ${h}`} overflow="hidden">
+                <path className="sk-surfboard-nose-fill" d={rail}/>
+            </svg>}
             <path className="sk-surfboard-rail" d={rail}/>
-            <path className="sk-surfboard-stringer" d={`M8 ${mid} H${w-8}`}/>
         </svg>
     </div>
 }
@@ -27,19 +36,27 @@ function SurfboardDeck({ width, height }) {
 // The roster owns personal resources. The deck owns commands and inventory.
 function SurfboardHudCore({ inventory, actions, finish, compact }) {
     const core = useRef(null)
-    const [size, setSize] = useState({ width: 360, height: 68 })
+    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null })
+    const hasInventory = !!inventory, hasFinish = !!finish
     useLayoutEffect(() => {
         const node = core.current
+        const tail = node.querySelector('.sk-surfboard-inventory')
+        const nose = node.querySelector('.sk-surfboard-finish')
         const measure = () => {
-            const { width, height } = node.getBoundingClientRect()
-            if (width && height) setSize(previous => previous.width === width && previous.height === height ? previous : { width, height })
+            const { width, height, left } = node.getBoundingClientRect()
+            if (!width || !height) return
+            const gap = parseFloat(getComputedStyle(node).columnGap) || 0
+            const tailEnd = tail ? tail.getBoundingClientRect().right - left + gap / 2 : 0
+            const noseStart = nose ? nose.getBoundingClientRect().left - left - gap / 2 : null
+            setSize(previous => previous.width === width && previous.height === height &&
+                previous.tailEnd === tailEnd && previous.noseStart === noseStart ? previous : { width, height, tailEnd, noseStart })
         }
         measure()
         if (typeof ResizeObserver === 'undefined') return undefined
         const observer = new ResizeObserver(measure)
-        observer.observe(node)
+        for (const element of [node, tail, nose]) if (element) observer.observe(element)
         return () => observer.disconnect()
-    }, [])
+    }, [hasInventory, hasFinish])
     return <div ref={core} className="sk-surfboard-core" data-compact={compact || undefined} data-finish={!!finish || undefined}>
         <SurfboardDeck {...size}/>
         {inventory && <div className="sk-surfboard-inventory">{inventory}</div>}

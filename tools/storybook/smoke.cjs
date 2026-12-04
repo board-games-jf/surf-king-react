@@ -69,6 +69,26 @@ async function assertSurfboardCore(dock) {
     assert.equal(await deck.getAttribute('aria-hidden'), 'true')
     assert.equal(await core.locator('.sk-surfboard-outline').count(), 1)
     assert.equal(await core.locator('.sk-surfboard-rail').count(), 1)
+    // The colored endcaps must be cropped from the same rail path, not
+    // independent rounded rectangles or scaled approximations.
+    const capGeometry = await core.evaluate(el => {
+        const rail = el.querySelector('.sk-surfboard-rail')
+        const deck = el.querySelector('.sk-surfboard-deck')
+        const view = deck.viewBox.baseVal
+        const caps = [...el.querySelectorAll('.sk-surfboard-tail-cap, .sk-surfboard-nose-cap')]
+        return {
+            sameRail: caps.every(cap => cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
+                cap.viewBox.baseVal.x === cap.x.baseVal.value && cap.viewBox.baseVal.width === cap.width.baseVal.value &&
+                cap.height.baseVal.value === view.height),
+            count: caps.length,
+            expected: Number(!!el.querySelector('.sk-surfboard-inventory')) + Number(!!el.querySelector('.sk-surfboard-finish')),
+            transparent: [...el.querySelectorAll('.sk-surfboard-inventory button, .sk-surfboard-finish button')]
+                .every(button => getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)'),
+        }
+    })
+    assert.equal(capGeometry.sameRail, true)
+    assert.equal(capGeometry.count, capGeometry.expected)
+    assert.equal(capGeometry.transparent, true)
     const inventory = core.locator('.sk-surfboard-inventory')
     const button = inventory.locator('button.r1-hand-toggle')
     if (await button.count()) {
@@ -865,6 +885,7 @@ async function main() {
                 const card = dock.getByRole('button', { name: 'Show cards', exact: true })
                 const art = card.locator('.sk-hand-inventory-art')
                 await art.waitFor()
+                await art.evaluate(img => img.decode())
                 assert.ok(await art.evaluate(img => img.complete && img.naturalWidth > 0 && img.getAttribute('src').includes('cardback')))
                 const bounds = await resources.boundingBox()
                 const cardBounds = await card.boundingBox()

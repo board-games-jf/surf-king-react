@@ -308,13 +308,13 @@
     align-items: center;
     justify-content: center;
     gap: var(--sk-deck-gap);
-    padding: 12px 24px 12px 16px;
+    padding: 12px 28px 12px 16px;
     min-height: 72px;
     position: relative;
     isolation: isolate;
 }
 .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) {
-    padding-inline: 20px;
+    padding-inline: 24px;
 }
 .sk-next-match .surf-match .sk-surfboard-actions:not(:has(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong)) { display: none; }
 .sk-next-match .surf-match .sk-surfboard-deck-slot {
@@ -374,19 +374,27 @@
 .sk-next-match .surf-match .sk-surfboard-inventory,
 .sk-next-match .surf-match .sk-surfboard-finish { flex: 0 0 auto; align-self: center; position: relative; z-index: 1; }
 .sk-next-match .surf-match .sk-surfboard-inventory .r1-turn-card { display: flex; border: 0; padding: 0; background: transparent; }
-.sk-next-match .surf-match .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
     display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center;
     width: auto; min-width: 64px; min-height: 48px; box-sizing: border-box;
-    padding: 5px 8px; gap: 4px; border: 1px solid var(--sk-next-edge);
-    border-radius: 22px 8px 8px 22px / 50% 8px 8px 50%;
-    background: var(--sk-next-raised); color: var(--sk-next-text);
+    padding: 5px 8px; gap: 4px; border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent; color: var(--sk-next-text);
     box-shadow: none; font-weight: 750;
 }
-.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle[aria-expanded='true'] {
-    background: var(--sk-next-selection); border-color: var(--sk-next-selected-edge);
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:is([aria-expanded='true'], [data-card-state='used'], :hover, :active) {
+    background: transparent; border-color: transparent; box-shadow: none;
 }
+.sk-next-match .surf-match .sk-surfboard-tail-fill { fill: var(--sk-next-raised); }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle[aria-expanded='true']) .sk-surfboard-tail-fill,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):hover) .sk-surfboard-tail-fill {
+    fill: var(--sk-next-selection);
+}
+.sk-next-match .surf-match .sk-surfboard-nose-fill { fill: var(--sk-next-action); }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:hover) .sk-surfboard-nose-fill { filter: brightness(1.12); }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:active) .sk-surfboard-nose-fill { filter: brightness(.92); }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled {
-    background: var(--sk-next-raised); color: var(--sk-next-muted); border-color: var(--sk-next-edge);
+    background: transparent; color: var(--sk-next-muted); border-color: transparent;
     box-shadow: none; opacity: 1; cursor: not-allowed;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) { color: var(--sk-next-muted); }
@@ -396,12 +404,13 @@
 .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon::before { width: 17px; }
 .sk-next-match .surf-match .sk-surfboard-inventory .sk-compact-control-label { display: none; }
 .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { width: 12px; height: 12px; flex: 0 0 12px; }
-.sk-next-match .surf-match .sk-surfboard-finish > button {
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button {
     display: inline-grid; place-items: center; width: 52px; height: 48px; min-width: 44px; min-height: 44px;
-    padding: 0; border: 1px solid var(--sk-next-action); box-sizing: border-box;
-    border-radius: 8px 90% 90% 8px / 8px 50% 50% 8px;
-    background: var(--sk-next-action); color: var(--sk-next-action-text);
-    box-shadow: inset 0 -3px 0 var(--sk-next-depth);
+    padding: 0; border: 1px solid transparent; box-sizing: border-box;
+    border-radius: 0; background: transparent; color: var(--sk-next-action-text); box-shadow: none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] :is(.sk-surfboard-inventory, .sk-surfboard-finish) button:focus-visible {
+    outline: 2px solid currentColor; outline-offset: -3px; border-radius: 5px;
 }
 .sk-next-match .surf-match .sk-surfboard-finish > button .r1-board-action-icon {
     width: auto; height: auto; margin: 0; background: transparent; border: 0;
@@ -478,8 +487,8 @@
     font-weight: 800; color: var(--sk-next-action);
 }
 @media (max-width: 420px) {
-    .sk-next-match .surf-match .sk-surfboard-core { --sk-deck-gap: 4px; padding-inline: 14px 20px; }
-    .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) { padding-inline: 18px; }
+    .sk-next-match .surf-match .sk-surfboard-core { --sk-deck-gap: 4px; padding-inline: 14px 28px; }
+    .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) { padding-inline: 24px; }
     .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle { padding-inline: 5px; gap: 2px; }
     .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { display: none; }
 }
