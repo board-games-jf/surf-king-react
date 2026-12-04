@@ -297,26 +297,26 @@
     border: 1px solid var(--sk-next-edge); border-radius: 8px; min-height: 44px;
 }
 .sk-next-match .surf-match .sk-surfboard-core {
-    width: 100%;
+    --sk-deck-control: 44px;
+    --sk-deck-gap: 6px;
+    width: max-content;
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 6px;
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
-    padding: 14px 14% 14px 8%;
-    min-height: 80px;
+    justify-content: center;
+    gap: var(--sk-deck-gap);
+    padding: 12px 24px 12px 16px;
+    min-height: 72px;
     position: relative;
     isolation: isolate;
 }
-.sk-next-match .surf-match .sk-surfboard-core:is([data-compact='true'], :not(:has(> .sk-surfboard-actions > :not(.r1-sr-only)))) {
-    width: min(250px, 100%);
-    min-height: 76px;
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: min(32px, 10cqi);
+.sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) {
+    padding-inline: 20px;
 }
-.sk-next-match .surf-match .sk-surfboard-core:is([data-compact='true'], :not(:has(> .sk-surfboard-actions > :not(.r1-sr-only)))) > .sk-surfboard-actions { display: none; }
+.sk-next-match .surf-match .sk-surfboard-actions:not(:has(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong)) { display: none; }
 .sk-next-match .surf-match .sk-surfboard-deck-slot {
     position: absolute; inset: 0; pointer-events: none; z-index: 0;
 }
@@ -336,90 +336,96 @@
 }
 .sk-next-match .surf-match .sk-surfboard-inventory,
 .sk-next-match .surf-match .sk-surfboard-actions {
-    z-index: 1; display: flex; min-width: 0; max-width: 100%; flex-direction: column;
-    align-items: center; justify-content: center; gap: 4px; background: transparent;
+    z-index: 1; display: flex; min-width: 0; max-width: 100%; flex-direction: row;
+    flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sk-deck-gap); background: transparent;
     box-sizing: border-box; text-align: center;
 }
 .sk-next-match .surf-match .sk-surfboard-actions > :is(.r1-turn-progress, .r1-action-bar, .surf-turn, .sk-personal-dock-guidance, .r1-recovery-actions) {
-    position: static; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+    position: static; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box;
     padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent;
     color: var(--sk-next-text); overflow-wrap: anywhere;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary:empty { display: none; }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-progress {
-    display: grid; justify-items: center; gap: 4px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sk-deck-gap);
 }
 .sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-    width: 100%; max-width: 100%; min-width: 0; gap: 5px; margin: 0;
+    width: auto; max-width: 100%; min-width: 0; gap: var(--sk-deck-gap); margin: 0;
 }
 .sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button {
     min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal;
     box-sizing: border-box; overflow-wrap: anywhere; padding: 5px 9px;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance {
-    max-width: 100%; min-width: 0; width: 100%; margin: 0; justify-content: center;
+    max-width: 100%; min-width: 0; width: auto; margin: 0; justify-content: center;
     text-align: center; white-space: normal; gap: 3px; line-height: 1.3;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance > span {
     display: block; width: 100%; max-width: 100%; overflow-wrap: anywhere; text-align: center;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .sk-personal-dock-guidance { font-size: 11px; line-height: 1.3; }
-.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button { flex: 1 1 120px; }
+
 .sk-next-match .surf-match .sk-surfboard-actions .surf-turn > strong { white-space: normal; max-width: 100%; }
 .sk-next-match .surf-match .sk-surfboard-inventory .sk-personal-cards { color: var(--sk-next-text); font-size: 15px; font-weight: 750; }
 .sk-next-match .surf-match .sk-surfboard-inventory .r1-turn-card { max-width: 100%; }
-.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle {
-    display: inline-flex;
-    width: max-content;
-    max-width: 100%;
-    min-width: 44px;
-    min-height: 44px;
-    box-sizing: border-box;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    padding: 5px 9px;
-    gap: 5px;
-    border-radius: 16px;
-    font-weight: 700;
+
+/* Tail and nose are dedicated endcaps, not interchangeable command buttons. */
+.sk-next-match .surf-match .sk-surfboard-inventory,
+.sk-next-match .surf-match .sk-surfboard-finish { flex: 0 0 auto; align-self: center; position: relative; z-index: 1; }
+.sk-next-match .surf-match .sk-surfboard-inventory .r1-turn-card { display: flex; border: 0; padding: 0; background: transparent; }
+.sk-next-match .surf-match .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
+    display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center;
+    width: auto; min-width: 64px; min-height: 48px; box-sizing: border-box;
+    padding: 5px 8px; gap: 4px; border: 1px solid var(--sk-next-edge);
+    border-radius: 22px 8px 8px 22px / 50% 8px 8px 50%;
+    background: var(--sk-next-raised); color: var(--sk-next-text);
+    box-shadow: none; font-weight: 750;
 }
-.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle:not([aria-expanded='true']):not([data-card-state='used']):not(:disabled) {
-    background: var(--sk-next-surface);
-    border-color: transparent;
-    box-shadow: none;
-}
-.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle:not([aria-expanded='true']):not([data-card-state='used']):not(:disabled):hover {
-    background: var(--sk-next-raised);
-    border-color: var(--sk-next-edge);
+.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle[aria-expanded='true'] {
+    background: var(--sk-next-selection); border-color: var(--sk-next-selected-edge);
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled {
-    background: var(--sk-next-raised);
-    color: var(--sk-next-muted);
-    border-color: var(--sk-next-edge);
-    box-shadow: none;
-    opacity: 1;
-    cursor: not-allowed;
+    background: var(--sk-next-raised); color: var(--sk-next-muted); border-color: var(--sk-next-edge);
+    box-shadow: none; opacity: 1; cursor: not-allowed;
 }
-.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
-    color: var(--sk-next-muted);
-}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) { color: var(--sk-next-muted); }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled .sk-hand-inventory-art { filter: grayscale(1); }
-.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon { width: 28px; height: 30px; flex-basis: 28px; }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-art[hidden] { width: 18px; }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon::before { width: 17px; }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-compact-control-label { display: none; }
+.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { width: 12px; height: 12px; flex: 0 0 12px; }
+.sk-next-match .surf-match .sk-surfboard-finish > button {
+    display: inline-grid; place-items: center; width: 52px; height: 48px; min-width: 44px; min-height: 44px;
+    padding: 0; border: 1px solid var(--sk-next-action); box-sizing: border-box;
+    border-radius: 8px 90% 90% 8px / 8px 50% 50% 8px;
+    background: var(--sk-next-action); color: var(--sk-next-action-text);
+    box-shadow: inset 0 -3px 0 var(--sk-next-depth);
 }
-.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-art[hidden] { width: 22px; }
-.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon::before { width: 20px; }
-.sk-next-match .surf-match .sk-surfboard-inventory .r1-rail-copy { min-width: 0; }
-.sk-next-match .surf-match .sk-surfboard-actions button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut) {
-    border-radius: 999px;
-    min-height: 44px;
-    max-width: 100%;
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-board-action-icon {
+    width: auto; height: auto; margin: 0; background: transparent; border: 0;
 }
-
-.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] { container-type: inline-size; }
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon { width: 24px; height: 24px; }
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button {
+    width: var(--sk-deck-control); height: var(--sk-deck-control);
+    min-width: var(--sk-deck-control); min-height: var(--sk-deck-control);
+    flex: 0 0 var(--sk-deck-control); box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 3px; padding: 0; border-radius: 10px;
+}
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button .r1-feedback-icon {
+    width: 22px; height: 22px; flex: 0 0 22px;
+}
+.sk-next-match .surf-match .sk-surfboard-actions button .r1-board-action-icon {
+    width: auto; height: auto; margin: 0; background: transparent; border: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button {
+    width: 62px; flex-basis: 62px; font-size: 13px; font-weight: 750;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .surf-turn > button:not(:has(.r1-feedback-icon)) {
+    width: auto; flex-basis: auto; padding-inline: 8px;
+}
 .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll:has(.r1-hand, .sk-viewer-hand) {
     width: min(620px, 100%); align-items: center;
 }
@@ -429,16 +435,6 @@
     align-self: center; padding-top: 8px;
 }
 .sk-next-match .surf-match .sk-classic-dice-result { width: 100%; text-align: center; }
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) {
-    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
-    row-gap: 4px;
-}
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) > .sk-surfboard-actions,
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) .r1-turn-progress { display: contents; }
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) > .sk-surfboard-inventory { grid-column: 2; grid-row: 2; }
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) .r1-turn-summary { grid-column: 1; grid-row: 2; position: relative; z-index: 1; }
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) .r1-turn-guidance { grid-column: 1; grid-row: 3; position: relative; z-index: 1; }
-.sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > .r1-turn-progress > .r1-turn-summary:not(:empty)) .sk-personal-dock-guidance { grid-column: 1; grid-row: 1; position: relative; z-index: 1; }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance:empty { display: none; }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance > span,
 .sk-next-match .surf-match .sk-surfboard-actions > .sk-personal-dock-guidance,
@@ -451,11 +447,6 @@
 .sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex { font-weight: 750; color: var(--sk-next-action); }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex > span { color: inherit; }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-reopen-dice[aria-expanded='true'] { border-color: var(--sk-next-action); background: var(--sk-next-raised); }
-.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-move-button:not(:has(.r1-move-label)), .sk-turn-pass-icon, .r1-reopen-dice) {
-    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-    padding: 0; display: inline-grid; place-items: center; flex: 0 0 44px; border-radius: 50%;
-}
-.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-move-button:not(:has(.r1-move-label)), .sk-turn-pass-icon) .r1-feedback-icon { width: 23px; height: 23px; }
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
     border-radius: 9px; box-shadow: none; gap: 3px;
 }
@@ -466,14 +457,11 @@
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-viewer='true'] .sk-roster-you {
     font-weight: 800; color: var(--sk-next-action);
 }
-@container (max-width: 440px) {
-    .sk-next-match .surf-match .sk-surfboard-core:has(> .sk-surfboard-actions > :not(.r1-sr-only)) { padding-inline: 8% 15%; gap: 4px; }
-    .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle { padding: 4px; gap: 3px; }
-    .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon { width: 25px; height: 27px; flex-basis: 25px; }
-    .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-art[hidden] { width: 16px; }
-    .sk-next-match .surf-match .sk-surfboard-inventory .r1-hand-toggle-chevron,
-    .sk-next-match .surf-match .sk-surfboard-inventory .sk-viewer-hand-toggle > svg { display: none; }
-    .sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button { font-size: 11px; padding: 4px 6px; }
+@media (max-width: 420px) {
+    .sk-next-match .surf-match .sk-surfboard-core { --sk-deck-gap: 4px; padding-inline: 14px 20px; }
+    .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) { padding-inline: 18px; }
+    .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle { padding-inline: 5px; gap: 2px; }
+    .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { display: none; }
 }
 @media (max-height: 420px) {
     .sk-next-match .surf-match .sk-surfboard-tray { max-height: 30dvh; padding: 4px 6px; }

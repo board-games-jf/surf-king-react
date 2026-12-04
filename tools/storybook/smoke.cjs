@@ -75,7 +75,7 @@ async function assertSurfboardCore(dock) {
         assert.equal(await button.count(), 1)
         const box = await button.boundingBox()
         assert.ok(box && box.width >= 44 && box.height >= 44)
-        if (!(await core.locator('.sk-surfboard-actions').count()) || !(await core.locator('.sk-surfboard-actions').isVisible())) {
+        if (!(await core.locator('.sk-surfboard-actions').isVisible()) && !(await core.locator('.sk-surfboard-finish').count())) {
             assert.ok(outline.width <= 251, 'Idle deck is compact')
             assert.ok(Math.abs(box.x + box.width / 2 - outline.x - outline.width / 2) <= 3,
                 'Compact inventory is centered')
@@ -87,7 +87,7 @@ async function assertSurfboardCore(dock) {
         const path = el.querySelector('.sk-surfboard-outline')
         const inverse = path.getScreenCTM().inverse()
         const board = el.querySelector('.sk-surfboard-deck-slot').getBoundingClientRect()
-        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span, .sk-surfboard-actions .sk-personal-dock-guidance'
+        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span, .sk-surfboard-actions .sk-personal-dock-guidance, .sk-surfboard-finish button'
         return [...el.querySelectorAll(selectors)].filter(node => node.getClientRects().length).flatMap(node => {
             const rect = node.getBoundingClientRect()
             const inset = 2
@@ -748,13 +748,11 @@ async function main() {
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                     const wing = dock.locator('.sk-surfboard-actions')
                     assert.ok(hintBox && inventoryBox && deckBox)
-                    if (viewport.width >= 1024) assert.ok(deckBox.width > 440, 'Wide short canvas must offer a roomy deck')
-                    if (deckBox.width > 440) {
-                        assert.ok(hintBox.x + hintBox.width <= inventoryBox.x + 2, 'Opening guidance stays left of inventory')
-                        assert.ok(hintBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height,
-                            'Opening action and guidance stay on the deck even in short landscape')
-                        assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
-                    }
+                    assert.ok(inventoryBox.x + inventoryBox.width <= hintBox.x + 2, 'Inventory is the tail, guidance follows')
+                    assert.ok(hintBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height)
+                    assert.ok(deckBox.width < 440, 'Opening deck uses content width even on desktop')
+                    assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
+                    assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
                     await cards.click()
                     const show = dock.getByRole('button', { name: 'Show cards', exact: true })
                     assert.equal(await show.getAttribute('aria-expanded'), 'false')
@@ -807,27 +805,32 @@ async function main() {
                     assert.ok(Math.abs(before.width - after.width) <= 2 && Math.abs(before.x - after.x) <= 2,
                         'Closing the dice tray preserves the deck width and horizontal anchor')
                     const row = dock.locator('.r1-turn-summary')
-                    await row.getByRole('button', { name: 'End turn' }).waitFor()
+                    await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).waitFor()
                     await row.getByRole('button', { name: 'Dice result' }).waitFor()
                     const boxes = await row.locator(':scope > button').evaluateAll(buttons =>
                         buttons.filter(b => b.getClientRects().length).map(b => {
                             const r = b.getBoundingClientRect()
                             return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
                         }))
-                    assert.ok(boxes.length === 2 || boxes.length === 3)
+                    assert.ok(boxes.length === 1 || boxes.length === 2)
+                    const geometry = await row.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
+                        const style = getComputedStyle(node)
+                        return [node.offsetWidth, node.offsetHeight, style.borderRadius]
+                    }))
+                    assert.ok(geometry.every(g => g[0] === 44 && g[1] === 44 && g[2] === '10px'), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
                     if (await drop.count()) assert.equal(await drop.isEnabled(), true)
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
                     if (viewport.width >= 1200 && viewport.height >= 651) {
                         const hand = await dock.locator('.sk-surfboard-inventory button.r1-hand-toggle').boundingBox()
-                        const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
-                        assert.ok(hand && endTurn && endTurn.x + endTurn.width <= hand.x + 2 &&
+                        const endTurn = await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).boundingBox()
+                        assert.ok(hand && endTurn && hand.x + hand.width <= endTurn.x + 2 &&
                             endTurn.y >= after.y && endTurn.y + endTurn.height <= after.y + after.height,
-                            'Post-movement commands stay in the left deck wing')
+                            'Inventory stays left and end turn stays at the nose')
                         assert.ok(Math.abs(hand.y + hand.height / 2 - endTurn.y - endTurn.height / 2) <= 3,
                             'Cards and the action row share the horizontal axis')
-                        assert.equal(await row.getByRole('button', { name: 'End turn' }).innerText(), '')
+                        assert.equal(await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).innerText(), '')
                     }
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }

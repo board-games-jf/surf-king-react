@@ -600,7 +600,7 @@ export default function R1Controls({
         <button type="button" className="r1-move-button" disabled={!canPass || !!selection}
             aria-label={finishLabel} title={finishLabel} onClick={() => { inspectCard(null); moves.pass() }}>
             <span className="r1-board-action-icon"><FeedbackIcon kind={surfboard && moveLabel === 'End turn' ? 'endTurn' : 'move'}/></span>
-            {(!surfboard || moveLabel !== 'End turn') && <span className="r1-move-label">{finishLabel}</span>}
+            {!surfboard && <span className="r1-move-label">{finishLabel}</span>}
         </button>
     )
     const handToggle = (
@@ -636,9 +636,9 @@ export default function R1Controls({
             title={handVisible ? 'Hide cards' : 'Show cards'}
         >
             <HandInventoryIcon/>
-            <span className="r1-rail-copy">
+            {!surfboard && <span className="r1-rail-copy">
                 <strong>Cards</strong>
-            </span>
+            </span>}
             <span className="r1-hand-count" aria-hidden="true">
                 {hand.cards.length}/5
             </span>
@@ -866,18 +866,22 @@ export default function R1Controls({
             <button
                 type="button"
                 className="r1-recover-button"
+                aria-label={surfboard ? intl.get('ui.hud.recoverFree').d('Recover free (1 energy)') : undefined}
+                title={surfboard ? intl.get('ui.hud.recoverFree').d('Recover free (1 energy)') : undefined}
                 onClick={() => {
                     inspectCard(null)
                     setSelection(null)
                     moves.recover()
                 }}
             >
-                Recover free (1 energy)
+                {surfboard ? <><FeedbackIcon kind="energy"/><span>+1</span></> : 'Recover free (1 energy)'}
             </button>
             {recoveryCardIndex >= 0 && (
                 <button
                     type="button"
                     className="r1-lifeguard-button"
+                    aria-label={surfboard ? intl.get('ui.hud.recoverLifeguard').d('Use Lifeguard float (3 energy)') : undefined}
+                    title={surfboard ? intl.get('ui.hud.recoverLifeguard').d('Use Lifeguard float (3 energy)') : undefined}
                     onClick={() => {
                         if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
                         inspectCard(null)
@@ -885,7 +889,7 @@ export default function R1Controls({
                         moves.useCard(recoveryCardIndex)
                     }}
                 >
-                    Use Lifeguard float (3 energy)
+                    {surfboard ? <><FeedbackIcon kind="lifeguard"/><span>+3</span></> : 'Use Lifeguard float (3 energy)'}
                 </button>
             )}
             {reopenDiceButton}
@@ -1194,14 +1198,16 @@ export default function R1Controls({
                 </>}
                 {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
-                    showCardCount={false} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null} details={surfboard ? dockDetails : null}>
+                    showCardCount={surfboard} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null}
+                    finish={surfboard && !humanActionsBlocked && moveLabel === 'End turn' ? finishButton : null}
+                    details={surfboard ? dockDetails : null}>
                     {!surfboard && viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
                     {!surfboard && !showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
 
                     {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
                         {!surfboard && diceDetail}
                         {recoveryActions}
-                        {conquered && !selection && (
+                        {!surfboard && conquered && !selection && (
                             <span className="sk-personal-dock-guidance">{surfboard ? intl.get('ui.hud.movementUsed').d('Movement used') : <>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</>}</span>
                         )}
                         {!surfboard && compactSwap && swapPanel}
@@ -1239,10 +1245,10 @@ export default function R1Controls({
                                         }}
                                     >
                                         <FeedbackIcon kind="dropIn" />
-                                        <span className="sk-compact-control-label">Drop In</span>
+                                        {!surfboard && <span className="sk-compact-control-label">Drop In</span>}
                                     </button>}
                                     {reopenDiceButton}
-                                    {finishButton}
+                                    {(!surfboard || moveLabel !== 'End turn') && finishButton}
                                 </div>
                                 <div className="r1-turn-guidance">
                                     {((!selection && !conquered) ||

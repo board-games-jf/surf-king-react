@@ -98,7 +98,9 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 onClose={() => setDiscardOpen(false)}/>}
             {surfboard && <div className="sk-classic-public-controls">{piles}</div>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
-                showCardCount={!viewerHand.readOnly || winner != null}
+                showCardCount={surfboard || !viewerHand.readOnly || winner != null}
+                finish={surfboard && viewerHand.canAct && !selection && winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' &&
+                    <button type="button" className="sk-turn-pass-icon" aria-label={skipLabel} title={skipLabel} onClick={onPass}><FeedbackIcon kind="endTurn"/></button>}
                 compact={surfboard && !viewerHand.canAct && winner == null && !diceButton}
                 details={surfboard ? diceDetail : null}
                 inventory={surfboard && winner == null && (!rollingDrop || !viewerHand.player?.cards.length) ? (viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand}/> :
@@ -112,7 +114,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     {!surfboard && piles}
                     {diceButton}
                     {viewerHand.canAct && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
-                        winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" className={surfboard ? 'sk-turn-pass-icon' : undefined} aria-label={skipLabel} title={skipLabel} onClick={onPass}>{surfboard ? <FeedbackIcon kind="endTurn"/> : 'Skip'}</button>)}
+                        !surfboard && winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}
                 </div>
                 {!surfboard && dice}
             </PlayerControlDock>

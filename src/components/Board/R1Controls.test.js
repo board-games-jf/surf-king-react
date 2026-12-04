@@ -1479,11 +1479,12 @@ test('surfboard core persists while recovery and post-movement actions change', 
     G.turn = 2
     G.moved = true
     rerender(frame())
-    expect(core.querySelector('.sk-surfboard-actions')).toContainElement(screen.getByRole('button', { name: 'End turn' }))
+    expect(core.querySelector('.sk-surfboard-finish')).toContainElement(screen.getByRole('button', { name: 'End turn' }))
     G.currentMove = 'recover'
     G.players[0].energy = 0
     rerender(frame())
     expect(dock.querySelector('.sk-surfboard-core')).toBe(core)
+    expect(core.querySelector('.sk-surfboard-finish')).toBeNull()
     expect(screen.getByRole('button', { name: /Focus camera on Player 1,/ })).toBe(identity)
     expect(core.querySelector('.sk-surfboard-actions')).toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
     expect(tray).not.toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
@@ -1585,7 +1586,9 @@ test('current surfboard replaces optional results with cards and keeps the open 
     fireEvent.click(dice())
     expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(dock.querySelector('.sk-surfboard-finish')).toContainElement(within(dock).getByRole('button', { name: 'End turn' }))
     expect(within(dock).getByRole('button', { name: 'End turn' })).toHaveTextContent('')
+    expect(dock.querySelector('.sk-surfboard-actions')).toContainElement(dice())
     rerender(frame({ kind: 'drop', diceCount: 1 }))
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(within(dock).queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
