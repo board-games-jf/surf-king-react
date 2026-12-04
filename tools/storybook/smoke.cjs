@@ -933,6 +933,22 @@ async function main() {
                 const recovery = dock.getByRole('group', { name: 'Recovery options' })
                 await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
                 assert.equal(await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).isEnabled(), true)
+                const lifeguard = recovery.getByRole('button', { name: 'Use Lifeguard float (3 energy)' })
+                await lifeguard.waitFor()
+                const art = lifeguard.locator('img.r1-card-thumbnail')
+                await art.waitFor()
+                assert.ok(await art.evaluate(img => img.complete && img.naturalWidth > 0 && img.src.includes('lifeguardfloat')))
+                const chip = lifeguard.locator('.sk-recovery-energy')
+                assert.equal(await chip.innerText(), '+3')
+                assert.equal(await chip.locator('svg').count(), 1)
+                await assertThemeText(chip)
+                const bounds = await lifeguard.boundingBox()
+                for (const child of [art, chip]) {
+                    const box = await child.boundingBox()
+                    assert.ok(box && bounds && box.x >= bounds.x && box.y >= bounds.y &&
+                        box.x + box.width <= bounds.x + bounds.width && box.y + box.height <= bounds.y + bounds.height,
+                        'Recovery card artwork and energy effect fit their uniform command')
+                }
                 const geometry = await recovery.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
                     const style = getComputedStyle(node)
                     return [node.offsetWidth, node.offsetHeight, style.borderRadius]

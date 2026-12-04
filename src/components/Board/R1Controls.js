@@ -889,7 +889,10 @@ export default function R1Controls({
                         moves.useCard(recoveryCardIndex)
                     }}
                 >
-                    {surfboard ? <><FeedbackIcon kind="lifeguard"/><span>+3</span></> : 'Use Lifeguard float (3 energy)'}
+                    {surfboard ? <>
+                        <R1Card name={hand.cards[recoveryCardIndex].Name} variant="thumbnail" className="sk-recovery-card-art"/>
+                        <span className="sk-recovery-energy" aria-hidden="true"><FeedbackIcon kind="energy"/>+3</span>
+                    </> : 'Use Lifeguard float (3 energy)'}
                 </button>
             )}
             {reopenDiceButton}

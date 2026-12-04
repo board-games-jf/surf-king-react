@@ -1595,3 +1595,28 @@ test('current surfboard replaces optional results with cards and keeps the open 
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
 })
+
+
+test('current Lifeguard shortcut uses the original card artwork and energy effect', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].energy = 0
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Lifeguard float')]
+    G.currentMove = 'recover'
+    const moves = { useCard: jest.fn(index => useR1Card(G, ctx, index)), recover: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const button = screen.getByRole('button', { name: 'Use Lifeguard float (3 energy)' })
+    const art = button.querySelector('img.r1-card-thumbnail')
+    expect(art).toHaveAttribute('src', expect.stringContaining('lifeguardfloat.webp'))
+    expect(art).toHaveAttribute('alt', '')
+    expect(button.querySelector('.sk-recovery-energy')).toHaveTextContent('+3')
+    expect(button.querySelector('.sk-recovery-energy svg')).toBeInTheDocument()
+    fireEvent.click(button)
+    expect(moves.useCard).toHaveBeenCalledWith(0)
+    expect(G.players[0].energy).toBe(3)
+    expect(G.players[0].cards).toHaveLength(0)
+    rerender(frame())
+    expect(screen.queryByRole('button', { name: 'Use Lifeguard float (3 energy)' })).not.toBeInTheDocument()
+})
