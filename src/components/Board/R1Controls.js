@@ -863,7 +863,7 @@ export default function R1Controls({
     // Recovery choices share a presentation, but only real hand cards consume inventory.
     const recoveryOptions = G.currentMove === 'recover' ? [
         {
-            id: 'free', source: 'free', energy: 1, icon: 'wave',
+            id: 'free', source: 'free', energy: 1, cardName: 'Recovery',
             className: 'r1-recover-button', labelKey: 'ui.hud.recoverFree',
             label: 'Recover free (1 energy)',
             execute: () => moves.recover(),
@@ -882,25 +882,16 @@ export default function R1Controls({
             {!surfboard && handToggle}
             {recoveryOptions.map(option => {
                 const label = surfboard ? intl.get(option.labelKey).d(option.label) : option.label
-                return <button key={option.id} type="button"
-                    className={option.className + (surfboard ? ' sk-recovery-option' : '')}
-                    data-recovery-source={surfboard ? option.source : undefined}
-                    aria-label={surfboard ? label : undefined}
-                    title={surfboard ? label : undefined}
-                    onClick={() => {
-                        if (option.canExecute && !option.canExecute()) return
-                        inspectCard(null)
-                        setSelection(null)
-                        option.execute()
-                    }}
-                >
-                    {surfboard ? <>
-                        <span className="sk-recovery-art" aria-hidden="true">
-                            {option.cardName ? <R1Card name={option.cardName} variant="thumbnail" className="sk-recovery-card-art"/> : <FeedbackIcon kind={option.icon}/>}
-                        </span>
-                        <span className="sk-recovery-energy" aria-hidden="true"><FeedbackIcon kind="energy"/>+{option.energy}</span>
-                    </> : label}
-                </button>
+                const execute = () => {
+                    if (option.canExecute && !option.canExecute()) return
+                    inspectCard(null)
+                    setSelection(null)
+                    option.execute()
+                }
+                return surfboard ? <R1Card key={option.id} name={option.cardName} variant="compact" interactive
+                    className={option.className + ' sk-recovery-option'} data-recovery-source={option.source}
+                    energy={option.energy} aria-label={label} title={label} onClick={execute}/>
+                    : <button key={option.id} type="button" className={option.className} onClick={execute}>{label}</button>
             })}
             {reopenDiceButton}
         </div>

@@ -60,4 +60,8 @@ const classicOnlyArt = {
     'Energy x3': require('../../assets/cards/energyx3.png'),
     'Swimming fin': require('../../assets/cards/swimmingfin.png'),
 }
-export const resolveCardArt = name => cardArt[name] || classicOnlyArt[name]
+// Visual action cards are deliberately not part of the R1 deck art inventory.
+export const freeActionCard = 'Recovery'
+const freeActionArt = require('../../assets/cards/r1/recovery.webp')
+export const resolveCardTone = name => name === freeActionCard ? 'recovery' : cardTone[name]
+export const resolveCardArt = name => name === freeActionCard ? freeActionArt : cardArt[name] || classicOnlyArt[name]

@@ -578,6 +578,14 @@ async function main() {
             const dimensions = await card.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }))
             assert.ok(Math.abs(dimensions.width / dimensions.height - 5 / 7) < .02)
         })
+        await open('Components/Cards', 'Compact action cards', { width: 320, height: 568 }, async page => {
+            const choices = page.locator('[data-compact-recovery] [data-card-variant="compact"]')
+            await choices.first().waitFor()
+            assert.equal(await choices.count(), 2)
+            assert.deepEqual(await choices.locator('.sk-recovery-energy').allInnerTexts(), ['+1', '+3'])
+            assert.equal(await page.locator('[data-compact-catalog] [data-card-variant="compact"]').count(), 15)
+            assert.ok(await choices.evaluateAll(nodes => nodes.every(node => node.offsetWidth === 48 && node.offsetHeight === 48)))
+        })
         for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
             await open('Components/Cards', 'All R1 artwork', viewport, async page => {
                 const cards = page.locator('[data-card-category] .r1-card-view')
@@ -978,7 +986,9 @@ async function main() {
                 const free = recovery.getByRole('button', { name: 'Recover free (1 energy)' })
                 assert.equal(await free.getAttribute('data-recovery-source'), 'free')
                 assert.equal(await lifeguard.getAttribute('data-recovery-source'), 'card')
-                assert.equal(await free.locator('img').count(), 0)
+                assert.equal(await free.getAttribute('data-card-variant'), 'compact')
+                assert.equal(await lifeguard.getAttribute('data-card-variant'), 'compact')
+                assert.ok(await free.locator('img').evaluate(img => img.complete && img.naturalWidth > 0 && img.src.includes('recovery')))
                 assert.equal(await free.locator('.sk-recovery-energy').innerText(), '+1')
                 for (const option of [free, lifeguard]) {
                     const illustration = option.locator('.sk-recovery-art')

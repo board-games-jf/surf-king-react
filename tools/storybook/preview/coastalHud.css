@@ -432,29 +432,6 @@
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button {
     font-size: 13px; font-weight: 750;
 }
-/* Recovery choices use one centered, non-overlapping art/effect stack.
-   Free actions use an icon; card-funded actions retain their original art. */
-.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option {
-    flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; padding: 2px; overflow: hidden;
-}
-.sk-next-match .surf-match .sk-surfboard-actions .sk-recovery-art {
-    display: grid; place-items: center; flex: 0 0 25px;
-    width: 25px; height: 25px; pointer-events: none;
-}
-.sk-next-match .surf-match .sk-surfboard-actions .sk-recovery-art .sk-recovery-card-art {
-    width: 100%; height: 100%; max-width: none; max-height: none;
-    object-fit: contain; border-radius: 4px; pointer-events: none;
-}
-.sk-next-match .surf-match .sk-surfboard-actions .sk-recovery-option .sk-recovery-energy {
-    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
-    padding: 1px 4px; border-radius: 4px;
-    background: var(--sk-next-action); color: var(--sk-next-action-text);
-    font-size: 11px; font-weight: 800; line-height: 12px; pointer-events: none;
-}
-.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button .sk-recovery-energy .r1-feedback-icon {
-    width: 10px; height: 10px; flex-basis: 10px;
-}
 .sk-next-match .surf-match .sk-surfboard-actions .surf-turn > button:not(:has(.r1-feedback-icon)) {
     width: auto; flex-basis: auto; padding-inline: 8px;
 }

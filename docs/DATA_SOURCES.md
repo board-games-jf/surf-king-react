@@ -113,3 +113,7 @@ For each external source or asset, record: provider, direct source URL, date acc
 ## Experimental derived finger preview (#121)
 
 The owner approved exploring finger articulation on the existing approved athlete assets without replacing their geometry or textures. The creator-only candidate derives bones and skin weights in memory from the loaded source mesh and original bind transforms; it does not alter the hash-pinned source GLBs or redistribute derivative binary files. Five-branch inference can reject fused or ambiguous fingers. No actual hand mesh/gesture acceptance has been recorded yet; the source assets retain their documented 24-joint rigs.
+
+## Recovery visual-only card (PR #199)
+
+- Source: owner-approved ChatGPT-generated female Recovery concept from 2026-12-04, generation `44d54fd1-30ec-428c-8597-e77c54b11990`. Cropped directly from the approved artwork, without regenerating the character. Review asset `src/assets/cards/r1/recovery.webp` (144×176), Git blob `91a6a81c9fc8c6e1b73ecaf14e2ad0582caf77ee`. Higher-resolution art-only export remains pending. The face is presentation-only; the free recovery command is not a deck entry.

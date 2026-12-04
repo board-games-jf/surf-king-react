@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import R1Card from '../../../../src/components/Board/R1Card'
 import R1CardBadges from '../../../../src/components/Board/R1CardBadges'
-import { cardArt, cardTone } from '../../../../src/components/Board/r1CardArt'
+import { cardArt, cardTone, freeActionCard } from '../../../../src/components/Board/r1CardArt'
 import { Shell, Panel } from '../../preview/CoastalComponents'
 
 const names = Object.keys(cardArt)
@@ -77,5 +77,21 @@ export const Gallery = {
                 {names.filter(name => cardTone[name] === tone).map(name => <R1Card key={name} name={name}/>)}
             </div>
         </Panel>)}
+        <Panel><h2>Free action · not in deck</h2><div className="sk-next-cards"><R1Card name={freeActionCard}/></div></Panel>
+    </main></Shell>,
+}
+
+export const Compact = {
+    name: 'Compact action cards',
+    parameters: { controls: { disable: true } },
+    render: () => <Shell><main className="sk-next-content">
+        <h1>Compact card variant</h1>
+        <Panel><h2>Recovery commands</h2><div className="sk-next-row" data-compact-recovery>
+            <R1Card name={freeActionCard} variant="compact" interactive energy={1} aria-label="Recover free (1 energy)" data-recovery-source="free"/>
+            <R1Card name="Lifeguard float" variant="compact" interactive energy={3} aria-label="Use Lifeguard float (3 energy)" data-recovery-source="card"/>
+        </div><p>Same artwork as the full card. Energy is contextual, not part of the face or image.</p></Panel>
+        <Panel><h2>All compact faces</h2><div className="sk-next-row" style={{flexWrap: 'wrap'}} data-compact-catalog>
+            {[...names, freeActionCard].map(name => <R1Card key={name} name={name} variant="compact" title={name}/>)}
+        </div></Panel>
     </main></Shell>,
 }

@@ -4121,3 +4121,47 @@
 :is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone]:is([aria-pressed='true'], :focus-visible) {
     border-color: #ffe0a1; background: var(--r1-card-accent); outline: 2px solid #e8ab32;
 }
+
+/* Compact card command is also used in Components/Cards, not only the dock. */
+.sk-card-compact,
+.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact {
+    position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 48px; height: 48px; min-width: 48px; min-height: 48px; flex: 0 0 48px;
+    box-sizing: border-box; gap: 2px; padding: 2px; overflow: hidden;
+    border: 1px solid var(--sk-next-border, #b9d1d6); border-radius: 10px;
+    background: var(--sk-next-raised, #edf5f5); color: var(--sk-next-text, #173b45);
+}
+button.sk-card-compact { cursor: pointer; }
+button.sk-card-compact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sk-card-compact .sk-recovery-art {
+    display: grid; place-items: center; flex: 0 0 25px;
+    width: 25px; height: 25px; pointer-events: none;
+}
+.sk-card-compact:not(:has(.sk-recovery-energy)) .sk-recovery-art {
+    flex-basis: 38px; width: 38px; height: 38px;
+}
+.sk-card-compact .sk-recovery-art .sk-recovery-card-art {
+    width: 100%; height: 100%; max-width: none; max-height: none;
+    object-fit: cover; border-radius: 4px; pointer-events: none;
+}
+.sk-card-compact .sk-recovery-energy {
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    padding: 1px 4px; border-radius: 4px;
+    background: var(--sk-next-action, #087c71); color: var(--sk-next-action-text, #fff);
+    font-size: 11px; font-weight: 800; line-height: 12px; pointer-events: none;
+}
+.sk-card-compact .sk-recovery-energy .r1-feedback-icon,
+.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button .sk-recovery-energy .r1-feedback-icon {
+    width: 10px; height: 10px; flex-basis: 10px;
+}
+
+/* The curved ivory ribbon has real wave-shaped ends, not a rounded rectangle. */
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone],
+:is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone] {
+    background: linear-gradient(165deg, transparent 78%, #ffffff26 78% 84%, transparent 84% 90%, #062b3e20 90%), var(--r1-card-accent);
+}
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] > strong,
+:is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone] > strong {
+    width: 100%; border-radius: 0; padding-inline: 8%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath fill='%23fff3dc' d='M1 15Q4 4 25 3Q50 -2 75 3Q96 4 99 15Q91 9 88 17Q86 22 94 24Q91 29 78 25Q50 20 22 25Q9 29 6 24Q14 22 12 17Q9 9 1 15Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
