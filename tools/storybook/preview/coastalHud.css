@@ -978,7 +978,7 @@
     width: auto; min-width: 0; font-size: 11px;
     gap: 3px; justify-self: start;
 }
-.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-energy-segments { display: none; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.sk-energy-segments, .sk-energy-cap) { display: none; }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-hand-count {
     grid-column: 3; grid-row: 2;
     justify-self: end; font-size: 11px; gap: 2px;

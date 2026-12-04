@@ -1,5 +1,7 @@
 # Project Handoff
 
+- PR #199: owner approved the compact portrait-medallion visual concept and requested current energy only (no visible capacity denominator). Hide the denominator in the current Player HUD only; retain existing shared meter values, accessible full energy description, Legacy and all other meter presentations. Browser assertion added; smoke syntax checked. Prior head aa57880f passed Storybook CI 47448184896. The larger illustrated overlapping medallions, dark seat-colored strips, circular utility controls and compact Round/Players header are still pending implementation and visual review; source real surfer appearance rather than fictional rule data. No merge/deploy.
+
 - PR #199: owner requested a simpler Risk-inspired player HUD. Compact the existing real roster badges into two short lines (seat medallion, identity, energy/card counts and status icons). Remove redundant visible turn-order labels, ordinal and segmented energy bar from the current roster only; retain accessible names, descriptive tooltips, real counts, icon state, bot identity, camera action and Legacy presentation. Keep the coastal material palette and active/target distinctions; reduce round header clutter while retaining real progress segments. Add responsive browser assertions for compact height, visible counts/icons and overflow. Previous head 37ce7271 passed Storybook CI 47446028747. Smoke syntax checked; new integrated/browser and visual review pending. No new portraits, rule changes, merge or deploy.
 
 

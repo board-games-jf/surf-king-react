@@ -562,6 +562,8 @@ async function main() {
                     assert.equal(await badge.locator('.r1-sidebar-turn-label').isVisible(), false)
                     assert.equal(await badge.locator('.r1-sidebar-turn-position').isVisible(), false)
                     assert.equal(await badge.locator('.sk-energy-segments').isVisible(), false)
+                    assert.equal(await badge.locator('.sk-energy-cap').isVisible(), false)
+                    assert.match(await badge.locator('.sk-energy-value').innerText(), /^\d+$/)
                     assert.ok(await badge.locator('.r1-sidebar-player-rank').isVisible())
                     assert.ok(await badge.locator('.r1-sidebar-hand-count').isVisible())
                     const geometry = await badge.boundingBox()

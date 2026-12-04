@@ -17,6 +17,6 @@ export default function EnergyMeter({ energy, cap = 5, lost = 0, gained = 0,
                 data-lost={i >= energy && i < energy + lost}
                 data-gained={i < energy && i >= energy - gained}/>)}
         </span>
-        <span className="sk-energy-value">{energy}/{cap}{!decorative && <span className="r1-sr-only"> energy</span>}</span>
+        <span className="sk-energy-value">{energy}<span className="sk-energy-cap">/{cap}</span>{!decorative && <span className="r1-sr-only"> energy</span>}</span>
     </span>
 }
