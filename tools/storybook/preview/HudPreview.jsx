@@ -24,7 +24,7 @@ export default function HudPreview({ edition, numPlayers, waiting, roster, isola
             ctx: { ...context, currentPlayer: String(current) },
         }
     }, [edition, numPlayers, scenario])
-    const viewer = waiting ? Number(G.order.find(id => String(id) !== String(ctx.currentPlayer))) : Number(ctx.currentPlayer)
+    const viewer = waiting ? (scenario === 'opening' ? (Number(ctx.currentPlayer) + 1) % numPlayers : Number(G.order.find(id => String(id) !== String(ctx.currentPlayer)))) : Number(ctx.currentPlayer)
     const controllers = scenario === 'opening' ? undefined : Object.fromEntries(G.order.map((id, slot) => [id, Number(id) === viewer ? 'human' : ['easy', 'medium', 'hard'][slot % 3]]))
     const targets = scenario === 'targeting' && edition !== 'classic' ? [Number(G.order[0])] : []
     return <div className={(isolated ? 'sk-isolated-player-hud ' : '') + 'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>

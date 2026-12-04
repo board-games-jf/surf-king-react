@@ -17,7 +17,7 @@
 }
 .sk-next-match .sk-isolated-player-hud .r1-floating-hud .sk-player-hud-roster {
     position: static; inset: auto; max-height: none;
-    width: min(220px, 100%); pointer-events: auto;
+    width: min(176px, 28vw); pointer-events: auto;
 }
 .sk-next-match .sk-isolated-player-hud .sk-roster-panel { max-height: none; }
 .sk-next-match .sk-isolated-player-hud .sk-player-hud .r1-round-order {

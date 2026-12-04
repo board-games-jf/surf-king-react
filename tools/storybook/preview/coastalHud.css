@@ -876,7 +876,7 @@
     color: var(--hud-ink);
 }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
-    color: #b6f0c7;
+    color: #d1f6da;
 }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-sidebar-turn-label {
     color: var(--sk-roster-positive);
@@ -890,9 +890,9 @@
     box-shadow: 0 1px 2px #263c3566;
 }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {
-    box-shadow: 0 0 0 2px #b6f0c7, 0 2px 3px #043b46;
+    box-shadow: 0 0 0 2px #d1f6da, 0 2px 3px #043b46;
 }
-.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar::after { border-top-color: #b6f0c7; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar::after { border-top-color: #d1f6da; }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen'] {
     --sk-energy-fill: #963a24;
 }
