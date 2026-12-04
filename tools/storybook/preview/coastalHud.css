@@ -516,7 +516,7 @@
     filter: brightness(1.2);
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
-    fill: var(--sk-next-raised);
+    filter: brightness(.8) saturate(.55);
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):hover) .sk-surfboard-command-cap[data-command='attack'],
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:hover) .sk-surfboard-command-cap[data-command='dice'] {
@@ -530,7 +530,7 @@
     background: transparent; border-color: transparent; box-shadow: none; transform: none;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut):focus-visible {
-    outline: 2px solid currentColor; outline-offset: -3px;
+    outline: none; /* The matching curved rail provides keyboard focus below. */
 }
 
 /* One surface per command: the rail itself is the illustrated Attack face.
@@ -556,7 +556,7 @@
     opacity: .55;
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
-    fill: var(--sk-next-raised);
+    filter: brightness(.78) saturate(.55);
 }
 
 /* Owner reference: one warm, lacquered deck with curved command sections.
@@ -650,4 +650,41 @@
 }
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
     filter: drop-shadow(0 3px 2px #06383f80);
+}
+
+/* Material colors belong to the illustrated deck, not the surrounding theme.
+   Disabled commands stay in their slots and retain their original hue. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check),
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory .sk-personal-cards {
+    color: #075662;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
+    color: #40595b;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button:disabled {
+    color: #075662; opacity: .58; background: transparent;
+}
+.sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-die {
+    transform: translateX(calc(3px * var(--sk-deck-scale)));
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-board-action-icon {
+    display: grid; place-items: center; line-height: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon {
+    display: block;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut):focus-visible {
+    outline: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:focus-visible) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-lip {
+    stroke: #fff3cc;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:focus-visible) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-band-seam {
+    stroke: #fff3cc;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-bevel {
+    stroke-width: 3;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:focus-visible) .sk-surfboard-attack-bevel {
+    stroke: #fff3cc;
 }

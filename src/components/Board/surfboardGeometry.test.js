@@ -1,4 +1,4 @@
-import { surfboardGeometry, surfboardBand, surfboardAttackFace } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -42,5 +42,23 @@ test('attack art covers the inset face without distortion and with a bounded foc
             expect(face.y + face.height).toBeGreaterThanOrEqual(face.top + face.faceHeight - .000001)
             expect(face.path).toMatch(/^M.*Z$/)
         }
+    }
+})
+
+
+test('attack face follows the actual curved seams at every height', () => {
+    for (const height of [60, 72, 90, 108]) {
+        const start = 100, end = 194
+        const face = surfboardAttackFace(height, start, end)
+        const bend = Math.min(height * .36, 30)
+        const inset = Math.min(height * .012, (end - start) * .04)
+        const offset = 2 * bend * (face.top / height) * (1 - face.top / height)
+        expect(face.left).toBeCloseTo(start + offset + inset)
+        expect(face.left + face.faceWidth).toBeCloseTo(end + bend / 2 - inset)
+        const depth = surfboardRimDepth(height)
+        const y = n => height * n / 128 * depth.scaleY + depth.translateY
+        expect(y(64)).toBeCloseTo(height / 2)
+        expect(y(3)).toBeGreaterThan(0)
+        expect(y(125)).toBeLessThan(height)
     }
 })

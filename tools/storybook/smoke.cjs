@@ -31,7 +31,7 @@ async function assertThemeText(locator, expectedSurface) {
             if (parent.classList.contains('sk-surfboard-core')) {
                 // The deck now has material gradients in both themes. Use
                 // the darkest ivory stop for the inventory text contrast.
-                background = el.closest('.sk-surfboard-inventory') ? 'rgb(238, 209, 156)' : 'rgb(7, 86, 98)'
+                background = el.closest('.sk-surfboard-inventory') ? 'rgb(219, 169, 104)' : 'rgb(7, 86, 98)'
                 break
             }
             background = getComputedStyle(parent).backgroundColor
@@ -143,6 +143,17 @@ async function assertSurfboardCore(dock) {
     })
     assert.deepEqual(containment, [], 'Deck content crosses its real silhouette')
     assert.equal(await core.locator('.sk-surfboard-stringer').count(), 1)
+    const counts = core.locator('.r1-hand-count:visible, .sk-personal-cards:visible')
+    for (const count of await counts.all()) await assertThemeText(count)
+    const rim = await core.locator('.sk-surfboard-rim-depth').evaluate(el => {
+        const box = el.getBBox()
+        const matrix = el.transform.baseVal.consolidate().matrix
+        const top = new DOMPoint(box.x, box.y).matrixTransform(matrix)
+        const bottom = new DOMPoint(box.x + box.width, box.y + box.height).matrixTransform(matrix)
+        const view = el.ownerSVGElement.viewBox.baseVal
+        return { top: top.y, bottom: bottom.y, height: view.height }
+    })
+    assert.ok(rim.top >= 0 && rim.bottom <= rim.height, 'Depth stays inside the deck viewBox')
     return outline
 }
 
@@ -963,7 +974,10 @@ async function main() {
             }
         }
         for (const edition of ['dynamic', 'fixed']) {
-            for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+            for (const [theme, viewport] of [
+                ['light', { width: 390, height: 844 }], ['dark', { width: 390, height: 844 }],
+                ['light', { width: 1440, height: 900 }], ['dark', { width: 1440, height: 900 }],
+            ]) {
                 await open('Components/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
@@ -1034,10 +1048,17 @@ async function main() {
                         const beforeAttack = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                         const face = dock.locator('.sk-surfboard-attack-face')
                         const integrated = await face.count() > 0
+                        const diceFill = dock.locator('.sk-surfboard-command-cap[data-command="dice"] .sk-surfboard-command-fill')
+                        const idleDiceFill = integrated ? await diceFill.evaluate(el => getComputedStyle(el).fill) : null
                         const idleFilter = integrated ? await face.evaluate(el => getComputedStyle(el).filter) : null
                         const slots = () => dock.locator('.sk-surfboard-core button').evaluateAll(nodes => nodes.map(node => node.className))
                         const previousSlots = await slots()
-                        await dock.locator('.sk-surfboard-core').screenshot({path: path.join(output, 'attack-art-idle-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
+                        await dock.locator('.sk-surfboard-core').screenshot({path: path.join(output, 'attack-art-idle-' + edition + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
+                        await drop.focus()
+                        if (integrated) {
+                            assert.equal(await drop.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+                            assert.ok(await face.locator('.sk-surfboard-attack-bevel').evaluate(el => getComputedStyle(el).stroke !== 'none'))
+                        }
                         await drop.click()
                         await page.getByText('Choose an opponent', {exact: true}).waitFor()
                         await hand.waitFor({state: 'detached'})
@@ -1051,10 +1072,19 @@ async function main() {
                         }
                         assert.equal(await dice.isDisabled(), true)
                         assert.equal(await dock.getByRole('button', { name: 'End turn' }).isDisabled(), true)
+                        if (integrated) {
+                            assert.equal(await diceFill.evaluate(el => getComputedStyle(el).fill), idleDiceFill, 'Disabled dice retains turquoise material')
+                            assert.equal(await drop.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+                            const aligned = await die.evaluate(el => {
+                                const a = el.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect()
+                                return a.left + a.width / 2 > b.left + b.width / 2 && a.right <= b.right + 1
+                            })
+                            assert.ok(aligned, 'Dice is optically shifted right within its control')
+                        }
                         const during = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                         assert.ok(Math.abs(beforeAttack.width - during.width) <= 2 && Math.abs(beforeAttack.height - during.height) <= 2, 'Attack selection preserves board dimensions')
                         await assertSurfboardCore(dock)
-                        await dock.screenshot({path: path.join(output, 'attack-art-selected-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
+                        await dock.screenshot({path: path.join(output, 'attack-art-selected-' + edition + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
                         await page.getByRole('button', { name: 'Close attack selection' }).click()
                         assert.equal(await hand.count(), 0)
                         assert.equal(await drop.getAttribute('aria-pressed'), 'false')
@@ -1081,7 +1111,7 @@ async function main() {
                         const commandHeight = await dice.evaluate(el => el.offsetHeight)
                         assert.equal(commandHeight, await dock.locator('.sk-surfboard-finish button').evaluate(el => el.offsetHeight))
                     }
-                    await dock.screenshot({path: path.join(output, 'surfboard-integrated-commands-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
+                    await dock.screenshot({path: path.join(output, 'surfboard-integrated-commands-' + edition + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
                     if (viewport.width >= 1200 && viewport.height >= 651) {
@@ -1094,7 +1124,7 @@ async function main() {
                             'Cards and the action row share the horizontal axis')
                         assert.equal(await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).innerText(), '')
                     }
-                }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
+                }, { edition, theme })
             }
         }
         await open('Components/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
-import { surfboardGeometry, surfboardBand, surfboardAttackFace } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
@@ -23,6 +23,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const id = name => railClip + '-' + name
     const attack = bands.find(band => band.kind === 'attack')
     const face = attack && surfboardAttackFace(h, attack.start, attack.end)
+    const depth = surfboardRimDepth(h)
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -53,7 +54,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 {face && <clipPath id={id('attack-face')}><path d={face.path}/></clipPath>}
                 {bands.map(band => <clipPath key={band.kind} id={id(band.kind)}><path d={band.path}/></clipPath>)}
             </defs>
-            <path className="sk-surfboard-rim-depth" d={outline} transform={`translate(0 ${h * .025})`} fill="#d39a50"/>
+            <path className="sk-surfboard-rim-depth" d={outline} transform={`translate(0 ${depth.translateY}) scale(1 ${depth.scaleY})`} fill="#d39a50"/>
             <path className="sk-surfboard-outline" d={outline} fill={`url(#${id('rim')})`}/>
             <g clipPath={`url(#${railClip})`}>
                 <path d={rail} fill={`url(#${id('ocean')})`}/>
@@ -81,7 +82,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             preserveAspectRatio="xMidYMid meet"/>
                     </g>
                     <path className="sk-surfboard-attack-bevel" d={face.path}
-                        stroke={`url(#${id('attack-bevel')})`} strokeWidth={h * .045}/>
+                        stroke={`url(#${id('attack-bevel')})`} strokeWidth={h * .035}/>
                 </g>}
             </g>
             <path className="sk-surfboard-rail" d={rail}/>

@@ -33,16 +33,17 @@ export function surfboardBand(width, height, start, end) {
 // as its rail band. Fit the original illustration without stretching it.
 export function surfboardAttackFace(height, start, end) {
     const bend = Math.min(height * .36, 30)
-    const inset = Math.min(height * .018, (end - start) * .04)
+    const inset = Math.min(height * .012, (end - start) * .04)
     const top = height * 8 / 128 + inset
     const bottom = height * 120 / 128 - inset
     const offset = 2 * bend * (top / height) * (1 - top / height)
     const left = start + offset + inset
     const right = end + offset - inset
-    const round = Math.min(height * .085, (right - left) / 5)
     const mid = height / 2
+    // Exact subcurve of the rail seam between the face's top and bottom.
+    // This leaves a constant horizontal inset instead of exposing wedges.
     const sideBend = bend * ((bottom - top) / height) ** 2
-    const path = `M${left+round} ${top} H${right-round} Q${right} ${top} ${right} ${top+round} Q${right+sideBend} ${mid} ${right} ${bottom-round} Q${right} ${bottom} ${right-round} ${bottom} H${left+round} Q${left} ${bottom} ${left} ${bottom-round} Q${left+sideBend} ${mid} ${left} ${top+round} Q${left} ${top} ${left+round} ${top}Z`
+    const path = `M${left} ${top} H${right} Q${right+sideBend} ${mid} ${right} ${bottom} H${left} Q${left+sideBend} ${mid} ${left} ${top}Z`
     const faceWidth = right - left + sideBend / 2
     const faceHeight = bottom - top
     // The source curl is right of center. Fit to the visible face (not the
@@ -52,4 +53,12 @@ export function surfboardAttackFace(height, start, end) {
     const x = Math.max(left + faceWidth - width, Math.min(left, left + faceWidth / 2 - width * .56))
     const y = top - (imageHeight - faceHeight) * .4
     return { path, left, top, faceWidth, faceHeight, x, y, width, height: imageHeight }
+}
+
+
+// Expand the original silhouette symmetrically around its centerline so the
+// point stays coincident with the main outline and the lower rim fits the SVG.
+export function surfboardRimDepth(height) {
+    const scaleY = 1.02
+    return { scaleY, translateY: height * (1 - scaleY) / 2 }
 }
