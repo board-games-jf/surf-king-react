@@ -151,5 +151,8 @@
     "ui.hud.endTurn": "End turn",
     "ui.hud.continue": "Continue",
     "ui.hud.skip": "Skip",
-    "ui.hud.movementUsed": "Movement used"
+    "ui.hud.movementUsed": "Movement used",
+    "ui.hud.recoverFree": "Recover free (1 energy)",
+    "ui.hud.recoverLifeguard": "Use Lifeguard float (3 energy)",
+    "ui.hud.selectHex": "Select a hex"
 }

@@ -190,3 +190,22 @@ test('current Classic result and hand disclosures replace each other', () => {
     expect(result()).toBeInTheDocument()
     expect(screen.queryByLabelText("Current player's hand")).not.toBeInTheDocument()
 })
+
+
+test('current Classic puts legal Skip in the nose and keeps inventory in the tail', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    const onPass = jest.fn()
+    const frame = () => <SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{ pass: onPass }} onPass={onPass} viewerPlayerId={0}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(dock.querySelector('.sk-surfboard-inventory')).toContainElement(screen.getByRole('button', { name: /^(Show|Hide) cards$/ }))
+    const pass = screen.getByRole('button', { name: 'Skip' })
+    expect(dock.querySelector('.sk-surfboard-finish')).toContainElement(pass)
+    expect(pass).toHaveTextContent('')
+    fireEvent.click(pass)
+    expect(onPass).toHaveBeenCalledTimes(1)
+    ctx.phase = 'phaseA'
+    rerender(frame())
+    expect(dock.querySelector('.sk-surfboard-finish')).toBeNull()
+})

@@ -115,5 +115,8 @@
     "ui.hud.endTurn": "Terminar turno",
     "ui.hud.continue": "Continuar",
     "ui.hud.skip": "Pasar",
-    "ui.hud.movementUsed": "Movimiento utilizado"
+    "ui.hud.movementUsed": "Movimiento utilizado",
+    "ui.hud.recoverFree": "Recuperar gratis (1 de energía)",
+    "ui.hud.recoverLifeguard": "Usar el flotador salvavidas (3 de energía)",
+    "ui.hud.selectHex": "Elige un hexágono"
 }

@@ -297,7 +297,7 @@
     border: 1px solid var(--sk-next-edge); border-radius: 8px; min-height: 44px;
 }
 .sk-next-match .surf-match .sk-surfboard-core {
-    --sk-deck-control: 44px;
+    --sk-deck-control: 48px;
     --sk-deck-gap: 6px;
     width: max-content;
     max-width: 100%;
@@ -421,7 +421,7 @@
     width: auto; height: auto; margin: 0; background: transparent; border: 0;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button {
-    width: 62px; flex-basis: 62px; font-size: 13px; font-weight: 750;
+    font-size: 13px; font-weight: 750;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .surf-turn > button:not(:has(.r1-feedback-icon)) {
     width: auto; flex-basis: auto; padding-inline: 8px;

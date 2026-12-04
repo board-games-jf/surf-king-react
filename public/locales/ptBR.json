@@ -151,5 +151,8 @@
     "ui.hud.endTurn": "Encerrar turno",
     "ui.hud.continue": "Continuar",
     "ui.hud.skip": "Pular",
-    "ui.hud.movementUsed": "Movimento utilizado"
+    "ui.hud.movementUsed": "Movimento utilizado",
+    "ui.hud.recoverFree": "Recuperar gratuitamente (1 energia)",
+    "ui.hud.recoverLifeguard": "Usar boia salva-vidas (3 de energia)",
+    "ui.hud.selectHex": "Escolha um hexágono"
 }

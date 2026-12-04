@@ -1224,7 +1224,7 @@ export default function R1Controls({
                                     {(!surfboard || (!dropDisabled && !selection)) && <button
                                         type="button"
                                         className="r1-drop-shortcut"
-                                        aria-label="Drop In"
+                                        aria-label={surfboard ? intl.get('ui.hud.attacking').d('Drop In') : 'Drop In'}
                                         disabled={dropDisabled}
                                         aria-pressed={selection?.kind === 'drop'}
                                         aria-describedby="r1-drop-status"
@@ -1260,7 +1260,7 @@ export default function R1Controls({
                                                 ? 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'
                                                 ? 'Step 1/2 · Select a hex (required)'
-                                                : 'Select a hex'}{' '}
+                                                : surfboard ? intl.get('ui.hud.selectHex').d('Select a hex') : 'Select a hex'}{' '}
                                             <span aria-hidden="true">↗</span>
                                         </span>
                                     )}

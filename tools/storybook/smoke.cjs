@@ -817,7 +817,7 @@ async function main() {
                         const style = getComputedStyle(node)
                         return [node.offsetWidth, node.offsetHeight, style.borderRadius]
                     }))
-                    assert.ok(geometry.every(g => g[0] === 44 && g[1] === 44 && g[2] === '10px'), JSON.stringify(geometry))
+                    assert.ok(geometry.every(g => g[0] === 48 && g[1] === 48 && g[2] === '10px'), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
                     if (await drop.count()) assert.equal(await drop.isEnabled(), true)
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
@@ -933,6 +933,12 @@ async function main() {
                 const recovery = dock.getByRole('group', { name: 'Recovery options' })
                 await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
                 assert.equal(await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).isEnabled(), true)
+                const geometry = await recovery.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
+                    const style = getComputedStyle(node)
+                    return [node.offsetWidth, node.offsetHeight, style.borderRadius]
+                }))
+                assert.ok(geometry.every(g => g[0] === 48 && g[1] === 48 && g[2] === '10px'), JSON.stringify(geometry))
+                assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
                 assert.match(await page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value').innerText(), /0\/5/)
                 await assertSurfboardCore(dock)
                 assert.ok(await dock.locator('.sk-surfboard-actions').getByRole('group', { name: 'Recovery options' }).count())
