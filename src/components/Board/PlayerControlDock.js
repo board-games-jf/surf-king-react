@@ -22,9 +22,9 @@ function SurfboardDeck() {
 function SurfboardHudCore({ inventory, resources, actions }) {
     return <div className="sk-surfboard-core">
         <SurfboardDeck/>
-        <div className="sk-surfboard-inventory">{inventory}</div>
-        {resources}
         <div className="sk-surfboard-actions">{actions}</div>
+        {resources}
+        <div className="sk-surfboard-inventory">{inventory}</div>
     </div>
 }
 

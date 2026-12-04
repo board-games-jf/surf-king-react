@@ -85,7 +85,7 @@ The candidate is split into reusable CoastalComponents (Brand, Mark, Action, Hea
 
 ### Gameplay presentation
 
-The owner reaffirmed a clean, relaxing and intuitive game-like HUD on 2026-12-03: use expressive player identity, clear resource hierarchy, original artwork and restrained depth rather than administrative panels. Risk is an interaction reference, not an art direction or rule source. Keep the board central, use the same components across renderers and modes, and avoid persistent or aggressive animation. Exact HUD composition remains a Storybook review candidate, including future profile-photo or surfer-portrait support.
+The owner reaffirmed a clean, relaxing and intuitive game-like HUD on 2026-12-03: use expressive player identity, clear resource hierarchy, original artwork and restrained depth rather than administrative panels. Risk is an interaction reference, not an art direction or rule source. Keep the board central, use the same components across renderers and modes, and avoid persistent or aggressive animation. The owner approved actions on the wider left side of the persistent surfboard, identity/energy centered and inventory on the right. Group the action and its guidance on one centerline; preserve the longitudinal stringer, rail-safe content, and compact responsive fallback. Dense actions and decision trays favor the action side on roomy desktop. Expanded card faces and inspection retain the safe existing region until their independent disclosure layout is validated. Exact rendered geometry remains a Storybook review candidate, including future profile-photo or surfer-portrait support.
 
 ### Catalog structure and preserved assets (SK-DEC-109)
 

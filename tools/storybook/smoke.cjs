@@ -64,8 +64,8 @@ async function assertSurfboardCore(dock) {
     if (await button.count()) {
         assert.equal(await button.count(), 1)
         const box = await button.boundingBox()
-        assert.ok(box && box.width >= 44 && box.height >= 44 && box.x + box.width <= avatar.x + 2,
-            'Inventory stays left of the medallion')
+        assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= avatar.x + avatar.width - 2,
+            'Inventory stays right of the medallion')
     }
     // Test the actual SVG silhouette, not merely the rectangular viewport.
     // The avatar is the only intentional overlap; all resource labels and
@@ -630,7 +630,18 @@ async function main() {
                     assert.equal(await drop.isDisabled(), true)
                     await dock.locator('.r1-drop-unavailable').waitFor()
                     assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
-                    await dock.locator('.r1-select-hex').waitFor()
+                    const guidance = dock.locator('.r1-select-hex')
+                    await guidance.waitFor()
+                    const actionBox = await drop.boundingBox()
+                    const hintBox = await guidance.boundingBox()
+                    const avatarBox = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
+                    assert.ok(actionBox && hintBox && avatarBox)
+                    assert.ok(Math.abs(actionBox.x + actionBox.width / 2 - hintBox.x - hintBox.width / 2) <= 3,
+                        'The action and its guidance share a horizontal center')
+                    assert.ok(hintBox.y >= actionBox.y + actionBox.height - 1, 'Guidance follows the action')
+                    if (viewport.width >= 1200 && viewport.height >= 651) {
+                        assert.ok(actionBox.x + actionBox.width <= avatarBox.x + 2, 'Opening action stays left of the medallion')
+                    }
                     await cards.click()
                     const show = dock.getByRole('button', { name: 'Show cards', exact: true })
                     assert.equal(await show.getAttribute('aria-expanded'), 'false')
@@ -788,7 +799,7 @@ async function main() {
                         const hand = await dock.locator('.sk-surfboard-inventory button.r1-hand-toggle').boundingBox()
                         const avatar = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
                         const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
-                        assert.ok(hand && avatar && endTurn && hand.x < avatar.x && endTurn.y + endTurn.height <= avatar.y + 2,
+                        assert.ok(hand && avatar && endTurn && hand.x >= avatar.x + avatar.width - 2 && endTurn.y + endTurn.height <= avatar.y + 2,
                             'Dense post-movement controls occupy the attached action row above the avatar')
                     }
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
