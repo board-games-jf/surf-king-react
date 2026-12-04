@@ -38,7 +38,7 @@ import R1Card from './R1Card'
 import R1CardBadges from './R1CardBadges'
 import cardBack from '../../assets/cards/r1/cardback-full.webp'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
-import diceCommandArt from '../../assets/cards/r1/dice-command-reference.webp'
+import SurfboardDiceIcon from './SurfboardDiceIcon'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
 
@@ -349,6 +349,7 @@ export default function R1Controls({
     viewerPlayerId,
     initialHandOpen,
     initialInspectionIndex,
+    initialDiceOpen,
 }) {
     const surfboard = useSurfboardHud()
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked, initialHandOpen === true)
@@ -404,7 +405,6 @@ export default function R1Controls({
         const timer = setTimeout(() => setDismissedMessage(G.message), 3500)
         return () => clearTimeout(timer)
     }, [G.message, G.turn])
-    const [dismissedDice, setDismissedDice] = useState(null)
     const [repeatDice, setRepeatDice] = useState(null)
     const repeatCount = Math.min(repeatDice ?? maxAttackDice, maxAttackDice)
     const diceKey =
@@ -412,6 +412,7 @@ export default function R1Controls({
             ? ['roll', G.turn, ctx.currentPlayer, G.dropResult.id, G.dropResult.attackerId, G.dropResult.defenderId,
                 G.atkDices.join(','), G.defDices.join(','), G.dropResult.attackerLoss, G.dropResult.defenderLoss].join(':')
             : ['legacy', G.turn, ctx.currentPlayer, G.atkDices.join(','), G.defDices.join(',')].join(':')
+    const [dismissedDice, setDismissedDice] = useState(initialDiceOpen === false ? diceKey : null)
     const hasDice = G.atkDices.length > 0
     const [handHidden, setHandHidden] = useState(initialHandOpen === false)
     const panel = surfboard ? surfboardDisclosure({
@@ -743,7 +744,7 @@ export default function R1Controls({
                 setReopenedDice(diceKey)
                 setDismissedDice(null)
             }}>
-            {surfboard ? <img className="r1-feedback-icon sk-surfboard-die" src={diceCommandArt} alt="" draggable={false}/> : <FeedbackIcon kind="dice" />}
+            {surfboard ? <SurfboardDiceIcon/> : <FeedbackIcon kind="dice" />}
         </button>
     )
     const compactSwap = !!swapChoice && !showDice

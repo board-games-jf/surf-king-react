@@ -7,7 +7,7 @@ import CoastalGameSurface from '../../preview/CoastalGameSurface'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -24,6 +24,7 @@ export default {
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
         movePhase: { control: false },
+        commandState: { control: { type: 'select' }, options: ['ready', 'dice', 'attack'] },
     },
     parameters: { docs: { description: { component:
         'The actual surfboard HUD and edition-specific controls, isolated for visual review. The intrinsic-width deck uses a card tail, uniform center commands and a legal end-turn nose. Only available commands are rendered; empty inventory remains visible and disabled. Free and card-funded recovery use the same compact card with a maritime category corner and lower contextual energy footer; only the real card consumes inventory. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
@@ -52,3 +53,18 @@ export const Recovery = { name: 'Recovery (R1)', args: { recovery: true, energy:
 export const FreeRecovery = { name: 'Recovery / free only (R1)', args: { recovery: true, energy: 0, cardCount: 0 } }
 export const CurrentFirst = { name: 'Current / first step (R1)', args: { movePhase: 'current_first' } }
 export const CurrentSecond = { name: 'Current / second step (R1)', args: { movePhase: 'current_second' } }
+
+
+// Dedicated command review using the real R1 controls and the existing
+// deterministic post-movement fixture. Theme and viewport remain global.
+export const Commands = {
+    name: 'Commands / interactive states (R1)',
+    args: { postMovement: true, energy: 4, commandState: 'ready' },
+    parameters: { docs: { description: { story:
+        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection disables the conflicting Dice and End turn controls without removing them. No game moves are executed.' } } },
+}
+
+export const CommandsAttackSelected = {
+    name: 'Commands / attack selected (R1)',
+    args: { postMovement: true, energy: 4, commandState: 'attack' },
+}

@@ -945,6 +945,7 @@ async function main() {
                     assert.equal(await dock.locator('.r1-drop-unavailable').count(), 0)
                     const guidance = dock.locator('.r1-select-hex')
                     await guidance.waitFor()
+                    await assertThemeText(guidance)
                     const hintBox = await guidance.boundingBox()
                     assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
                         'rgb(7, 86, 98)', 'Guidance masks the decorative stringer')
@@ -1016,7 +1017,7 @@ async function main() {
                     const row = dock.locator('.r1-turn-summary')
                     await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).waitFor()
                     await row.getByRole('button', { name: 'Dice result' }).waitFor()
-                    const die = row.locator('img.sk-surfboard-die')
+                    const die = row.locator('.sk-surfboard-die img')
                     await die.evaluate(img => img.decode())
                     assert.ok(await die.evaluate(img => img.naturalWidth === 80 && img.naturalHeight === 85))
                     assert.ok(await dock.locator('.sk-surfboard-rim-depth').count())
@@ -1122,9 +1123,41 @@ async function main() {
                             'Inventory stays left and end turn stays at the nose')
                         assert.ok(Math.abs(hand.y + hand.height / 2 - endTurn.y - endTurn.height / 2) <= 3,
                             'Cards and the action row share the horizontal axis')
-                        assert.equal(await dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' }).innerText(), '')
+                        const finish = dock.locator('.sk-surfboard-finish').getByRole('button', { name: 'End turn' })
+                        assert.equal(await finish.innerText(), '')
+                        assert.equal(await finish.evaluate(el => getComputedStyle(el).boxShadow), 'none')
+                        assert.ok(await finish.locator('svg').evaluate(el => {
+                            const a = el.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect()
+                            return a.x + a.width / 2 > b.x + b.width / 2 && a.right <= b.right + 1
+                        }))
+                        await finish.focus()
+                        assert.equal(await finish.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
                     }
                 }, { edition, theme })
+            }
+        }
+        for (const theme of ['light', 'dark']) {
+            for (const [name, selected] of [['Commands / interactive states (R1)', false], ['Commands / attack selected (R1)', true]]) {
+                await open('Components/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const attack = dock.getByRole('button', { name: 'Drop In', exact: true })
+                    const dice = dock.getByRole('button', { name: 'Dice result', exact: true })
+                    const finish = dock.getByRole('button', { name: 'End turn' })
+                    await attack.waitFor()
+                    assert.equal(await attack.getAttribute('aria-pressed'), String(selected))
+                    assert.equal(await dice.isDisabled(), selected)
+                    assert.equal(await finish.isDisabled(), selected)
+                    assert.equal(await dock.locator('.sk-surfboard-die-pips ellipse').count(), 3)
+                    await assertSurfboardCore(dock)
+                    if (!selected) {
+                        await attack.hover()
+                        await attack.focus()
+                        assert.equal(await attack.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+                        await attack.click()
+                        await page.getByText('Choose an opponent', { exact: true }).waitFor()
+                        assert.equal(await dice.isDisabled(), true)
+                    }
+                }, { theme, edition: 'dynamic' })
             }
         }
         await open('Components/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {

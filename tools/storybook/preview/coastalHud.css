@@ -375,7 +375,7 @@
 .sk-next-match .surf-match .sk-surfboard-actions .sk-personal-dock-guidance { font-size: 11px; line-height: 1.3; }
 
 .sk-next-match .surf-match .sk-surfboard-actions .surf-turn > strong { white-space: normal; max-width: 100%; }
-.sk-next-match .surf-match .sk-surfboard-inventory .sk-personal-cards { color: var(--sk-next-text); font-size: 15px; font-weight: 750; }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-personal-cards { color: #06434b; font-size: 15px; font-weight: 750; }
 .sk-next-match .surf-match .sk-surfboard-inventory .r1-turn-card { max-width: 100%; }
 
 /* Tail and nose are dedicated endcaps, not interchangeable command buttons. */
@@ -387,7 +387,7 @@
     width: auto; min-width: calc(64px * var(--sk-deck-scale)); min-height: var(--sk-deck-control); box-sizing: border-box;
     padding: calc(5px * var(--sk-deck-scale)) calc(8px * var(--sk-deck-scale)); gap: calc(4px * var(--sk-deck-scale)); border: 1px solid transparent;
     border-radius: 0;
-    background: transparent; color: var(--sk-next-text);
+    background: transparent; color: #06434b;
     box-shadow: none; font-weight: 750;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:is([aria-expanded='true'], [data-card-state='used'], :hover, :active) {
@@ -462,7 +462,7 @@
     background: var(--sk-next-surface); color: var(--sk-next-text);
     line-height: 1.3; white-space: normal; overflow-wrap: anywhere;
 }
-.sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex { font-weight: 750; color: var(--sk-next-action); font-size: calc(13px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex { font-weight: 750; color: #fff5d8; font-size: calc(13px * var(--sk-deck-scale)); }
 .sk-next-match .surf-match .sk-surfboard-inventory .r1-hand-count { font-size: calc(14px * var(--sk-deck-scale)); }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance,
 .sk-next-match .surf-match .sk-surfboard-actions .sk-personal-dock-guidance { font-size: calc(11px * var(--sk-deck-scale)); }
@@ -568,7 +568,7 @@
 .sk-next-match .surf-match .sk-surfboard-inventory :is(.r1-hand-count, .r1-hand-toggle-chevron, .sk-personal-cards),
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards),
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button {
-    color: #075662;
+    color: #06434b;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
     color: #284345;
@@ -665,7 +665,7 @@
     color: #06434b; opacity: .58; background: transparent;
 }
 .sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-die {
-    transform: translateX(calc(3px * var(--sk-deck-scale)));
+    transform: translateX(calc(4px * var(--sk-deck-scale)));
 }
 .sk-next-match .surf-match .sk-surfboard-finish > button .r1-board-action-icon {
     display: grid; place-items: center; line-height: 0;
@@ -687,4 +687,39 @@
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:focus-visible) .sk-surfboard-attack-bevel {
     stroke: #fff3cc;
+}
+
+
+/* The pointed nose is the button surface; do not paint a second rectangular
+   shadow or focus box over the ivory. Keep the semantic button and its hit area. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button {
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    outline: none; transform: none; color: #06434b;
+}
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish > button .r1-feedback-icon {
+    transform: translateX(calc(7px * var(--sk-deck-scale)));
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:focus-visible) .sk-surfboard-nose-cap .sk-surfboard-panel-lip {
+    stroke: #06434b; stroke-width: 3;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:not(:disabled):hover) .sk-surfboard-nose-fill {
+    filter: brightness(1.06);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:disabled) .sk-surfboard-nose-fill {
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
+    position: relative; display: block;
+}
+.sk-next-match .surf-match .sk-surfboard-die > :is(img, svg) {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    object-fit: contain; pointer-events: none;
+}
+@media (min-width: 600px) {
+    .sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-die {
+        transform: translateX(calc(8px * var(--sk-deck-scale)));
+    }
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-turn-guidance > .r1-select-hex {
+    color: #fff5d8; background: #075662;
 }

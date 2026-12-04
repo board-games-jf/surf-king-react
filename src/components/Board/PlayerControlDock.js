@@ -105,7 +105,12 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
             const { width, height, left, top } = node.getBoundingClientRect()
             if (!width || !height) return
             const gap = parseFloat(getComputedStyle(node).columnGap) || 0
-            const tailEnd = tail ? tail.getBoundingClientRect().right - left + gap / 2 : 0
+            const tailRight = tail ? tail.getBoundingClientRect().right - left : 0
+            // Keep the curved inventory edge out of non-band controls such
+            // as recovery cards and mandatory movement guidance.
+            const hasContextActions = actionRow?.querySelector('.r1-recovery-actions, .r1-turn-guidance:not(:empty)')
+            const bend = Math.min(height * .36, 30) / 2
+            const tailEnd = tail ? tailRight + gap / 2 - (hasContextActions ? Math.max(0, bend - gap / 2) : 0) : 0
             const noseStart = nose ? nose.getBoundingClientRect().left - left - gap / 2 : null
             // Paint single-axis commands as contiguous slices of the same rail.
             // If content wraps vertically, retain the ordinary compact buttons

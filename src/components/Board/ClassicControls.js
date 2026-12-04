@@ -13,6 +13,7 @@ import RoundStatus from './RoundStatus'
 import R1Card from './R1Card'
 import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import { FeedbackIcon } from './r1FeedbackVisuals'
+import SurfboardDiceIcon from './SurfboardDiceIcon'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
@@ -63,7 +64,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const diceButton = surfboard && hasDice && !rollingDrop && !selection && <button type="button"
         className="r1-reopen-dice" aria-label={diceLabel} title={diceLabel} aria-expanded={panel === 'result'}
         onClick={() => { inspection.clear(); setActiveHandHidden(true); closeViewerHand(); setDismissedDice(null) }}>
-        <FeedbackIcon kind="dice"/>
+        <SurfboardDiceIcon/>
     </button>
     return <>
         <div className="r1-floating-hud sk-classic-sidebar">
