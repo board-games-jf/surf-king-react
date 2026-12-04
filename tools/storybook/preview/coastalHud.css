@@ -808,3 +808,116 @@
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled):is(:focus-visible, :where([data-command-review-state='focus'] *)) {
     outline: 2px solid #fff3cc; outline-offset: -3px;
 }
+
+/* Player HUD: the same lacquered ivory, teal and warm edge treatment as
+   the surfboard dock. Material colors are independent of surrounding theme.
+   Player identity colors remain authoritative, never replaced by status. */
+.sk-next-match .surf-match .sk-player-hud-roster {
+    --sk-roster-ivory: #f6e1b5;
+    --sk-roster-ink: #06434b;
+    --sk-roster-muted: #40595b;
+    --sk-roster-teal: #075662;
+    --sk-roster-cream: #fff5d8;
+    --sk-roster-positive: #155c40;
+    --sk-roster-red: #963a24;
+}
+.sk-next-match .surf-match .sk-player-hud-roster :is(.r1-hud-brand, .sk-roster-toggle) {
+    background: var(--sk-roster-teal);
+    background-image: linear-gradient(160deg, #08717d, #07505b);
+    color: var(--sk-roster-cream);
+    --hud-ink: var(--sk-roster-cream);
+    --hud-mute: #dbebdf;
+    --hud-gold: #ffe0a1;
+    border: 1px solid #d5ab68;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 #75bfc4, inset 0 -2px 0 #043e48, 0 2px 4px #263c3540;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-heading > strong,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-brand-wave,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-progress-label {
+    color: var(--sk-roster-cream);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-progress-label { border-color: #9abfc0; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='next'] { background: #d3e2d9; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='now'] {
+    box-shadow: 0 0 0 1px #fff5d8, 0 0 0 2px #d5ab68;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    --hud-ink: var(--sk-roster-ink);
+    --hud-mute: var(--sk-roster-muted);
+    --sk-energy-ink: var(--sk-roster-ink);
+    --sk-energy-fill: #08717d;
+    --sk-energy-empty: #f6e1b5;
+    --sk-energy-outline: #526d66;
+    background: var(--sk-roster-ivory);
+    background-image: linear-gradient(180deg, #fff4d8, #f8e6bf 52%, #edcf98);
+    color: var(--sk-roster-ink);
+    border: 1px solid #cda86a;
+    border-inline-start: 4px solid var(--r1-player-color);
+    border-radius: 12px 16px 16px 12px;
+    box-shadow: inset 0 1px 0 #fffdf0, inset 0 -2px 0 #c9a264, 0 2px 4px #263c3540;
+    opacity: 1;
+    transition: filter 120ms ease, box-shadow 120ms ease;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-order-status='now'] {
+    --hud-ink: var(--sk-roster-cream);
+    --hud-mute: #dbebdf;
+    --sk-energy-ink: var(--sk-roster-cream);
+    --sk-energy-fill: #98e3b6;
+    --sk-energy-empty: #164b51;
+    --sk-energy-outline: #b6dfd0;
+    background: var(--sk-roster-teal);
+    background-image: linear-gradient(160deg, #08717d, #07505b);
+    color: var(--sk-roster-cream);
+    border-color: #e5bf76; border-inline-start-color: var(--r1-player-color);
+    box-shadow: inset 0 1px 0 #70c4c5, inset 0 -2px 0 #043b46, 0 0 0 1px #e5bf76;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-player-rank, .r1-sidebar-turn-label, .r1-sidebar-status-icon, .r1-sidebar-hand-count, .r1-sidebar-hand-count .r1-feedback-icon, .sk-bot-identity, .r1-player-compact-state, .sk-roster-you) {
+    color: var(--hud-ink);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
+    color: #b6f0c7;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-sidebar-turn-label {
+    color: var(--sk-roster-positive);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-turn-status='upNext'] .r1-sidebar-turn-label {
+    color: #795115;
+    font-weight: 750;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-heading .r1-player-avatar {
+    border-color: #fff4cf;
+    box-shadow: 0 1px 2px #263c3566;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {
+    box-shadow: 0 0 0 2px #b6f0c7, 0 2px 3px #043b46;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar::after { border-top-color: #b6f0c7; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen'] {
+    --sk-energy-fill: #963a24;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen']:not([data-current='true']) .r1-player-compact-state {
+    color: var(--sk-roster-red); font-weight: 750;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    border-color: #b53c25; border-inline-start-color: var(--r1-player-color);
+    box-shadow: inset 0 0 0 1px #b53c25, inset 0 -2px 0 #c9a264, 0 0 0 1px #b53c25;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:not(:disabled):hover,
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle:hover { filter: brightness(1.05); }
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:not(:disabled):active,
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle:active {
+    filter: brightness(.95); box-shadow: inset 0 2px 3px #263c354d;
+}
+.sk-next-match .surf-match .sk-player-hud-roster :is(button.r1-player-badge, .sk-roster-toggle):focus-visible {
+    outline: 2px solid #155c40; outline-offset: -2px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster :is(button.r1-player-badge[data-current='true'], .sk-roster-toggle):focus-visible {
+    outline-color: #fff5d8;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge { transition: none; }
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-viewer='true'] .sk-roster-you {
+    color: var(--hud-ink); font-weight: 850;
+}

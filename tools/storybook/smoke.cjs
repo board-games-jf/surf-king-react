@@ -555,8 +555,13 @@ async function main() {
                 const activeId = playerId(await active.getAttribute('aria-label'))
                 assert.equal(viewerId === activeId, !waiting)
                 assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/)
-                await assertSurfboardCore(shell.getByRole('group', { name: 'Player control dock' }))
-                assert.match(await shell.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill), /url\(.*-rim/ )
+                assert.equal(await shell.locator('.sk-personal-dock, .sk-surfboard-core, .surf-map, .surf-scene').count(), 0, 'Player HUD review excludes operational dock and board')
+                assert.equal(await active.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(7, 86, 98)')
+                for (const badge of await shell.locator('.r1-player-badge').all()) {
+                    await assertThemeText(badge.locator('.r1-sidebar-player-copy strong'))
+                    await assertThemeText(badge.locator('.r1-sidebar-turn-label'))
+                    await assertThemeText(badge.locator('.sk-energy-value'))
+                }
                 for (const avatar of await shell.locator('.r1-player-badge .r1-player-avatar').all())
                     await assertThemeText(avatar)
                 assert.ok(await resources.locator('.r1-player-avatar').evaluate(el => el.getBoundingClientRect().width >= 20))
@@ -575,6 +580,33 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }
+        for (const [theme, edition, view] of [['light', 'dynamic', '3d'], ['dark', 'fixed', '2d'], ['dark', 'classic', '3d']]) {
+            await open('Components/Player HUD', 'Roster / mixed states', {width: 1440, height: 900}, async page => {
+                const roster = page.locator('.sk-player-hud-roster')
+                await roster.locator('.r1-player-badge[data-turn-status="upNext"]').waitFor()
+                for (const status of ['played', 'now', 'upNext', 'next']) {
+                    assert.equal(await roster.locator('[data-turn-status="' + status + '"]').count(), 1)
+                }
+                const fallen = roster.locator('[data-player-condition="fallen"]')
+                assert.equal(await fallen.count(), 1)
+                assert.match(await fallen.getAttribute('aria-label'), /0 of \d+ energy/)
+                assert.equal(await roster.locator('.sk-bot-identity').count(), 3)
+                assert.equal(await page.locator('.sk-surfboard-core').count(), 0)
+                await assertThemeText(fallen.locator('.r1-player-compact-state'))
+                const active = roster.locator('[data-current="true"]')
+                await active.hover()
+                await active.focus()
+                assert.ok(await active.evaluate(el => getComputedStyle(el).outlineStyle !== 'none'))
+                assert.equal(await active.getAttribute('aria-current'), 'step')
+            }, {theme, edition, view})
+        }
+        await open('Components/Player HUD', 'Roster / attack target (R1)', {width: 1440, height: 900}, async page => {
+            const target = page.locator('.r1-player-badge[data-attack-target="true"]')
+            await target.waitFor()
+            assert.equal(await target.count(), 1)
+            assert.equal(await target.evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(181, 60, 37)')
+            assert.equal(await page.locator('.sk-surfboard-core').count(), 0)
+        }, {theme: 'dark', edition: 'dynamic'})
         await open('Components/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
             const wrapper = page.locator('.sk-controller-review-width')
             const control = wrapper.locator('.sk-controller-carousel')

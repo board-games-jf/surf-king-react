@@ -47,6 +47,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                             style={{
                                 '--r1-player-color': PLAYER_BOARD_COLORS[p.position % PLAYER_BOARD_COLORS.length],
                             }}
+                            data-player-condition={state === 'Drop In shield' ? 'shielded' : state ? state.toLowerCase() : undefined}
                             data-current={status === 'now'}
                             data-viewer={local || undefined}
                             data-order-status={status}
