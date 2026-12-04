@@ -405,7 +405,7 @@
     background: transparent; color: var(--sk-next-muted); border-color: transparent;
     box-shadow: none; opacity: 1; cursor: not-allowed;
 }
-.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) { color: var(--sk-next-muted); }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) { color: #284345; }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled .sk-hand-inventory-art { filter: grayscale(1); }
 .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon { width: calc(28px * var(--sk-deck-scale)); height: calc(30px * var(--sk-deck-scale)); flex-basis: calc(28px * var(--sk-deck-scale)); }
 .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-art[hidden] { width: calc(18px * var(--sk-deck-scale)); }
@@ -571,7 +571,7 @@
     color: #075662;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
-    color: #536868;
+    color: #284345;
 }
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
     width: calc(39px * var(--sk-deck-scale)); height: calc(42px * var(--sk-deck-scale)); flex: 0 0 calc(39px * var(--sk-deck-scale)); object-fit: contain;
@@ -656,13 +656,13 @@
    Disabled commands stay in their slots and retain their original hue. */
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check),
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory .sk-personal-cards {
-    color: #075662;
+    color: #06434b;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
-    color: #40595b;
+    color: #284345;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button:disabled {
-    color: #075662; opacity: .58; background: transparent;
+    color: #06434b; opacity: .58; background: transparent;
 }
 .sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-die {
     transform: translateX(calc(3px * var(--sk-deck-scale)));
