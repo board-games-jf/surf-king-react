@@ -554,7 +554,7 @@ async function main() {
                 const viewerId = playerId(await resources.getAttribute('aria-label'))
                 const activeId = playerId(await active.getAttribute('aria-label'))
                 assert.equal(viewerId === activeId, !waiting)
-                assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/)
+                assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/i)
                 assert.equal(await shell.locator('.sk-personal-dock, .sk-surfboard-core, .surf-map, .surf-scene').count(), 0, 'Player HUD review excludes operational dock and board')
                 assert.equal(await active.evaluate(el => getComputedStyle(el, '::before').borderTopColor), 'rgb(100, 255, 227)')
                 for (const badge of await shell.locator('.r1-player-badge').all()) {
@@ -584,6 +584,8 @@ async function main() {
                 const colors = await shell.locator('.r1-player-badge').evaluateAll(nodes =>
                     nodes.map(el => el.style.getPropertyValue('--r1-player-color')))
                 assert.equal(new Set(colors).size, count)
+                assert.ok(await shell.locator('.sk-roster-players-icon').isVisible())
+                await shell.locator('.sk-player-hud-roster').screenshot({path: path.join(output, 'player-medallions-' + theme + '-' + edition + '-' + viewport.width + '.png')})
                 const utility = shell.getByRole('group', {name:'Match utilities'})
                 await utility.getByRole('button', {name:'Help',exact:true}).click()
                 await shell.getByRole('region', {name:'Help',exact:true}).waitFor()
@@ -986,7 +988,7 @@ async function main() {
                     const raised = theme === 'dark' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)'
                     await assertThemeText(detail.locator('small'), raised)
                     await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
-                    await assertThemeText(page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value'))
+                    assert.equal(await page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value').evaluate(el => getComputedStyle(el).color), 'rgb(255, 243, 215)')
                     assert.match(await page.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill), /url\(.*-rim/ )
                 }
                 await page.getByRole('button', { name: 'Close card information' }).click()

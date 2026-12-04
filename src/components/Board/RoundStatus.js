@@ -14,7 +14,7 @@ export default function RoundStatus({ G, ctx }) {
                 <span className="r1-brand-wave" aria-hidden="true">
                     <FeedbackIcon kind="wave" />
                 </span>
-                <span>{G.format ? G.format + ' · ROUND' : 'ROUND'}</span>
+                <span>{G.format && <span className="sk-round-format">{G.format} · </span>}ROUND</span>
                 <strong>{String(G.turn).padStart(2, '0')}</strong>
             </div>
             <div className="r1-round-progress-label">

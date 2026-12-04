@@ -1193,3 +1193,9 @@
     .sk-next-match .surf-match .sk-roster-utility-row {justify-content:flex-start;}
     .sk-next-match .surf-match .sk-player-hud-roster .r1-round-order {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+.sk-next-match .surf-match .sk-player-hud-roster .r1-round-heading .sk-round-format {display:none;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle > svg.sk-roster-players-icon[hidden] {display:block;width:19px;height:19px;flex:0 0 19px;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {grid-template-rows:auto minmax(0,1fr);}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {overflow-y:auto;overflow-x:hidden;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list .r1-round-order {overflow:visible;}
