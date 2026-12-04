@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import R1Card from './R1Card'
 import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import Chevron from '../Icons/Chevron'
@@ -14,6 +14,7 @@ export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, acti
     const id = candidate != null && G.players[candidate] && !isBot(controllerFor(controllers, candidate)) &&
         !(botTurn && active) ? Number(candidate) : null
     const [openSeat, setOpenSeat] = useState(() => initialOpen ? id : null)
+    const close = useCallback(() => setOpenSeat(null), [])
     const previousSeat = useRef(id)
     useEffect(() => {
         if (previousSeat.current !== id) {
@@ -24,7 +25,7 @@ export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, acti
     const player = id == null ? null : G.players[id]
     const readOnly = !!player && (!active || botTurn || actionsLocked)
     const open = readOnly && player.cards.length > 0 && openSeat === id
-    return { id, player, readOnly, open, canAct: !!player && active && !botTurn && !actionsLocked,
+    return { id, player, readOnly, open, close, canAct: !!player && active && !botTurn && !actionsLocked,
         toggle: () => { if (player?.cards.length) setOpenSeat(value => value === id ? null : id) } }
 }
 

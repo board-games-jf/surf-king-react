@@ -108,5 +108,12 @@
     "ui.hud.waiting": "Esperando tu turno",
     "ui.hud.recovering": "Recuperación",
     "ui.hud.moving": "Movimiento",
-    "ui.hud.attacking": "Drop In"
+    "ui.hud.attacking": "Drop In",
+    "ui.hud.diceResult": "Resultado de los dados",
+    "ui.hud.chooseOpponent": "Elige un adversario",
+    "ui.hud.closeDiceResult": "Cerrar resultado de los dados",
+    "ui.hud.endTurn": "Terminar turno",
+    "ui.hud.continue": "Continuar",
+    "ui.hud.skip": "Pasar",
+    "ui.hud.movementUsed": "Movimiento utilizado"
 }

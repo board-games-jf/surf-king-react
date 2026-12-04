@@ -108,5 +108,12 @@
     "ui.hud.waiting": "En attente de ton tour",
     "ui.hud.recovering": "Récupération",
     "ui.hud.moving": "Déplacement",
-    "ui.hud.attacking": "Drop In"
+    "ui.hud.attacking": "Drop In",
+    "ui.hud.diceResult": "Résultat des dés",
+    "ui.hud.chooseOpponent": "Choisis un adversaire",
+    "ui.hud.closeDiceResult": "Fermer le résultat des dés",
+    "ui.hud.endTurn": "Terminer le tour",
+    "ui.hud.continue": "Continuer",
+    "ui.hud.skip": "Passer",
+    "ui.hud.movementUsed": "Déplacement effectué"
 }

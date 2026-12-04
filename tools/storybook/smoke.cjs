@@ -741,6 +741,9 @@ async function main() {
                     const guidance = dock.locator('.r1-select-hex')
                     await guidance.waitFor()
                     const hintBox = await guidance.boundingBox()
+                    assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
+                        await dock.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
+                        'Guidance masks the decorative stringer')
                     const inventoryBox = await cards.boundingBox()
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                     const wing = dock.locator('.sk-surfboard-actions')
@@ -784,6 +787,20 @@ async function main() {
                     }
                     assert.ok(await dock.locator('.sk-surfboard-tray').isVisible())
                     assert.ok(await dock.locator('.sk-surfboard-tray').locator('[aria-label="Drop In dice results"]').count())
+                    const dice = dock.getByRole('button', { name: 'Dice result', exact: true })
+                    await dice.waitFor()
+                    assert.equal(await dice.getAttribute('aria-expanded'), 'true')
+                    assert.equal(await page.locator('.r1-hand').count(), 0)
+                    await dice.click()
+                    assert.equal(await result.isVisible(), true, 'An already open result stays open')
+                    const trayBox = await dock.locator('.sk-surfboard-tray').boundingBox()
+                    assert.ok(trayBox && Math.abs(trayBox.x + trayBox.width / 2 - before.x - before.width / 2) <= 3)
+                    await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
+                    await page.locator('.r1-hand').waitFor()
+                    await result.waitFor({ state: 'detached' })
+                    await dice.click()
+                    await result.waitFor()
+                    await page.locator('.r1-hand').waitFor({ state: 'detached' })
                     await page.getByRole('button', { name: 'Close dice result' }).click()
                     await dock.locator('.sk-surfboard-tray').waitFor({ state: 'hidden' })
                     const after = await assertSurfboardCore(dock)
@@ -791,7 +808,7 @@ async function main() {
                         'Closing the dice tray preserves the deck width and horizontal anchor')
                     const row = dock.locator('.r1-turn-summary')
                     await row.getByRole('button', { name: 'End turn' }).waitFor()
-                    await row.getByRole('button', { name: 'Reopen dice result' }).waitFor()
+                    await row.getByRole('button', { name: 'Dice result' }).waitFor()
                     const boxes = await row.locator(':scope > button').evaluateAll(buttons =>
                         buttons.filter(b => b.getClientRects().length).map(b => {
                             const r = b.getBoundingClientRect()
@@ -808,6 +825,9 @@ async function main() {
                         assert.ok(hand && endTurn && endTurn.x + endTurn.width <= hand.x + 2 &&
                             endTurn.y >= after.y && endTurn.y + endTurn.height <= after.y + after.height,
                             'Post-movement commands stay in the left deck wing')
+                        assert.ok(Math.abs(hand.y + hand.height / 2 - endTurn.y - endTurn.height / 2) <= 3,
+                            'Cards and the action row share the horizontal axis')
+                        assert.equal(await row.getByRole('button', { name: 'End turn' }).innerText(), '')
                     }
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }

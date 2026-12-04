@@ -169,3 +169,24 @@ test('current Classic active inventory can close, reopen and cannot open an empt
     expect(screen.getByRole('button', { name: 'Show cards' })).toBeDisabled()
     expect(screen.queryByLabelText("Current player's hand")).not.toBeInTheDocument()
 })
+
+
+test('current Classic result and hand disclosures replace each other', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', phase: 'phaseB', random: { Number: () => .3 } }
+    const G = setup(ctx)
+    G.players[0].cards = [{ Name: 'Energy' }]
+    G.atkDices = [5]
+    G.defDices = [2]
+    render(<SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} viewerPlayerId={0}/></SurfboardHudContext.Provider>)
+    const result = () => screen.queryByText('Attacker 5 / Defender 2')
+    const dice = screen.getByRole('button', { name: 'Dice result' })
+    expect(result()).toBeInTheDocument()
+    expect(screen.queryByLabelText("Current player's hand")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    expect(result()).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Current player's hand")).toBeInTheDocument()
+    fireEvent.click(dice)
+    fireEvent.click(dice)
+    expect(result()).toBeInTheDocument()
+    expect(screen.queryByLabelText("Current player's hand")).not.toBeInTheDocument()
+})

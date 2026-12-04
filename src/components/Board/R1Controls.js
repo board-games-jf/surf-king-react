@@ -1,5 +1,7 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React, { useEffect, useRef, useState } from 'react'
+import intl from 'react-intl-universal'
+import { surfboardDisclosure } from './surfboardPresentation'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
@@ -406,10 +408,30 @@ export default function R1Controls({
                 G.atkDices.join(','), G.defDices.join(','), G.dropResult.attackerLoss, G.dropResult.defenderLoss].join(':')
             : ['legacy', G.turn, ctx.currentPlayer, G.atkDices.join(','), G.defDices.join(',')].join(':')
     const hasDice = G.atkDices.length > 0
-    const showDice = hasDice && dismissedDice !== diceKey
+    const [handHidden, setHandHidden] = useState(initialHandOpen === false)
+    const panel = surfboard ? surfboardDisclosure({
+        rolling: rollingDrop, mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
+        result: hasDice && dismissedDice !== diceKey,
+        cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
+    }) : null
+    const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
     const reopenAvailable = canReopenDice(
-        hasDice && !!G.dropResult, showDice, rollingDrop, selection, G.dropResult?.attackerId, ctx.currentPlayer
+        hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop, selection, G.dropResult?.attackerId, ctx.currentPlayer
     )
+    const closeViewerHand = viewerHand.close
+    useEffect(() => {
+        if (!surfboard || !['rolling', 'decision', 'selection', 'result'].includes(panel)) return
+        setHandHidden(true)
+        closeViewerHand()
+    }, [surfboard, panel, closeViewerHand])
+    const displayedViewerHand = surfboard ? {
+        ...viewerHand, open: panel === 'cards' && viewerHand.open,
+        toggle: () => {
+            if (rollingDrop || swapChoice) return
+            if (showDice) setDismissedDice(diceKey)
+            viewerHand.toggle()
+        },
+    } : viewerHand
     const [reopenedDice, setReopenedDice] = useState(null)
     const resultAttackerEnergy = G.players[G.dropResult?.attackerId]?.energy
     const resultDefenderEnergy = G.players[G.dropResult?.defenderId]?.energy
@@ -470,7 +492,6 @@ export default function R1Controls({
         receivedCard.playerId === Number(ctx.currentPlayer) &&
         receivedCard.rollId === G.dropResult?.id &&
         hand.cards.some((card) => card.id === receivedCard.id)
-    const [handHidden, setHandHidden] = useState(initialHandOpen === false)
     const [handOverrideKey, setHandOverrideKey] = useState(null)
     const handSuppressed = (rollingDrop || showDice || !!swapChoice) && handOverrideKey !== diceKey
     // Target selection temporarily hides the hand without changing the user's manual preference.
@@ -479,7 +500,7 @@ export default function R1Controls({
         : null
     const [cardHandOverrideKey, setCardHandOverrideKey] = useState(null)
     const cardHandSuppressed = targetedCardKey !== null && cardHandOverrideKey !== targetedCardKey
-    const handVisible = (!surfboard || hand.cards.length > 0) && !handHidden && !handSuppressed && !cardHandSuppressed
+    const handVisible = surfboard ? panel === 'cards' && !humanActionsBlocked : !handHidden && !handSuppressed && !cardHandSuppressed
     useEffect(() => {
         if (targetedCardKey === null) setCardHandOverrideKey(null)
     }, [targetedCardKey])
@@ -508,7 +529,7 @@ export default function R1Controls({
         handVisible && inspection?.playerId === ctx.currentPlayer && inspection?.turn === G.turn
             ? hand.cards.find((card) => card.id === inspection.cardId)
             : null
-    const detailCard = inspected || selectedCard
+    const detailCard = surfboard && !['cards', 'selection'].includes(panel) ? null : inspected || selectedCard
     const detailIndex = detailCard ? hand.cards.indexOf(detailCard) : -1
     const feedback = getR1CardFeedback(G, ctx, detailIndex)
     const inspectingOther = !!selection && !!inspected && inspected.id !== selectedCard?.id
@@ -574,11 +595,12 @@ export default function R1Controls({
         (conquered ||
             (G.currentMove === 'maneuver' && !targets.length) ||
             noMoveAvailable)
-    const finishButton = showFinishControl && (
+    const finishLabel = surfboard ? intl.get(moveLabel === 'End turn' ? 'ui.hud.endTurn' : 'ui.hud.continue').d(moveLabel) : moveLabel
+    const finishButton = showFinishControl && (!surfboard || (canPass && !selection && !rollingDrop)) && (
         <button type="button" className="r1-move-button" disabled={!canPass || !!selection}
-            aria-label={moveLabel} onClick={() => { inspectCard(null); moves.pass() }}>
-            <span className="r1-board-action-icon"><FeedbackIcon kind="move"/></span>
-            <span className="r1-move-label">{moveLabel}</span>
+            aria-label={finishLabel} title={finishLabel} onClick={() => { inspectCard(null); moves.pass() }}>
+            <span className="r1-board-action-icon"><FeedbackIcon kind={surfboard && moveLabel === 'End turn' ? 'endTurn' : 'move'}/></span>
+            {(!surfboard || moveLabel !== 'End turn') && <span className="r1-move-label">{finishLabel}</span>}
         </button>
     )
     const handToggle = (
@@ -589,6 +611,16 @@ export default function R1Controls({
             data-card-state={cardRailState}
             onClick={() => {
                 inspectCard(null)
+                if (surfboard) {
+                    if (rollingDrop || swapChoice) return
+                    if (handVisible) setHandHidden(true)
+                    else {
+                        if (selection) setSelection(null)
+                        setDismissedDice(diceKey)
+                        setHandHidden(false)
+                    }
+                    return
+                }
                 if (handSuppressed) {
                     setHandOverrideKey(diceKey)
                     setHandHidden(false)
@@ -691,9 +723,17 @@ export default function R1Controls({
         </div>
     )
 
+    const diceResultLabel = surfboard ? intl.get('ui.hud.diceResult').d('Dice result') : 'Reopen dice result'
     const reopenDiceButton = reopenAvailable && (
-        <button type="button" className="r1-reopen-dice" aria-label="Reopen dice result" title="Reopen dice result"
+        <button type="button" className="r1-reopen-dice" aria-label={diceResultLabel} title={diceResultLabel}
+            aria-expanded={surfboard ? showDice : undefined}
             onClick={() => {
+                if (surfboard) {
+                    setHandHidden(true)
+                    closeViewerHand()
+                    inspectCard(null)
+                    if (showDice) return
+                }
                 setReopenedDice(diceKey)
                 setDismissedDice(null)
             }}>
@@ -852,9 +892,11 @@ export default function R1Controls({
         </div>
     )
     const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
-    const dockInventory = viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand} cap={5}/> :
+    const inventoryLocked = surfboard && (rollingDrop || !!swapChoice)
+    const dockInventory = inventoryLocked && viewerHand.player?.cards.length ? null :
+        viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand} cap={5}/> :
         !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
-    const dockDetails = !humanActionsBlocked && <>{diceDetail}{compactSwap && swapPanel}</>
+    const dockDetails = <>{(surfboard ? viewerHand.id != null : !humanActionsBlocked) && diceDetail}{!humanActionsBlocked && compactSwap && swapPanel}</>
 
 
     return (
@@ -937,13 +979,13 @@ export default function R1Controls({
                 )}
             </div>}
                 event={mobileEventFeedback} />
-            {(!showDice || humanActionsBlocked) && resultPanel}
+            {(!showDice || winner || viewerHand.id == null || (!surfboard && humanActionsBlocked)) && resultPanel}
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-live="polite" aria-label="Rolling dice"/>}
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
-                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
-                {!humanActionsBlocked && <>
+                {displayedViewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
+                {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
                     <div className="r1-dock-scroll">
                         {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
                             <div className="r1-movement-access" aria-label="Keyboard board actions">
@@ -997,13 +1039,17 @@ export default function R1Controls({
                                 }}
                             />
                         )}
-                        <div
+                        {(!surfboard || (!showDice && !swapChoice && !detailCard && (!handVisible || !!selection))) && <div
                             className="r1-hud-context r1-glass"
                             data-attack-open={selection?.kind === 'drop' || undefined}
                             data-attack-selected={!!selectedDefender || undefined}
                         >
                             {selection?.kind === 'drop' && !selectedDefender && (
-                                <CloseButton
+                                surfboard ? <PanelHeader title={intl.get('ui.hud.chooseOpponent').d('Choose an opponent')}
+                                    closeLabel="Close attack selection" onClose={() => {
+                                        inspectCard(null)
+                                        setSelection(null)
+                                    }}/> : <CloseButton
                                     className="r1-attack-close"
                                     label="Close attack selection"
                                     onClick={() => {
@@ -1106,7 +1152,7 @@ export default function R1Controls({
                                 !selectedCard &&
                                 (selection || !['use_card', 'maneuver'].includes(G.currentMove)) &&
                                 targetButtons}
-                        </div>
+                        </div>}
                         {handVisible && (
                             <div
                                 ref={handRef}
@@ -1146,17 +1192,17 @@ export default function R1Controls({
                         )}
                     </div>
                 </>}
-                {surfboard && !showDice && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
+                {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                     showCardCount={false} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null} details={surfboard ? dockDetails : null}>
                     {!surfboard && viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
                     {!surfboard && !showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
 
-                    {!humanActionsBlocked && <>
+                    {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
                         {!surfboard && diceDetail}
                         {recoveryActions}
                         {conquered && !selection && (
-                            <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
+                            <span className="sk-personal-dock-guidance">{surfboard ? intl.get('ui.hud.movementUsed').d('Movement used') : <>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</>}</span>
                         )}
                         {!surfboard && compactSwap && swapPanel}
                         {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (!surfboard || reopenDiceButton) && (
@@ -1169,7 +1215,7 @@ export default function R1Controls({
                             <div className="r1-turn-progress" aria-label="Turn progress">
                                 <div className="r1-turn-summary">
                                     {!surfboard && handCard}
-                                    {(!surfboard || !dropDisabled) && <button
+                                    {(!surfboard || (!dropDisabled && !selection)) && <button
                                         type="button"
                                         className="r1-drop-shortcut"
                                         aria-label="Drop In"
@@ -1184,6 +1230,7 @@ export default function R1Controls({
                                         }
                                         onClick={() => {
                                             inspectCard(null)
+                                            if (surfboard) setDismissedDice(diceKey)
                                             setSelection(
                                                 selection?.kind === 'drop'
                                                     ? null
@@ -1199,7 +1246,7 @@ export default function R1Controls({
                                 </div>
                                 <div className="r1-turn-guidance">
                                     {((!selection && !conquered) ||
-                                        (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
+                                        (!surfboard && selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
                                         <span className="r1-select-hex">
                                             {selection?.kind === 'drop'
                                                 ? 'Choose an opponent'

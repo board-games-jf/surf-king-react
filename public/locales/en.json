@@ -144,5 +144,12 @@
     "ui.hud.waiting": "Waiting for your turn",
     "ui.hud.recovering": "Recovering",
     "ui.hud.moving": "Movement",
-    "ui.hud.attacking": "Drop In"
+    "ui.hud.attacking": "Drop In",
+    "ui.hud.diceResult": "Dice result",
+    "ui.hud.chooseOpponent": "Choose an opponent",
+    "ui.hud.closeDiceResult": "Close dice result",
+    "ui.hud.endTurn": "End turn",
+    "ui.hud.continue": "Continue",
+    "ui.hud.skip": "Skip",
+    "ui.hud.movementUsed": "Movement used"
 }

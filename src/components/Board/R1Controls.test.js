@@ -1557,3 +1557,38 @@ test('current surfboard shows Drop In only while the real attack query permits i
     rerender(frame())
     expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
 })
+
+
+test('current surfboard replaces optional results with cards and keeps the open result control stable', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.turn = 2
+    G.currentMove = 'swap_attack'
+    G.players[0].energy = 4
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    G.players[1].cellPosition = 14
+    G.atkDices = [4]
+    G.defDices = [2]
+    G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls {...props} selection={selection}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame(null))
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const dice = () => within(dock).getByRole('button', { name: 'Dice result' })
+    expect(dice()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Show cards' }))
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Player 1 hand')).toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', { name: 'End turn' })).toHaveTextContent('')
+    rerender(frame({ kind: 'drop', diceCount: 1 }))
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(within(dock).queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
+    expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
+    expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
+})
