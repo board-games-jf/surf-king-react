@@ -860,41 +860,48 @@ export default function R1Controls({
             </div>
         )
 
+    // Recovery choices share a presentation, but only real hand cards consume inventory.
+    const recoveryOptions = G.currentMove === 'recover' ? [
+        {
+            id: 'free', source: 'free', energy: 1, icon: 'wave',
+            className: 'r1-recover-button', labelKey: 'ui.hud.recoverFree',
+            label: 'Recover free (1 energy)',
+            execute: () => moves.recover(),
+        },
+        ...(recoveryCardIndex >= 0 ? [{
+            id: 'lifeguard', source: 'card', energy: 3,
+            cardName: hand.cards[recoveryCardIndex].Name,
+            className: 'r1-lifeguard-button', labelKey: 'ui.hud.recoverLifeguard',
+            label: 'Use Lifeguard float (3 energy)',
+            canExecute: () => r1CardPlayable(G, ctx, recoveryCardIndex),
+            execute: () => moves.useCard(recoveryCardIndex),
+        }] : []),
+    ] : []
     const recoveryActions = G.currentMove === 'recover' && (
         <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
             {!surfboard && handToggle}
-            <button
-                type="button"
-                className="r1-recover-button"
-                aria-label={surfboard ? intl.get('ui.hud.recoverFree').d('Recover free (1 energy)') : undefined}
-                title={surfboard ? intl.get('ui.hud.recoverFree').d('Recover free (1 energy)') : undefined}
-                onClick={() => {
-                    inspectCard(null)
-                    setSelection(null)
-                    moves.recover()
-                }}
-            >
-                {surfboard ? <><FeedbackIcon kind="energy"/><span>+1</span></> : 'Recover free (1 energy)'}
-            </button>
-            {recoveryCardIndex >= 0 && (
-                <button
-                    type="button"
-                    className="r1-lifeguard-button"
-                    aria-label={surfboard ? intl.get('ui.hud.recoverLifeguard').d('Use Lifeguard float (3 energy)') : undefined}
-                    title={surfboard ? intl.get('ui.hud.recoverLifeguard').d('Use Lifeguard float (3 energy)') : undefined}
+            {recoveryOptions.map(option => {
+                const label = surfboard ? intl.get(option.labelKey).d(option.label) : option.label
+                return <button key={option.id} type="button"
+                    className={option.className + (surfboard ? ' sk-recovery-option' : '')}
+                    data-recovery-source={surfboard ? option.source : undefined}
+                    aria-label={surfboard ? label : undefined}
+                    title={surfboard ? label : undefined}
                     onClick={() => {
-                        if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
+                        if (option.canExecute && !option.canExecute()) return
                         inspectCard(null)
                         setSelection(null)
-                        moves.useCard(recoveryCardIndex)
+                        option.execute()
                     }}
                 >
                     {surfboard ? <>
-                        <R1Card name={hand.cards[recoveryCardIndex].Name} variant="thumbnail" className="sk-recovery-card-art"/>
-                        <span className="sk-recovery-energy" aria-hidden="true"><FeedbackIcon kind="energy"/>+3</span>
-                    </> : 'Use Lifeguard float (3 energy)'}
+                        <span className="sk-recovery-art" aria-hidden="true">
+                            {option.cardName ? <R1Card name={option.cardName} variant="thumbnail" className="sk-recovery-card-art"/> : <FeedbackIcon kind={option.icon}/>}
+                        </span>
+                        <span className="sk-recovery-energy" aria-hidden="true"><FeedbackIcon kind="energy"/>+{option.energy}</span>
+                    </> : label}
                 </button>
-            )}
+            })}
             {reopenDiceButton}
         </div>
     )

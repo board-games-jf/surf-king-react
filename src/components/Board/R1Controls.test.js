@@ -1608,6 +1608,14 @@ test('current Lifeguard shortcut uses the original card artwork and energy effec
     const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
     const { rerender } = render(frame())
     const button = screen.getByRole('button', { name: 'Use Lifeguard float (3 energy)' })
+    const free = screen.getByRole('button', { name: 'Recover free (1 energy)' })
+    expect(free).toHaveClass('sk-recovery-option')
+    expect(button).toHaveClass('sk-recovery-option')
+    expect(free).toHaveAttribute('data-recovery-source', 'free')
+    expect(button).toHaveAttribute('data-recovery-source', 'card')
+    expect(free.querySelector('.sk-recovery-art svg')).toBeInTheDocument()
+    expect(free.querySelector('.sk-recovery-energy')).toHaveTextContent('+1')
+    expect(free.querySelector('img')).not.toBeInTheDocument()
     const art = button.querySelector('img.r1-card-thumbnail')
     expect(art).toHaveAttribute('src', expect.stringContaining('lifeguardfloat.webp'))
     expect(art).toHaveAttribute('alt', '')
@@ -1619,4 +1627,21 @@ test('current Lifeguard shortcut uses the original card artwork and energy effec
     expect(G.players[0].cards).toHaveLength(0)
     rerender(frame())
     expect(screen.queryByRole('button', { name: 'Use Lifeguard float (3 energy)' })).not.toBeInTheDocument()
+})
+
+test('current free recovery preserves real cards even when card-funded recovery is available', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const card = createR1Deck().find(entry => entry.Name === 'Lifeguard float')
+    G.players[0].energy = 0
+    G.players[0].cards = [card]
+    G.currentMove = 'recover'
+    const moves = { recover: jest.fn(() => recoverR1(G, ctx)), useCard: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    render(<SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Recover free (1 energy)' }))
+    expect(moves.recover).toHaveBeenCalledTimes(1)
+    expect(moves.useCard).not.toHaveBeenCalled()
+    expect(G.players[0].energy).toBe(1)
+    expect(G.players[0].cards).toEqual([card])
 })

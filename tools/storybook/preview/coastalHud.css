@@ -432,22 +432,25 @@
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button {
     font-size: 13px; font-weight: 750;
 }
-/* Use the actual card illustration for a card-funded action; the numeric
-   energy chip is an effect, not a substitute for the card identity. */
-.sk-next-match .surf-match .sk-surfboard-actions .r1-lifeguard-button {
-    position: relative; overflow: hidden;
+/* Recovery choices use one centered, non-overlapping art/effect stack.
+   Free actions use an icon; card-funded actions retain their original art. */
+.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option {
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; padding: 2px; overflow: hidden;
 }
-.sk-next-match .surf-match .sk-surfboard-actions .r1-lifeguard-button .sk-recovery-card-art {
-    position: absolute; inset: 3px auto auto 3px;
-    width: 35px; height: 35px; max-width: none; max-height: none;
+.sk-next-match .surf-match .sk-surfboard-actions .sk-recovery-art {
+    display: grid; place-items: center; flex: 0 0 25px;
+    width: 25px; height: 25px; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .sk-recovery-art .sk-recovery-card-art {
+    width: 100%; height: 100%; max-width: none; max-height: none;
     object-fit: contain; border-radius: 4px; pointer-events: none;
 }
-.sk-next-match .surf-match .sk-surfboard-actions .r1-lifeguard-button .sk-recovery-energy {
-    position: absolute; inset: auto 2px 2px auto;
-    display: inline-flex; align-items: center; gap: 1px;
-    padding: 2px 3px; border-radius: 5px;
+.sk-next-match .surf-match .sk-surfboard-actions .sk-recovery-option .sk-recovery-energy {
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    padding: 1px 4px; border-radius: 4px;
     background: var(--sk-next-action); color: var(--sk-next-action-text);
-    font-size: 11px; font-weight: 800; line-height: 1; pointer-events: none;
+    font-size: 11px; font-weight: 800; line-height: 12px; pointer-events: none;
 }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button .sk-recovery-energy .r1-feedback-icon {
     width: 10px; height: 10px; flex-basis: 10px;

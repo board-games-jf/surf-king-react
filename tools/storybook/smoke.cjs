@@ -963,12 +963,28 @@ async function main() {
                 assert.equal(await chip.innerText(), '+3')
                 assert.equal(await chip.locator('svg').count(), 1)
                 await assertThemeText(chip)
-                const bounds = await lifeguard.boundingBox()
-                for (const child of [art, chip]) {
-                    const box = await child.boundingBox()
-                    assert.ok(box && bounds && box.x >= bounds.x && box.y >= bounds.y &&
-                        box.x + box.width <= bounds.x + bounds.width && box.y + box.height <= bounds.y + bounds.height,
-                        'Recovery card artwork and energy effect fit their uniform command')
+                const free = recovery.getByRole('button', { name: 'Recover free (1 energy)' })
+                assert.equal(await free.getAttribute('data-recovery-source'), 'free')
+                assert.equal(await lifeguard.getAttribute('data-recovery-source'), 'card')
+                assert.equal(await free.locator('img').count(), 0)
+                assert.equal(await free.locator('.sk-recovery-energy').innerText(), '+1')
+                for (const option of [free, lifeguard]) {
+                    const illustration = option.locator('.sk-recovery-art')
+                    const effect = option.locator('.sk-recovery-energy')
+                    await assertThemeText(effect)
+                    const bounds = await option.boundingBox()
+                    const imageBox = await illustration.boundingBox()
+                    const effectBox = await effect.boundingBox()
+                    for (const box of [imageBox, effectBox]) {
+                        assert.ok(box && bounds && box.x >= bounds.x && box.y >= bounds.y &&
+                            box.x + box.width <= bounds.x + bounds.width && box.y + box.height <= bounds.y + bounds.height,
+                            'Recovery artwork and energy fit the same command')
+                        assert.ok(Math.abs(box.x + box.width / 2 - bounds.x - bounds.width / 2) <= 1,
+                            'Recovery artwork and effect share the button centerline')
+                    }
+                    assert.ok(imageBox.y + imageBox.height <= effectBox.y, 'Recovery art and energy never overlap')
+                    assert.ok(Math.abs((imageBox.y + effectBox.y + effectBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
+                        'The complete recovery stack is vertically centered')
                 }
                 const geometry = await recovery.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
                     const style = getComputedStyle(node)
