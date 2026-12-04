@@ -17,7 +17,7 @@ import SurfboardDiceIcon from './SurfboardDiceIcon'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex, showMatchChrome = true }) {
     const [discardOpen, setDiscardOpen] = useState(false)
     const [activeHandHidden, setActiveHandHidden] = useState(initialHandOpen === false)
     const surfboard = useSurfboardHud()
@@ -67,9 +67,9 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
         <SurfboardDiceIcon/>
     </button>
     return <>
-        <div className="r1-floating-hud sk-classic-sidebar">
+        {showMatchChrome && <div className="r1-floating-hud sk-classic-sidebar">
             <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
-        </div>
+        </div>}
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
@@ -97,7 +97,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             </div></>}
             {discardOpen && <DiscardPanel cards={G.discardedCards} describe={describeClassicCard}
                 onClose={() => setDiscardOpen(false)}/>}
-            {surfboard && <div className="sk-classic-public-controls">{piles}</div>}
+            {surfboard && showMatchChrome && <div className="sk-classic-public-controls">{piles}</div>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                 showCardCount={surfboard || !viewerHand.readOnly || winner != null}
                 finish={surfboard && viewerHand.canAct && !selection && winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' &&
@@ -112,7 +112,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 <div className="surf-turn">
                     {(!surfboard || winner != null || String(viewerHand.id) === String(ctx.currentPlayer)) && <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
                         (surfboard ? '' : 'Player ' + (player.position + 1) + ' · ') + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>}
-                    {!surfboard && piles}
+                    {!surfboard && showMatchChrome && piles}
                     {diceButton}
                     {viewerHand.canAct && (selection ? <button type="button" onClick={onCancel}>Cancel</button> :
                         !surfboard && winner == null && ctx.phase !== 'phaseA' && typeof moves.pass === 'function' && <button type="button" onClick={onPass}>Skip</button>)}

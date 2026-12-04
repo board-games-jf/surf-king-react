@@ -350,6 +350,7 @@ export default function R1Controls({
     initialHandOpen,
     initialInspectionIndex,
     initialDiceOpen,
+    showMatchChrome = true,
 }) {
     const surfboard = useSurfboardHud()
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked, initialHandOpen === true)
@@ -913,7 +914,7 @@ export default function R1Controls({
 
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
-            <div
+            {showMatchChrome && <div
                 className="r1-card-piles"
                 aria-label="Card piles"
                 data-reshuffling={reshuffling}
@@ -954,8 +955,8 @@ export default function R1Controls({
                 {reshuffling && <img className="r1-shuffle-card" src={cardBack} alt="" />}
                 {discardOpen && <DiscardPanel cards={G.discardedCards} describe={name => describeCard(G, name)}
                     onClose={() => setDiscardOpen(false)}/>}
-            </div>
-            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
+            </div>}
+            {showMatchChrome && <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
                 players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
                 feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
@@ -990,7 +991,7 @@ export default function R1Controls({
                     </div>
                 )}
             </div>}
-                event={mobileEventFeedback} />
+                event={mobileEventFeedback} />}
             {(!showDice || winner || viewerHand.id == null || (!surfboard && humanActionsBlocked)) && resultPanel}
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-live="polite" aria-label="Rolling dice"/>}
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
@@ -999,7 +1000,7 @@ export default function R1Controls({
                 {displayedViewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
                 {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
                     <div className="r1-dock-scroll">
-                        {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
+                        {showMatchChrome && (keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
                             <div className="r1-movement-access" aria-label="Keyboard board actions">
                                 {keyboardMoves.map((id) => (
                                     <button

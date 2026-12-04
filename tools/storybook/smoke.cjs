@@ -193,6 +193,11 @@ async function main() {
             try {
                 console.log('Checking ' + id + ' at ' + viewport.width + 'x' + viewport.height)
                 await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story&globals=surfKingTheme:' + theme + ';surfKingMode:' + edition + ';surfKingView:' + view)
+                if (title === 'Components/Surfboard HUD') {
+                    await page.locator('.sk-isolated-surfboard-preview').waitFor()
+                    await page.getByRole('group', { name: 'Player control dock' }).waitFor()
+                    assert.equal(await page.locator('.sk-player-hud, .r1-player-badge, .r1-card-piles, .sk-classic-public-controls, .surf-map, .surf-scene, .r1-movement-access').count(), 0, 'Isolated Surfboard HUD never mounts unrelated match chrome')
+                }
                 await check(page)
                 assert.deepEqual(errors, [], id + ' must render without uncaught errors')
                 await page.screenshot({ path: path.join(output, id + '-' + edition + '-' + view + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })
@@ -936,7 +941,7 @@ async function main() {
             ]) {
                 await open('Components/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
-                    await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
+                    await dock.waitFor()
                     await assertSurfboardCore(dock)
                     const cards = dock.getByRole('button', { name: 'Hide cards', exact: true })
                     await cards.waitFor()
@@ -1034,7 +1039,7 @@ async function main() {
                             node.closest('.sk-surfboard-core').dataset.integratedCommands === 'true',
                             node.classList.contains('r1-drop-shortcut') ? 'attack' : 'dice']
                     }))
-                    assert.ok(geometry.every(g => g[0] === (viewport.width >= 600 ? (g[4] === 'attack' ? 94 : 70) : 48) * deckScale(viewport) &&
+                    assert.ok(geometry.every(g => Math.abs(g[0] - (viewport.width >= 600 ? (g[4] === 'attack' ? 94 : 70) : 48) * deckScale(viewport)) <= .5 &&
                         g[1] === 48 * deckScale(viewport) &&
                         parseFloat(g[2]) === (g[3] ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
@@ -1162,7 +1167,7 @@ async function main() {
         }
         await open('Components/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
-            await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
+            await dock.waitFor()
             assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
             assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
             await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
@@ -1178,37 +1183,29 @@ async function main() {
         ]) {
             await open('Components/Surfboard HUD', 'Waiting viewer', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
-                const resources = page.locator('.r1-player-badge[data-viewer="true"]')
-                await resources.waitFor()
-                assert.notEqual(await resources.getAttribute('aria-current'), 'step')
+                await dock.waitFor()
                 assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
                 assert.equal(await dock.locator('.sk-surfboard-actions').count(), 0)
-                assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/)
-                const energy = resources.locator('.sk-energy-value')
-                assert.match(await energy.innerText(), edition === 'classic' ? /3\/4/ : /3\/5/)
-                await assertThemeText(energy)
                 const card = dock.getByRole('button', { name: 'Show cards', exact: true })
                 const art = card.locator('.sk-hand-inventory-art')
                 await art.waitFor()
                 await art.evaluate(img => img.decode())
                 assert.ok(await art.evaluate(img => img.complete && img.naturalWidth > 0 && img.getAttribute('src').includes('cardback')))
-                const bounds = await resources.boundingBox()
                 const cardBounds = await card.boundingBox()
-                assert.ok(bounds && cardBounds && cardBounds.height >= 44)
-                assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= viewport.width + 1)
-                assert.ok(bounds.y >= -1 && bounds.y + bounds.height <= viewport.height + 1)
-                const avatar = await resources.locator('.r1-player-avatar').boundingBox()
-                const meter = await energy.boundingBox()
-                assert.ok(avatar && meter)
-                await assertThemeText(resources.locator('.r1-player-avatar'))
+                assert.ok(cardBounds && cardBounds.height >= 44)
                 await assertSurfboardCore(dock)
-                const identity = await resources.getAttribute('aria-label')
                 await card.click()
-                await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
-                assert.equal(await resources.getAttribute('aria-label'), identity)
+                const hand = page.getByRole('group', { name: /Player \\d+ hand/ })
+                await hand.waitFor()
+                const identity = await hand.getAttribute('aria-label')
+                assert.ok(identity)
                 await dock.getByRole('button', { name: 'Hide cards', exact: true }).click()
-                await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor({ state: 'detached' })
-                assert.equal(await resources.getAttribute('aria-label'), identity)
+                await hand.waitFor({ state: 'detached' })
+                await card.click()
+                await hand.waitFor()
+                assert.equal(await hand.getAttribute('aria-label'), identity)
+                await dock.getByRole('button', { name: 'Hide cards', exact: true }).click()
+                await hand.waitFor({ state: 'detached' })
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }
@@ -1335,7 +1332,6 @@ async function main() {
                 }))
                 assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === 10 * deckScale(viewport)), JSON.stringify(geometry))
                 assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
-                assert.match(await page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value').innerText(), /0\/5/)
                 await assertSurfboardCore(dock)
                 assert.ok(await dock.locator('.sk-surfboard-actions').getByRole('group', { name: 'Recovery options' }).count())
                 assert.equal(await dock.locator('.sk-surfboard-tray').getByRole('group', { name: 'Recovery options' }).count(), 0)

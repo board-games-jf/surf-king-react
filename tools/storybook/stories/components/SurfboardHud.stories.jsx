@@ -7,7 +7,7 @@ import CoastalGameSurface from '../../preview/CoastalGameSurface'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -27,7 +27,7 @@ export default {
         commandState: { control: { type: 'select' }, options: ['ready', 'dice', 'attack'] },
     },
     parameters: { docs: { description: { component:
-        'The actual surfboard HUD and edition-specific controls, isolated for visual review. The intrinsic-width deck uses a card tail, uniform center commands and a legal end-turn nose. Only available commands are rendered; empty inventory remains visible and disabled. Free and card-funded recovery use the same compact card with a maritime category corner and lower contextual energy footer; only the real card consumes inventory. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
+        'The actual surfboard HUD and edition-specific controls, centered on a neutral themed canvas without the map, roster, round progress or public card piles. Only the deck and its own disclosures are included. The intrinsic-width deck uses a card tail, uniform center commands and a legal end-turn nose. Only available commands are rendered; empty inventory remains visible and disabled. Free and card-funded recovery use the same compact card with a maritime category corner and lower contextual energy footer; only the real card consumes inventory. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The post-movement decision is R1-only. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
 }
 
 export const RoundOne = { name: 'Opening turn' }
