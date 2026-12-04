@@ -90,6 +90,7 @@ Keep branches focused on one coherent change.
 - Do not implement unrelated changes.
 - Treat rule editions and 2D/3D rendering as independent from shared gameplay presentation. For every interface, interaction, animation or feedback change, evaluate Dynamic Board, Fixed Board and Classic in both views, including applicable setup variants. Reuse shared components and authoritative edition-specific rule queries/results. Provide equivalent feedback where applicable; never port incompatible mechanics or silently change balance. Document justified exceptions.
 - Preserve existing behavior unless a change is explicitly approved.
+- Bidirectional responsiveness is mandatory throughout the UI (SK-DEC-114). Components must adapt to the actual available width and height: compact or reflow when constrained, and use additional space meaningfully when it is available. Each component owns its approved proportions, internal hierarchy, density range and maximum useful size. Share semantic tokens and responsive primitives, not one universal aspect ratio, scale factor or breakpoint policy. Never stretch artwork, scale the entire interface as a substitute for responsive layout, or obscure the board or essential controls. Follow the component-specific contracts in docs/UX_UI.md.
 - Visual review must use screenshots of the actual shared component or screen rendered from the reviewed commit, at its intended sizes, themes and relevant gameplay contexts. Generated concepts may establish art direction but are not implementation previews or evidence of visual fidelity. Do not silently substitute a different layout, illustration, icon, proportion or crop. Keep unapproved alternatives in Storybook until the owner selects one; do not promote them to gameplay defaults. Report visual approval as pending when the rendered evidence cannot be inspected. Passing structural tests alone does not establish visual approval.
 - For online-related tasks, preserve shared local/online rules and presentation, explicitly document actor identity and visibility for each command/field/event, and test authorization, privacy, versioning, retries and local regression as applicable. Follow the approved online architecture contracts; raise deviations for owner review before implementing.
 - Do not invent data or claim unsupported functionality.
@@ -103,7 +104,7 @@ Before proposing a merge:
 - Run type checking, linting and build checks where configured.
 - Add regression tests for bug fixes.
 - Test high-risk logic and relevant edge cases.
-- Validate UI changes in relevant screen sizes and interaction states.
+- Validate UI changes in relevant screen sizes and interaction states, including narrow and short layouts, tablet, desktop and large desktop. Verify the component's own proportions, readable content, usable space, interaction targets and actual growth or reflow where space permits. Do not treat mobile-only correctness as responsive acceptance.
 - Report tests that could not be executed.
 - For shared presentation changes, test applicable edition/view combinations and preserve edition-specific rule behavior. Include the coverage matrix and any pending or inapplicable cases in the PR.
 - Never report a test as passing unless it was actually executed successfully.

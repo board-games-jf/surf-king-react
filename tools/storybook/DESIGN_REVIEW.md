@@ -27,4 +27,6 @@ See [catalog](README.md) for folder ownership and run instructions; #198 tracks 
 
 ## Visual approval evidence
 
+Responsive approval requires real rendering at both constrained and spacious sizes, in isolation and actual screen context. Check component-specific proportions, density/reflow, maximum useful size, localized readability, accessibility, board visibility and state preservation; the Surfboard HUD scale is not a universal UI scale (SK-DEC-114).
+
 Use screenshots of the actual shared components, not generated concept images, to request implementation approval. Cite the commit and story, inspect the native-size rendering in relevant themes and contexts, and record any deviations explicitly. The `storybook-review` CI artifact includes focused `cards-energy-comparison-*` and `cards-recovery-live-dock-*` images at high device pixel density without changing CSS dimensions. Compare the rendered result to the approved direction; passing layout assertions does not prove visual equivalence. The owner selected the bottom energy position. It is the shared gameplay default; the former top layout remains only in the comparison story.
