@@ -630,18 +630,7 @@ async function main() {
                     assert.equal(await drop.isDisabled(), true)
                     await dock.locator('.r1-drop-unavailable').waitFor()
                     assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
-                    const guidance = dock.locator('.r1-select-hex')
-                    await guidance.waitFor()
-                    const actionBox = await drop.boundingBox()
-                    const hintBox = await guidance.boundingBox()
-                    const avatarBox = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
-                    assert.ok(actionBox && hintBox && avatarBox)
-                    assert.ok(Math.abs(actionBox.x + actionBox.width / 2 - hintBox.x - hintBox.width / 2) <= 3,
-                        'The action and its guidance share a horizontal center')
-                    assert.ok(hintBox.y >= actionBox.y + actionBox.height - 1, 'Guidance follows the action')
-                    if (viewport.width >= 1200 && viewport.height >= 651) {
-                        assert.ok(actionBox.x + actionBox.width <= avatarBox.x + 2, 'Opening action stays left of the medallion')
-                    }
+                    await dock.locator('.r1-select-hex').waitFor()
                     await cards.click()
                     const show = dock.getByRole('button', { name: 'Show cards', exact: true })
                     assert.equal(await show.getAttribute('aria-expanded'), 'false')
@@ -729,7 +718,7 @@ async function main() {
         for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [
                 { width: 320, height: 460 }, { width: 780, height: 320 },
-                { width: 1440, height: 900 },
+                { width: 1024, height: 500 }, { width: 1440, height: 900 },
             ]) {
                 await open('Patterns/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
@@ -747,7 +736,24 @@ async function main() {
                         edition === 'fixed' ? 'rgb(25, 63, 80)' : 'rgb(237, 246, 245)')
                     await dock.locator('.r1-drop-unavailable').waitFor()
                     assert.equal(await dock.locator('.r1-drop-unavailable').innerText(), 'Attacks unlock in round 2.')
-                    await dock.locator('.r1-select-hex').waitFor()
+                    const guidance = dock.locator('.r1-select-hex')
+                    await guidance.waitFor()
+                    const actionBox = await drop.boundingBox()
+                    const hintBox = await guidance.boundingBox()
+                    const avatarBox = await resources.locator('.r1-player-avatar').boundingBox()
+                    const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
+                    const wing = dock.locator('.sk-surfboard-actions')
+                    assert.ok(actionBox && hintBox && avatarBox && deckBox)
+                    assert.ok(Math.abs(actionBox.x + actionBox.width / 2 - hintBox.x - hintBox.width / 2) <= 3,
+                        'The action and its guidance share a horizontal center')
+                    assert.ok(hintBox.y >= actionBox.y + actionBox.height - 1, 'Guidance follows the action')
+                    if (viewport.width >= 1024) assert.ok(deckBox.width > 440, 'Wide short canvas must offer a roomy deck')
+                    if (deckBox.width > 440) {
+                        assert.ok(actionBox.x + actionBox.width <= avatarBox.x + 2, 'Opening action stays left of the medallion')
+                        assert.ok(actionBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height,
+                            'Opening action and guidance stay on the deck even in short landscape')
+                        assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+                    }
                     await cards.click()
                     const show = dock.getByRole('button', { name: 'Show cards', exact: true })
                     assert.equal(await show.getAttribute('aria-expanded'), 'false')
