@@ -59,6 +59,11 @@ async function assertCenteredHand(page, dock, selector) {
     }
 }
 
+function deckScale(viewport) {
+    return viewport.width >= 1680 && viewport.height >= 850 ? 1.5 :
+        viewport.width >= 1200 && viewport.height >= 650 ? 1.25 : 1
+}
+
 async function assertSurfboardCore(dock) {
     const core = dock.locator('.sk-surfboard-core')
     const deck = core.locator('.sk-surfboard-deck-slot')
@@ -96,7 +101,8 @@ async function assertSurfboardCore(dock) {
         const box = await button.boundingBox()
         assert.ok(box && box.width >= 44 && box.height >= 44)
         if (!(await core.locator('.sk-surfboard-actions').isVisible()) && !(await core.locator('.sk-surfboard-finish').count())) {
-            assert.ok(outline.width <= 251, 'Idle deck is compact')
+            const scale = await core.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--sk-deck-scale')) || 1)
+            assert.ok(outline.width <= 251 * scale, 'Idle deck is compact at its responsive density')
             assert.ok(Math.abs(box.x + box.width / 2 - outline.x - outline.width / 2) <= 3,
                 'Compact inventory is centered')
         }
@@ -898,7 +904,7 @@ async function main() {
         for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [
                 { width: 320, height: 460 }, { width: 780, height: 320 },
-                { width: 1024, height: 500 }, { width: 1440, height: 900 },
+                { width: 1024, height: 500 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 },
             ]) {
                 await open('Components/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
@@ -921,7 +927,9 @@ async function main() {
                     assert.ok(hintBox && inventoryBox && deckBox)
                     assert.ok(inventoryBox.x + inventoryBox.width <= hintBox.x + 2, 'Inventory is the tail, guidance follows')
                     assert.ok(hintBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height)
-                    assert.ok(deckBox.width < 440, 'Opening deck uses content width even on desktop')
+                    assert.ok(deckBox.width < 440 * deckScale(viewport), 'Opening deck uses content width even on desktop')
+                    assert.ok(inventoryBox.height >= 48 * deckScale(viewport), 'Inventory follows responsive control density')
+                    assert.ok(deckBox.height >= 72 * deckScale(viewport), 'Deck grows with its actual contents')
                     assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
                     assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
                     await cards.click()
@@ -988,7 +996,7 @@ async function main() {
                         const style = getComputedStyle(node)
                         return [node.offsetWidth, node.offsetHeight, style.borderRadius]
                     }))
-                    assert.ok(geometry.every(g => g[0] === 48 && g[1] === 48 && g[2] === '10px'), JSON.stringify(geometry))
+                    assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === 10 * deckScale(viewport)), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
                     if (await drop.count()) assert.equal(await drop.isEnabled(), true)
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
@@ -1099,6 +1107,7 @@ async function main() {
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', { width: 1440, height: 900 }],
             ['fixed', 'dark', { width: 320, height: 460 }],
+            ['fixed', 'dark', { width: 1920, height: 1080 }],
         ]) {
             await open('Components/Surfboard HUD', 'Recovery (R1)', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
@@ -1140,7 +1149,7 @@ async function main() {
                     }
                     assert.ok(imageBox.y + imageBox.height <= footerBox.y, 'Energy footer stays below the artwork')
                     assert.ok(symbolBox.y + symbolBox.height <= footerBox.y, 'Family symbol does not overlap energy')
-                    assert.ok(imageBox.width >= bounds.width - 6 && Math.abs(footerBox.width - imageBox.width) <= 1 &&
+                    assert.ok(imageBox.width >= bounds.width - 6 * deckScale(viewport) - 1 && Math.abs(footerBox.width - imageBox.width) <= 1 &&
                         Math.abs(footerBox.x - imageBox.x) <= 1, 'Artwork and lower footer fill the same inset')
                     assert.ok(Math.abs((imageBox.y + footerBox.y + footerBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
                         'The complete recovery stack is vertically centered')
@@ -1149,7 +1158,7 @@ async function main() {
                     const style = getComputedStyle(node)
                     return [node.offsetWidth, node.offsetHeight, style.borderRadius]
                 }))
-                assert.ok(geometry.every(g => g[0] === 48 && g[1] === 48 && g[2] === '10px'), JSON.stringify(geometry))
+                assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === 10 * deckScale(viewport)), JSON.stringify(geometry))
                 assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
                 assert.match(await page.locator('.r1-player-badge[data-viewer="true"] .sk-energy-value').innerText(), /0\/5/)
                 await assertSurfboardCore(dock)
@@ -1162,7 +1171,7 @@ async function main() {
                 }
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
                 await recovery.locator('img').evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())))
-                await dock.screenshot({ path: path.join(output, 'cards-recovery-live-dock-' + edition + '-' + theme + '.png'), animations: 'disabled' })
+                await dock.screenshot({ path: path.join(output, 'cards-recovery-live-dock-' + edition + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled' })
             }, { edition, theme, deviceScaleFactor: 3 })
         }
         for (const [name, viewport, theme, options, choice, confirm, edition] of [

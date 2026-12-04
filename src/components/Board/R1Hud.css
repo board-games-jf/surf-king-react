@@ -4127,23 +4127,24 @@
 .sk-card-compact,
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact {
     --sk-card-cream: #fff3dc;
+    --sk-card-density: var(--sk-deck-scale, 1);
     position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 48px; height: 48px; min-width: 48px; min-height: 48px; flex: 0 0 48px;
-    box-sizing: border-box; gap: 1px; padding: 1px; overflow: hidden;
-    border: 2px solid var(--sk-card-cream); border-radius: 10px;
+    width: calc(48px * var(--sk-card-density)); height: calc(48px * var(--sk-card-density)); min-width: calc(48px * var(--sk-card-density)); min-height: calc(48px * var(--sk-card-density)); flex: 0 0 calc(48px * var(--sk-card-density));
+    box-sizing: border-box; gap: calc(1px * var(--sk-card-density)); padding: calc(1px * var(--sk-card-density)); overflow: hidden;
+    border: calc(2px * var(--sk-card-density)) solid var(--sk-card-cream); border-radius: calc(10px * var(--sk-card-density));
     background: var(--r1-card-accent, #07546a); color: #fff;
-    box-shadow: 0 1px 3px #082a3b33;
+    box-shadow: 0 calc(1px * var(--sk-card-density)) calc(3px * var(--sk-card-density)) #082a3b33;
     isolation: isolate;
 }
 button.sk-card-compact { cursor: pointer; }
-button.sk-card-compact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 2px #e8ab32; }
+button.sk-card-compact:focus-visible { outline: calc(2px * var(--sk-card-density)) solid currentColor; outline-offset: calc(2px * var(--sk-card-density)); }
+button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 calc(2px * var(--sk-card-density)) #e8ab32; }
 .sk-card-compact .sk-recovery-art {
     display: block; flex: 1 1 0; min-height: 0;
-    width: 100%; overflow: hidden; border-radius: 7px; pointer-events: none;
+    width: 100%; overflow: hidden; border-radius: calc(7px * var(--sk-card-density)); pointer-events: none;
 }
 .sk-card-compact:has(.sk-compact-card-header) .sk-recovery-art {
-    border-radius: 2px 2px 6px 6px;
+    border-radius: calc(2px * var(--sk-card-density)) calc(2px * var(--sk-card-density)) calc(6px * var(--sk-card-density)) calc(6px * var(--sk-card-density));
 }
 .sk-card-compact .sk-recovery-art .sk-recovery-card-art {
     display: block; width: 100%; height: 100%; max-width: none; max-height: none;
@@ -4160,35 +4161,35 @@ button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 2px #e8ab32; }
     object-position: center top;
 }
 .sk-compact-card-header {
-    display: flex; align-items: stretch; width: 100%; flex: 0 0 14px; min-height: 0;
-    background: #0002; border-radius: 6px 6px 2px 2px; overflow: hidden; pointer-events: none;
+    display: flex; align-items: stretch; width: 100%; flex: 0 0 calc(14px * var(--sk-card-density)); min-height: 0;
+    background: #0002; border-radius: calc(6px * var(--sk-card-density)) calc(6px * var(--sk-card-density)) calc(2px * var(--sk-card-density)) calc(2px * var(--sk-card-density)); overflow: hidden; pointer-events: none;
 }
 .sk-card-compact .sk-card-family {
     display: grid; place-items: center; background: var(--r1-card-accent, #07546a); color: white;
-    width: 15px; height: 15px; box-sizing: border-box; flex: 0 0 15px;
-    border: solid var(--sk-card-cream); border-width: 0 1px 1px 0;
-    border-radius: 6px 0 65% 0; pointer-events: none; z-index: 1;
+    width: calc(15px * var(--sk-card-density)); height: calc(15px * var(--sk-card-density)); box-sizing: border-box; flex: 0 0 calc(15px * var(--sk-card-density));
+    border: solid var(--sk-card-cream); border-width: 0 calc(1px * var(--sk-card-density)) calc(1px * var(--sk-card-density)) 0;
+    border-radius: calc(6px * var(--sk-card-density)) 0 65% 0; pointer-events: none; z-index: 1;
 }
-.sk-card-compact > .sk-card-family { position: absolute; top: 1px; left: 1px; }
-.sk-compact-card-header .sk-card-family { height: 14px; }
-.sk-card-compact .sk-card-family svg { width: 11px; height: 11px; margin: -1px 1px 0 0; }
+.sk-card-compact > .sk-card-family { position: absolute; top: calc(1px * var(--sk-card-density)); left: calc(1px * var(--sk-card-density)); }
+.sk-compact-card-header .sk-card-family { height: calc(14px * var(--sk-card-density)); }
+.sk-card-compact .sk-card-family svg { width: calc(11px * var(--sk-card-density)); height: calc(11px * var(--sk-card-density)); margin: -calc(1px * var(--sk-card-density)) calc(1px * var(--sk-card-density)) 0 0; }
 .sk-compact-card-footer {
-    display: flex; align-items: stretch; width: 100%; flex: 0 0 12px; min-height: 0;
-    background: #0002; border: 1px solid var(--sk-card-cream); border-radius: 6px;
+    display: flex; align-items: stretch; width: 100%; flex: 0 0 calc(12px * var(--sk-card-density)); min-height: 0;
+    background: #0002; border: calc(1px * var(--sk-card-density)) solid var(--sk-card-cream); border-radius: calc(6px * var(--sk-card-density));
     box-sizing: border-box; overflow: hidden; pointer-events: none;
 }
-.sk-card-compact[data-energy-placement='bottom'] .sk-recovery-art { border-radius: 7px 7px 2px 2px; }
+.sk-card-compact[data-energy-placement='bottom'] .sk-recovery-art { border-radius: calc(7px * var(--sk-card-density)) calc(7px * var(--sk-card-density)) calc(2px * var(--sk-card-density)) calc(2px * var(--sk-card-density)); }
 .sk-card-compact[data-card-art='recovery'][data-energy-placement='bottom'] .sk-recovery-card-art {
     object-position: center top;
 }
 .sk-card-compact .sk-recovery-energy {
-    display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+    display: inline-flex; align-items: center; justify-content: center; gap: calc(1px * var(--sk-card-density));
     flex: 1 1 0; min-width: 0; box-sizing: border-box; color: white;
-    font-size: 10px; font-weight: 850; line-height: 12px; pointer-events: none; white-space: nowrap;
+    font-size: calc(10px * var(--sk-card-density)); font-weight: 850; line-height: calc(12px * var(--sk-card-density)); pointer-events: none; white-space: nowrap;
 }
 .sk-card-compact .sk-recovery-energy .r1-feedback-icon,
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button .sk-recovery-energy .r1-feedback-icon {
-    width: 8px; height: 9px; flex: 0 0 8px;
+    width: calc(8px * var(--sk-card-density)); height: calc(9px * var(--sk-card-density)); flex: 0 0 calc(8px * var(--sk-card-density));
 }
 .r1-card-view.sk-card-back {
     padding: 2px; border: 3px solid #fff3dc; background: #07546a;
