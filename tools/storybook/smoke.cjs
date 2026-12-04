@@ -126,6 +126,20 @@ async function main() {
     assert.ok(response.ok, 'Storybook index must be served')
     const { entries } = await response.json()
     const stories = Object.values(entries).filter(entry => entry.type === 'story')
+    // Keep independently reviewable components in one place, without breaking
+    // bookmarked story IDs or retaining duplicate current/Patterns entries.
+    const expectedComponents = [
+        'Interface toolkit', 'Participant controller', 'Energy', 'Cards',
+        'Card inspection', 'Player HUD', 'Surfboard HUD', 'Hex inspection',
+    ].map(name => 'Components/' + name)
+    const actualComponents = [...new Set(stories.map(entry => entry.title).filter(title => title.startsWith('Components/')))]
+    assert.deepEqual(actualComponents.sort(), expectedComponents.sort())
+    assert.ok(stories.every(entry => !entry.title.startsWith('Patterns/')))
+    for (const [id, title] of [
+        ['current-turn-dock--round-one', 'Components/Surfboard HUD'],
+        ['current-card-inspection--waiting', 'Components/Card inspection'],
+        ['current-hex-inspection--free-movement', 'Components/Hex inspection'],
+    ]) assert.equal(entries[id]?.title, title, 'Preserve stable story ID ' + id)
     const find = (title, name) => {
         const entry = stories.find(item => item.title === title && item.name === name)
         assert.ok(entry, title + ' / ' + name + ' must be indexed')
@@ -851,7 +865,7 @@ async function main() {
             ['Waiting for turn', 'classic', 'light', true],
             ['Opening phase (Classic)', 'classic', 'dark', false],
         ]) {
-            await open('Patterns/Card inspection', name, { width: 390, height: 844 }, async page => {
+            await open('Components/Card inspection', name, { width: 390, height: 844 }, async page => {
                 if (waiting) {
                     await page.getByRole('button', { name: 'Show cards', exact: true }).click()
                 }
@@ -886,7 +900,7 @@ async function main() {
                 { width: 320, height: 460 }, { width: 780, height: 320 },
                 { width: 1024, height: 500 }, { width: 1440, height: 900 },
             ]) {
-                await open('Patterns/Surfboard HUD', 'Opening turn', viewport, async page => {
+                await open('Components/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
                     await assertSurfboardCore(dock)
@@ -926,7 +940,7 @@ async function main() {
         }
         for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-                await open('Patterns/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
+                await open('Components/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
                     assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
@@ -992,7 +1006,7 @@ async function main() {
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
         }
-        await open('Patterns/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
+        await open('Components/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
             await page.locator('.r1-player-badge[data-viewer="true"]').waitFor()
             assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
@@ -1008,7 +1022,7 @@ async function main() {
             ['classic', 'light', { width: 390, height: 844 }],
             ['dynamic', 'dark', { width: 780, height: 320 }],
         ]) {
-            await open('Patterns/Surfboard HUD', 'Waiting viewer', viewport, async page => {
+            await open('Components/Surfboard HUD', 'Waiting viewer', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 const resources = page.locator('.r1-player-badge[data-viewer="true"]')
                 await resources.waitFor()
@@ -1049,7 +1063,7 @@ async function main() {
             ['Waiting / card detail', 'classic', 'dark', { width: 390, height: 844 }],
             ['Active / hand collapsed (R1)', 'fixed', 'dark', { width: 1440, height: 900 }],
         ]) {
-            await open('Patterns/Surfboard HUD', name, viewport, async page => {
+            await open('Components/Surfboard HUD', name, viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 if (name.startsWith('Waiting')) {
                     await dock.getByRole('button', { name: 'Hide cards', exact: true }).waitFor()
@@ -1067,7 +1081,7 @@ async function main() {
             ['dynamic', 'light', 'Empty hand'], ['fixed', 'dark', 'Empty hand'],
             ['dynamic', 'dark', 'Waiting / empty hand'], ['classic', 'light', 'Waiting / empty hand'],
         ]) {
-            await open('Patterns/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
+            await open('Components/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 const toggle = dock.getByRole('button', { name: 'Show cards', exact: true })
                 await toggle.waitFor()
@@ -1078,7 +1092,7 @@ async function main() {
                 await assertSurfboardCore(dock)
             }, { edition, theme })
         }
-        await open('Patterns/Surfboard HUD', 'Full hand', { width: 1440, height: 900 }, async page => {
+        await open('Components/Surfboard HUD', 'Full hand', { width: 1440, height: 900 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
             await assertCenteredHand(page, dock, '.r1-hand')
         }, { edition: 'dynamic', theme: 'light' })
@@ -1086,7 +1100,7 @@ async function main() {
             ['dynamic', 'light', { width: 1440, height: 900 }],
             ['fixed', 'dark', { width: 320, height: 460 }],
         ]) {
-            await open('Patterns/Surfboard HUD', 'Recovery (R1)', viewport, async page => {
+            await open('Components/Surfboard HUD', 'Recovery (R1)', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 const recovery = dock.getByRole('group', { name: 'Recovery options' })
                 await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
@@ -1161,7 +1175,7 @@ async function main() {
             ['Blocking Stone (Classic)', { width: 320, height: 460 }, 'light', 0, null, null, 'classic'],
             ['Fixed dice (Classic)', { width: 1440, height: 900 }, 'dark', 1, /Drop In.*Player/, 'Confirm Drop In', 'classic'],
         ]) {
-            await open('Patterns/Hex inspection', name, viewport, async page => {
+            await open('Components/Hex inspection', name, viewport, async page => {
                 const panel = page.locator('.r1-hex-inspector')
                 await panel.waitFor()
                 const review = page.locator('.sk-hex-review')
@@ -1297,7 +1311,7 @@ async function main() {
         const manager = await browser.newPage({ viewport: { width: 1440, height: 900 } })
         manager.setDefaultTimeout(60000)
         try {
-            const first = find('Patterns/Card inspection', 'Waiting for turn')
+            const first = find('Components/Card inspection', 'Waiting for turn')
             const second = find('Components/Player HUD', 'Waiting viewer')
             await manager.goto(base + '/?path=/story/' + encodeURIComponent(first) + '&globals=surfKingTheme:light;surfKingMode:dynamic')
             const frame = manager.frameLocator('#storybook-preview-iframe')

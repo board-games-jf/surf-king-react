@@ -21,7 +21,7 @@ function HexInspectionReview({ scenario }) {
 }
 
 export default {
-    title: 'Patterns/Hex inspection', id: 'current-hex-inspection',
+    title: 'Components/Hex inspection', id: 'current-hex-inspection',
     component: HexInspectionReview,
     args: { scenario: 'move' },
     argTypes: {

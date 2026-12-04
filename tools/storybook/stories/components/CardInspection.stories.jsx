@@ -12,7 +12,7 @@ function CardInspectionReview({ waiting }) {
 }
 
 export default {
-    title: 'Patterns/Card inspection', id: 'current-card-inspection',
+    title: 'Components/Card inspection', id: 'current-card-inspection',
     component: CardInspectionReview,
     args: { waiting: true },
     argTypes: { waiting: { control: false } },

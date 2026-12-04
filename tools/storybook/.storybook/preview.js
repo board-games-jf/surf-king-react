@@ -61,6 +61,14 @@ export default {
                 largeDesktop: size('Large desktop · 1920 × 1080', 1920, 1080, 'desktop'),
             },
         },
-        options: { storySort: { order: ['Foundations', 'Components', 'Patterns', 'Screens', 'Journeys', 'Gameplay', 'Assets & Studio', 'Legacy'] } },
+        options: { storySort: { order: [
+            'Foundations',
+            'Components', [
+                'Interface toolkit', 'Participant controller', 'Energy',
+                'Cards', 'Card inspection', 'Player HUD', 'Surfboard HUD', 'Hex inspection',
+            ],
+            'Screens', ['Home', 'Online', ['Match setup', 'Private room']],
+            'Journeys', 'Gameplay', 'Assets & Studio', 'Legacy',
+        ] } },
     },
 }
