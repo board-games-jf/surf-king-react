@@ -1,4 +1,4 @@
-import { surfboardGeometry, surfboardBand } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -28,5 +28,19 @@ test('adjacent surfboard bands share a curved seam at every density', () => {
         expect(a.seam).toBe(`M100 0 Q${100 + Math.min(height * .24, 18)} ${height / 2} 100 ${height}`)
         expect(b.path).toContain(`H100 Q${100 + Math.min(height * .24, 18)} ${height / 2} 100 0Z`)
         expect(surfboardBand(360, height, 180, 360).seam).toBeNull()
+    }
+})
+
+test('attack art covers the inset face without distortion and with a bounded focal crop', () => {
+    for (const height of [60, 72, 90, 108]) {
+        for (const span of [48, 84, 105, 126]) {
+            const face = surfboardAttackFace(height, 100, 100 + span)
+            expect(face.width / face.height).toBeCloseTo(498 / 332)
+            expect(face.x).toBeLessThanOrEqual(face.left + .000001)
+            expect(face.x + face.width).toBeGreaterThanOrEqual(face.left + face.faceWidth - .000001)
+            expect(face.y).toBeLessThanOrEqual(face.top + .000001)
+            expect(face.y + face.height).toBeGreaterThanOrEqual(face.top + face.faceHeight - .000001)
+            expect(face.path).toMatch(/^M.*Z$/)
+        }
     }
 })

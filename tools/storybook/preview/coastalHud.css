@@ -541,7 +541,7 @@
 }
 .sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut > .sk-attack-command-art {
     display: block; width: 100%; height: 100%; min-width: 0;
-    object-fit: cover; object-position: right center; pointer-events: none;
+    object-fit: cover; object-position: 64% 25%; pointer-events: none;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
@@ -593,4 +593,37 @@
     .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
         min-width: calc(94px * var(--sk-deck-scale));
     }
+}
+
+/* The illustrated command is a raised insert, not artwork printed on the
+   board. Its bevel follows the curved slot; interaction never shifts layout. */
+.sk-next-match .surf-match .sk-surfboard-attack-face {
+    filter: drop-shadow(0 2px 1px #591910b3);
+    transition: filter 120ms ease;
+}
+.sk-next-match .surf-match .sk-surfboard-attack-shadow {
+    stroke: #661a15; stroke-width: 2; stroke-linejoin: round;
+}
+.sk-next-match .surf-match .sk-surfboard-attack-bevel {
+    fill: none; stroke-linejoin: round; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):hover) .sk-surfboard-attack-face {
+    filter: brightness(1.09) drop-shadow(0 2px 2px #591910b3);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):active) .sk-surfboard-attack-face,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-face {
+    filter: brightness(.83) drop-shadow(0 0 1px #591910b3);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:focus-visible) .sk-surfboard-attack-bevel {
+    stroke: #fff3cc;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-attack-face {
+    filter: grayscale(.65) brightness(.8);
+}
+.sk-next-match .surf-match .sk-surfboard-core:not([data-integrated-commands='true']) button.r1-drop-shortcut {
+    box-shadow: inset 0 2px 2px #ffcf91, inset 0 -3px 3px #661a15, 0 2px 2px #59191080;
+    border: 2px solid #a32c21;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match .sk-surfboard-attack-face { transition: none; }
 }

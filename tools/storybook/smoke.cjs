@@ -29,7 +29,9 @@ async function assertThemeText(locator, expectedSurface) {
         let background = style.backgroundColor
         for (let parent = el.parentElement; rgb(background)[3] === 0 && parent; parent = parent.parentElement) {
             if (parent.classList.contains('sk-surfboard-core')) {
-                background = getComputedStyle(parent.querySelector('.sk-surfboard-outline')).fill
+                // The deck now has material gradients in both themes. Use
+                // the darkest ivory stop for the inventory text contrast.
+                background = el.closest('.sk-surfboard-inventory') ? 'rgb(238, 209, 156)' : 'rgb(7, 86, 98)'
                 break
             }
             background = getComputedStyle(parent).backgroundColor
@@ -102,9 +104,10 @@ async function assertSurfboardCore(dock) {
                 getComputedStyle(button).borderTopWidth === '0px' &&
                 getComputedStyle(button).borderRadius === '0px' &&
                 (cap.dataset.command !== 'attack' || (
-                    cap.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('href')?.includes('attack-command') &&
-                    cap.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('preserveAspectRatio') === 'xMaxYMid slice' &&
-                    getComputedStyle(button.querySelector('.sk-attack-command-art')).objectPosition === '100% 50%' &&
+                    el.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('href')?.includes('attack-command') &&
+                    el.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('preserveAspectRatio') === 'xMidYMid meet' &&
+                    el.querySelector('.sk-surfboard-attack-face .sk-surfboard-attack-bevel')?.getAttribute('stroke')?.includes('attack-bevel') &&
+                    getComputedStyle(button.querySelector('.sk-attack-command-art')).objectPosition === '64% 25%' &&
                     getComputedStyle(button.querySelector('.sk-attack-command-art')).opacity === '0'
                 ))
         })
@@ -533,8 +536,7 @@ async function main() {
                 assert.equal(viewerId === activeId, !waiting)
                 assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/)
                 await assertSurfboardCore(shell.getByRole('group', { name: 'Player control dock' }))
-                assert.equal(await shell.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
-                    theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(17, 51, 69)')
+                assert.match(await shell.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill), /url\(.*-rim/ )
                 for (const avatar of await shell.locator('.r1-player-badge .r1-player-avatar').all())
                     await assertThemeText(avatar)
                 assert.ok(await resources.locator('.r1-player-avatar').evaluate(el => el.getBoundingClientRect().width >= 20))
@@ -910,8 +912,7 @@ async function main() {
                     await assertThemeText(detail.locator('small'), raised)
                     await assertThemeText(page.locator('.sk-viewer-hand > small'), raised)
                     await assertThemeText(page.locator('.r1-player-badge[data-viewer="true"] .r1-sidebar-turn-label'))
-                    assert.equal(await page.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
-                        theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                    assert.match(await page.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill), /url\(.*-rim/ )
                 }
                 await page.getByRole('button', { name: 'Close card information' }).click()
                 await detail.waitFor({ state: 'detached' })
@@ -935,8 +936,7 @@ async function main() {
                     await guidance.waitFor()
                     const hintBox = await guidance.boundingBox()
                     assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
-                        await dock.locator('.sk-surfboard-outline').evaluate(el => getComputedStyle(el).fill),
-                        'Guidance masks the decorative stringer')
+                        'rgb(7, 86, 98)', 'Guidance masks the decorative stringer')
                     const inventoryBox = await cards.boundingBox()
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                     const wing = dock.locator('.sk-surfboard-actions')
@@ -1027,6 +1027,9 @@ async function main() {
                         const hand = page.locator('.r1-hand')
                         await hand.waitFor()
                         const beforeAttack = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
+                        const face = dock.locator('.sk-surfboard-attack-face')
+                        const integrated = await face.count() > 0
+                        const idleFilter = integrated ? await face.evaluate(el => getComputedStyle(el).filter) : null
                         const slots = () => dock.locator('.sk-surfboard-core button').evaluateAll(nodes => nodes.map(node => node.className))
                         const previousSlots = await slots()
                         await dock.locator('.sk-surfboard-core').screenshot({path: path.join(output, 'attack-art-idle-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
@@ -1037,6 +1040,10 @@ async function main() {
                         assert.deepEqual(await slots(), previousSlots)
                         assert.equal(await dock.getByRole('button', { name: 'Show cards', exact: true }).getAttribute('aria-expanded'), 'false')
                         assert.equal(await drop.getAttribute('aria-pressed'), 'true')
+                        if (integrated) {
+                            await page.waitForFunction(previous => getComputedStyle(document.querySelector('.sk-surfboard-attack-face')).filter !== previous, idleFilter)
+                            assert.ok(await face.locator('.sk-surfboard-attack-bevel').count())
+                        }
                         assert.equal(await dice.isDisabled(), true)
                         assert.equal(await dock.getByRole('button', { name: 'End turn' }).isDisabled(), true)
                         const during = await dock.locator('.sk-surfboard-deck-slot').boundingBox()

@@ -28,3 +28,28 @@ export function surfboardBand(width, height, start, end) {
         seam: b === width ? null : `M${b} 0 Q${curve(b)} ${height / 2} ${b} ${height}`,
     }
 }
+
+// A slightly inset, rounded face follows the same direction of curvature
+// as its rail band. Fit the original illustration without stretching it.
+export function surfboardAttackFace(height, start, end) {
+    const bend = Math.min(height * .24, 18)
+    const inset = Math.min(height * .036, (end - start) * .06)
+    const top = height * 8 / 128 + inset
+    const bottom = height * 120 / 128 - inset
+    const offset = 2 * bend * (top / height) * (1 - top / height)
+    const left = start + offset + inset
+    const right = end + offset - inset
+    const round = Math.min(height * .065, (right - left) / 5)
+    const mid = height / 2
+    const sideBend = bend * ((bottom - top) / height) ** 2
+    const path = `M${left+round} ${top} H${right-round} Q${right} ${top} ${right} ${top+round} Q${right+sideBend} ${mid} ${right} ${bottom-round} Q${right} ${bottom} ${right-round} ${bottom} H${left+round} Q${left} ${bottom} ${left} ${bottom-round} Q${left+sideBend} ${mid} ${left} ${top+round} Q${left} ${top} ${left+round} ${top}Z`
+    const faceWidth = right - left + sideBend / 2
+    const faceHeight = bottom - top
+    // The source curl is right of center. Fit to the visible face (not the
+    // full deck height), then center its focal mass as far as cover permits.
+    const scale = Math.max(faceWidth / 498, faceHeight / 332)
+    const width = 498 * scale, imageHeight = 332 * scale
+    const x = Math.max(left + faceWidth - width, Math.min(left, left + faceWidth / 2 - width * .64))
+    const y = top - (imageHeight - faceHeight) * .25
+    return { path, left, top, faceWidth, faceHeight, x, y, width, height: imageHeight }
+}
