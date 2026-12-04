@@ -78,8 +78,6 @@ async function assertSurfboardCore(dock) {
     // independent rounded rectangles or scaled approximations.
     const capGeometry = await core.evaluate(el => {
         const rail = el.querySelector('.sk-surfboard-rail')
-        const deck = el.querySelector('.sk-surfboard-deck')
-        const view = deck.viewBox.baseVal
         const caps = [...el.querySelectorAll('.sk-surfboard-tail-cap, .sk-surfboard-nose-cap')]
         return {
             sameRail: caps.every(cap => cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
@@ -95,7 +93,6 @@ async function assertSurfboardCore(dock) {
     assert.equal(capGeometry.transparent, true)
     const middleCaps = await core.evaluate(el => {
         const rail = el.querySelector('.sk-surfboard-rail')
-        const deck = el.querySelector('.sk-surfboard-deck')
         return [...el.querySelectorAll('.sk-surfboard-command-cap')].map(cap => {
             const button = el.querySelector(cap.dataset.command === 'attack' ? 'button.r1-drop-shortcut' : 'button.r1-reopen-dice')
             return !!button && cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
@@ -1014,9 +1011,11 @@ async function main() {
                     const geometry = await row.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
                         const style = getComputedStyle(node)
                         return [node.offsetWidth, node.offsetHeight, style.borderRadius,
-                            node.closest('.sk-surfboard-core').dataset.integratedCommands === 'true']
+                            node.closest('.sk-surfboard-core').dataset.integratedCommands === 'true',
+                            node.classList.contains('r1-drop-shortcut') ? 'attack' : 'dice']
                     }))
-                    assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) &&
+                    assert.ok(geometry.every(g => g[0] === (viewport.width >= 600 ? (g[4] === 'attack' ? 84 : 64) : 48) * deckScale(viewport) &&
+                        g[1] === 48 * deckScale(viewport) &&
                         parseFloat(g[2]) === (g[3] ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
                     if (await drop.count()) {
