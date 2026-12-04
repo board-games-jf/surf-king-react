@@ -103,7 +103,13 @@ async function assertSurfboardCore(dock) {
                 cap.height.baseVal.value === deck.viewBox.baseVal.height &&
                 cap.viewBox.baseVal.height === deck.viewBox.baseVal.height &&
                 cap.width.baseVal.value >= button.getBoundingClientRect().width - 1 &&
-                getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)'
+                getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+                getComputedStyle(button).borderTopWidth === '0px' &&
+                getComputedStyle(button).borderRadius === '0px' &&
+                (cap.dataset.command !== 'attack' || (
+                    cap.querySelector('image.sk-surfboard-attack-fill')?.getAttribute('href')?.includes('attack-command') &&
+                    getComputedStyle(button.querySelector('.sk-attack-command-art')).opacity === '0'
+                ))
         })
     })
     assert.ok(middleCaps.every(Boolean), 'Integrated commands use the full-height rail, not independent backgrounds')
@@ -1007,11 +1013,35 @@ async function main() {
                     assert.ok(boxes.length === 1 || boxes.length === 2)
                     const geometry = await row.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
                         const style = getComputedStyle(node)
-                        return [node.offsetWidth, node.offsetHeight, style.borderRadius]
+                        return [node.offsetWidth, node.offsetHeight, style.borderRadius,
+                            node.closest('.sk-surfboard-core').dataset.integratedCommands === 'true']
                     }))
-                    assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === 10 * deckScale(viewport)), JSON.stringify(geometry))
+                    assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) &&
+                        parseFloat(g[2]) === (g[3] ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
-                    if (await drop.count()) assert.equal(await drop.isEnabled(), true)
+                    if (await drop.count()) {
+                        assert.equal(await drop.isEnabled(), true)
+                        const art = drop.locator('img.sk-attack-command-art')
+                        await art.evaluate(img => img.decode())
+                        assert.ok(await art.evaluate(img => img.naturalWidth === 139 && img.naturalHeight === 144))
+                        await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
+                        const hand = page.locator('.r1-hand')
+                        await hand.waitFor()
+                        const beforeAttack = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
+                        await drop.click()
+                        await page.getByText('Choose an opponent', {exact: true}).waitFor()
+                        assert.equal(await hand.isVisible(), true)
+                        assert.equal(await drop.getAttribute('aria-pressed'), 'true')
+                        assert.equal(await dice.isDisabled(), true)
+                        assert.equal(await dock.getByRole('button', { name: 'End turn' }).isDisabled(), true)
+                        const during = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
+                        assert.ok(Math.abs(beforeAttack.width - during.width) <= 2 && Math.abs(beforeAttack.height - during.height) <= 2, 'Attack selection preserves board dimensions')
+                        await assertSurfboardCore(dock)
+                        await page.getByRole('button', { name: 'Close attack selection' }).click()
+                        assert.equal(await hand.isVisible(), true)
+                        assert.equal(await drop.getAttribute('aria-pressed'), 'false')
+                        await dock.getByRole('button', { name: 'Hide cards', exact: true }).click()
+                    }
                     if (viewport.width >= 1200) {
                         await dock.locator('.sk-surfboard-command-cap[data-command="dice"]').waitFor({ state: 'attached' })
                         assert.equal(await dock.locator('.sk-surfboard-command-cap[data-command="attack"]').count(), await drop.count())

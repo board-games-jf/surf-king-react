@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
+import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import { surfboardGeometry } from './surfboardGeometry'
+import attackCommandArt from '../../assets/cards/r1/attack-command.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
 // layout until the owner approves adoption; the game controls are shared.
@@ -11,11 +12,13 @@ export const useSurfboardHud = () => useContext(SurfboardHudContext)
 // The deck is a decorative, noninteractive layer, never a content mask.
 function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const { width: w, height: h, outline, rail, stringer } = surfboardGeometry(width, height)
+    const railClip = 'surfboard-rail-' + useId().replace(/:/g, '')
     const tail = Math.min(w, Math.max(0, tailEnd))
     const nose = Math.min(w, Math.max(0, noseStart ?? w))
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+            <defs><clipPath id={railClip}><path d={rail}/></clipPath></defs>
             <path className="sk-surfboard-outline" d={outline}/>
             <path className="sk-surfboard-stringer" d={stringer}/>
             {/* Each endcap is the original inner rail, cropped to its slot.
@@ -28,6 +31,10 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 className="sk-surfboard-command-cap" data-command={kind} x={start} y="0" width={end-start} height={h}
                 viewBox={`${start} 0 ${end-start} ${h}`} overflow="hidden">
                 <path className="sk-surfboard-command-fill" d={rail}/>
+                {kind === 'attack' && <image className="sk-surfboard-attack-fill"
+                    href={attackCommandArt} x={start - (end-start)*.09} y={-h*.09}
+                    width={(end-start)*1.18} height={h*1.18} preserveAspectRatio="xMidYMid slice"
+                    clipPath={`url(#${railClip})`}/>}
             </svg>)}
             {nose < w && <svg className="sk-surfboard-nose-cap" x={nose} y="0" width={w-nose} height={h}
                 viewBox={`${nose} 0 ${w-nose} ${h}`} overflow="hidden">

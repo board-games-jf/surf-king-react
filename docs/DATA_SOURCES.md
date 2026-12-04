@@ -121,3 +121,7 @@ The owner approved exploring finger articulation on the existing approved athlet
 ## Approved full-card reverse (PR #199)
 
 - Source: owner-approved ChatGPT-generated crown-and-wave reverse, 2026-12-04, generation `f44bee4b-02dd-4a73-aec8-3b5128ae0255`. Cropped the outer ivory rim and resized to 750×1050 WebP, `src/assets/cards/r1/cardback-full.webp`, Git blob `e8a07ccfea10a600cade0a8b941b178b246a3a3e`. Shared by full/compact backs, inventory, 2D deck/reshuffle and 3D deck texture. Original square `cardback.webp` retained as brand artwork. Both new assets are hash-pinned; no external reference images added.
+
+## Drop In command artwork (PR #199)
+
+- Source: owner-supplied image `image(20261204-155122).webp`, 2026-12-04. Cropped the outer screenshot margin and downsampled the existing illustration to 139×144 WebP (`src/assets/cards/r1/attack-command.webp`, Git blob `9b415426bfdf5950554b378094e69a675c18c721`). No generated replacement or external asset. Used for the current Surfboard HUD Drop In command; the artwork fills the measured rail band with modest overscan to remove the source's baked frame. Semantic category SVG remains unchanged. Original resolution limits further enlargement.

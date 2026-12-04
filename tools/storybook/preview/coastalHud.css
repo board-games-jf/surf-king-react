@@ -537,3 +537,29 @@
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut):focus-visible {
     outline: 2px solid currentColor; outline-offset: -3px;
 }
+
+/* One surface per command: the rail itself is the illustrated Attack face.
+   Overscan removes the baked outer frame of the supplied screenshot crop.
+   The fallback for wrapped rows also fills its entire button. */
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut {
+    padding: 0; border: 0; overflow: hidden; box-shadow: none;
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut > .sk-attack-command-art {
+    display: block; width: 100%; height: 100%; min-width: 0;
+    object-fit: cover; transform: scale(1.18); pointer-events: none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] button.r1-drop-shortcut > .sk-attack-command-art {
+    opacity: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-fill {
+    filter: brightness(.86) saturate(1.1);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-attack-fill {
+    opacity: .55;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
+    fill: var(--sk-next-raised);
+}
