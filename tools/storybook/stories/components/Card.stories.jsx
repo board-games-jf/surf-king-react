@@ -77,6 +77,7 @@ export const Gallery = {
                 {names.filter(name => cardTone[name] === tone).map(name => <R1Card key={name} name={name}/>)}
             </div>
         </Panel>)}
+        <Panel><h2>Card back · full 5:7</h2><div className="sk-next-cards"><R1Card side="back"/></div></Panel>
         <Panel><h2>Free action · not in deck</h2><div className="sk-next-cards"><R1Card name={freeActionCard}/></div></Panel>
     </main></Shell>,
 }
@@ -89,9 +90,25 @@ export const Compact = {
         <Panel><h2>Recovery commands</h2><div className="sk-next-row" data-compact-recovery>
             <R1Card name={freeActionCard} variant="compact" interactive energy={1} aria-label="Recover free (1 energy)" data-recovery-source="free"/>
             <R1Card name="Lifeguard float" variant="compact" interactive energy={3} aria-label="Use Lifeguard float (3 energy)" data-recovery-source="card"/>
-        </div><p>Same artwork as the full card. Energy is contextual, not part of the face or image.</p></Panel>
+        </div><p>Same artwork and family colors as the full card. Contextual energy sits above the illustration, beside the family symbol.</p></Panel>
         <Panel><h2>All compact faces</h2><div className="sk-next-row" style={{flexWrap: 'wrap'}} data-compact-catalog>
             {[...names, freeActionCard].map(name => <R1Card key={name} name={name} variant="compact" title={name}/>)}
         </div></Panel>
+        <Panel><h2>Card back · compact</h2><R1Card side="back" variant="compact"/></Panel>
+    </main></Shell>,
+}
+
+export const Backs = {
+    name: 'Card backs',
+    parameters: { controls: { disable: true } },
+    render: () => <Shell><main className="sk-next-content">
+        <h1>Card backs</h1>
+        <Panel><h2>Full face and back · 5:7</h2><div className="sk-next-cards">
+            <R1Card name="Amulet"/><R1Card side="back"/>
+        </div></Panel>
+        <Panel><h2>Compact face and back · 48px</h2><div className="sk-next-row">
+            <R1Card name="Amulet" variant="compact"/><R1Card side="back" variant="compact"/>
+        </div></Panel>
+        <p>Both backs reuse the original Surf King card-back artwork. No hidden card information is rendered.</p>
     </main></Shell>,
 }

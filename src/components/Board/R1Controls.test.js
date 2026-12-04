@@ -1614,6 +1614,8 @@ test('current Lifeguard shortcut uses the original card artwork and energy effec
     expect(free).toHaveAttribute('data-recovery-source', 'free')
     expect(button).toHaveAttribute('data-recovery-source', 'card')
     expect(free).toHaveAttribute('data-card-variant', 'compact')
+    expect(free.querySelector('.sk-compact-card-header .sk-card-family')).toHaveAttribute('data-family', 'recovery')
+    expect(button.querySelector('.sk-compact-card-header .sk-recovery-energy')).toHaveTextContent('+3')
     expect(button).toHaveAttribute('data-card-variant', 'compact')
     expect(free.querySelector('img.r1-card-thumbnail')).toHaveAttribute('src', expect.stringContaining('recovery.webp'))
     expect(free.querySelector('.sk-recovery-energy')).toHaveTextContent('+1')

@@ -2,22 +2,37 @@ import React from 'react'
 import { resolveCardArt, resolveCardTone } from './r1CardArt'
 import CardCategoryIcon from './CardCategoryIcon'
 import { FeedbackIcon } from './r1FeedbackVisuals'
+import cardBack from '../../assets/cards/r1/cardback.webp'
 
 // One visual identity, independent of deck membership or action permissions.
-export default function R1Card({ name, variant = 'full', interactive = false, className = '', description, energy, children, ...props }) {
-    const tone = resolveCardTone(name)
+export default function R1Card({ name, variant = 'full', side = 'front', interactive = false, className = '', description, energy, children, ...props }) {
+    const back = side === 'back'
+    const tone = back ? undefined : resolveCardTone(name)
+    const artwork = back ? cardBack : resolveCardArt(name)
     if (variant === 'thumbnail') {
-        return <img className={'r1-card-thumbnail ' + className} src={resolveCardArt(name)} alt="" draggable={false} {...props} />
+        return <img className={'r1-card-thumbnail ' + className} src={artwork} alt={back ? 'Card back' : ''} draggable={false} {...props} />
     }
     const Tag = interactive ? 'button' : 'div'
+    // The reverse never renders the hidden name, family, effect or face art.
+    if (back) {
+        return <Tag {...props} type={interactive ? 'button' : undefined}
+            aria-label="Card back" data-card-side="back" data-card-variant={variant}
+            className={((variant === 'compact' ? 'sk-card-compact' : 'r1-card-view') + ' sk-card-back ' + className).trim()}>
+            <img className="sk-card-back-art" src={artwork} alt="" draggable={false}/>
+        </Tag>
+    }
+    const family = tone && <span className="sk-card-family" data-family={tone} aria-hidden="true"><CardCategoryIcon tone={tone}/></span>
     if (variant === 'compact') {
         return <Tag {...props} type={interactive ? 'button' : undefined}
             aria-label={props['aria-label'] || name}
             className={('sk-card-compact ' + className).trim()} data-card-variant="compact" data-card-tone={tone}>
+            {energy != null ? <span className="sk-compact-card-header" aria-hidden="true">
+                {family}
+                <span className="sk-recovery-energy"><FeedbackIcon kind="energy"/>{energy > 0 ? '+' : ''}{energy}</span>
+            </span> : family}
             <span className="sk-recovery-art" aria-hidden="true">
                 <R1Card name={name} variant="thumbnail" className="sk-recovery-card-art"/>
             </span>
-            {energy != null && <span className="sk-recovery-energy" aria-hidden="true"><FeedbackIcon kind="energy"/>{energy > 0 ? '+' : ''}{energy}</span>}
             {children}
             {description && <span className="r1-sr-only">{description}</span>}
         </Tag>
@@ -26,8 +41,8 @@ export default function R1Card({ name, variant = 'full', interactive = false, cl
         <Tag {...props} type={interactive ? 'button' : undefined}
             className={('r1-card-view ' + className).trim()} data-card-tone={tone}>
             {children}
-            <img className="r1-card-art" src={resolveCardArt(name)} alt="" draggable={false} />
-            {tone && <span className="sk-card-family" data-family={tone} aria-hidden="true"><CardCategoryIcon tone={tone}/></span>}
+            <img className="r1-card-art" src={artwork} alt="" draggable={false} />
+            {family}
             <strong>{name}</strong>
             {description && <span className="r1-sr-only">{description}</span>}
         </Tag>

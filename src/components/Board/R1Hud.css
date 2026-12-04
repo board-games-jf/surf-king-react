@@ -655,12 +655,12 @@
     transform: rotate(var(--r1-fan-angle));
     transition: transform 150ms ease, box-shadow 150ms ease;
 }
-.r1-card-view[data-card-tone='attack'] { --r1-card-accent: #b83c37; }
-.r1-card-view[data-card-tone='obstacle'] { --r1-card-accent: #a94e08; }
-.r1-card-view[data-card-tone='recovery'],
-.r1-card-view[data-card-tone='move'] { --r1-card-accent: #087c71; }
-.r1-card-view[data-card-tone='protection'] { --r1-card-accent: #2467a7; }
-.r1-card-view[data-card-tone='jump'] { --r1-card-accent: #7446ae; }
+:is(.r1-card-view, .sk-card-compact)[data-card-tone='attack'] { --r1-card-accent: #b83c37; }
+:is(.r1-card-view, .sk-card-compact)[data-card-tone='obstacle'] { --r1-card-accent: #a94e08; }
+:is(.r1-card-view, .sk-card-compact)[data-card-tone='recovery'],
+:is(.r1-card-view, .sk-card-compact)[data-card-tone='move'] { --r1-card-accent: #087c71; }
+:is(.r1-card-view, .sk-card-compact)[data-card-tone='protection'] { --r1-card-accent: #2467a7; }
+:is(.r1-card-view, .sk-card-compact)[data-card-tone='jump'] { --r1-card-accent: #7446ae; }
 .r1-floating-hud .r1-hand button strong {
     display: block;
     font-size: 0.83em;
@@ -4091,7 +4091,7 @@
     isolation: isolate;
     box-shadow: 0 2px 6px #082a3b55, inset 0 0 0 1px #082a3b22;
 }
-:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone='move'] { --r1-card-accent: #21804f; }
+:is(.sk-next, .sk-next-match) :is(.r1-card-view, .sk-card-compact)[data-card-tone='move'] { --r1-card-accent: #21804f; }
 :is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] > .r1-card-art,
 :is(.sk-next, .sk-next-match) .r1-floating-hud .r1-card-view[data-card-tone] > .r1-card-art {
     flex: 1 1 0; height: 0; min-height: 0; border-radius: 6px 6px 0 0;
@@ -4122,41 +4122,64 @@
     border-color: #ffe0a1; background: var(--r1-card-accent); outline: 2px solid #e8ab32;
 }
 
-/* Compact card command is also used in Components/Cards, not only the dock. */
+/* Compact card commands share the full face palette and maritime corner.
+   The optional contextual effect is above the illustration, never baked in. */
 .sk-card-compact,
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact {
+    --sk-card-cream: #fff3dc;
     position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
     width: 48px; height: 48px; min-width: 48px; min-height: 48px; flex: 0 0 48px;
-    box-sizing: border-box; gap: 1px; padding: 2px; overflow: hidden;
-    border: 1px solid var(--sk-next-border, #b9d1d6); border-radius: 10px;
-    background: var(--sk-next-raised, #edf5f5); color: var(--sk-next-text, #173b45);
+    box-sizing: border-box; gap: 1px; padding: 1px; overflow: hidden;
+    border: 2px solid var(--sk-card-cream); border-radius: 10px;
+    background: var(--r1-card-accent, #07546a); color: #fff;
+    box-shadow: 0 1px 3px #082a3b33;
+    isolation: isolate;
 }
 button.sk-card-compact { cursor: pointer; }
 button.sk-card-compact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 2px #e8ab32; }
 .sk-card-compact .sk-recovery-art {
     display: block; flex: 1 1 0; min-height: 0;
     width: 100%; overflow: hidden; border-radius: 7px; pointer-events: none;
 }
-.sk-card-compact:has(.sk-recovery-energy) .sk-recovery-art {
-    border-radius: 7px 7px 2px 2px;
+.sk-card-compact:has(.sk-compact-card-header) .sk-recovery-art {
+    border-radius: 2px 2px 6px 6px;
 }
 .sk-card-compact .sk-recovery-art .sk-recovery-card-art {
     display: block; width: 100%; height: 100%; max-width: none; max-height: none;
     object-fit: cover; object-position: center; border-radius: inherit; margin: 0;
     pointer-events: none;
 }
-/* Portrait art keeps the approved surfer's face in the short command crop. */
 .sk-card-compact .sk-recovery-card-art[src*='recovery.'] { object-position: center 24%; }
+.sk-compact-card-header {
+    display: flex; align-items: stretch; width: 100%; flex: 0 0 14px; min-height: 0;
+    background: #0002; border-radius: 6px 6px 2px 2px; overflow: hidden; pointer-events: none;
+}
+.sk-card-compact .sk-card-family {
+    display: grid; place-items: center; background: var(--r1-card-accent, #07546a); color: white;
+    width: 15px; height: 15px; box-sizing: border-box; flex: 0 0 15px;
+    border: solid var(--sk-card-cream); border-width: 0 1px 1px 0;
+    border-radius: 6px 0 65% 0; pointer-events: none; z-index: 1;
+}
+.sk-card-compact > .sk-card-family { position: absolute; top: 1px; left: 1px; }
+.sk-compact-card-header .sk-card-family { height: 14px; }
+.sk-card-compact .sk-card-family svg { width: 11px; height: 11px; margin: -1px 1px 0 0; }
 .sk-card-compact .sk-recovery-energy {
-    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
-    flex: 0 0 14px; width: 100%; box-sizing: border-box;
-    padding: 0 2px; border-radius: 2px 2px 7px 7px;
-    background: var(--sk-next-action, #087c71); color: var(--sk-next-action-text, #fff);
-    font-size: 11px; font-weight: 800; line-height: 12px; pointer-events: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+    flex: 1 1 0; min-width: 0; box-sizing: border-box; color: white;
+    font-size: 10px; font-weight: 850; line-height: 12px; pointer-events: none; white-space: nowrap;
 }
 .sk-card-compact .sk-recovery-energy .r1-feedback-icon,
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button .sk-recovery-energy .r1-feedback-icon {
-    width: 10px; height: 10px; flex-basis: 10px;
+    width: 8px; height: 9px; flex: 0 0 8px;
+}
+.r1-card-view.sk-card-back {
+    padding: 2px; border: 3px solid #fff3dc; background: #07546a;
+    border-radius: 10px; box-shadow: 0 2px 6px #082a3b55;
+}
+.sk-card-back-art {
+    display: block; width: 100%; height: 100%; flex: 1 1 0; min-height: 0;
+    object-fit: contain; border-radius: 5px;
 }
 
 /* The curved ivory ribbon has real wave-shaped ends, not a rounded rectangle. */
