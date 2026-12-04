@@ -478,7 +478,7 @@ export default function R1Controls({
         : null
     const [cardHandOverrideKey, setCardHandOverrideKey] = useState(null)
     const cardHandSuppressed = targetedCardKey !== null && cardHandOverrideKey !== targetedCardKey
-    const handVisible = !handHidden && !handSuppressed && !cardHandSuppressed
+    const handVisible = (!surfboard || hand.cards.length > 0) && !handHidden && !handSuppressed && !cardHandSuppressed
     useEffect(() => {
         if (targetedCardKey === null) setCardHandOverrideKey(null)
     }, [targetedCardKey])
@@ -584,6 +584,7 @@ export default function R1Controls({
         <button
             type="button"
             className="r1-hand-toggle"
+            disabled={surfboard && hand.cards.length === 0}
             data-card-state={cardRailState}
             onClick={() => {
                 inspectCard(null)

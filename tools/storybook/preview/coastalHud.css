@@ -493,6 +493,18 @@
     background: var(--sk-next-raised);
     border-color: var(--sk-next-edge);
 }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled {
+    background: var(--sk-next-raised);
+    color: var(--sk-next-muted);
+    border-color: var(--sk-next-edge);
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
+    color: var(--sk-next-muted);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled .sk-hand-inventory-art { filter: grayscale(1); }
 .sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon {
     width: 34px;
     height: 34px;
@@ -641,7 +653,7 @@
 .sk-next-match .surf-match .sk-surfboard-actions .sk-classic-piles { white-space: normal; max-width: 100%; }
 .sk-next-match .surf-match .sk-surfboard-actions .sk-classic-piles { flex-wrap: wrap; justify-content: center; }
 .sk-next-match .surf-match .sk-surfboard-actions .surf-turn button { min-height: 44px; max-width: 100%; white-space: normal; }
-/* Hands and results favor their respective wings at roomy widths. */
+/* Results favor the command wing; the open hand is centered over the deck. */
 @media (min-width: 901px) {
     .sk-next-match .surf-match .sk-surfboard-tray {
         align-self: flex-start;
@@ -650,10 +662,10 @@
     }
     .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll:has(.r1-hand, .sk-viewer-hand) {
         width: min(620px, 100%);
-        align-items: flex-end;
+        align-items: center;
     }
     .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll .r1-hud-context[data-attack-open='true'] { align-self: flex-start; }
-    .sk-next-match .surf-match .sk-classic-controls > :is(.sk-viewer-hand, .sk-classic-hand, .sk-hand-card-information) { justify-self: end; max-width: 100%; }
+    .sk-next-match .surf-match .sk-classic-controls > :is(.sk-viewer-hand, .sk-classic-hand, .sk-hand-card-information) { justify-self: center; max-width: 100%; }
 }
 /* The actual dock width, not the outer window or Storybook canvas height,
    determines whether a normal turn can fit inside the deck. */

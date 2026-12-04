@@ -30,6 +30,7 @@ export default {
 
 export const RoundOne = { name: 'Opening turn' }
 export const EmptyHand = { name: 'Empty hand', args: { cardCount: 0 } }
+export const WaitingEmptyHand = { name: 'Waiting / empty hand', args: { waiting: true, cardCount: 0, initialHandOpen: true } }
 export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
 export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
 export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }

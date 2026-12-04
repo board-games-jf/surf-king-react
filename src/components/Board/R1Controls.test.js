@@ -1511,3 +1511,26 @@ test('initial read-only inspection is private and can be closed normally', () =>
     fireEvent.click(within(dock).getByRole('button', { name: 'Hide cards' }))
     expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
 })
+
+
+test('current surfboard empty active hand is closed and disabled until a card is gained', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].cards = []
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const toggle = within(dock).getByRole('button', { name: 'Show cards' })
+    expect(toggle).toBeDisabled()
+    expect(toggle).toHaveTextContent('0/5')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    rerender(frame())
+    expect(within(dock).getByRole('button', { name: /^(Show|Hide) cards$/ })).toBeEnabled()
+    G.players[0].cards = []
+    rerender(frame())
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeDisabled()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+})

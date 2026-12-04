@@ -41,6 +41,23 @@ async function assertThemeText(locator, expectedSurface) {
     assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
 }
 
+async function assertCenteredHand(page, dock, selector) {
+    const deck = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
+    const hand = page.locator(selector)
+    await hand.waitFor()
+    const cards = await hand.locator('.r1-card-view').evaluateAll(nodes => nodes.map(node => {
+        const box = node.getBoundingClientRect()
+        return { left: box.left, right: box.right }
+    }))
+    assert.ok(deck && cards.length > 0)
+    const left = Math.min(...cards.map(card => card.left))
+    const right = Math.max(...cards.map(card => card.right))
+    if (right - left <= deck.width) {
+        assert.ok(Math.abs((left + right) / 2 - (deck.x + deck.width / 2)) <= 6,
+            'Open card faces are centered on the board, not the inventory button')
+    }
+}
+
 async function assertSurfboardCore(dock) {
     const core = dock.locator('.sk-surfboard-core')
     const deck = core.locator('.sk-surfboard-deck-slot')
@@ -760,6 +777,7 @@ async function main() {
                     await page.locator('.r1-hand').waitFor({ state: 'detached' })
                     await show.click()
                     await page.locator('.r1-hand').waitFor()
+                    if (viewport.width >= 1200) await assertCenteredHand(page, dock, '.r1-hand')
                     assert.equal(await cards.getAttribute('aria-expanded'), 'true')
                     const box = await dock.boundingBox()
                     assert.ok(box && box.x >= -1 && box.x + box.width <= viewport.width + 1, 'Dock must fit the viewport')
@@ -879,6 +897,7 @@ async function main() {
                     await dock.getByRole('button', { name: 'Hide cards', exact: true }).waitFor()
                     await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
                     if (name.includes('detail')) await page.getByRole('status', { name: 'Card information' }).waitFor()
+                    if (viewport.width >= 1200) await assertCenteredHand(page, dock, '.sk-viewer-hand-cards')
                 } else {
                     await dock.getByRole('button', { name: 'Show cards', exact: true }).waitFor()
                     await page.locator('.r1-hand').waitFor({ state: 'detached' })
@@ -886,6 +905,25 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }
+        for (const [edition, theme, name] of [
+            ['dynamic', 'light', 'Empty hand'], ['fixed', 'dark', 'Empty hand'],
+            ['dynamic', 'dark', 'Waiting / empty hand'], ['classic', 'light', 'Waiting / empty hand'],
+        ]) {
+            await open('Patterns/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
+                const dock = page.getByRole('group', { name: 'Player control dock' })
+                const toggle = dock.getByRole('button', { name: 'Show cards', exact: true })
+                await toggle.waitFor()
+                assert.equal(await toggle.isDisabled(), true)
+                assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+                assert.match(await toggle.locator('.r1-hand-count').innerText(), /^0(?:\/5)?$/)
+                assert.equal(await page.locator('.r1-hand, .sk-viewer-hand').count(), 0)
+                await assertSurfboardCore(dock)
+            }, { edition, theme })
+        }
+        await open('Patterns/Surfboard HUD', 'Full hand', { width: 1440, height: 900 }, async page => {
+            const dock = page.getByRole('group', { name: 'Player control dock' })
+            await assertCenteredHand(page, dock, '.r1-hand')
+        }, { edition: 'dynamic', theme: 'light' })
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', { width: 1440, height: 900 }],
             ['fixed', 'dark', { width: 320, height: 460 }],

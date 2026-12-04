@@ -23,15 +23,15 @@ export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, acti
     }, [id])
     const player = id == null ? null : G.players[id]
     const readOnly = !!player && (!active || botTurn || actionsLocked)
-    const open = readOnly && openSeat === id
+    const open = readOnly && player.cards.length > 0 && openSeat === id
     return { id, player, readOnly, open, canAct: !!player && active && !botTurn && !actionsLocked,
-        toggle: () => setOpenSeat(value => value === id ? null : id) }
+        toggle: () => { if (player?.cards.length) setOpenSeat(value => value === id ? null : id) } }
 }
 
 export function ViewerHandToggle({ hand, cap }) {
     if (!hand.readOnly) return null
     const count = hand.player.cards.length
-    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" aria-expanded={hand.open}
+    return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0} aria-expanded={hand.open}
         aria-label={hand.open ? 'Hide cards' : 'Show cards'} title={hand.open ? 'Hide cards' : 'Show cards'} onClick={hand.toggle}>
         <HandInventoryIcon readOnly/>
         <strong className="sk-compact-control-label">Cards</strong>
