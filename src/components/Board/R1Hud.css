@@ -4077,3 +4077,47 @@
 .r1-card-detail .r1-card-next-action[data-turn-ending='true'] > .r1-feedback-icon {
     flex-shrink: 0;
 }
+
+/* One current card face: original art, ivory wave ribbon and maritime family.
+   Numeric effects and reach deliberately belong to contextual UI, not faces.
+   Keep the comparison/production style until current Storybook is adopted. */
+.sk-card-family { display: none; }
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone],
+:is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone] {
+    --sk-card-cream: #fff3dc;
+    background: var(--r1-card-accent);
+    border: 3px solid var(--sk-card-cream);
+    border-radius: 10px; padding: 0; gap: 0; aspect-ratio: 5 / 7;
+    isolation: isolate;
+    box-shadow: 0 2px 6px #082a3b55, inset 0 0 0 1px #082a3b22;
+}
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone='move'] { --r1-card-accent: #21804f; }
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] > .r1-card-art,
+:is(.sk-next, .sk-next-match) .r1-floating-hud .r1-card-view[data-card-tone] > .r1-card-art {
+    flex: 1 1 0; height: 0; min-height: 0; border-radius: 6px 6px 0 0;
+    object-fit: cover; margin: 0;
+}
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] > strong,
+:is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone] > strong {
+    position: relative; z-index: 1; background: var(--sk-card-cream); color: #093e53;
+    display: flex; justify-content: center; align-items: center;
+    width: 100%; height: auto; min-height: 0; flex: 0 0 20%;
+    box-sizing: border-box; margin: -4% 0 5%; padding: 1px 3px;
+    border-radius: 50% 50% 22% 22% / 25% 25% 18% 18%;
+    font-style: italic; font-weight: 850; font-size: .79em; line-height: 1.05;
+    text-transform: uppercase; overflow-wrap: anywhere;
+}
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] > .sk-card-family {
+    position: absolute; z-index: 1; top: 0; left: 0; width: 29%; aspect-ratio: 1;
+    display: grid; place-items: center; color: white; background: var(--r1-card-accent);
+    border: solid var(--sk-card-cream); border-width: 0 2px 2px 0;
+    border-radius: 5px 0 72% 0; box-sizing: border-box;
+    pointer-events: none;
+}
+.sk-card-family svg { width: 72%; height: 72%; margin: -7% 7% 0 0; }
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] .r1-card-unavailable-icon { left: auto; right: 4px; top: 4px; z-index: 2; }
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone][data-new-card='true'] .r1-card-unavailable-icon { top: 24px; }
+:is(.sk-next, .sk-next-match) .r1-card-view[data-card-tone] .r1-new-card-badge { z-index: 2; }
+:is(.sk-next, .sk-next-match) .r1-floating-hud .r1-hand button.r1-card-view[data-card-tone]:is([aria-pressed='true'], :focus-visible) {
+    border-color: #ffe0a1; background: var(--r1-card-accent); outline: 2px solid #e8ab32;
+}

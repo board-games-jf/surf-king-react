@@ -592,6 +592,18 @@ async function main() {
                     assert.equal(groups.length, 6)
                     assert.deepEqual(groups.map(g => g.cards.length), [3, 4, 2, 2, 1, 2])
                     assert.ok(groups.every(g => g.cards.every(tone => tone === g.tone)))
+                    const faces = await cards.evaluateAll(nodes => nodes.map(card => ({
+                        family: card.querySelector('.sk-card-family')?.dataset.family,
+                        tone: card.dataset.cardTone,
+                        icon: card.querySelector('.sk-card-family svg')?.innerHTML,
+                        visible: getComputedStyle(card.querySelector('.sk-card-family')).display !== 'none',
+                        color: getComputedStyle(card).getPropertyValue('--r1-card-accent').trim(),
+                        text: card.textContent.trim(),
+                        title: card.querySelector('strong').textContent.trim(),
+                    })))
+                    assert.ok(faces.every(face => face.family === face.tone && face.visible && face.icon && face.text === face.title))
+                    assert.equal(new Set(faces.map(face => face.icon)).size, 6)
+                    assert.equal(new Set(faces.map(face => face.color)).size, 6)
                     assert.ok(await cards.evaluateAll(nodes => nodes.every(el => el.tagName === 'DIV' && !el.hasAttribute('aria-disabled'))))
                     await cards.locator('img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())))
                     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

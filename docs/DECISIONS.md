@@ -149,3 +149,5 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 -   No component is deemed implemented merely because it appears in the proposed architecture.
 -   Superseded decisions retain their IDs; record the approved replacement separately.
 -   The rulebook, MVP requirements and exclusions still need separate validation and approval.
+
+| SK-DEC-113 | Accepted | Redesign the shared card face within the current Storybook candidate: original 5:7 geometry, dominant illustration, ivory curved bottom title ribbon and six maritime family symbols/colors. Attack uses an impact wave, not swords. No numeric energy, reach or effect footer on the face; show these only in external contextual controls/inspection. Recovery +1 remains a free action, not a deck card. Original card back and rules unchanged. | Owner approved the card concept and clarified the two footer values must be external on 2026-12-04. Supersedes only earlier frame-preservation direction; individual art and rendered implementation still require review. | #198, #129, PR #199 |
