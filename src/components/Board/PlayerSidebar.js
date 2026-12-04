@@ -73,9 +73,9 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                             onClick={() => onFocusPlayer(p.position)}
                         >
                             <span className="r1-sidebar-player-heading">
-                                <PlayerIcon playerId={p.position} />
+                                <PlayerIcon playerId={p.position} portrait />
                                 <span className="r1-sidebar-player-copy">
-                                    <strong>Player {p.position + 1}{local && <span className="sk-roster-you"> · {intl.get('ui.home.you').d('You')}</span>}</strong>
+                                    <strong><span className="sk-roster-player-name">Player {p.position + 1}</span>{local && <span className="sk-roster-you"><span className="sk-roster-separator"> · </span>{intl.get('ui.home.you').d('You')}</span>}</strong>
                                     {isBot(level) && <BotIdentity level={level} />}
                                     <small className="r1-sidebar-turn-label">{botStatus || TURN_STATUS_LABELS[turnStatus]}</small>
                                 </span>

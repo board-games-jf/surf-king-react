@@ -17,7 +17,7 @@ import SurfboardDiceIcon from './SurfboardDiceIcon'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex, showMatchChrome = true }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex, showMatchChrome = true, viewSettings }) {
     const [discardOpen, setDiscardOpen] = useState(false)
     const [activeHandHidden, setActiveHandHidden] = useState(initialHandOpen === false)
     const surfboard = useSurfboardHud()
@@ -68,7 +68,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     </button>
     return <>
         {showMatchChrome && <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
+            <PlayerHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>}
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}

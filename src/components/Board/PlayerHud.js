@@ -1,13 +1,14 @@
 import React, { createContext, useEffect, useId, useRef, useState } from 'react'
 import Chevron from '../Icons/Chevron'
 import PlayerIcon from './PlayerIcon'
+import PlayerHudUtilities from './PlayerHudUtilities'
 import useMediaQuery from '@mui/material/useMediaQuery'
 
 export const RosterExpandedContext = createContext(true)
 
 // The persistent roster and transient messages share a mobile stack without
 // resizing the board canvas or coupling presentation to either rule engine.
-export default function PlayerHud({ G, ctx, round, players, feedback, event }) {
+export default function PlayerHud({ G, ctx, round, players, feedback, event, viewSettings }) {
     const roster = useRef(null)
     const listId = useId()
     const compact = useMediaQuery('(max-width: 800px), (max-height: 520px) and (orientation: landscape)')
@@ -41,6 +42,7 @@ export default function PlayerHud({ G, ctx, round, players, feedback, event }) {
     }, [expanded])
     return <div className="sk-player-hud" data-expanded={expanded}>
         <div className="sk-player-hud-roster" ref={roster}>
+            <PlayerHudUtilities G={G} viewSettings={viewSettings} expanded={expanded} onTogglePlayers={() => setOverride(!expanded)}/>
             <div className="sk-player-hud-header" data-has-round={Boolean(round)}>
                 {round}
                 <div className="sk-roster-panel">
@@ -48,7 +50,7 @@ export default function PlayerHud({ G, ctx, round, players, feedback, event }) {
                         aria-label={toggleLabel + (current ? ', current Player ' + (current.position + 1) : '')}
                         title={toggleLabel} onClick={() => setOverride(!expanded)}>
                         {!expanded && current && <PlayerIcon playerId={Number(current.position)} variant="sk-roster-current-avatar"/>}
-                        <strong>Players{playerCount > 0 ? ' · ' + playerCount : ''}</strong>
+                        <strong><span>Players</span>{playerCount > 0 && <><span className="sk-roster-separator"> · </span><span className="sk-roster-count">{playerCount}</span></>}</strong>
                         <Chevron direction={expanded ? 'up' : 'down'}/>
                     </button>
                     <div id={listId} className="sk-player-hud-list">

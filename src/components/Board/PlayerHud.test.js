@@ -129,3 +129,20 @@ test('expanded bot controls remain outside the scrolling player list', () => {
     fireEvent.click(screen.getByRole('button', { name: /Restore players/ }))
     expect(screen.getByRole('group', { name: 'Bot controls' })).toBeInTheDocument()
 })
+
+test('utility panels read existing dice results and change only presentation', () => {
+    const onChange = jest.fn()
+    const G = { players: {0:{position:0}}, atkDices:[6,3], defDices:[4] }
+    const { container } = render(<PlayerHud G={G} ctx={{currentPlayer:'0'}} viewSettings={{mode:'2d',onChange}}/>)
+    const utilities = container.querySelector('.sk-roster-utilities')
+    expect(utilities).toHaveAttribute('hidden')
+    utilities.removeAttribute('hidden')
+    fireEvent.click(screen.getByRole('button',{name:'Last dice result'}))
+    expect(screen.getByRole('region',{name:'Last dice result'})).toHaveTextContent('Attacker: 6 · 3')
+    fireEvent.click(screen.getByRole('button',{name:'Settings'}))
+    fireEvent.click(screen.getByRole('button',{name:'3D'}))
+    expect(onChange).toHaveBeenCalledWith('3d')
+    fireEvent.keyDown(screen.getByRole('button',{name:'3D'}),{key:'Escape'})
+    expect(screen.queryByRole('region',{name:'Settings'})).not.toBeInTheDocument()
+    expect(G.atkDices).toEqual([6,3])
+})

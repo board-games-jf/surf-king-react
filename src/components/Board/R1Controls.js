@@ -351,6 +351,7 @@ export default function R1Controls({
     initialInspectionIndex,
     initialDiceOpen,
     showMatchChrome = true,
+    viewSettings,
 }) {
     const surfboard = useSurfboardHud()
     const dockDescriptionId = useId()
@@ -957,7 +958,7 @@ export default function R1Controls({
                 {discardOpen && <DiscardPanel cards={G.discardedCards} describe={name => describeCard(G, name)}
                     onClose={() => setDiscardOpen(false)}/>}
             </div>}
-            {showMatchChrome && <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
+            {showMatchChrome && <PlayerHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx} />}
                 players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
                 feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
