@@ -445,6 +445,7 @@
 }
 .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll:has(.r1-hand, .sk-viewer-hand) {
     width: min(calc(620px * var(--sk-deck-scale)), 100%); align-items: center;
+    box-sizing: border-box;
 }
 .sk-next-match .surf-match .sk-classic-controls > :is(.sk-viewer-hand, .sk-classic-hand, .sk-hand-card-information, .sk-personal-dock, .sk-classic-public-controls) { justify-self: center; max-width: 100%; }
 .sk-next-match .surf-match .sk-surfboard-tray { align-self: center; margin-inline: auto; }
@@ -488,8 +489,18 @@
     .sk-next-match .surf-match .sk-surfboard-tray { max-height: 30dvh; padding: 4px 6px; }
 }
 
-/* Larger hand faces use the same responsive density, not a second card design. */
+/* Larger hand faces use the same responsive density, not a second card design.
+   Reserve room for the rotated outer cards, focus outline and shadows rather
+   than letting their transformed bounds create unnecessary horizontal scroll. */
 @media (min-width: 1200px) and (min-height: 650px) {
+    .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll:has(.r1-hand, .sk-viewer-hand) {
+        width: 100%;
+    }
+    .sk-next-match .surf-match .r1-floating-hud .r1-hand,
+    .sk-next-match .surf-match .sk-viewer-hand-cards {
+        padding: calc(16px * var(--sk-deck-scale)) calc(20px * var(--sk-deck-scale)) calc(18px * var(--sk-deck-scale));
+        box-sizing: border-box;
+    }
     .sk-next-match .surf-match .r1-floating-hud .r1-hand button.r1-card-view,
     .sk-next-match .surf-match .sk-viewer-hand .sk-readonly-card {
         --card-width: calc(112px * var(--sk-deck-scale));

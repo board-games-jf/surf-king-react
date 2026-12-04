@@ -1120,10 +1120,39 @@ async function main() {
                 await assertSurfboardCore(dock)
             }, { edition, theme })
         }
-        await open('Components/Surfboard HUD', 'Full hand', { width: 1440, height: 900 }, async page => {
-            const dock = page.getByRole('group', { name: 'Player control dock' })
-            await assertCenteredHand(page, dock, '.r1-hand')
-        }, { edition: 'dynamic', theme: 'light' })
+        // A five-card fan must not scroll merely because its outer cards rotate.
+        for (const edition of ['dynamic', 'fixed']) {
+            for (const viewport of [{ width: 320, height: 844 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+                await open('Components/Surfboard HUD', 'Full hand', viewport, async page => {
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    const hand = page.locator('.r1-hand')
+                    await hand.waitFor()
+                    await hand.locator('img').evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())))
+                    assert.equal(await hand.locator('.r1-card-view').count(), 5)
+                    const geometry = await hand.evaluate(el => ({
+                        client: el.clientWidth, scroll: el.scrollWidth,
+                        cards: [...el.querySelectorAll('.r1-card-view')].map(card => {
+                            const r = card.getBoundingClientRect(), row = el.getBoundingClientRect()
+                            return { width: card.offsetWidth, height: card.offsetHeight,
+                                visible: r.left >= row.left - 1 && r.right <= row.right + 1 &&
+                                    r.top >= row.top - 1 && r.bottom <= row.bottom + 1 }
+                        }),
+                    }))
+                    assert.ok(geometry.cards.every(card => Math.abs(card.width / card.height - 5 / 7) < .02))
+                    if (viewport.width >= 1440) {
+                        assert.ok(geometry.scroll <= geometry.client + 1, JSON.stringify(geometry))
+                        assert.ok(geometry.cards.every(card => card.visible && card.width === 112 * deckScale(viewport)), JSON.stringify(geometry))
+                        await assertCenteredHand(page, dock, '.r1-hand')
+                    } else {
+                        assert.ok(geometry.scroll > geometry.client, 'Narrow hand keeps genuine horizontal scrolling')
+                        await hand.evaluate(el => { el.scrollLeft = el.scrollWidth })
+                        assert.ok(await hand.evaluate(el => el.scrollLeft > 0 &&
+                            el.lastElementChild.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1))
+                    }
+                    await hand.screenshot({path: path.join(output, 'surfboard-full-hand-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
+                }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
+            }
+        }
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', { width: 1440, height: 900 }],
             ['fixed', 'dark', { width: 320, height: 460 }],
