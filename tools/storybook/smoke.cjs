@@ -134,9 +134,9 @@ async function main() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true,
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
     try {
-        async function open(title, name, viewport, check, { edition = 'dynamic', theme = 'light', view = '3d' } = {}) {
+        async function open(title, name, viewport, check, { edition = 'dynamic', theme = 'light', view = '3d', deviceScaleFactor = 1 } = {}) {
             const id = find(title, name)
-            const page = await browser.newPage({ viewport })
+            const page = await browser.newPage({ viewport, deviceScaleFactor })
             const errors = []
             page.on('pageerror', error => errors.push(error.message))
             page.setDefaultTimeout(60000)
@@ -578,6 +578,36 @@ async function main() {
             const dimensions = await card.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }))
             assert.ok(Math.abs(dimensions.width / dimensions.height - 5 / 7) < .02)
         })
+        // Capture the real DOM at native 48 CSS pixels, with high-DPI output.
+        for (const theme of ['light', 'dark']) {
+            await open('Components/Cards', 'Energy placement comparison', { width: 390, height: 844 }, async page => {
+                const review = page.locator('[data-card-visual-review]')
+                await review.waitFor()
+                await review.locator('img').evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())))
+                await page.evaluate(() => document.fonts.ready)
+                for (const placement of ['top', 'bottom']) {
+                    const row = review.locator('[data-review-placement="' + placement + '"]')
+                    const cards = row.locator('[data-card-variant="compact"]')
+                    assert.equal(await cards.count(), 4)
+                    assert.deepEqual(await row.locator('.sk-recovery-energy').allInnerTexts(), ['+1', '+3'])
+                    assert.ok(await cards.evaluateAll(nodes => nodes.every(card => {
+                        if (card.offsetWidth !== 48 || card.offsetHeight !== 48) return false
+                        const effect = card.querySelector('.sk-recovery-energy')
+                        if (!effect) return true
+                        const art = card.querySelector('.sk-recovery-art').getBoundingClientRect()
+                        const band = effect.parentElement.getBoundingClientRect()
+                        const frame = card.getBoundingClientRect()
+                        const icon = card.querySelector('.sk-card-family').getBoundingClientRect()
+                        return card.dataset.energyPlacement === card.closest('[data-review-placement]').dataset.reviewPlacement &&
+                            band.left >= frame.left && band.right <= frame.right &&
+                            band.top >= frame.top && band.bottom <= frame.bottom &&
+                            icon.left >= frame.left && icon.right <= frame.right &&
+                            (card.dataset.energyPlacement === 'top' ? band.bottom <= art.top : band.top >= art.bottom)
+                    })), 'Both energy placements fit the real command without covering the artwork')
+                }
+                await review.screenshot({path: path.join(output, 'cards-energy-comparison-' + theme + '-48px@3x.png'), animations: 'disabled', scale: 'device'})
+            }, {theme, deviceScaleFactor: 3})
+        }
         await open('Components/Cards', 'Compact action cards', { width: 320, height: 568 }, async page => {
             const choices = page.locator('[data-compact-recovery] [data-card-variant="compact"]')
             await choices.first().waitFor()
@@ -1114,7 +1144,9 @@ async function main() {
                     assert.ok(action && deck && action.y >= deck.y && action.y + action.height <= deck.y + deck.height)
                 }
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-            }, { edition, theme })
+                await recovery.locator('img').evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())))
+                await dock.screenshot({ path: path.join(output, 'cards-recovery-live-dock-' + edition + '-' + theme + '.png'), animations: 'disabled' })
+            }, { edition, theme, deviceScaleFactor: 3 })
         }
         for (const [name, viewport, theme, options, choice, confirm, edition] of [
             ['Free movement', { width: 1440, height: 900 }, 'light', 1, /Move.*Free/, 'Confirm move', 'dynamic'],

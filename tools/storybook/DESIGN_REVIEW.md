@@ -5,7 +5,7 @@ Current direction: [UX/UI guidelines](../../docs/UX_UI.md), SK-DEC-109. Legacy s
 | Surface | Real source | Current catalog | Remaining work |
 | --- | --- | --- | --- |
 | Brand, tokens, actions | Existing assets, shared preview, original player colors | Foundations / Visual direction; Components / Interface toolkit | Extract approved shared UI to production |
-| Cards | R1Card, r1CardArt, R1Hud.css | Components / Cards | Preserve 5:7 art/frame/states; localization and responsive validation |
+| Cards | R1Card, r1CardArt, R1Hud.css | Components / Cards | Compare native 48px energy placement candidates, inspect actual rendered full/compact art and live recovery dock; owner approval of exact-commit screenshots pending |
 | Participant controller | PlayerControllerPicker | Components / Participant controller | Adopt shared direct-choice presentation |
 | Home | HomePage | Screens / Home | Real environment gate, auth, persistence |
 | Identity and profile | OnlineAuthRoute, OnlineEntry | Journeys / Online entry | Real adapter, errors, recovery |
@@ -24,3 +24,7 @@ Current direction: [UX/UI guidelines](../../docs/UX_UI.md), SK-DEC-109. Legacy s
 Use the global Theme, Game mode and Board view controls rather than duplicate shared state stories; retain edition-specific scenarios only when a genuine rule difference exists. Review current stories in both themes and five languages across the supported viewport matrix. Keep old screens in Legacy until equivalent production migration and regression coverage. Technical tooling routes remain during parity review. Test story index/title consistency, keyboard/touch, translated text expansion, contrast, reduced motion, actual WebGL loading, state preservation, and no private data or real service calls. Current 3D stories reuse production tools rather than replicate their internals. No live match authority is proven by fixtures.
 
 See [catalog](README.md) for folder ownership and run instructions; #198 tracks delivery, #129 tooling, #82 gameplay parity, #138 online and existing asset issues.
+
+## Visual approval evidence
+
+Use screenshots of the actual shared components, not generated concept images, to request implementation approval. Cite the commit and story, inspect the native-size rendering in relevant themes and contexts, and record any deviations explicitly. The `storybook-review` CI artifact includes focused `cards-energy-comparison-*` and `cards-recovery-live-dock-*` images at high device pixel density without changing CSS dimensions. Compare the rendered result to the approved direction; passing layout assertions does not prove visual equivalence. The bottom energy position is a review candidate only; the current gameplay default stays on top until the owner chooses.

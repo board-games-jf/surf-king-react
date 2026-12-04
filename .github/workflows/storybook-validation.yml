@@ -2,7 +2,7 @@ name: Local Storybook validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/auth/**']
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
 permissions:
   contents: read
 jobs:
@@ -61,4 +61,4 @@ jobs:
           name: storybook-review
           path: artifacts/storybook/
           if-no-files-found: warn
-          retention-days: 3
+          retention-days: 14

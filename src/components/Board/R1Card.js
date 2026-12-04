@@ -5,7 +5,7 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import cardBack from '../../assets/cards/r1/cardback-full.webp'
 
 // One visual identity, independent of deck membership or action permissions.
-export default function R1Card({ name, variant = 'full', side = 'front', interactive = false, className = '', description, energy, children, ...props }) {
+export default function R1Card({ name, variant = 'full', side = 'front', interactive = false, className = '', description, energy, energyPlacement = 'top', children, ...props }) {
     const back = side === 'back'
     const tone = back ? undefined : resolveCardTone(name)
     const artwork = back ? cardBack : resolveCardArt(name)
@@ -24,16 +24,19 @@ export default function R1Card({ name, variant = 'full', side = 'front', interac
     }
     const family = tone && <span className="sk-card-family" data-family={tone} aria-hidden="true"><CardCategoryIcon tone={tone}/></span>
     if (variant === 'compact') {
+        const bottom = energy != null && energyPlacement === 'bottom'
+        const effect = energy != null && <span className="sk-recovery-energy"><FeedbackIcon kind="energy"/>{energy > 0 ? '+' : ''}{energy}</span>
         return <Tag {...props} type={interactive ? 'button' : undefined}
             aria-label={props['aria-label'] || name}
-            className={('sk-card-compact ' + className).trim()} data-card-variant="compact" data-card-tone={tone} data-card-art={artKey}>
-            {energy != null ? <span className="sk-compact-card-header" aria-hidden="true">
-                {family}
-                <span className="sk-recovery-energy"><FeedbackIcon kind="energy"/>{energy > 0 ? '+' : ''}{energy}</span>
+            className={('sk-card-compact ' + className).trim()} data-card-variant="compact" data-card-tone={tone} data-card-art={artKey}
+            data-energy-placement={energy != null ? (bottom ? 'bottom' : 'top') : undefined}>
+            {energy != null && !bottom ? <span className="sk-compact-card-header" aria-hidden="true">
+                {family}{effect}
             </span> : family}
             <span className="sk-recovery-art" aria-hidden="true">
                 <R1Card name={name} variant="thumbnail" className="sk-recovery-card-art"/>
             </span>
+            {bottom && <span className="sk-compact-card-footer" aria-hidden="true">{effect}</span>}
             {children}
             {description && <span className="r1-sr-only">{description}</span>}
         </Tag>

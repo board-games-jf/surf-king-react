@@ -4123,7 +4123,7 @@
 }
 
 /* Compact card commands share the full face palette and maritime corner.
-   The optional contextual effect is above the illustration, never baked in. */
+   The accepted default is above the illustration; the bottom layout is a review candidate only. */
 .sk-card-compact,
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact {
     --sk-card-cream: #fff3dc;
@@ -4172,6 +4172,15 @@ button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 2px #e8ab32; }
 .sk-card-compact > .sk-card-family { position: absolute; top: 1px; left: 1px; }
 .sk-compact-card-header .sk-card-family { height: 14px; }
 .sk-card-compact .sk-card-family svg { width: 11px; height: 11px; margin: -1px 1px 0 0; }
+.sk-compact-card-footer {
+    display: flex; align-items: stretch; width: 100%; flex: 0 0 12px; min-height: 0;
+    background: #0002; border: 1px solid var(--sk-card-cream); border-radius: 6px;
+    box-sizing: border-box; overflow: hidden; pointer-events: none;
+}
+.sk-card-compact[data-energy-placement='bottom'] .sk-recovery-art { border-radius: 7px 7px 2px 2px; }
+.sk-card-compact[data-card-art='recovery'][data-energy-placement='bottom'] .sk-recovery-card-art {
+    object-position: center top;
+}
 .sk-card-compact .sk-recovery-energy {
     display: inline-flex; align-items: center; justify-content: center; gap: 1px;
     flex: 1 1 0; min-width: 0; box-sizing: border-box; color: white;
