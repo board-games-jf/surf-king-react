@@ -865,12 +865,13 @@
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) > * { translate: 0 calc(2px * var(--sk-deck-scale)); transition-duration: 75ms; }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))::after { opacity: 1; transition-duration: 75ms; }
 @media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match .sk-surfboard-core :is(.sk-surfboard-attack-cap, .sk-surfboard-attack-face, .sk-surfboard-panel-keycap),
     .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-command-recess,
     .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle > *,
     .sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice > *,
     .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button > *,
     .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact, .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact > *, .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact::after {
-        transition: none;
+        transition: none !important;
     }
 }
 
