@@ -1260,15 +1260,16 @@ export default function R1Controls({
                                 <div className="r1-turn-guidance">
                                     {(((!selection || dropOverlay) && !conquered) ||
                                         (!surfboard && selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
-                                        <span className="r1-select-hex">
+                                        <span className="r1-select-hex" data-required={surfboard && ['current_first', 'current_second'].includes(G.currentMove) || undefined}>
+                                            {surfboard && <FeedbackIcon kind="range"/>}
                                             {!surfboard && selection?.kind === 'drop'
                                                 ? 'Choose an opponent'
                                                 : G.currentMove === 'current_second'
-                                                ? 'Step 2/2 · Required'
+                                                ? surfboard ? 'Choose final hex · 2/2' : 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'
-                                                ? 'Step 1/2 · Select a hex (required)'
+                                                ? surfboard ? 'Choose first hex · 1/2' : 'Step 1/2 · Select a hex (required)'
                                                 : surfboard ? intl.get('ui.hud.selectHex').d('Select a hex') : 'Select a hex'}{' '}
-                                            <span aria-hidden="true">↗</span>
+                                            {!surfboard && <span aria-hidden="true">↗</span>}
                                         </span>
                                     )}
                                     {!surfboard && dropReason && !selection && (

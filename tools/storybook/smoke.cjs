@@ -951,9 +951,11 @@ async function main() {
                     const guidance = dock.locator('.r1-select-hex')
                     await guidance.waitFor()
                     await assertThemeText(guidance)
+                    assert.equal(await guidance.locator('svg.r1-feedback-icon').count(), 1)
+                    assert.equal(await guidance.locator('svg').evaluate(el => getComputedStyle(el).color), 'rgb(8, 113, 125)')
                     const hintBox = await guidance.boundingBox()
                     assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
-                        'rgb(7, 86, 98)', 'Guidance masks the decorative stringer')
+                        'rgb(255, 240, 204)', 'Guidance masks the decorative stringer')
                     const inventoryBox = await cards.boundingBox()
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
                     const wing = dock.locator('.sk-surfboard-actions')
@@ -1216,6 +1218,19 @@ async function main() {
                     }
                     await deck.screenshot({path: path.join(output, 'attack-selected-' + theme + '-' + selected + '.png'), animations: 'disabled'})
                 }, { theme, edition: 'dynamic' })
+            }
+        }
+        for (const [theme, edition] of [['light', 'dynamic'], ['dark', 'fixed']]) {
+            for (const [name, label] of [['Current / first step (R1)', 'Choose first hex · 1/2'], ['Current / second step (R1)', 'Choose final hex · 2/2']]) {
+                await open('Components/Surfboard HUD', name, { width: 390, height: 844 }, async page => {
+                    const hint = page.locator('.r1-select-hex')
+                    await hint.waitFor()
+                    assert.equal(await hint.innerText(), label)
+                    assert.equal(await hint.getAttribute('data-required'), 'true')
+                    assert.equal(await hint.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 218, 145)')
+                    await assertThemeText(hint)
+                    assert.equal(await hint.locator('svg').evaluate(el => getComputedStyle(el).color), 'rgb(133, 80, 22)')
+                }, { theme, edition })
             }
         }
         await open('Components/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {

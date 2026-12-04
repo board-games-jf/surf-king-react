@@ -1,5 +1,8 @@
 # Project Handoff
 
+- PR #199: owner requested improved text and icon colors; latest attachment was not available to inspect, so scope is the existing movement guidance in the surfboard. Replace its decorative arrow with the shared hex-target icon, use high-contrast ivory/teal material and amber/brown required-step treatment, clarify first/final hex wording while preserving Legacy wording and rules. Add isolated current-step checks in both themes. Constrain the isolated preview grid to the available width to address the previous browser failure at 320×460 (run 47421802412); exact-head verification pending. No new locale keys; current hard-coded step copy remains pending the existing localization migration. No merge/deploy.
+
+
 - PR #199: owner approved the raised Attack treatment, requested a softer lower edge and consistent tactile depth on the other buttons. Reduce the attack face compression from 12% to 7.5%, use a warmer red socket and lighter shadow, keep the approved artwork and curved clips. Add shared clipped material keycaps to inventory, Dice and end-turn nose with shallower depression, hover/focus/disabled feedback and reduced-motion support. Apply tactile shadows to real recovery buttons without changing their artwork or layout. Keep passive inventory noninteractive and all semantic controls unchanged. Extend isolated command browser checks for inventory/Dice disclosures and end-turn press in both themes. Shared Fixed/Dynamic and Classic applicable controls retain their existing legality in both renderers. Smoke syntax checked; integrated and rendered review pending. No merge/deploy.
 
 
