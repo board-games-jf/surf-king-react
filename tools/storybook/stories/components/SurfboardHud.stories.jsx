@@ -3,6 +3,7 @@ import { useReviewMode } from '../../preview/ReviewTheme'
 import ReviewApplicability from '../../preview/ReviewApplicability'
 import TurnDockPreview from '../../preview/TurnDockPreview'
 import CoastalGameSurface from '../../preview/CoastalGameSurface'
+import SurfboardCommandStates from '../../preview/SurfboardCommandStates'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
@@ -67,4 +68,11 @@ export const Commands = {
 export const CommandsAttackSelected = {
     name: 'Commands / attack selected (R1)',
     args: { postMovement: true, energy: 4, commandState: 'attack' },
+}
+
+export const CommandStateGallery = {
+    name: 'Commands / state gallery (R1)',
+    render: () => <SurfboardCommandStates/>,
+    parameters: { controls: { disable: true }, docs: { description: { story:
+        'Compare Normal, Hover, Pressed, Disabled and Keyboard focus across the real Cards, Dice, Attack, End turn and Recovery controls. Uses shared CSS selectors and native disabled fieldsets, not cloned artwork or fabricated rule outcomes. Fixed and Dynamic use the same presentation; Classic has no R1 command set.' } } },
 }

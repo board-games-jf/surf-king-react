@@ -1,5 +1,8 @@
 # Project Handoff
 
+- PR #199: owner requested a single Storybook command state gallery. Add a dedicated R1 story with Normal/Hover/Pressed/Disabled/Keyboard focus rows, each showing the real post-movement deck and recovery deck, isolated from match chrome. Reuse shared pseudo-state selectors with a review-only ancestor attribute, native disabled fieldsets and inert specimens; do not introduce new dependencies or fake gameplay outcomes. Scope repeated ARIA descriptions per R1Controls instance. Owner also requested green for enabled instead of gray; latest screenshot was not available, so apply green to enabled End turn icon and gray to its disabled icon while retaining red Attack and the existing ivory/turquoise materials. Browser checks added for both R1 editions/themes; mobile visual review and exact-head CI pending. Classic does not have the full R1 command set; existing Classic stories remain. No merge/deploy.
+
+
 - PR #199: owner requested improved text and icon colors; latest attachment was not available to inspect, so scope is the existing movement guidance in the surfboard. Replace its decorative arrow with the shared hex-target icon, use high-contrast ivory/teal material and amber/brown required-step treatment, clarify first/final hex wording while preserving Legacy wording and rules. Add isolated current-step checks in both themes. Constrain the isolated preview grid to the available width to address the previous browser failure at 320×460 (run 47421802412); exact-head verification pending. No new locale keys; current hard-coded step copy remains pending the existing localization migration. No merge/deploy.
 
 

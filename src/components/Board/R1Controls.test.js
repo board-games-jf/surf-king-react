@@ -42,7 +42,7 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     const props = { G, ctx, moves: {}, selection: null, setSelection, onTarget }
     const { rerender } = render(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: /Attack · Drop In/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Attacks unlock in round 2.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Attacks unlock in round 2.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
     G.turn = 2
     delete G.cells[1].player
     G.players[1].cellPosition = 14
@@ -75,13 +75,13 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     G.players[0].energy = 1
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
-    expect(screen.getByText('Drop In requires at least 2 energy.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Drop In requires at least 2 energy.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
     G.players[0].energy = 2
     G.currentMove = 'current_second'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
-    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
 })
 
 test('Drop In shortcut starts target selection without rolling and explains unavailability', () => {
@@ -1314,7 +1314,7 @@ test('Surf Current shows mandatory step progress and no voluntary finish control
     expect(screen.queryByText(G.message)).not.toBeInTheDocument()
     expect(screen.getByText('Step 1/2 · Select a hex', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
-    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     G.players[0].cellPosition = 7

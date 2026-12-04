@@ -1,5 +1,5 @@
 import { hexNumber } from '../../map/layout/hexNumber'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import intl from 'react-intl-universal'
 import { surfboardDisclosure } from './surfboardPresentation'
 import './R1Hud.css'
@@ -353,6 +353,7 @@ export default function R1Controls({
     showMatchChrome = true,
 }) {
     const surfboard = useSurfboardHud()
+    const dockDescriptionId = useId()
     const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked, initialHandOpen === true)
     const newCards = useNewCards(G.players)
     const humanActionsBlocked = !viewerHand.canAct
@@ -639,7 +640,7 @@ export default function R1Controls({
             }}
             aria-expanded={handVisible}
             aria-label={handVisible ? 'Hide cards' : 'Show cards'}
-            aria-describedby="r1-hand-count-description"
+            aria-describedby={`r1-hand-count-description-${dockDescriptionId}`}
             title={handVisible ? 'Hide cards' : 'Show cards'}
         >
             <HandInventoryIcon/>
@@ -654,7 +655,7 @@ export default function R1Controls({
                     <FeedbackIcon kind="check" />
                 </span>
             )}
-            <span id="r1-hand-count-description" className="r1-sr-only">
+            <span id={`r1-hand-count-description-${dockDescriptionId}`} className="r1-sr-only">
                 {hand.cards.length} of 5 cards in hand
                 {showTurnSteps || cardRailState === 'used' ? '; card ' + CARD_RAIL_LABELS[cardRailState].toLowerCase() : ''}
             </span>
@@ -686,7 +687,7 @@ export default function R1Controls({
                               key={id}
                               className="r1-drop-target-option"
                               aria-label={'Attack Player ' + (id + 1)}
-                              aria-describedby={'r1-drop-target-' + id}
+                              aria-describedby={'r1-drop-target-' + dockDescriptionId + '-' + id}
                               onClick={() => onTarget(G.players[id].cellPosition, id)}
                           >
                               <PlayerIcon playerId={id} variant="r1-hex-player-avatar" />
@@ -695,7 +696,7 @@ export default function R1Controls({
                               <DropInAdvantage
                                   odds={getDropInAdvantage(player.energy, G.players[id].energy, maxAttackDice)}
                               />
-                              <span id={'r1-drop-target-' + id} className="r1-sr-only">
+                              <span id={'r1-drop-target-' + dockDescriptionId + '-' + id} className="r1-sr-only">
                                   Hex {hexNumber(G.players[id].cellPosition, G.activeCellIds)}; {G.players[id].energy} of {MAX_ENERGY} energy;{' '}
                                   {getDropInAdvantage(player.energy, G.players[id].energy, maxAttackDice)?.tone} with{' '}
                                   {maxAttackDice} {maxAttackDice === 1 ? 'die' : 'dice'}
@@ -1234,7 +1235,7 @@ export default function R1Controls({
                                         aria-label={surfboard ? intl.get('ui.hud.attacking').d('Drop In') : 'Drop In'}
                                         disabled={dropDisabled && !dropOverlay}
                                         aria-pressed={selection?.kind === 'drop'}
-                                        aria-describedby="r1-drop-status"
+                                        aria-describedby={`r1-drop-status-${dockDescriptionId}`}
                                         title={
                                             dropReason ||
                                             (selection && selection.kind !== 'drop'
@@ -1278,7 +1279,7 @@ export default function R1Controls({
                                 </div>
                             </div>
                         )}
-                        <span id="r1-drop-status" role="status" className="r1-sr-only">
+                        <span id={`r1-drop-status-${dockDescriptionId}`} role="status" className="r1-sr-only">
                             {dropReason ||
                                 dropTargets.length +
                                     ' opponent(s) in range · Free attack, maximum energy loss ' +

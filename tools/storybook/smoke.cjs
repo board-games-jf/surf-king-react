@@ -194,8 +194,12 @@ async function main() {
                 console.log('Checking ' + id + ' at ' + viewport.width + 'x' + viewport.height)
                 await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story&globals=surfKingTheme:' + theme + ';surfKingMode:' + edition + ';surfKingView:' + view)
                 if (title === 'Components/Surfboard HUD') {
-                    await page.locator('.sk-isolated-surfboard-preview').waitFor()
-                    await page.getByRole('group', { name: 'Player control dock' }).waitFor()
+                    if (name === 'Commands / state gallery (R1)') {
+                        await page.locator('.sk-command-state-gallery').waitFor()
+                    } else {
+                        await page.locator('.sk-isolated-surfboard-preview').waitFor()
+                        await page.getByRole('group', { name: 'Player control dock' }).waitFor()
+                    }
                     assert.equal(await page.locator('.sk-player-hud, .r1-player-badge, .r1-card-piles, .sk-classic-public-controls, .surf-map, .surf-scene, .r1-movement-access').count(), 0, 'Isolated Surfboard HUD never mounts unrelated match chrome')
                 }
                 await check(page)
@@ -1219,6 +1223,39 @@ async function main() {
                     await deck.screenshot({path: path.join(output, 'attack-selected-' + theme + '-' + selected + '.png'), animations: 'disabled'})
                 }, { theme, edition: 'dynamic' })
             }
+        }
+        for (const [theme, edition, viewport] of [
+            ['light', 'dynamic', {width: 1440, height: 900}],
+            ['dark', 'fixed', {width: 1440, height: 900}],
+        ]) {
+            await open('Components/Surfboard HUD', 'Commands / state gallery (R1)', viewport, async page => {
+                const gallery = page.locator('.sk-command-state-gallery')
+                const rows = gallery.locator('.sk-command-state-row')
+                assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(n => n.dataset.galleryState)), ['normal', 'hover', 'pressed', 'disabled', 'focus'])
+                for (const state of ['normal', 'hover', 'pressed', 'disabled', 'focus']) {
+                    const row = gallery.locator('[data-gallery-state="' + state + '"]')
+                    const primary = row.locator('fieldset').first()
+                    const recovery = row.locator('fieldset').last()
+                    await primary.locator('.sk-surfboard-attack-fill').waitFor()
+                    const geometry = await primary.locator('.sk-surfboard-core').boundingBox()
+                    assert.ok(geometry && geometry.x >= -1 && geometry.x + geometry.width <= viewport.width + 1)
+                    const controls = primary.locator('button.r1-hand-toggle, button.r1-drop-shortcut, button.r1-reopen-dice, .sk-surfboard-finish > button')
+                    assert.equal(await controls.count(), 4)
+                    assert.equal(await recovery.locator('.r1-recovery-actions > button').count(), 2)
+                    assert.ok(await row.locator('fieldset').evaluateAll(nodes => nodes.every(n => n.inert && n.disabled === (n.dataset.commandReviewState === 'disabled'))))
+                    assert.ok(await controls.evaluateAll((nodes, disabled) => nodes.every(n => n.matches(':disabled') === disabled), state === 'disabled'))
+                    const displacement = await primary.locator('.sk-surfboard-attack-cap').evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42)
+                    assert.ok(state === 'pressed' ? displacement > 2 : Math.abs(displacement) < .1)
+                    const panels = await primary.locator('.sk-surfboard-panel-keycap').evaluateAll(nodes => nodes.map(el => new DOMMatrix(getComputedStyle(el).transform).m42))
+                    assert.ok(panels.length === 3 && panels.every(v => state === 'pressed' ? v > 1 : Math.abs(v) < .1))
+                    if (state === 'hover') assert.ok((await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter)).includes('1.09'))
+                    if (state === 'focus') assert.equal(await primary.locator('.sk-surfboard-attack-focus').evaluate(el => getComputedStyle(el).stroke), 'rgb(255, 243, 204)')
+                    if (state === 'disabled') assert.match(await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter), /grayscale/)
+                    assert.equal(await primary.locator('.sk-surfboard-finish > button').evaluate(el => getComputedStyle(el).color), state === 'disabled' ? 'rgb(104, 113, 110)' : 'rgb(21, 92, 64)')
+                }
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+                await page.screenshot({path: path.join(output, 'command-state-gallery-' + theme + '.png'), fullPage: true})
+            }, {theme, edition})
         }
         for (const [theme, edition] of [['light', 'dynamic'], ['dark', 'fixed']]) {
             for (const [name, label] of [['Current / first step (R1)', 'Choose first hex · 1/2'], ['Current / second step (R1)', 'Choose final hex · 2/2']]) {
