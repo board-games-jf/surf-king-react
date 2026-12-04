@@ -101,5 +101,12 @@
     "ui.home.rematchLobby": "Desforra · Todos têm de estar prontos novamente.",
     "ui.home.unsupportedSetup": "Escolhe uma configuração dinâmica aleatória suportada.",
     "ui.home.previousController": "Anterior: {controller}",
-    "ui.home.nextController": "Seguinte: {controller}"
+    "ui.home.nextController": "Seguinte: {controller}",
+    "ui.hud.activeTurn": "Turno do jogador {number}",
+    "ui.hud.upNext": "És o próximo",
+    "ui.hud.turnCompleted": "Turno concluído",
+    "ui.hud.waiting": "À espera do teu turno",
+    "ui.hud.recovering": "A recuperar",
+    "ui.hud.moving": "Movimento",
+    "ui.hud.attacking": "Drop In"
 }

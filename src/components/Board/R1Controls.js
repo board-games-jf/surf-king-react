@@ -852,7 +852,7 @@ export default function R1Controls({
     const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
     const dockInventory = viewerHand.readOnly ? <ViewerHandToggle hand={viewerHand} cap={5}/> :
         !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
-    const dockDetails = !humanActionsBlocked && <>{diceDetail}{recoveryActions}{compactSwap && swapPanel}</>
+    const dockDetails = !humanActionsBlocked && <>{diceDetail}{compactSwap && swapPanel}</>
 
 
     return (
@@ -1151,7 +1151,7 @@ export default function R1Controls({
 
                     {!humanActionsBlocked && <>
                         {!surfboard && diceDetail}
-                        {!surfboard && recoveryActions}
+                        {recoveryActions}
                         {conquered && !selection && (
                             <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
                         )}

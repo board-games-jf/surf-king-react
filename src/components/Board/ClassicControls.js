@@ -60,8 +60,8 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                 {!surfboard && winner == null && <ViewerHandToggle hand={viewerHand}/>}
 
                 <div className="surf-turn">
-                    <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
-                        'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>
+                    {(!surfboard || winner != null || String(viewerHand.id) === String(ctx.currentPlayer)) && <strong aria-live="polite">{winner != null ? (victoryPending ? 'Match finished' : 'Player ' + (winner + 1) + ' wins!') :
+                        'Player ' + (player.position + 1) + ' · ' + (selection ? 'Choose and confirm a hex for ' + selection.card.Name : phaseLabel)}</strong>}
                     <span className="sk-classic-piles"><FeedbackIcon kind="cards"/> Deck {G.deck.length}
                         <button type="button" className="sk-classic-discard-toggle" aria-expanded={discardOpen}
                             aria-label={'Discard ' + G.discardedCards.length} onClick={() => setDiscardOpen(value => !value)}>

@@ -101,5 +101,12 @@
     "ui.home.rematchLobby": "Revanche · Tout le monde doit se préparer de nouveau.",
     "ui.home.unsupportedSetup": "Choisis une configuration dynamique aléatoire compatible.",
     "ui.home.previousController": "Précédent : {controller}",
-    "ui.home.nextController": "Suivant : {controller}"
+    "ui.home.nextController": "Suivant : {controller}",
+    "ui.hud.activeTurn": "Tour du joueur {number}",
+    "ui.hud.upNext": "À toi ensuite",
+    "ui.hud.turnCompleted": "Tour terminé",
+    "ui.hud.waiting": "En attente de ton tour",
+    "ui.hud.recovering": "Récupération",
+    "ui.hud.moving": "Déplacement",
+    "ui.hud.attacking": "Drop In"
 }

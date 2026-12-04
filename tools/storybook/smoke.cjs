@@ -74,7 +74,7 @@ async function assertSurfboardCore(dock) {
         const path = el.querySelector('.sk-surfboard-outline')
         const inverse = path.getScreenCTM().inverse()
         const board = el.querySelector('.sk-surfboard-deck-slot').getBoundingClientRect()
-        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-personal-copy, .sk-personal-resources .sk-energy-meter, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span, .sk-surfboard-actions .sk-personal-dock-guidance'
+        const selectors = '.sk-surfboard-inventory button, .sk-surfboard-inventory .sk-personal-cards, .sk-personal-copy, .sk-personal-resources .sk-energy-meter, .sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span,  .sk-surfboard-actions .sk-personal-dock-guidance, .sk-surfboard-turn-context > strong, .sk-surfboard-turn-context > small, .sk-surfboard-turn-context > .r1-player-avatar'
         return [...el.querySelectorAll(selectors)].filter(node => node.getClientRects().length).flatMap(node => {
             const rect = node.getBoundingClientRect()
             if (rect.bottom <= board.top + 1 && node.closest('.sk-surfboard-actions')) return []
@@ -805,8 +805,9 @@ async function main() {
                         const hand = await dock.locator('.sk-surfboard-inventory button.r1-hand-toggle').boundingBox()
                         const avatar = await dock.locator('.sk-personal-resources .r1-player-avatar').boundingBox()
                         const endTurn = await row.getByRole('button', { name: 'End turn' }).boundingBox()
-                        assert.ok(hand && avatar && endTurn && hand.x >= avatar.x + avatar.width - 2 && endTurn.y + endTurn.height <= avatar.y + 2,
-                            'Dense post-movement controls occupy the attached action row above the avatar')
+                        assert.ok(hand && avatar && endTurn && hand.x >= avatar.x + avatar.width - 2 && endTurn.x + endTurn.width <= avatar.x + 2 &&
+                            endTurn.y >= after.y && endTurn.y + endTurn.height <= after.y + after.height,
+                            'Post-movement commands stay in the left deck wing')
                     }
                 }, { edition, theme: edition === 'fixed' ? 'dark' : 'light' })
             }
@@ -832,6 +833,12 @@ async function main() {
                 const resources = dock.getByRole('group', { name: /^Your resources: Player / })
                 await resources.waitFor()
                 assert.equal(await resources.getAttribute('data-turn-active'), 'false')
+                const context = dock.locator('.sk-surfboard-turn-context')
+                await context.waitFor()
+                assert.match(await context.locator('strong').innerText(), /^Player \d+'s turn$/)
+                const actor = await context.locator('.r1-player-avatar').innerText()
+                assert.notEqual(actor, await resources.locator('.r1-player-avatar').innerText())
+                assert.equal(await dock.locator('.sk-surfboard-actions').getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
                 assert.match(await resources.locator('.sk-personal-copy strong').innerText(), /^You/)
                 assert.equal(await resources.evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
                 const energy = resources.locator('.sk-energy-value')
@@ -890,8 +897,13 @@ async function main() {
                 assert.equal(await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).isEnabled(), true)
                 assert.match(await dock.locator('.sk-energy-value').innerText(), /0\/5/)
                 await assertSurfboardCore(dock)
-                assert.ok(await dock.locator('.sk-surfboard-tray').isVisible())
-                assert.ok(await dock.locator('.sk-surfboard-tray').getByRole('group', { name: 'Recovery options' }).count())
+                assert.ok(await dock.locator('.sk-surfboard-actions').getByRole('group', { name: 'Recovery options' }).count())
+                assert.equal(await dock.locator('.sk-surfboard-tray').getByRole('group', { name: 'Recovery options' }).count(), 0)
+                if (viewport.width >= 1200) {
+                    const deck = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
+                    const action = await recovery.boundingBox()
+                    assert.ok(action && deck && action.y >= deck.y && action.y + action.height <= deck.y + deck.height)
+                }
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }

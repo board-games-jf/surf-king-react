@@ -144,6 +144,7 @@ test('Classic surfboard opens only the waiting viewer hand and retains Classic c
         viewerPlayerId={1} initialHandOpen initialInspectionIndex={0}/></SurfboardHudContext.Provider>)
     const dock = screen.getByRole('group', { name: 'Player control dock' })
     expect(dock.querySelector('.sk-surfboard-core')).toContainElement(screen.getByRole('group', { name: /Your resources: Player 2, 4 of 4 energy/ }))
+    expect(dock.querySelector('.sk-surfboard-turn-context')).toHaveTextContent("Player 1's turn")
     expect(screen.getByRole('group', { name: 'Player 2 hand' })).not.toHaveTextContent('Energy')
     expect(screen.getByRole('status', { name: 'Card information' })).toHaveTextContent('Jumping')
     expect(onCard).not.toHaveBeenCalled()

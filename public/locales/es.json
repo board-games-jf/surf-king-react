@@ -101,5 +101,12 @@
     "ui.home.rematchLobby": "Revancha · Todos deben estar listos de nuevo.",
     "ui.home.unsupportedSetup": "Elige una configuración dinámica aleatoria compatible.",
     "ui.home.previousController": "Anterior: {controller}",
-    "ui.home.nextController": "Siguiente: {controller}"
+    "ui.home.nextController": "Siguiente: {controller}",
+    "ui.hud.activeTurn": "Turno del jugador {number}",
+    "ui.hud.upNext": "Eres el siguiente",
+    "ui.hud.turnCompleted": "Turno completado",
+    "ui.hud.waiting": "Esperando tu turno",
+    "ui.hud.recovering": "Recuperación",
+    "ui.hud.moving": "Movimiento",
+    "ui.hud.attacking": "Drop In"
 }

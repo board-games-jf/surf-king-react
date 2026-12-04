@@ -137,5 +137,12 @@
     "ui.home.rematchLobby": "Rematch · Everyone must be ready again.",
     "ui.home.unsupportedSetup": "Choose a supported Dynamic Random setup.",
     "ui.home.previousController": "Previous: {controller}",
-    "ui.home.nextController": "Next: {controller}"
+    "ui.home.nextController": "Next: {controller}",
+    "ui.hud.activeTurn": "Player {number}'s turn",
+    "ui.hud.upNext": "You're next",
+    "ui.hud.turnCompleted": "Turn completed",
+    "ui.hud.waiting": "Waiting for your turn",
+    "ui.hud.recovering": "Recovering",
+    "ui.hud.moving": "Movement",
+    "ui.hud.attacking": "Drop In"
 }
