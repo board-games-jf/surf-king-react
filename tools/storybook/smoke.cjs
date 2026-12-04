@@ -1212,7 +1212,7 @@ async function main() {
                     await page.waitForFunction(wanted => {
                         const el = document.querySelector('.sk-surfboard-attack-cap')
                         return el && Math.abs(new DOMMatrix(getComputedStyle(el).transform).m42 - wanted) < .1
-                    }, selected ? 3 * deckScale({ width: 1440, height: 900 }) : 0)
+                    }, selected ? 5 * deckScale({ width: 1440, height: 900 }) : 0)
                     assert.ok(selected ? await offset() > 2 : Math.abs(await offset()) < .1)
                     const bounds = await deck.boundingBox()
                     for (const kind of ['tail', 'dice', 'nose']) {
@@ -1239,6 +1239,8 @@ async function main() {
                         await finish.hover()
                         await page.mouse.down()
                         await waitForPanel('nose', true)
+                        await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-command="nose"] .sk-surfboard-command-recess')).opacity) === 1)
+                        assert.equal(await deck.locator('[data-command="tail"] .sk-surfboard-command-recess').evaluate(el => Number(getComputedStyle(el).opacity)), 0, 'Pressing finish does not depress inventory')
                         await deck.screenshot({path: path.join(output, 'finish-pressed-' + theme + '.png'), animations: 'disabled'})
                         // Move off before release; do not invoke the finish action.
                         await page.mouse.move(0, 0)
@@ -1290,7 +1292,13 @@ async function main() {
                     const displacement = await primary.locator('.sk-surfboard-attack-cap').evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42)
                     assert.ok(state === 'pressed' ? displacement > 2 : Math.abs(displacement) < .1)
                     const panels = await primary.locator('.sk-surfboard-panel-keycap').evaluateAll(nodes => nodes.map(el => new DOMMatrix(getComputedStyle(el).transform).m42))
-                    assert.ok(panels.length === 3 && panels.every(v => state === 'pressed' ? v > 1 : Math.abs(v) < .1))
+                    assert.ok(panels.length === 3 && panels.every(v => state === 'pressed' ? v >= 5 : Math.abs(v) < .1))
+                    const cavities = await primary.locator('.sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))
+                    assert.equal(cavities.length, 4)
+                    assert.ok(cavities.every(v => v === (state === 'pressed' ? 1 : 0)), 'Only the depressed faces show the stationary cavity')
+                    const recoveryFaces = await recovery.locator('.r1-recovery-actions > button').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el, '::after').opacity)))
+                    assert.ok(recoveryFaces.every(v => v === (state === 'pressed' ? 1 : 0)), 'Recovery shares the physical depression')
+                    assert.ok(state !== 'pressed' || displacement >= 5, 'Attack cap has visible travel')
                     if (state === 'hover') assert.ok((await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter)).includes('1.09'))
                     if (state === 'focus') assert.equal(await primary.locator('.sk-surfboard-attack-focus').evaluate(el => getComputedStyle(el).stroke), 'rgb(255, 243, 204)')
                     if (state === 'disabled') assert.match(await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter), /grayscale/)

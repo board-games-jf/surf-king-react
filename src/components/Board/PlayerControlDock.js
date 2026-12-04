@@ -62,6 +62,16 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 <linearGradient id={id('dice-bevel')} x1="0" y1="0" x2="0" y2="1">
                     <stop stopColor="#82d8d8"/><stop offset=".30" stopColor="#35aab1"/><stop offset="1" stopColor="#004c56"/>
                 </linearGradient>
+                {/* A stationary cavity shades the moving cap, independently of its material. */}
+                <linearGradient id={id('press-recess')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#08272d" stopOpacity=".84"/>
+                    <stop offset=".07" stopColor="#08272d" stopOpacity=".68"/>
+                    <stop offset=".21" stopColor="#08272d" stopOpacity=".12"/>
+                    <stop offset=".32" stopColor="#08272d" stopOpacity="0"/>
+                    <stop offset=".77" stopColor="#08272d" stopOpacity="0"/>
+                    <stop offset=".93" stopColor="#fff5ce" stopOpacity=".16"/>
+                    <stop offset="1" stopColor="#fff5ce" stopOpacity=".65"/>
+                </linearGradient>
                 <pattern id={id('grain')} width="47" height="9" patternUnits="userSpaceOnUse">
                     <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
                 </pattern>
@@ -82,7 +92,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                         {kind !== 'attack' && <>
                             <path className="sk-surfboard-panel-socket" d={rail} fill={`url(#${id('panel-depth')})`}/>
                             <g className="sk-surfboard-panel-keycap">
-                                <g transform={`translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .95)`}>
+                                <g transform={`translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .91)`}>
                                     <path d={rail} fill={fill}/>
                                     {cap !== 'command' && <path d={rail} fill={`url(#${id('grain')})`}/>}
                                     <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .065}/>
@@ -90,6 +100,8 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                                 </g>
                             </g>
                         </>}
+                        {kind !== 'attack' && <path className="sk-surfboard-command-recess" d={band.path}
+                            fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}/>}
                         {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
                     </g>
                 })}
@@ -102,7 +114,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             only its painted surface; the real button never moves. */}
                         <g className="sk-surfboard-attack-cap">
                             <g transform={`translate(${(face.left + face.faceWidth / 2) * .036} ${h * .01}) scale(.964 1)`}>
-                                <g transform={`translate(0 ${face.top * .075}) scale(1 .925)`}>
+                                <g transform={`translate(0 ${face.top * .075}) scale(1 .89)`}>
                                     <g clipPath={`url(#${id('attack-face')})`}>
                                         <image className="sk-surfboard-attack-fill" href={attackCommandArt}
                                             x={face.x} y={face.y} width={face.width} height={face.height}
@@ -115,6 +127,8 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             </g>
                         </g>
                     </g>
+                    <path className="sk-surfboard-command-recess" d={face.path}
+                        fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}/>
                     <path className="sk-surfboard-attack-focus" d={face.path} fill="none"/>
                 </g>}
             </g>
