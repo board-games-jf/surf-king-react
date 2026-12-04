@@ -5,7 +5,7 @@ Current direction: [UX/UI guidelines](../../docs/UX_UI.md), SK-DEC-109. Legacy s
 | Surface | Real source | Current catalog | Remaining work |
 | --- | --- | --- | --- |
 | Brand, tokens, actions | Existing assets, shared preview, original player colors | Foundations / Visual direction; Components / Interface toolkit | Extract approved shared UI to production |
-| Cards | R1Card, r1CardArt, R1Hud.css | Components / Cards | Compare native 48px energy placement candidates, inspect actual rendered full/compact art and live recovery dock; owner approval of exact-commit screenshots pending |
+| Cards | R1Card, r1CardArt, R1Hud.css | Components / Cards | Owner selected the native 48px bottom-energy layout; validate its adoption in the live recovery dock and catalog |
 | Participant controller | PlayerControllerPicker | Components / Participant controller | Adopt shared direct-choice presentation |
 | Home | HomePage | Screens / Home | Real environment gate, auth, persistence |
 | Identity and profile | OnlineAuthRoute, OnlineEntry | Journeys / Online entry | Real adapter, errors, recovery |
@@ -27,4 +27,4 @@ See [catalog](README.md) for folder ownership and run instructions; #198 tracks 
 
 ## Visual approval evidence
 
-Use screenshots of the actual shared components, not generated concept images, to request implementation approval. Cite the commit and story, inspect the native-size rendering in relevant themes and contexts, and record any deviations explicitly. The `storybook-review` CI artifact includes focused `cards-energy-comparison-*` and `cards-recovery-live-dock-*` images at high device pixel density without changing CSS dimensions. Compare the rendered result to the approved direction; passing layout assertions does not prove visual equivalence. The bottom energy position is a review candidate only; the current gameplay default stays on top until the owner chooses.
+Use screenshots of the actual shared components, not generated concept images, to request implementation approval. Cite the commit and story, inspect the native-size rendering in relevant themes and contexts, and record any deviations explicitly. The `storybook-review` CI artifact includes focused `cards-energy-comparison-*` and `cards-recovery-live-dock-*` images at high device pixel density without changing CSS dimensions. Compare the rendered result to the approved direction; passing layout assertions does not prove visual equivalence. The owner selected the bottom energy position. It is the shared gameplay default; the former top layout remains only in the comparison story.

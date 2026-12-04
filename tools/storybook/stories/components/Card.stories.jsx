@@ -90,7 +90,7 @@ export const Compact = {
         <Panel><h2>Recovery commands</h2><div className="sk-next-row" data-compact-recovery>
             <R1Card name={freeActionCard} variant="compact" interactive energy={1} aria-label="Recover free (1 energy)" data-recovery-source="free"/>
             <R1Card name="Lifeguard float" variant="compact" interactive energy={3} aria-label="Use Lifeguard float (3 energy)" data-recovery-source="card"/>
-        </div><p>Same artwork and family colors as the full card. Contextual energy sits above the illustration, beside the family symbol.</p></Panel>
+        </div><p>Same artwork and family colors as the full card. The family symbol remains in the upper-left corner; contextual energy sits below the illustration.</p></Panel>
         <Panel><h2>All compact faces</h2><div className="sk-next-row" style={{flexWrap: 'wrap'}} data-compact-catalog>
             {[...names, freeActionCard].map(name => <R1Card key={name} name={name} variant="compact" title={name}/>)}
         </div></Panel>
@@ -131,16 +131,16 @@ export const RecoveryArtwork = {
 }
 
 // Both candidates render the production component at actual command dimensions.
-// This is a review-only choice; the gameplay default remains unchanged.
+// The historical top variant is retained only for visual comparison.
 export const EnergyPlacement = {
     name: 'Energy placement comparison',
     parameters: { controls: { disable: true } },
     render: () => <Shell><main className="sk-next-content">
         <h1>Compact energy placement</h1>
-        <p>Actual shared cards at 48px. Top is the current gameplay layout; bottom is a candidate for owner review.</p>
+        <p>Actual shared cards at 48px. Bottom is the approved gameplay layout; top is historical.</p>
         <Panel><div data-card-visual-review>
             {['top', 'bottom'].map(placement => <section key={placement} data-review-placement={placement}>
-                <h2>{placement === 'top' ? 'Top · current' : 'Bottom · candidate'}</h2>
+                <h2>{placement === 'top' ? 'Top · previous' : 'Bottom · approved'}</h2>
                 <div className="sk-next-row">
                     <R1Card name={freeActionCard} variant="compact"/>
                     <R1Card name={freeActionCard} variant="compact" energy={1} energyPlacement={placement}/>

@@ -624,7 +624,7 @@ async function main() {
                         const outer = node.getBoundingClientRect()
                         const art = node.querySelector('.sk-recovery-art').getBoundingClientRect()
                         const image = node.querySelector('img').getBoundingClientRect()
-                        const header = node.querySelector('.sk-compact-card-header')?.getBoundingClientRect()
+                        const footer = node.querySelector('.sk-compact-card-footer')?.getBoundingClientRect()
                         const effect = node.querySelector('.sk-recovery-energy')?.getBoundingClientRect()
                         const family = node.querySelector('.sk-card-family')
                         const style = getComputedStyle(node)
@@ -632,12 +632,13 @@ async function main() {
                             Math.abs(art.height - image.height) < 1 && art.width >= outer.width - 6
                         return aligned && family?.dataset.family === node.dataset.cardTone &&
                             style.backgroundColor === getComputedStyle(family).backgroundColor &&
-                            (header ? Math.abs(header.width - art.width) < 1 &&
-                            Math.abs(header.left - art.left) < 1 && header.bottom <= art.top &&
-                            art.top - header.bottom <= 2 && effect.top >= header.top &&
-                            effect.bottom <= header.bottom && effect.right <= header.right + 1
-                            : art.height >= outer.height - 6)
-                    })), 'Compact art, family color and upper contextual header remain aligned')
+                            (effect ? node.dataset.energyPlacement === 'bottom' && !!footer &&
+                            Math.abs(footer.width - art.width) < 1 &&
+                            Math.abs(footer.left - art.left) < 1 && footer.top >= art.bottom &&
+                            footer.top - art.bottom <= 2 && effect.top >= footer.top &&
+                            effect.bottom <= footer.bottom && effect.right <= footer.right + 1
+                            : !footer && art.height >= outer.height - 6)
+                    })), 'Compact art, family color and lower contextual footer remain aligned')
                 }
             }
         })
@@ -1108,24 +1109,26 @@ async function main() {
                 assert.equal(await free.locator('.sk-recovery-energy').innerText(), '+1')
                 for (const option of [free, lifeguard]) {
                     const illustration = option.locator('.sk-recovery-art')
-                    const header = option.locator('.sk-compact-card-header')
+                    const footer = option.locator('.sk-compact-card-footer')
+                    assert.equal(await option.getAttribute('data-energy-placement'), 'bottom')
+                    assert.equal(await option.locator('.sk-compact-card-header').count(), 0)
                     const effect = option.locator('.sk-recovery-energy')
                     await assertThemeText(effect)
                     const bounds = await option.boundingBox()
                     const imageBox = await illustration.boundingBox()
-                    const headerBox = await header.boundingBox()
+                    const footerBox = await footer.boundingBox()
                     const effectBox = await effect.boundingBox()
                     const symbolBox = await option.locator('.sk-card-family').boundingBox()
-                    for (const box of [imageBox, headerBox, effectBox, symbolBox]) {
+                    for (const box of [imageBox, footerBox, effectBox, symbolBox]) {
                         assert.ok(box && bounds && box.x >= bounds.x && box.y >= bounds.y &&
                             box.x + box.width <= bounds.x + bounds.width && box.y + box.height <= bounds.y + bounds.height,
                             'Recovery artwork, family and contextual effect fit the command')
                     }
-                    assert.ok(headerBox.y + headerBox.height <= imageBox.y, 'Energy header stays above the artwork')
-                    assert.ok(symbolBox.x + symbolBox.width <= effectBox.x + 1, 'Family symbol does not overlap energy')
-                    assert.ok(imageBox.width >= bounds.width - 6 && Math.abs(headerBox.width - imageBox.width) <= 1 &&
-                        Math.abs(headerBox.x - imageBox.x) <= 1, 'Artwork and upper header fill the same inset')
-                    assert.ok(Math.abs((headerBox.y + imageBox.y + imageBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
+                    assert.ok(imageBox.y + imageBox.height <= footerBox.y, 'Energy footer stays below the artwork')
+                    assert.ok(symbolBox.y + symbolBox.height <= footerBox.y, 'Family symbol does not overlap energy')
+                    assert.ok(imageBox.width >= bounds.width - 6 && Math.abs(footerBox.width - imageBox.width) <= 1 &&
+                        Math.abs(footerBox.x - imageBox.x) <= 1, 'Artwork and lower footer fill the same inset')
+                    assert.ok(Math.abs((imageBox.y + footerBox.y + footerBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
                         'The complete recovery stack is vertically centered')
                 }
                 const geometry = await recovery.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {

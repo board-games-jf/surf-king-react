@@ -5,7 +5,7 @@ import { FeedbackIcon } from './r1FeedbackVisuals'
 import cardBack from '../../assets/cards/r1/cardback-full.webp'
 
 // One visual identity, independent of deck membership or action permissions.
-export default function R1Card({ name, variant = 'full', side = 'front', interactive = false, className = '', description, energy, energyPlacement = 'top', children, ...props }) {
+export default function R1Card({ name, variant = 'full', side = 'front', interactive = false, className = '', description, energy, energyPlacement = 'bottom', children, ...props }) {
     const back = side === 'back'
     const tone = back ? undefined : resolveCardTone(name)
     const artwork = back ? cardBack : resolveCardArt(name)

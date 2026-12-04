@@ -4123,7 +4123,7 @@
 }
 
 /* Compact card commands share the full face palette and maritime corner.
-   The accepted default is above the illustration; the bottom layout is a review candidate only. */
+   The approved contextual effect is below the illustration; the upper layout is historical. */
 .sk-card-compact,
 .sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact {
     --sk-card-cream: #fff3dc;
