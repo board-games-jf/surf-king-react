@@ -9,7 +9,7 @@ export const SurfboardHudContext = createContext(false)
 export const useSurfboardHud = () => useContext(SurfboardHudContext)
 
 // The deck is a decorative, noninteractive layer, never a content mask.
-function SurfboardDeck({ width, height, tailEnd, noseStart }) {
+function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const { width: w, height: h, outline, rail, stringer } = surfboardGeometry(width, height)
     const tail = Math.min(w, Math.max(0, tailEnd))
     const nose = Math.min(w, Math.max(0, noseStart ?? w))
@@ -24,6 +24,11 @@ function SurfboardDeck({ width, height, tailEnd, noseStart }) {
                 viewBox={`0 0 ${tail} ${h}`} overflow="hidden">
                 <path className="sk-surfboard-tail-fill" d={rail}/>
             </svg>}
+            {commands.map(({ kind, start, end }) => <svg key={kind}
+                className="sk-surfboard-command-cap" data-command={kind} x={start} y="0" width={end-start} height={h}
+                viewBox={`${start} 0 ${end-start} ${h}`} overflow="hidden">
+                <path className="sk-surfboard-command-fill" d={rail}/>
+            </svg>)}
             {nose < w && <svg className="sk-surfboard-nose-cap" x={nose} y="0" width={w-nose} height={h}
                 viewBox={`${nose} 0 ${w-nose} ${h}`} overflow="hidden">
                 <path className="sk-surfboard-nose-fill" d={rail}/>
@@ -36,28 +41,57 @@ function SurfboardDeck({ width, height, tailEnd, noseStart }) {
 // The roster owns personal resources. The deck owns commands and inventory.
 function SurfboardHudCore({ inventory, actions, finish, compact }) {
     const core = useRef(null)
-    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null })
+    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null, commands: [] })
     const hasInventory = !!inventory, hasFinish = !!finish
     useLayoutEffect(() => {
         const node = core.current
         const tail = node.querySelector('.sk-surfboard-inventory')
         const nose = node.querySelector('.sk-surfboard-finish')
+        const actionRow = node.querySelector('.sk-surfboard-actions')
+        const commandButtons = [...node.querySelectorAll('.sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut)')]
         const measure = () => {
-            const { width, height, left } = node.getBoundingClientRect()
+            const { width, height, left, top } = node.getBoundingClientRect()
             if (!width || !height) return
             const gap = parseFloat(getComputedStyle(node).columnGap) || 0
             const tailEnd = tail ? tail.getBoundingClientRect().right - left + gap / 2 : 0
             const noseStart = nose ? nose.getBoundingClientRect().left - left - gap / 2 : null
+            // Paint single-axis commands as contiguous slices of the same rail.
+            // If content wraps vertically, retain the ordinary compact buttons
+            // instead of painting a full-height band behind unrelated content.
+            const visible = commandButtons.filter(button => button.getClientRects().length)
+            const aligned = visible.every(button => {
+                const rect = button.getBoundingClientRect()
+                return Math.abs(rect.top + rect.height / 2 - top - height / 2) <= 2
+            })
+            const otherContent = [...node.querySelectorAll('.sk-surfboard-actions button, .sk-surfboard-actions .r1-turn-guidance > span, .sk-surfboard-actions .sk-personal-dock-guidance, .sk-surfboard-actions .surf-turn > strong')]
+                .filter(element => !visible.includes(element) && element.getClientRects().length)
+            const clear = visible.every(button => {
+                const rect = button.getBoundingClientRect()
+                return otherContent.every(element => {
+                    const other = element.getBoundingClientRect()
+                    return other.right <= rect.left + .5 || other.left >= rect.right - .5
+                })
+            })
+            const commands = aligned && clear ? visible.map(button => {
+                const rect = button.getBoundingClientRect()
+                return {
+                    kind: button.classList.contains('r1-drop-shortcut') ? 'attack' : 'dice',
+                    start: Math.max(tailEnd, rect.left - left - gap / 2),
+                    end: Math.min(noseStart ?? width, rect.right - left + gap / 2),
+                }
+            }).filter(command => command.end > command.start) : []
             setSize(previous => previous.width === width && previous.height === height &&
-                previous.tailEnd === tailEnd && previous.noseStart === noseStart ? previous : { width, height, tailEnd, noseStart })
+                previous.tailEnd === tailEnd && previous.noseStart === noseStart &&
+                JSON.stringify(previous.commands) === JSON.stringify(commands) ? previous : { width, height, tailEnd, noseStart, commands })
         }
         measure()
         if (typeof ResizeObserver === 'undefined') return undefined
         const observer = new ResizeObserver(measure)
-        for (const element of [node, tail, nose]) if (element) observer.observe(element)
+        for (const element of [node, tail, nose, actionRow, ...commandButtons]) if (element) observer.observe(element)
         return () => observer.disconnect()
-    }, [hasInventory, hasFinish])
-    return <div ref={core} className="sk-surfboard-core" data-compact={compact || undefined} data-finish={!!finish || undefined}>
+    }, [hasInventory, hasFinish, actions, compact])
+    return <div ref={core} className="sk-surfboard-core" data-compact={compact || undefined} data-finish={!!finish || undefined}
+        data-integrated-commands={size.commands.length > 0 || undefined}>
         <SurfboardDeck {...size}/>
         {inventory && <div className="sk-surfboard-inventory">{inventory}</div>}
         {!compact && <div className="sk-surfboard-actions">{actions}</div>}

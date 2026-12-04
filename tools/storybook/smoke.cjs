@@ -94,6 +94,19 @@ async function assertSurfboardCore(dock) {
     assert.equal(capGeometry.sameRail, true)
     assert.equal(capGeometry.count, capGeometry.expected)
     assert.equal(capGeometry.transparent, true)
+    const middleCaps = await core.evaluate(el => {
+        const rail = el.querySelector('.sk-surfboard-rail')
+        const deck = el.querySelector('.sk-surfboard-deck')
+        return [...el.querySelectorAll('.sk-surfboard-command-cap')].map(cap => {
+            const button = el.querySelector(cap.dataset.command === 'attack' ? 'button.r1-drop-shortcut' : 'button.r1-reopen-dice')
+            return !!button && cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
+                cap.height.baseVal.value === deck.viewBox.baseVal.height &&
+                cap.viewBox.baseVal.height === deck.viewBox.baseVal.height &&
+                cap.width.baseVal.value >= button.getBoundingClientRect().width - 1 &&
+                getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)'
+        })
+    })
+    assert.ok(middleCaps.every(Boolean), 'Integrated commands use the full-height rail, not independent backgrounds')
     const inventory = core.locator('.sk-surfboard-inventory')
     const button = inventory.locator('button.r1-hand-toggle')
     if (await button.count()) {
@@ -999,6 +1012,13 @@ async function main() {
                     assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === 10 * deckScale(viewport)), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
                     if (await drop.count()) assert.equal(await drop.isEnabled(), true)
+                    if (viewport.width >= 1200) {
+                        await dock.locator('.sk-surfboard-command-cap[data-command="dice"]').waitFor({ state: 'attached' })
+                        assert.equal(await dock.locator('.sk-surfboard-command-cap[data-command="attack"]').count(), await drop.count())
+                        const commandHeight = await dice.evaluate(el => el.offsetHeight)
+                        assert.equal(commandHeight, await dock.locator('.sk-surfboard-finish button').evaluate(el => el.offsetHeight))
+                    }
+                    await dock.screenshot({path: path.join(output, 'surfboard-integrated-commands-' + edition + '-' + viewport.width + 'x' + viewport.height + '.png'), animations: 'disabled'})
                     assert.ok(boxes.every(b => b.left >= -1 && b.right <= viewport.width + 1 &&
                         b.top >= -1 && b.bottom <= viewport.height + 1), 'Actions must remain inside viewport')
                     if (viewport.width >= 1200 && viewport.height >= 651) {

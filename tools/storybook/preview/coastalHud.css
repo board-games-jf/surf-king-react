@@ -496,3 +496,33 @@
         font-size: calc(13px * var(--sk-deck-scale));
     }
 }
+
+/* Like tail/nose, these two commands are painted from the actual inner rail.
+   Keep the same square hit area and icon density as the rest of the board.
+   Wrapped layouts retain their original individual button backgrounds. */
+.sk-next-match .surf-match .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
+    fill: var(--sk-next-danger);
+}
+.sk-next-match .surf-match .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
+    fill: var(--sk-next-raised);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice[aria-expanded='true']) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
+    fill: var(--sk-next-selection);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
+    fill: var(--sk-next-raised);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):hover) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:hover) .sk-surfboard-command-cap[data-command='dice'] {
+    filter: brightness(1.1);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:active) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:active) .sk-surfboard-command-cap[data-command='dice'] {
+    filter: brightness(.92);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
+    background: transparent; border-color: transparent; box-shadow: none; transform: none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut):focus-visible {
+    outline: 2px solid currentColor; outline-offset: -3px;
+}
