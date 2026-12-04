@@ -356,7 +356,7 @@ export default function R1Controls({
     const player = G.players[ctx.currentPlayer]
     const hand = player
     const targets = r1SelectionTargets(G, ctx, selection)
-    // Optional Drop In targeting must not replace the underlying dock disclosure.
+    // Targeting changes the contextual panel, not the available dock slots.
     const dropOverlay = surfboard && selection?.kind === 'drop'
     const finishTargets = dropOverlay ? r1SelectionTargets(G, ctx, null) : targets
     const highlight = targetHighlight || getR1TargetHighlight(G, ctx, selection)
@@ -414,7 +414,7 @@ export default function R1Controls({
     const hasDice = G.atkDices.length > 0
     const [handHidden, setHandHidden] = useState(initialHandOpen === false)
     const panel = surfboard ? surfboardDisclosure({
-        rolling: rollingDrop, mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection && !dropOverlay,
+        rolling: rollingDrop, mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
         result: hasDice && dismissedDice !== diceKey,
         cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
     }) : null
@@ -536,7 +536,7 @@ export default function R1Controls({
     const detailCard = surfboard && !['cards', 'selection'].includes(panel) ? null : inspected || selectedCard
     const detailIndex = detailCard ? hand.cards.indexOf(detailCard) : -1
     const feedback = getR1CardFeedback(G, ctx, detailIndex)
-    const inspectingOther = !!selection && !dropOverlay && !!inspected && inspected.id !== selectedCard?.id
+    const inspectingOther = !!selection && !!inspected && inspected.id !== selectedCard?.id
     const nextCardAction = inspectingOther
         ? 'Select this card to switch.'
         : !selectedCard
@@ -849,9 +849,7 @@ export default function R1Controls({
                             <button
                                 type="button"
                                 className="r1-repeat-action"
-                                disabled={dropOverlay}
                                 onClick={() => {
-                                    if (dropOverlay) return
                                     setDismissedDice(diceKey)
                                     onRepeatDrop(G.players[repeatTarget].cellPosition, repeatCount, repeatTarget)
                                 }}
@@ -1051,7 +1049,7 @@ export default function R1Controls({
                                 }}
                             />
                         )}
-                        {(!surfboard || (!rollingDrop && !swapChoice && (dropOverlay || (!showDice && !detailCard && (!handVisible || !!selection))))) && <div
+                        {(!surfboard || (!rollingDrop && !showDice && !swapChoice && !detailCard && (!handVisible || !!selection))) && <div
                             className="r1-hud-context r1-glass"
                             data-attack-open={selection?.kind === 'drop' || undefined}
                             data-attack-selected={!!selectedDefender || undefined}
@@ -1120,7 +1118,7 @@ export default function R1Controls({
                                     </span>
                                 </div>
                             )}
-                            {(!detailCard || dropOverlay) &&
+                            {!detailCard &&
                                 !(selection?.kind === 'drop' && selectedDefender && !dropReason) &&
                                 (selection || !['use_card', 'maneuver'].includes(G.currentMove)) &&
                                 highlight.cellIds.length > 0 &&
@@ -1177,7 +1175,7 @@ export default function R1Controls({
                                             description={describeCard(G, card.Name) + (card.Name === 'Jumping' ? ' Playing this card ends your turn.' : '') + ' ' + (reason || '')}
                                             key={card.id}
                                             data-new-card={newCards.isNew(ctx.currentPlayer, hand.cards, index) || undefined}
-                                            aria-disabled={!playable || dropOverlay}
+                                            aria-disabled={!playable}
                                             aria-pressed={selection?.kind === 'card' && selection.index === index}
                                             style={{
                                                 '--r1-fan-angle': (index - (hand.cards.length - 1) / 2) * 3 + 'deg',
@@ -1190,7 +1188,7 @@ export default function R1Controls({
                                             onBlur={() => {
                                                 if (!inspection?.pinned) inspectCard(null)
                                             }}
-                                            onClick={() => { if (!dropOverlay) { newCards.acknowledge(ctx.currentPlayer, hand.cards, index); playCard(index) } }}
+                                            onClick={() => { newCards.acknowledge(ctx.currentPlayer, hand.cards, index); playCard(index) }}
                                         >
                                             <R1CardBadges isNew={newCards.isNew(ctx.currentPlayer, hand.cards, index)} blocked={!playable} />
                                         </R1Card>
@@ -1240,7 +1238,8 @@ export default function R1Controls({
                                                 : 'Choose a Drop In opponent. Conquest swaps use all movement but allow further attacks.')
                                         }
                                         onClick={() => {
-                                            if (!surfboard) inspectCard(null)
+                                            inspectCard(null)
+                                            if (surfboard && !dropOverlay) setDismissedDice(diceKey)
                                             setSelection(
                                                 selection?.kind === 'drop'
                                                     ? null

@@ -1560,11 +1560,12 @@ test('current surfboard shows Drop In only while the real attack query permits i
 })
 
 
-test('current surfboard replaces optional results with cards and keeps the open result control stable', () => {
+test('current surfboard switches contextual panels without removing the attack, dice or finish commands', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
     G.turn = 2
     G.currentMove = 'swap_attack'
+    G.moved = true
     G.players[0].energy = 4
     G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
     G.players[1].cellPosition = 14
@@ -1589,27 +1590,47 @@ test('current surfboard replaces optional results with cards and keeps the open 
     expect(dock.querySelector('.sk-surfboard-finish')).toContainElement(within(dock).getByRole('button', { name: 'End turn' }))
     expect(within(dock).getByRole('button', { name: 'End turn' })).toHaveTextContent('')
     expect(dock.querySelector('.sk-surfboard-actions')).toContainElement(dice())
+    const attack = () => within(dock).getByRole('button', { name: 'Drop In' })
+    const finish = () => within(dock).getByRole('button', { name: 'End turn' })
+    const core = dock.querySelector('.sk-surfboard-core')
+    const slots = () => [...core.querySelectorAll('button')].map(button => button.className)
+    const previousSlots = slots()
+    expect(attack()).toBeEnabled()
+    fireEvent.click(attack())
     rerender(frame({ kind: 'drop', diceCount: 1 }))
-    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
-    expect(within(dock).getByRole('button', { name: 'End turn' })).toBeDisabled()
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(finish()).toBeDisabled()
     expect(dice()).toBeDisabled()
-    expect(dice()).toHaveAttribute('aria-expanded', 'true')
-    expect(within(dock).getByRole('button', { name: 'Drop In' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(dock).getByRole('button', { name: 'Drop In' }).querySelector('img')).toHaveAttribute('src', expect.stringContaining('attack-command.webp'))
+    expect(dice()).toHaveAttribute('aria-expanded', 'false')
+    expect(attack()).toHaveAttribute('aria-pressed', 'true')
+    expect(attack().querySelector('img')).toHaveAttribute('src', expect.stringContaining('attack-command.webp'))
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(slots()).toEqual(previousSlots)
+    fireEvent.click(screen.getByRole('button', { name: 'Close attack selection' }))
     rerender(frame(null))
     expect(dice()).toBeEnabled()
-    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     fireEvent.click(within(dock).getByRole('button', { name: 'Show cards' }))
-    const hand = screen.getByLabelText('Player 1 hand')
-    fireEvent.click(within(dock).getByRole('button', { name: 'Drop In' }))
+    expect(screen.getByLabelText('Player 1 hand')).toBeInTheDocument()
+    fireEvent.click(attack())
     rerender(frame({ kind: 'drop', diceCount: 1 }))
-    expect(screen.getByLabelText('Player 1 hand')).toBe(hand)
-    expect(within(dock).getByRole('button', { name: 'Hide cards' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
+    expect(slots()).toEqual(previousSlots)
+    rerender(frame({ kind: 'drop', diceCount: 1, targetPlayerId: 1, targetCell: 14 }))
+    expect(screen.getByRole('group', { name: 'Attack dice' })).toBeInTheDocument()
+    expect(screen.queryByText('Choose an opponent', { selector: 'strong' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(slots()).toEqual(previousSlots)
     rerender(frame(null))
-    expect(screen.getByLabelText('Player 1 hand')).toBe(hand)
+    expect(screen.queryByRole('group', { name: 'Attack dice' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(finish()).toBeEnabled()
 })
 
 
