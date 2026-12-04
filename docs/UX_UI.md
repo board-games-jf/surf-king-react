@@ -107,3 +107,5 @@ The 3D library mounts the existing obstacle gallery, surfer/board/pose/hand edit
 ## 7. Current implementation boundary
 
 PR [#199](https://github.com/board-games-jf/surf-king-react/pull/199) contains the owner-reviewed visual direction, still on a development branch. The foundations and component toolkit are the current approved design reference, pending production adoption and regression validation. Auth, profile, play choices and developer destinations are incomplete story scenarios. Legal links open existing draft documents. No production adoption, merge or deployment has been authorized by this guide. Browser checks exist but exact-head results remain unverified. Consult the current PR and HANDOFF before continuing; do not treat approved visual direction as a completed release.
+
+Compact cards use the full inner width of the existing 48px command frame. Artwork fills the available area; when contextual energy is present, it occupies a separate aligned full-width row without overlap. Preserve the approved portrait focal point and the plain compact variant.

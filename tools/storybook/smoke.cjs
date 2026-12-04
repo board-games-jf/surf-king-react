@@ -585,6 +585,24 @@ async function main() {
             assert.deepEqual(await choices.locator('.sk-recovery-energy').allInnerTexts(), ['+1', '+3'])
             assert.equal(await page.locator('[data-compact-catalog] [data-card-variant="compact"]').count(), 15)
             assert.ok(await choices.evaluateAll(nodes => nodes.every(node => node.offsetWidth === 48 && node.offsetHeight === 48)))
+            const compactFaces = page.locator('[data-compact-catalog] [data-card-variant="compact"]')
+            for (const theme of ['Light', 'Dark']) {
+                await page.getByRole('button', { name: theme, exact: true }).click()
+                for (const group of [choices, compactFaces]) {
+                    assert.ok(await group.evaluateAll(nodes => nodes.every(node => {
+                        const outer = node.getBoundingClientRect()
+                        const art = node.querySelector('.sk-recovery-art').getBoundingClientRect()
+                        const image = node.querySelector('img').getBoundingClientRect()
+                        const effect = node.querySelector('.sk-recovery-energy')?.getBoundingClientRect()
+                        const aligned = Math.abs(art.left - image.left) < 1 && Math.abs(art.width - image.width) < 1 &&
+                            Math.abs(art.height - image.height) < 1 && art.width >= outer.width - 6
+                        return aligned && (effect ? Math.abs(effect.width - art.width) < 1 &&
+                            Math.abs(effect.left - art.left) < 1 && effect.top >= art.bottom &&
+                            effect.top - art.bottom <= 2 && effect.bottom <= outer.bottom
+                            : art.height >= outer.height - 6)
+                    })), 'Compact artwork fills the inset and optional energy uses a separate aligned full-width row')
+                }
+            }
         })
         for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
             await open('Components/Cards', 'All R1 artwork', viewport, async page => {
@@ -1021,6 +1039,9 @@ async function main() {
                             'Recovery artwork and effect share the button centerline')
                     }
                     assert.ok(imageBox.y + imageBox.height <= effectBox.y, 'Recovery art and energy never overlap')
+                    assert.ok(imageBox.width >= bounds.width - 6 && Math.abs(effectBox.width - imageBox.width) <= 1 &&
+                        Math.abs(effectBox.x - imageBox.x) <= 1,
+                        'Recovery command artwork and external energy row fill the same inset')
                     assert.ok(Math.abs((imageBox.y + effectBox.y + effectBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
                         'The complete recovery stack is vertically centered')
                 }
