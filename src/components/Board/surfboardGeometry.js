@@ -15,3 +15,16 @@ export function surfboardGeometry(width, height) {
         stringer: `M${p(10,64)} H${x(350)}`,
     }
 }
+
+// All neighboring bands use the same curved boundary. Clamp the bend for
+// narrow controls and leave the outer edges to the original rail clip.
+export function surfboardBand(width, height, start, end) {
+    const bend = Math.min(height * .24, 18)
+    const a = Math.max(0, Math.min(width, start))
+    const b = Math.max(a, Math.min(width, end))
+    const curve = x => x === 0 || x === width ? x : x + bend
+    return {
+        path: `M${a} 0 H${b} Q${curve(b)} ${height / 2} ${b} ${height} H${a} Q${curve(a)} ${height / 2} ${a} 0Z`,
+        seam: b === width ? null : `M${b} 0 Q${curve(b)} ${height / 2} ${b} ${height}`,
+    }
+}

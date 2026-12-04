@@ -742,7 +742,20 @@ export default function R1Controls({
                 setReopenedDice(diceKey)
                 setDismissedDice(null)
             }}>
-            <FeedbackIcon kind="dice" />
+            {surfboard ? <svg className="r1-feedback-icon sk-surfboard-die" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                <path d="M32 3 60 19 32 35 4 19Z" fill="#fff9e7"/>
+                <path d="M4 19 32 35V61L4 45Z" fill="#e9e2d0"/>
+                <path d="M32 35 60 19V45L32 61Z" fill="#c6d9d4"/>
+                <g fill="#096875">
+                    <ellipse cx="32" cy="12" rx="4" ry="2.5"/><ellipse cx="18" cy="20" rx="4" ry="2.5"/>
+                    <ellipse cx="46" cy="20" rx="4" ry="2.5"/><ellipse cx="32" cy="28" rx="4" ry="2.5"/>
+                    <ellipse cx="18" cy="40" rx="3.5" ry="5" transform="rotate(-28 18 40)"/>
+                    <ellipse cx="42" cy="39" rx="3.5" ry="5" transform="rotate(28 42 39)"/>
+                    <ellipse cx="52" cy="32" rx="3.5" ry="5" transform="rotate(28 52 32)"/>
+                    <ellipse cx="42" cy="51" rx="3.5" ry="5" transform="rotate(28 42 51)"/>
+                    <ellipse cx="52" cy="44" rx="3.5" ry="5" transform="rotate(28 52 44)"/>
+                </g>
+            </svg> : <FeedbackIcon kind="dice" />}
         </button>
     )
     const compactSwap = !!swapChoice && !showDice
@@ -1224,6 +1237,7 @@ export default function R1Controls({
                             <div className="r1-turn-progress" aria-label="Turn progress">
                                 <div className="r1-turn-summary">
                                     {!surfboard && handCard}
+                                    {surfboard && reopenDiceButton}
                                     {(!surfboard || dropOverlay || (!dropDisabled && !selection)) && <button
                                         type="button"
                                         className="r1-drop-shortcut"
@@ -1250,7 +1264,7 @@ export default function R1Controls({
                                         {surfboard ? <img className="sk-attack-command-art" src={attackCommandArt} alt="" draggable={false}/> : <FeedbackIcon kind="dropIn" />}
                                         {!surfboard && <span className="sk-compact-control-label">Drop In</span>}
                                     </button>}
-                                    {reopenDiceButton}
+                                    {!surfboard && reopenDiceButton}
                                     {(!surfboard || moveLabel !== 'End turn') && finishButton}
                                 </div>
                                 <div className="r1-turn-guidance">

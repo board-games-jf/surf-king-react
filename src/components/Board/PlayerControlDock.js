@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
-import { surfboardGeometry } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand } from './surfboardGeometry'
 import attackCommandArt from '../../assets/cards/r1/attack-command.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
@@ -15,31 +15,47 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const railClip = 'surfboard-rail-' + useId().replace(/:/g, '')
     const tail = Math.min(w, Math.max(0, tailEnd))
     const nose = Math.min(w, Math.max(0, noseStart ?? w))
+    const bands = [
+        ...(tail > 0 ? [{ kind: 'tail', start: 0, end: tail }] : []),
+        ...commands,
+        ...(nose < w ? [{ kind: 'nose', start: nose, end: w }] : []),
+    ].map(band => ({ ...band, ...surfboardBand(w, h, band.start, band.end) }))
+    const id = name => railClip + '-' + name
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-            <defs><clipPath id={railClip}><path d={rail}/></clipPath></defs>
-            <path className="sk-surfboard-outline" d={outline}/>
-            <path className="sk-surfboard-stringer" d={stringer}/>
-            {/* Each endcap is the original inner rail, cropped to its slot.
-                The button is transparent so no second shape fights the deck. */}
-            {tail > 0 && <svg className="sk-surfboard-tail-cap" x="0" y="0" width={tail} height={h}
-                viewBox={`0 0 ${tail} ${h}`} overflow="hidden">
-                <path className="sk-surfboard-tail-fill" d={rail}/>
-            </svg>}
-            {commands.map(({ kind, start, end }) => <svg key={kind}
-                className="sk-surfboard-command-cap" data-command={kind} x={start} y="0" width={end-start} height={h}
-                viewBox={`${start} 0 ${end-start} ${h}`} overflow="hidden">
-                <path className="sk-surfboard-command-fill" d={rail}/>
-                {kind === 'attack' && <image className="sk-surfboard-attack-fill"
-                    href={attackCommandArt} x={start} y={0}
-                    width={end-start} height={h} preserveAspectRatio="xMaxYMid slice"
-                    clipPath={`url(#${railClip})`}/>}
-            </svg>)}
-            {nose < w && <svg className="sk-surfboard-nose-cap" x={nose} y="0" width={w-nose} height={h}
-                viewBox={`${nose} 0 ${w-nose} ${h}`} overflow="hidden">
-                <path className="sk-surfboard-nose-fill" d={rail}/>
-            </svg>}
+            <defs>
+                <clipPath id={railClip}><path d={rail}/></clipPath>
+                <linearGradient id={id('rim')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#fff8e4"/><stop offset=".48" stopColor="#f9e6bd"/><stop offset="1" stopColor="#c49154"/>
+                </linearGradient>
+                <linearGradient id={id('ivory')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#fff5d8"/><stop offset=".49" stopColor="#f9e6b7"/><stop offset=".51" stopColor="#eed19c"/><stop offset="1" stopColor="#fff0ca"/>
+                </linearGradient>
+                <linearGradient id={id('ocean')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#087c89"/><stop offset=".49" stopColor="#076772"/><stop offset=".51" stopColor="#075964"/><stop offset="1" stopColor="#08727f"/>
+                </linearGradient>
+                {bands.map(band => <clipPath key={band.kind} id={id(band.kind)}><path d={band.path}/></clipPath>)}
+            </defs>
+            <path className="sk-surfboard-outline" d={outline} fill={`url(#${id('rim')})`}/>
+            <g clipPath={`url(#${railClip})`}>
+                <path d={rail} fill={`url(#${id('ocean')})`}/>
+                {bands.map(band => {
+                    const { kind, start, end, seam } = band
+                    const cap = kind === 'tail' || kind === 'nose' ? kind : 'command'
+                    const fill = kind === 'attack' ? '#c72e23' : `url(#${id(cap === 'command' ? 'ocean' : 'ivory')})`
+                    return <g key={kind} className={`sk-surfboard-${cap}-cap`} data-command={kind}
+                        data-band-start={start} data-band-end={end} clipPath={`url(#${id(kind)})`}>
+                        <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={fill}/>
+                        {kind === 'attack' && <image className="sk-surfboard-attack-fill"
+                            href={attackCommandArt} x={start} y={0}
+                            width={Math.min(w - start, end - start + 18)} height={h}
+                            preserveAspectRatio="xMaxYMid slice"/>}
+                        {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
+                    </g>
+                })}
+                <path className="sk-surfboard-stringer" d={stringer}/>
+            </g>
             <path className="sk-surfboard-rail" d={rail}/>
         </svg>
     </div>

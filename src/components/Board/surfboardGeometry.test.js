@@ -1,4 +1,4 @@
-import { surfboardGeometry } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -19,4 +19,14 @@ test('expansion changes the middle span, not the height or curvature of the ends
     expect(b[10] - a[10]).toBe(160)
     expect(a.slice(-8)).toEqual(b.slice(-8))
     expect(small.height).toBe(large.height)
+})
+
+test('adjacent surfboard bands share a curved seam at every density', () => {
+    for (const height of [60, 72, 90, 108]) {
+        const a = surfboardBand(360, height, 0, 100)
+        const b = surfboardBand(360, height, 100, 180)
+        expect(a.seam).toBe(`M100 0 Q${100 + Math.min(height * .24, 18)} ${height / 2} 100 ${height}`)
+        expect(b.path).toContain(`H100 Q${100 + Math.min(height * .24, 18)} ${height / 2} 100 0Z`)
+        expect(surfboardBand(360, height, 180, 360).seam).toBeNull()
+    }
 })

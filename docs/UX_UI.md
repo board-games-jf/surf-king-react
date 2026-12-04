@@ -15,7 +15,7 @@ Opening Surf King should feel like arriving at a peaceful tropical beach, not vi
 
 ### Hybrid artwork and geometry (SK-DEC-115)
 
-Prioritize artistic quality over an SVG-only requirement. Keep illustrated art as optimized, provenance-tracked WebP where appropriate; use SVG/CSS for geometry, frames, semantic symbols and clipping, and React for interaction. Reuse the approved source art rather than approximating it with simplified paths. Art assets must omit baked control frames, labels and interaction states; use component-specific focal crops without stretching. Review actual rendered components at their intended sizes. The first application is the dedicated Attack command; do not redesign the other commands or surfboard as part of this change.
+Prioritize artistic quality over an SVG-only requirement. Keep illustrated art as optimized, provenance-tracked WebP where appropriate; use SVG/CSS for geometry, frames, semantic symbols and clipping, and React for interaction. Reuse the approved source art rather than approximating it with simplified paths. Art assets must omit baked control frames, labels and interaction states; use component-specific focal crops without stretching. Review actual rendered components at their intended sizes. The first application was the dedicated Attack command. The owner subsequently supplied the complete ivory/turquoise surfboard reference: use curved shared seams, a warm rim, ivory inventory and finish sections, dimensional Dice before the wider illustrated Attack section, and the original card reverse/count. Preserve intrinsic sizing, all existing commands and interaction states. Exact rendered fidelity remains subject to review.
 
 ### Bidirectional responsiveness (SK-DEC-114)
 

@@ -83,8 +83,7 @@ async function assertSurfboardCore(dock) {
         const caps = [...el.querySelectorAll('.sk-surfboard-tail-cap, .sk-surfboard-nose-cap')]
         return {
             sameRail: caps.every(cap => cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
-                cap.viewBox.baseVal.x === cap.x.baseVal.value && cap.viewBox.baseVal.width === cap.width.baseVal.value &&
-                cap.height.baseVal.value === view.height),
+                cap.hasAttribute('clip-path') && Number(cap.dataset.bandEnd) > Number(cap.dataset.bandStart)),
             count: caps.length,
             expected: Number(!!el.querySelector('.sk-surfboard-inventory')) + Number(!!el.querySelector('.sk-surfboard-finish')),
             transparent: [...el.querySelectorAll('.sk-surfboard-inventory button, .sk-surfboard-finish button')]
@@ -100,9 +99,8 @@ async function assertSurfboardCore(dock) {
         return [...el.querySelectorAll('.sk-surfboard-command-cap')].map(cap => {
             const button = el.querySelector(cap.dataset.command === 'attack' ? 'button.r1-drop-shortcut' : 'button.r1-reopen-dice')
             return !!button && cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
-                cap.height.baseVal.value === deck.viewBox.baseVal.height &&
-                cap.viewBox.baseVal.height === deck.viewBox.baseVal.height &&
-                cap.width.baseVal.value >= button.getBoundingClientRect().width - 1 &&
+                cap.hasAttribute('clip-path') &&
+                Number(cap.dataset.bandEnd) - Number(cap.dataset.bandStart) >= button.getBoundingClientRect().width - 1 &&
                 getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)' &&
                 getComputedStyle(button).borderTopWidth === '0px' &&
                 getComputedStyle(button).borderRadius === '0px' &&
@@ -1065,6 +1063,10 @@ async function main() {
                     if (viewport.width >= 1200) {
                         await dock.locator('.sk-surfboard-command-cap[data-command="dice"]').waitFor({ state: 'attached' })
                         assert.equal(await dock.locator('.sk-surfboard-command-cap[data-command="attack"]').count(), await drop.count())
+                        if (await drop.count()) {
+                            const diceBox = await dice.boundingBox(), attackBox = await drop.boundingBox()
+                            assert.ok(diceBox.x < attackBox.x && attackBox.width > diceBox.width, 'Dice precedes the wider illustrated Attack band')
+                        }
                         const commandHeight = await dice.evaluate(el => el.offsetHeight)
                         assert.equal(commandHeight, await dock.locator('.sk-surfboard-finish button').evaluate(el => el.offsetHeight))
                     }
