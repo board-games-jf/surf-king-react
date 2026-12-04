@@ -109,6 +109,23 @@ export const Backs = {
         <Panel><h2>Compact face and back · 48px</h2><div className="sk-next-row">
             <R1Card name="Amulet" variant="compact"/><R1Card side="back" variant="compact"/>
         </div></Panel>
-        <p>Both backs reuse the original Surf King card-back artwork. No hidden card information is rendered.</p>
+        <p>Both backs reuse the approved full-bleed crown and wave artwork. No hidden card information is rendered.</p>
+    </main></Shell>,
+}
+
+export const RecoveryArtwork = {
+    name: 'Recovery artwork',
+    parameters: { controls: { disable: true } },
+    render: () => <Shell><main className="sk-next-content">
+        <h1>Recovery across variants</h1>
+        <p>Free action, not in the deck. One approved illustration; no energy baked into the image.</p>
+        <Panel><h2>Full face and thumbnail</h2><div className="sk-next-cards" data-recovery-variants>
+            <R1Card name={freeActionCard}/>
+            <div className="r1-received-card"><R1Card name={freeActionCard} variant="thumbnail"/><span>Recovery</span></div>
+        </div></Panel>
+        <Panel><h2>Compact with and without contextual energy</h2><div className="sk-next-row" data-recovery-compact-variants>
+            <R1Card name={freeActionCard} variant="compact"/>
+            <R1Card name={freeActionCard} variant="compact" energy={1}/>
+        </div></Panel>
     </main></Shell>,
 }

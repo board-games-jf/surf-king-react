@@ -36,7 +36,7 @@ import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } fr
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
 import R1CardBadges from './R1CardBadges'
-import cardBack from '../../assets/cards/r1/cardback.webp'
+import cardBack from '../../assets/cards/r1/cardback-full.webp'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
 

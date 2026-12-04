@@ -620,13 +620,42 @@ async function main() {
                 for (const back of await backs.all()) {
                     assert.equal(await back.locator('.sk-card-family, .sk-recovery-energy, strong').count(), 0)
                     assert.equal(await back.getAttribute('aria-label'), 'Card back')
-                    assert.ok(await back.locator('img').evaluate(async img => { await img.decode(); return img.src.includes('cardback') }))
+                    assert.ok(await back.locator('img').evaluate(async img => {
+                        await img.decode()
+                        const style = getComputedStyle(img)
+                        const inner = img.getBoundingClientRect()
+                        const frame = img.parentElement.getBoundingClientRect()
+                        return img.naturalWidth === 750 && img.naturalHeight === 1050 &&
+                            style.objectFit === 'cover' && inner.width >= frame.width - 10 &&
+                            inner.height >= frame.height - 10 && img.src.includes('cardback-full')
+                    }))
                     const box = await back.boundingBox()
                     const compact = await back.getAttribute('data-card-variant') === 'compact'
                     assert.ok(compact ? box.width === 48 && box.height === 48 : Math.abs(box.width / box.height - 5 / 7) < .02)
                 }
             }
         })
+        for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
+            await open('Components/Cards', 'Recovery artwork', viewport, async page => {
+                const variants = page.locator('[data-recovery-variants] img, [data-recovery-compact-variants] img')
+                await variants.first().waitFor()
+                assert.equal(await variants.count(), 4)
+                for (const theme of ['Light', 'Dark']) {
+                    await page.getByRole('button', { name: theme, exact: true }).click()
+                    const art = await variants.evaluateAll(async nodes => {
+                        await Promise.all(nodes.map(img => img.decode()))
+                        return nodes.map(img => ({ src: img.src, width: img.naturalWidth, height: img.naturalHeight,
+                            position: getComputedStyle(img).objectPosition }))
+                    })
+                    assert.equal(new Set(art.map(img => img.src)).size, 1)
+                    assert.ok(art.every(img => img.width === 720 && img.height === 710))
+                    assert.equal(art[3].position, '50% 0%')
+                    assert.equal(await page.locator('[data-recovery-variants] .sk-recovery-energy').count(), 0)
+                    assert.equal(await page.locator('[data-recovery-compact-variants] .sk-recovery-energy').innerText(), '+1')
+                    await assertUniformCards(page.locator('[data-recovery-variants] .r1-card-view'), 1)
+                }
+            })
+        }
         for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
             await open('Components/Cards', 'All R1 artwork', viewport, async page => {
                 const cards = page.locator('[data-card-category] .r1-card-view')

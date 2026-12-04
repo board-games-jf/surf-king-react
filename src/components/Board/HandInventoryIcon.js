@@ -1,6 +1,6 @@
 import React from 'react'
 import { FeedbackIcon } from './r1FeedbackVisuals'
-import cardBack from '../../assets/cards/r1/cardback.webp'
+import cardBack from '../../assets/cards/r1/cardback-full.webp'
 
 // The same hand affordance is used while acting and while inspecting a
 // private hand. The decorative artwork never reveals card identities.

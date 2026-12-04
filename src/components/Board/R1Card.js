@@ -1,14 +1,15 @@
 import React from 'react'
-import { resolveCardArt, resolveCardTone } from './r1CardArt'
+import { resolveCardArt, resolveCardTone, freeActionCard } from './r1CardArt'
 import CardCategoryIcon from './CardCategoryIcon'
 import { FeedbackIcon } from './r1FeedbackVisuals'
-import cardBack from '../../assets/cards/r1/cardback.webp'
+import cardBack from '../../assets/cards/r1/cardback-full.webp'
 
 // One visual identity, independent of deck membership or action permissions.
 export default function R1Card({ name, variant = 'full', side = 'front', interactive = false, className = '', description, energy, children, ...props }) {
     const back = side === 'back'
     const tone = back ? undefined : resolveCardTone(name)
     const artwork = back ? cardBack : resolveCardArt(name)
+    const artKey = !back && name === freeActionCard ? 'recovery' : undefined
     if (variant === 'thumbnail') {
         return <img className={'r1-card-thumbnail ' + className} src={artwork} alt={back ? 'Card back' : ''} draggable={false} {...props} />
     }
@@ -25,7 +26,7 @@ export default function R1Card({ name, variant = 'full', side = 'front', interac
     if (variant === 'compact') {
         return <Tag {...props} type={interactive ? 'button' : undefined}
             aria-label={props['aria-label'] || name}
-            className={('sk-card-compact ' + className).trim()} data-card-variant="compact" data-card-tone={tone}>
+            className={('sk-card-compact ' + className).trim()} data-card-variant="compact" data-card-tone={tone} data-card-art={artKey}>
             {energy != null ? <span className="sk-compact-card-header" aria-hidden="true">
                 {family}
                 <span className="sk-recovery-energy"><FeedbackIcon kind="energy"/>{energy > 0 ? '+' : ''}{energy}</span>
@@ -39,7 +40,7 @@ export default function R1Card({ name, variant = 'full', side = 'front', interac
     }
     return (
         <Tag {...props} type={interactive ? 'button' : undefined}
-            className={('r1-card-view ' + className).trim()} data-card-tone={tone}>
+            className={('r1-card-view ' + className).trim()} data-card-tone={tone} data-card-art={artKey}>
             {children}
             <img className="r1-card-art" src={artwork} alt="" draggable={false} />
             {family}
