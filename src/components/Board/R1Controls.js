@@ -21,7 +21,7 @@ import {
     r1MaxAttackDice,
     MAX_ENERGY,
 } from '../../game/r1/SurfKingR1'
-import { HexBadge, CardEffects, FeedbackIcon, VisualCardExplanation } from './r1FeedbackVisuals'
+import { HexBadge, CardEffects, FeedbackIcon, VisualCardExplanation, VisualReason } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
 import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
@@ -40,6 +40,7 @@ import { describeR1Card as describeCard } from './r1CardDescriptions'
 import cardBack from '../../assets/cards/r1/cardback-full.webp'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 import SurfboardDiceIcon from './SurfboardDiceIcon'
+import DiceFace from './DiceFace'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
 
@@ -47,26 +48,6 @@ export { r1SelectionTargets } from './r1TargetHighlight'
 
 export { default as PlayerIcon } from './PlayerIcon'
 
-const DIE_PIPS = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8],
-}
-
-function DiceFace({ value, lost }) {
-    return (
-        <span className="r1-die" data-lost={lost} data-empty={value == null} aria-hidden="true">
-            {value == null
-                ? '–'
-                : Array.from({ length: 9 }, (_, index) => (
-                      <i key={index} className="r1-die-pip" data-visible={DIE_PIPS[value]?.includes(index) || false} />
-                  ))}
-        </span>
-    )
-}
 
 function getDropResultPresentation(result, players) {
     if (!result || !Number.isInteger(result.attackerLoss) || !Number.isInteger(result.defenderLoss))
@@ -252,7 +233,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                         <FeedbackIcon kind="clock" /> Playing this card ends your turn.
                     </span>
                 )}
-                {feedback.reason && (
+                {feedback.reason && (visual ? <VisualReason reason={feedback.reason}/> :
                     <span className="r1-blocked-reason">
                         <FeedbackIcon kind="blocked" />
                         {feedback.reason}

@@ -8,6 +8,7 @@ import { describeR1Card } from './r1CardDescriptions'
 import { describeClassicCard } from './classicCardDescriptions'
 import { resolveCardTone } from './r1CardArt'
 import R1Card from './R1Card'
+import DiceFace from './DiceFace'
 import { FeedbackIcon, VisualFact, VisualDetails, VisualCardExplanation, visualText } from './r1FeedbackVisuals'
 import { DROP_IN_RANGE, DROP_IN_MIN_ENERGY, DROP_IN_MAX_DICE, MAX_HAND } from '../../game/r1/SurfKingR1'
 
@@ -128,15 +129,15 @@ function RulesReference({ G }) {
                 {i===0 && <div className="sk-visual-facts"><VisualFact kind="cards" label="optional"/></div>}
                 {i===1 && r1 && <><div className="sk-visual-facts"><VisualFact kind="clock" label="round2"/><VisualFact kind="energy">{DROP_IN_MIN_ENERGY}+</VisualFact><VisualFact kind="range" label="range" values={{n:DROP_IN_RANGE}}/><VisualFact kind="target" label="standing"/><VisualFact kind="shield" label="unprotected"/><VisualFact kind="dice">1–{DROP_IN_MAX_DICE}</VisualFact></div>
                     <div className="sk-rule-dice-example" aria-label={visualText('diceExample')}>
-                        <div><small>{visualText('attacker')}</small><span className="sk-example-dice"><b>6</b><b>2</b></span><VisualFact kind="energy" tone="bad">−1</VisualFact></div>
-                        <div><small>{visualText('defender')}</small><span className="sk-example-dice"><b>4</b><b>3</b></span><VisualFact kind="energy" tone="bad">−1</VisualFact></div>
+                        <div><small>{visualText('attacker')}</small><span className="sk-example-dice" aria-label="6, 2"><DiceFace value={6}/><DiceFace value={2} lost/></span><VisualFact kind="energy" tone="bad">−1</VisualFact></div>
+                        <div><small>{visualText('defender')}</small><span className="sk-example-dice" aria-label="4, 3"><DiceFace value={4} lost/><DiceFace value={3}/></span><VisualFact kind="energy" tone="bad">−1</VisualFact></div>
                         <VisualFact kind="shield" label="tie"/>
                     </div></>}
                 {i===2 && <div className="sk-rule-flow"><VisualFact kind="range" label="hex"/><FeedbackIcon kind="move"/><VisualFact kind="flag" label="beach"/></div>}
                 <VisualDetails><p>{t(copy)}</p>{i===1 && r1 && <><p>{t('diceExample')}</p><p>{t('conquest')}</p></>}</VisualDetails>
                 </div></li>)}</ol></section>
             <section><h3>{t('energy')}</h3><div className="sk-rule-flow"><VisualFact kind="energy" label="cap" values={{n:editionEnergyCap(G||{})}}/><VisualFact kind="energy">0</VisualFact><FeedbackIcon kind="move"/><VisualFact kind="warning" label="fall" tone="bad"/></div>
-                {r1 && <div className="sk-rule-flow"><VisualFact kind="warning" label="fallen"/><FeedbackIcon kind="move"/><VisualFact kind="energy" tone="good">+1</VisualFact><VisualFact kind="cards" tone="good">+3</VisualFact></div>}
+                {r1 && <div className="sk-rule-flow"><VisualFact kind="warning" label="fallen"/><FeedbackIcon kind="move"/><VisualFact kind="energy" tone="good">+1 · {visualText('free')}</VisualFact><span>{visualText('or')}</span><VisualFact kind="energy" tone="good">+3 · Lifeguard float</VisualFact></div>}
                 <VisualDetails><p>{t('energyCap',{cap:editionEnergyCap(G||{})})} {t('fallen')}</p>{r1 && <p>{t('r1Recover')}</p>}</VisualDetails>
             </section>
         </div> : <div className="sk-rules-library">

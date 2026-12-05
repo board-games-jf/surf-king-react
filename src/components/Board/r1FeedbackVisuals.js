@@ -110,7 +110,28 @@ const visualLabels = {
     "round": "Round order",
     "last": "Last standing",
     "fall": "Fall",
-    "recovery": "Recovery"
+    "recovery": "Recovery",
+    "or": "or",
+    "free": "Free recovery",
+    "noStanding": "No standing rivals",
+    "noPlacement": "No valid placement",
+    "noHazard": "No adjacent hazard",
+    "noRival": "No rival within {n} hexes",
+    "needEnergy": "Needs {n} energy",
+    "recoverFirst": "Recover first",
+    "protectedRivals": "Rivals protected",
+    "finishMoves": "Finish movement first",
+    "cardUsed": "Card phase closed",
+    "matchFinished": "Match finished",
+    "swapFirst": "Resolve position choice",
+    "own": "Own",
+    "target": "Target",
+    "noLoss": "No extra loss",
+    "clear": "Clear water",
+    "fallRisk": "Fall risk",
+    "safe": "Safe landing",
+    "finish": "Finish",
+    "oneHex": "1 hex"
 }
 export function visualText(key, values = {}) {
     const fallback = Object.entries(values).reduce((s,[k,v]) => s.replace('{'+k+'}',v),visualLabels[key])
@@ -133,7 +154,7 @@ export function visualCardFacts(G, name) {
     const good = n => amount('+'+n,'good')
     const bad = n => amount('−'+n,'bad')
     const range = r1 ? (name === 'Change' ? CHANGE_RANGE : r1AttackRange(G,name) || r1PlacementRange(G,name) || (name === 'Jumping' ? 1 : 0)) : 0
-    const reach = range ? [f('range','range',{n:range})] : []
+    const reach = range ? [f('range',range===1?'oneHex':'range',{n:range})] : []
     const self = f('target','self'), rival = f('target','rival')
     const max = f('energy','cap',{n:cap})
     const place = f('range','place'), entry = f('move','entry')
@@ -163,6 +184,41 @@ export function visualCardFacts(G, name) {
         default: return []
     }
 }
+// Summaries of known engine reasons. Unrecognized or more specific reasons
+// remain visible verbatim; never infer that an action is available.
+export function visualReasonFact(reason) {
+    const known = {
+        'Attacks unlock in round 2.': ['clock','round2'],
+        'Only usable after falling.': ['warning','fallen'],
+        'Recover before playing this card.': ['warning','recoverFirst'],
+        'Recover before attacking.': ['warning','recoverFirst'],
+        'Energy already full (5/5).': ['energy','full'],
+        'Your swap already used your movement.': ['move','movementUsed'],
+        'Movement already used.': ['move','movementUsed'],
+        'No unoccupied adjacent hazard.': ['range','noHazard'],
+        'Nearby opponents are fallen or finished.': ['target','noStanding'],
+        'Nearby standing opponents are protected by Amulet.': ['shield','protectedRivals'],
+        'Nearby standing opponents are protected by Amulet or Hang Loose.': ['shield','protectedRivals'],
+        'Complete Surf Current movement first.': ['move','finishMoves'],
+        'Card phase is over.': ['cards','cardUsed'],
+        'Play at most one card per turn.': ['cards','cardUsed'],
+        'Match finished.': ['flag','matchFinished'],
+        'Choose whether to swap positions first.': ['move','swapFirst'],
+    }
+    const match = /^No opponent within (\d+) hexes\.$/.exec(reason || '')
+    if (match) return {kind:'range',label:'noRival',values:{n:Number(match[1])}}
+    if (reason === 'Drop In requires at least 2 energy.') return {kind:'energy',label:'needEnergy',values:{n:2}}
+    if (reason?.startsWith('No free obstacle-free course hex within ')) return {kind:'range',label:'noPlacement'}
+    const fact = known[reason]
+    return fact ? {kind:fact[0],label:fact[1]} : null
+}
+export function VisualReason({ reason }) {
+    const fact = visualReasonFact(reason)
+    if (!fact) return <span className="r1-blocked-reason"><FeedbackIcon kind="blocked"/>{reason}</span>
+    return <details className="sk-visual-details sk-visual-reason">
+        <summary title={reason}><VisualFact {...fact} tone="bad"/></summary><div>{reason}</div>
+    </details>
+}
 export function VisualCardExplanation({ G, name, description }) {
     const facts = visualCardFacts(G,name)
     if (!facts.length) return <p>{description}</p>
@@ -188,11 +244,23 @@ export function CardEffects({ name, G = {}, visual = false }) {
         {r1AttackRange(G, name) && <span className="r1-effect-note">Min. 1 energy</span>}
     </div>
 }
-export function HexEffects({ info }) {
+export function HexEffects({ info, visual = false }) {
     const safe = info.entry.startsWith('Safe landing')
     const effects = { Shark: ['energy', '−2 energy', 'bad'], Stone: ['energy', '−1 · Once', 'bad'], Storm: ['energy', '−1 energy', 'bad'], Island: ['energy', '+2 energy', 'good'], Cyclone: ['swirl', 'Random redirect'], Beach: ['flag', 'Finish'] }
     const effect = info.edition === 'classic' && info.title === 'Stone' ? ['blocked', 'Blocks movement', 'bad'] :
         safe ? ['shield', 'Safe landing', 'good'] : effects[info.title]
+    if (visual) {
+        const labels = {Shark:'−2',Stone:'−1',Storm:'−1',Island:'+2'}
+        return <div className="r1-effect-row sk-visual-facts">
+            {safe ? <VisualFact kind="shield" label="safe" tone="good"/> :
+                info.edition==='classic' && info.title==='Stone' ? <VisualFact kind="blocked" label="block" tone="bad"/> :
+                info.title==='Cyclone' ? <VisualFact kind="swirl" label="redirect"/> :
+                info.title==='Beach' ? <VisualFact kind="flag" label="finish"/> :
+                labels[info.title] ? <><VisualFact kind="energy" tone={info.title==='Island'?'good':'bad'}>{labels[info.title]}<span className="r1-sr-only"> {visualText('energy')}</span></VisualFact>{info.title==='Stone' && <VisualFact kind="clock" label="once"/>}</> :
+                !info.occupant && <VisualFact kind="wave" label="clear"/>}
+            {info.risk && <VisualFact kind="warning" label="fallRisk" tone="bad"/>}
+        </div>
+    }
     return <div className="r1-effect-row">
         {effect && <EffectChip kind={effect[0]} tone={effect[2]}>{effect[1]}</EffectChip>}
         {!effect && !info.occupant && <EffectChip kind="wave">Clear water</EffectChip>}

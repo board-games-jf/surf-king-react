@@ -3,9 +3,11 @@ import { hexNumber } from '../../map/layout/hexNumber'
 import { HEX_CAPACITY } from '../../game/r1/SurfKingR1'
 import PlayerIcon from './PlayerIcon'
 import EnergyMeter from './EnergyMeter'
-import { HexEffects, FeedbackIcon, terrainArt, compactHexAction } from './r1FeedbackVisuals'
+import { useSurfboardHud } from './PlayerControlDock'
+import { HexEffects, FeedbackIcon, terrainArt, compactHexAction, VisualDetails } from './r1FeedbackVisuals'
 
 export default function HexInspectionBody({ hexFeedback, expanded = false }) {
+    const visual = useSurfboardHud()
     const capacity = hexFeedback.capacity ?? HEX_CAPACITY
     const singleAmuletBlock =
         hexFeedback?.occupants?.length === 1 &&
@@ -37,8 +39,10 @@ export default function HexInspectionBody({ hexFeedback, expanded = false }) {
                 )}
                 <div className="r1-hex-element-body">
                     <strong>{hexFeedback.title}</strong>
-                    <HexEffects info={hexFeedback} />
-                    {hexFeedback.entry && <span className="r1-hex-entry">{hexFeedback.entry}</span>}
+                    <HexEffects info={hexFeedback} visual={visual} />
+                    {hexFeedback.entry && (visual && ['Shark','Stone','Storm','Island','Cyclone','Beach'].includes(hexFeedback.title)
+                        ? <VisualDetails><span className="r1-hex-entry">{hexFeedback.entry}</span></VisualDetails>
+                        : <span className="r1-hex-entry">{hexFeedback.entry}</span>)}
                 </div>
             </div>
             {hexFeedback.occupants?.map((p) => (

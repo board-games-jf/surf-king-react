@@ -19,4 +19,13 @@
 .sk-rule-dice-example > div {display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
 .sk-rule-dice-example small {flex:1;min-width:65px;}
 .sk-example-dice {display:flex;gap:4px;}
-.sk-example-dice b {display:grid;place-items:center;width:25px;height:25px;border:1px solid #d5c9ad;border-radius:5px;background:#fff3dc;color:#093e53;font-size:15px;box-shadow:0 2px 0 #b9a98b;}
+.sk-example-dice .r1-die {
+    box-sizing:border-box;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;
+    width:28px;height:28px;padding:3px;border:1px solid #d5c9ad;border-radius:5px;background:#fff3dc;box-shadow:0 2px 0 #b9a98b;
+}
+.sk-example-dice .r1-die[data-lost='true'] {border-color:#b95440;background:#f8d4c5;}
+.sk-example-dice .r1-die-pip {width:4px;height:4px;}
+.sk-visual-reason summary {min-height:44px;}
+.sk-visual-reason summary .r1-effect-chip {display:inline-flex;white-space:normal;max-width:90%;}
+.sk-visual-reason > div {padding:4px 0;overflow-wrap:anywhere;}
+.sk-visual-details .r1-hex-entry {display:block;}

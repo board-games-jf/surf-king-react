@@ -714,10 +714,15 @@ async function main() {
                 await utility.getByRole('button',{name:'Rules',exact:true}).click()
                 const rules = shell.getByRole('region',{name:'Rules',exact:true})
                 await rules.waitFor()
-                assert.ok((await rules.innerText()).includes('Maximum energy: ' + (edition === 'classic' ? 4 : 5)))
+                assert.ok((await rules.textContent()).includes('Maximum energy: ' + (edition === 'classic' ? 4 : 5)))
                 assert.ok((await rules.innerText()).includes(edition === 'classic' ? 'Classic' : edition === 'fixed' ? 'Fixed Board' : 'Dynamic Board'))
                 assert.equal(await rules.locator('.sk-rule-steps > li').count(),3)
                 assert.ok(await rules.locator('.sk-rule-flow').count() >= 3)
+                if (edition !== 'classic') {
+                    const dice = rules.locator('.sk-rule-dice-example .r1-die')
+                    assert.equal(await dice.count(),4)
+                    assert.deepEqual(await dice.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('[data-visible="true"]').length)),[6,2,4,3])
+                }
                 assert.equal(await rules.locator('.sk-visual-details[open]').count(),0)
                 await rules.locator('.sk-visual-details summary').first().click()
                 assert.equal(await rules.locator('.sk-visual-details[open]').count(),1)
@@ -1085,6 +1090,10 @@ async function main() {
                 await inspect.focus()
                 const detail = page.getByRole('status', { name: 'Card information' })
                 await detail.waitFor()
+                if (await detail.locator('.sk-visual-details summary').count()) {
+                    assert.ok(await detail.locator('[data-card-effects] .r1-effect-chip').count() > 0)
+                    await detail.locator('.sk-visual-details summary').click()
+                }
                 assert.ok((await detail.locator('p').innerText()).trim().length > 0)
                 assert.notEqual(await detail.locator('p').innerText(), 'No effect description available for this card.')
                 await inspect.click()
@@ -1187,6 +1196,10 @@ async function main() {
                 assert.equal(await page.locator('.sk-next-match').getAttribute('data-theme'), theme)
                 assert.equal(await detail.evaluate(el => getComputedStyle(el).backgroundColor),
                     theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                if (await detail.locator('.sk-visual-details summary').count()) {
+                    assert.ok(await detail.locator('[data-card-effects] .r1-effect-chip').count() > 0)
+                    await detail.locator('.sk-visual-details summary').click()
+                }
                 assert.ok((await detail.locator('p').innerText()).trim().length > 0)
                 assert.notEqual(await detail.locator('p').innerText(), 'No effect description available for this card.')
                 await inspect.click()

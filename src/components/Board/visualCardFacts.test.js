@@ -1,4 +1,4 @@
-import { visualCardFacts } from './r1FeedbackVisuals'
+import { visualCardFacts, visualReasonFact } from './r1FeedbackVisuals'
 const fixed = {ruleset:'R1'}, dynamic = {ruleset:'R1',boardSize:34}, classic = {}
 test('visual facts preserve distinct edition effects and ranges', () => {
     const range = facts => facts.find(f => f.label==='range')?.values.n
@@ -12,4 +12,10 @@ test('visual facts preserve distinct edition effects and ranges', () => {
     expect(visualCardFacts(dynamic,'Hang loose').some(f=>f.value==='+1')).toBe(true)
     expect(visualCardFacts(fixed,'Hang loose').some(f=>f.value==='+1')).toBe(false)
     expect(visualCardFacts(undefined,'Tsunami')).toEqual([])
+})
+
+test('unavailable summaries use known rule reasons without guessing legality', () => {
+    expect(visualReasonFact('Attacks unlock in round 2.')).toEqual({kind:'clock',label:'round2'})
+    expect(visualReasonFact('No opponent within 4 hexes.')).toEqual({kind:'range',label:'noRival',values:{n:4}})
+    expect(visualReasonFact('A new engine reason.')).toBeNull()
 })
