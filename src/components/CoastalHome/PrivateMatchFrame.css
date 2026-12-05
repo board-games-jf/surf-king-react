@@ -1,13 +1,16 @@
-/* Keep the board mounted and give it the remaining real space after wrapping chrome. */
-.sk-live-private-match { position:relative; display:grid; grid-template-rows:auto minmax(320px,1fr) auto; height:100dvh; min-width:0; overflow:auto; background:var(--sk-next-canvas); color:var(--sk-next-text); }
-.sk-online-match-status, .sk-online-match-navigation { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:var(--sk-next-surface); color:var(--sk-next-text); min-width:0; overflow-wrap:anywhere; }
-.sk-online-match-status { border-bottom:1px solid var(--sk-next-edge); }
-.sk-online-match-navigation { border-top:1px solid var(--sk-next-edge); }
-.sk-online-match-status h1, .sk-online-match-status p { margin:0; font-size:14px; }
-.sk-online-match-status .sk-next-notice { padding:6px 10px; font-size:14px; }
-.sk-online-match-navigation .sk-next-action { font-size:14px; padding:8px 12px; }
-.sk-online-match-navigation small { flex:1 1 200px; color:var(--sk-next-muted); }
-.sk-online-match-body { min-width:0; min-height:320px; position:relative; }
+/* A live board owns the viewport. Only the unavailable state needs inline recovery actions. */
+.sk-live-private-match { position:relative; height:100dvh; min-width:0; overflow:auto; background:var(--sk-next-canvas); color:var(--sk-next-text); }
+.sk-online-match-body { min-width:0; height:100%; min-height:320px; position:relative; }
 .sk-online-match-body > .sk-online-history-board, .sk-online-match-body .surf-match, .sk-online-match-body > .sk-match-result-screen { height:100%; min-height:320px; }
-.sk-online-match-unavailable { box-sizing:border-box; width:min(100%,560px); margin:16px auto; }
-.sk-online-match-unavailable h2, .sk-online-match-unavailable p { margin:0; }
+.sk-online-match-unavailable { box-sizing:border-box; width:min(calc(100% - 24px),560px); margin:0 auto; display:grid; gap:10px; padding:16px; }
+.sk-online-match-unavailable :is(h1,h2,p) { margin:0; overflow-wrap:anywhere; }
+.sk-online-match-unavailable h1 { font-size:1.15rem; }
+.sk-online-match-unavailable h2 { font-size:1rem; }
+.sk-online-match-settings { display:grid; gap:8px; border-top:1px solid var(--sk-next-edge); padding-top:12px; min-width:0; overflow-wrap:anywhere; }
+.sk-online-match-settings p { margin:0; }
+.sk-online-match-actions { display:grid; gap:8px; min-width:0; }
+.sk-online-match-actions .sk-next-action { white-space:normal; overflow-wrap:anywhere; }
+.sk-online-result-utilities { position:absolute; z-index:20; top:max(8px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); }
+.sk-online-result-utilities .sk-roster-utilities { position:relative; }
+.sk-online-result-feedback { position:absolute; z-index:19; top:max(8px,env(safe-area-inset-top)); left:64px; right:8px; width:max-content; max-width:calc(100% - 72px); display:grid; gap:4px; pointer-events:none; }
+.sk-online-result-feedback:empty { display:none; }

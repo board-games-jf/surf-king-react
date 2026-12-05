@@ -1,6 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import SessionLiveBoard from './SessionLiveBoard'
+import { MatchChromeContext } from '../Board/MatchUtilities'
 import { createOnlineSession } from './createOnlineSession'
 
 jest.mock('./SessionBoard', () => function MockSessionBoard({ locked, state, viewMode, onViewModeChange }) {
@@ -94,4 +95,19 @@ test('rematch controls respect room capabilities, labels and connection lock in 
     expect(join).toHaveBeenCalledTimes(1)
     expect(winner.submit).not.toHaveBeenCalled()
     expect(loser.submit).not.toHaveBeenCalled()
+})
+
+test('online result keeps session settings and notices reachable without external navigation', () => {
+    const { session, submit } = client(1)
+    const refresh = jest.fn()
+    render(<MatchChromeContext.Provider value={{
+        settings: <button onClick={refresh}>Refresh match</button>,
+        feedback: <p role="status">Waiting for rematch</p>,
+    }}><SessionLiveBoard session={session} viewMode="2d"/></MatchChromeContext.Provider>)
+    expect(screen.getByText('Waiting for rematch')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Refresh match' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh match' }))
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(submit).not.toHaveBeenCalled()
 })
