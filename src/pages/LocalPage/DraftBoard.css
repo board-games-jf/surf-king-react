@@ -1,0 +1,57 @@
+/* Only the current draft chrome changes; the real board topology and terrain art are unchanged. */
+.sk-next-match .sk-draft-current {
+    height:100dvh; min-height:0; overflow:auto; overscroll-behavior:contain;
+    background:var(--sk-next-canvas); color:var(--sk-next-text);
+    padding:clamp(8px,2vh,28px) clamp(12px,3vw,48px) 76px;
+}
+.sk-next-match .sk-draft-current .sk-draft-layout {
+    width:100%; max-width:1280px; min-width:0;
+    grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+    gap:clamp(10px,2vw,24px); align-items:center;
+}
+.sk-next-match .sk-draft-current :is(.sk-draft-map,.sk-draft-panel) {
+    min-width:0; background:var(--sk-next-surface); color:var(--sk-next-text);
+    border:1px solid var(--sk-next-edge); box-shadow:0 6px 20px var(--sk-next-panel-shadow);
+}
+.sk-next-match .sk-draft-current .sk-draft-map { background:var(--sk-next-raised); }
+.sk-next-match .sk-draft-current .sk-draft-map svg.surf-hex-grid { height:clamp(140px,65dvh,650px); }
+.sk-next-match .sk-draft-current .sk-draft-panel { padding:clamp(12px,2vw,24px); }
+.sk-next-match .sk-draft-current .sk-draft-panel h1 { font-size:clamp(22px,3vw,34px); }
+.sk-next-match .sk-draft-current .sk-draft-panel p { overflow-wrap:anywhere; }
+.sk-next-match .sk-draft-current .sk-draft-order > span {
+    background:var(--sk-next-raised); color:var(--sk-next-text);
+    border:1px solid var(--sk-next-edge); flex-wrap:wrap;
+}
+.sk-next-match .sk-draft-current .sk-draft-order > span[data-current=true] {
+    background:var(--sk-next-selection); outline:2px solid var(--sk-next-selected-edge);
+}
+.sk-next-match .sk-draft-current .sk-draft-order .sk-bot-identity { white-space:normal; overflow-wrap:anywhere; }
+.sk-next-match .sk-draft-current .sk-draft-status { background:var(--sk-next-raised); color:var(--sk-next-text); }
+.sk-next-match .sk-draft-current .sk-draft-targets button {
+    background:var(--sk-next-surface); color:var(--sk-next-text); border-color:var(--sk-next-edge);
+    min-height:44px; min-width:44px;
+}
+.sk-next-match .sk-draft-current .sk-draft-targets button:disabled {
+    background:var(--sk-next-raised); color:var(--sk-next-muted); opacity:.75;
+}
+.sk-next-match .sk-draft-current .sk-draft-targets button:focus-visible,
+.sk-next-match .sk-draft-current .sk-bot-controls button:focus-visible {
+    outline:2px solid var(--sk-next-focus); outline-offset:2px;
+}
+.sk-next-match .sk-draft-current .sk-setup-caption { color:var(--sk-next-muted); }
+.sk-next-match .sk-draft-current .sk-bot-controls { background:var(--sk-next-surface); color:var(--sk-next-text); border-color:var(--sk-next-edge); }
+.sk-next-match .sk-draft-current .sk-bot-controls button {
+    min-width:44px; min-height:44px; background:var(--sk-next-raised);
+    color:var(--sk-next-text); border-color:var(--sk-next-edge);
+}
+.sk-next-match .sk-draft-current .sk-bot-controls button[aria-pressed=true] {
+    background:var(--sk-next-selection); border-color:var(--sk-next-selected-edge);
+}
+@media (max-width:680px) {
+    .sk-next-match .sk-draft-current .sk-draft-layout { grid-template-columns:minmax(0,1fr); max-width:640px; }
+    .sk-next-match .sk-draft-current .sk-draft-map svg.surf-hex-grid { height:clamp(128px,38dvh,400px); }
+}
+@media (max-height:520px) and (min-width:681px) {
+    .sk-next-match .sk-draft-current .sk-draft-layout { align-items:start; }
+    .sk-next-match .sk-draft-current .sk-draft-map svg.surf-hex-grid { height:clamp(120px,62dvh,300px); }
+}

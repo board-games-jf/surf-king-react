@@ -18,7 +18,7 @@ const mixedBorderPaths = getMixedTargetBorderPaths(radius).map(path => path.map(
 const halfWidth = Math.max(...BOARD_LAYOUT.map(({ x }) => Math.abs(x))) + radius + .06
 const halfDepth = Math.max(...BOARD_LAYOUT.map(({ z }) => Math.abs(z))) + halfHeight + .06
 
-const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellId, hoveredCellId, selectedCellId, getRef, activeCellIds, overlay }) => {
+const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellId, hoveredCellId, selectedCellId, getRef, activeCellIds, overlay, cellLabel }) => {
     const gridId = useId()
 
     return (
@@ -46,7 +46,7 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                             strokeWidth=".045"
                             style={style}
                             data-cell-id={id}
-                            aria-label={activeCellIds ? 'Hex ' + hexNumber(id, activeCellIds) + (id >= 49 ? ' · Finish' : '') : undefined}
+                            aria-label={cellLabel ? cellLabel(id) : activeCellIds ? 'Hex ' + hexNumber(id, activeCellIds) + (id >= 49 ? ' · Finish' : '') : undefined}
                             data-inspected={inspectedCellId === id ? 'true' : undefined}
                             onMouseEnter={() => onHexHover?.(id)}
                             onMouseLeave={() => onHexHover?.(null)}
