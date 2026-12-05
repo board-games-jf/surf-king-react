@@ -1,6 +1,6 @@
 import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import OnlineEntry from './index'
 import intl from 'react-intl-universal'
 import en from "../../../public/locales/en.json"
@@ -309,4 +309,41 @@ test('verified Join remains separate from creation and validates the invitation 
     fireEvent.click(screen.getByRole('button', { name: 'Join room' }))
     await waitFor(() => expect(roomRequest).toHaveBeenCalledWith(savedIdentity.subject, { action: 'join', invite }))
     expect(roomRequest.mock.calls.some(([, command]) => ['create', 'createSolo'].includes(command.action))).toBe(false)
+})
+
+test('host lobby uses the current revision for direct controller edits and Back preserves membership', async () => {
+    let room = {
+        id: 'lobby-room', revision: 3, viewerSeat: 0, hostSeat: 0,
+        setup: { numPlayers: 3, ruleset: 'adaptive', positions: 'random' },
+        canStart: false, canLeave: true, startSupported: true,
+        seats: [
+            { id: 0, controller: 'human', occupied: true, nickname: 'Google Name', ready: true },
+            { id: 1, controller: 'human', occupied: true, nickname: 'Friend', ready: true },
+            { id: 2, controller: 'hard', occupied: true, nickname: 'Bot', ready: true },
+        ],
+    }
+    const roomRequest = jest.fn(async (_subject, command) => {
+        if (command.action === 'mine') return { room }
+        if (command.action === 'setController') {
+            room = { ...room, revision: 4, seats: room.seats.map(seat => seat.id === 2
+                ? { ...seat, controller: 'easy' } : { ...seat, ready: false }) }
+            return { room }
+        }
+        throw Error('unexpected command')
+    })
+    mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest })
+    fireEvent.click(await screen.findByRole('button', { name: 'Play' }))
+    const group = await screen.findByRole('group', { name: 'Change controller: Player 3' })
+    expect(screen.queryByRole('group', { name: 'Change controller: Player 2' })).not.toBeInTheDocument()
+    const easy = within(group).getByRole('button', { name: 'Bot · Easy' })
+    fireEvent.click(within(group).getByRole('button', { name: 'Bot · Hard' }))
+    expect(roomRequest.mock.calls.some(([, command]) => command.action === 'setController')).toBe(false)
+    fireEvent.click(easy)
+    await waitFor(() => expect(roomRequest).toHaveBeenCalledWith(savedIdentity.subject,
+        { action: 'setController', roomId: room.id, revision: 3, seat: 2, controller: 'easy' }))
+    await waitFor(() => expect(easy).toHaveAttribute('aria-pressed', 'true'))
+    expect(screen.getByRole('button', { name: 'Ready', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to online profile' }))
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(roomRequest.mock.calls.some(([, command]) => command.action === 'leave')).toBe(false)
 })

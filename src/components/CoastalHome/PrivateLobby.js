@@ -12,7 +12,7 @@ export default function PrivateLobby({ room, invite, connected = true, busy = fa
     const readyCount = room.seats.filter(seat => seat.occupied && seat.ready).length
     const locked = !connected || busy
     const [copyResult, setCopyResult] = useState(null)
-    const copyStatus = copyResult?.invite === invite ? copyResult.status : ''
+    const copyStatus = copyResult && copyResult.invite === invite ? copyResult.status : ''
     const invitationInput = useRef(null)
     const command = (action, data = {}) => {
         if (!locked) onCommand({ action, roomId: room.id, revision: room.revision, ...data })

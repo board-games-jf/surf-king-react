@@ -354,5 +354,6 @@
     "ui.home.confirmLink": "Link your Guest profile to a Google account you control?",
     "ui.home.refreshSession": "Refresh session",
     "ui.home.roomsUnavailable": "Private online rooms are not available in this environment.",
-    "ui.home.checkingRooms": "Checking private rooms…"
+    "ui.home.checkingRooms": "Checking private rooms…",
+    "ui.home.backProfile": "Back to online profile"
 }
