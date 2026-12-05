@@ -10,6 +10,8 @@ import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { editionWinner } from '../../game/editionPresentation'
 import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import SessionBoard from '../../components/MatchSession/SessionBoard'
+import { MatchLeaveContext } from '../../components/Board/MatchUtilities'
+import { useSurfboardHud } from '../../components/Board/PlayerControlDock'
 import MatchVictory from '../../components/Board/MatchVictory'
 import { useVictoryInspection } from '../../components/Board/useVictoryInspection'
 import { localVictoryResult } from '../../game/victoryPresentation'
@@ -24,6 +26,7 @@ export { HistoryAction } from '../../components/MatchSession/HistoryAction'
 export { restoreState } from './createLocalSession'
 
 export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKingR1, controllers, initialViewMode = '3d', initialRecord, onPersist, onPlayAgain, onLeave }) {
+    const currentHud = useSurfboardHud()
     // Hydrate the client before any render, subscription or bot timer can see it.
     const session = useMemo(() => createLocalSession({ gameDefinition, numPlayers, initialRecord }), [gameDefinition, numPlayers, initialRecord])
     const initial = useMemo(() => session.getSnapshot(), [session])
@@ -175,9 +178,11 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
         <BotHudContext.Provider value={botHud}>
         <div ref={matchRoot} className="bgio-client r1-local-history-game" data-edition={boardState.G.ruleset === 'R1' ? 'r1' : 'classic'}>
             <div className={selected ? 'r1-history-preview-board' : undefined}>
+                <MatchLeaveContext.Provider value={currentHud && !selected && !boardState.G.draft ? onLeave : null}>
                 <SessionBoard session={session} state={boardState} expected={expected} viewerState={game} locked={boardLocked} preview={!!selected} botTurn={botTurn}
                     controllers={controllers} botAction={botAction} terrainPlayback={terrainPlayback} viewMode={viewMode}
                     onViewModeChange={changeViewMode} mapTools={mapTools} fastBots={fastBots} />
+                </MatchLeaveContext.Provider>
             </div>
             {victory && <button type="button" className="sk-reopen-victory" onClick={victoryInspection.reopen}>View result</button>}
             <aside className="r1-history" aria-label="Match history">
@@ -242,7 +247,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                             </div>
                         )}
                         <small>Timelines are kept for this local session.</small>
-                        {onLeave && <button type="button" className="sk-local-leave" onClick={onLeave}>Leave room</button>}
+                        {onLeave && (!currentHud || selected || boardState.G.draft) && <button type="button" className="sk-local-leave" onClick={onLeave}>Leave room</button>}
                     </section>
                 )}
                 <button

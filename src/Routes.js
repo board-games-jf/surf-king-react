@@ -4,6 +4,7 @@ import { HashRouter as Router, Route, Routes, Navigate } from 'react-router-dom'
 
 import ErrorPage from './pages/Error'
 import HomePage from './pages/HomePage'
+import RulesPage from './pages/RulesPage'
 import LocalPage from './pages/LocalPage'
 import ObstacleGalleryPage from './pages/ObstacleGalleryPage'
 import BoardCatalogPage from './pages/BoardCatalogPage'
@@ -17,6 +18,7 @@ const AppRoutes = () => (
             <Route exact path="/" element={<HomePage />} />
             {/* <Route path="/ai" element={<AiPage />} /> */}
             <Route path="/local" element={<LocalPage />} />
+            <Route path="/rules" element={<RulesPage />} />
             <Route path="/obstacles" element={<ObstacleGalleryPage />} />
             <Route path="/animations" element={<BoardCatalogPage animationStudio />} />
             <Route path="/catalog" element={<BoardCatalogPage />} />

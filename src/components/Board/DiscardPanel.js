@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import R1Card from './R1Card'
 import CloseButton from './CloseButton'
+import { VisualCardExplanation } from './r1FeedbackVisuals'
 
 // Only the public discard pile is supplied. Selection never dispatches a move
 // or reads the acting player's hand, and is invalidated after a reshuffle.
-export default function DiscardPanel({ cards, describe, onClose }) {
+export default function DiscardPanel({ G, cards, describe, onClose }) {
     const [selection, setSelection] = useState(null)
     const entries = cards.map((card, index) => ({
         card, key: card.id == null ? 'slot:' + index + ':' + card.Name : 'id:' + card.id,
@@ -32,7 +33,7 @@ export default function DiscardPanel({ cards, describe, onClose }) {
         {selected && <div className="sk-discard-detail" role="status" aria-label="Discarded card detail">
             <R1Card name={selected.card.Name} variant="thumbnail"/>
             <div><strong>{selected.card.Name}</strong>
-                <p>{describe(selected.card.Name) || 'No effect description available for this card.'}</p>
+                <VisualCardExplanation G={G} name={selected.card.Name} description={describe(selected.card.Name) || 'No effect description available for this card.'}/>
                 <small>Discarded · Read only</small>
             </div>
         </div>}

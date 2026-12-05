@@ -1,0 +1,78 @@
+import React from 'react'
+import { useReviewMode } from '../../../preview/ReviewTheme'
+import ReviewApplicability from '../../../preview/ReviewApplicability'
+import TurnDockPreview from '../../../preview/TurnDockPreview'
+import CoastalGameSurface from '../../../preview/CoastalGameSurface'
+import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
+
+function TurnDockReview(args) {
+    const { edition } = useReviewMode()
+    return <ReviewApplicability editions={args.postMovement || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    </ReviewApplicability>
+}
+
+export default { tags: ['autodocs'],
+    title: 'Components/Match/Surfboard HUD', id: 'current-turn-dock',
+    component: TurnDockReview,
+    args: { energy: 3, cardCount: 2, waiting: false, postMovement: false, recovery: false },
+    argTypes: {
+        energy: { control: { type: 'range', min: 0, max: 5, step: 1 } },
+        cardCount: { control: { type: 'range', min: 0, max: 5, step: 1 } },
+        waiting: { control: 'boolean' },
+        postMovement: { control: 'boolean' },
+        recovery: { control: false },
+        initialHandOpen: { control: false },
+        initialInspectionIndex: { control: false },
+        movePhase: { control: false },
+        commandState: { control: { type: 'select' }, options: ['ready', 'dice', 'attack'] },
+    },
+    parameters: { docs: { description: { component:
+        'The actual surfboard HUD and edition-specific controls, centered on a neutral themed canvas without the map, roster, round progress or public card piles. Only the deck and its own disclosures are included. The intrinsic-width deck restores the original curved ivory inventory rail keycap and its interaction states from the pre-redesign reference 92d014cf, with the original compact centering when inventory is the only command. Original card icon and count remain dynamic; a legal end-turn nose is independent. Only available commands are rendered; empty inventory remains visible and disabled. Free and card-funded recovery reuse the original artwork in measured rail keycaps, with equal-width narrow energy capsules containing one or three separate yellow lightning symbols and no visible number. The remaining nose is a recessed turquoise surface, not an extra command. Compact fallback remains available when wrapping; only the real card consumes inventory. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Opening turn preserves the selected edition rules. The movement hint and required Current steps reuse the approved wood texture, with a distinct required border. The post-movement decision is R1-only. Selecting a card keeps its original hand and selected face visible beside the pinned information, including targeted cards; closing the information deselects without closing the hand. Explicitly hiding Cards cancels its selection. Drop In still replaces the disclosure. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. The production source is PlayerControlDock and the shared edition controls; scenario args belong to the review adapter. Preserve accessible names, keyboard focus, pointer feedback and stable geometry. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
+}
+
+export const RoundOne = { name: 'Opening turn' }
+export const EmptyHand = { name: 'Empty hand', args: { cardCount: 0 } }
+export const WaitingEmptyHand = { name: 'Waiting / empty hand', args: { waiting: true, cardCount: 0, initialHandOpen: true } }
+export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
+export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
+export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }
+
+// Entry states use the real controls' initial presentation state. No
+// DOM polling or simulated click is needed to display the correct story.
+export const WaitingHandOpen = {
+    name: 'Waiting / hand open', args: { waiting: true, initialHandOpen: true },
+}
+export const WaitingCardDetail = {
+    name: 'Waiting / card detail', args: { waiting: true, initialHandOpen: true, initialInspectionIndex: 0 },
+}
+export const ActiveHandCollapsed = {
+    name: 'Active / hand collapsed (R1)', args: { initialHandOpen: false },
+}
+export const Recovery = { name: 'Recovery (R1)', args: { recovery: true, energy: 0, cardCount: 5 } }
+
+export const FreeRecovery = { name: 'Recovery / free only (R1)', args: { recovery: true, energy: 0, cardCount: 0 } }
+export const CurrentFirst = { name: 'Current / first step (R1)', args: { movePhase: 'current_first' } }
+export const CurrentSecond = { name: 'Current / second step (R1)', args: { movePhase: 'current_second' } }
+
+
+// Dedicated command review using the real R1 controls and the existing
+// deterministic post-movement fixture. Theme and viewport remain global.
+export const Commands = {
+    name: 'Commands / interactive states (R1)',
+    args: { postMovement: true, energy: 4, commandState: 'ready' },
+    parameters: { docs: { description: { story:
+        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection disables the conflicting Dice and End turn controls without removing them. No game moves are executed.' } } },
+}
+
+export const CommandsAttackSelected = {
+    name: 'Commands / attack selected (R1)',
+    args: { postMovement: true, energy: 4, commandState: 'attack' },
+}
+
+export const CommandStateGallery = {
+    name: 'Commands / state gallery (R1)',
+    render: () => <SurfboardCommandStates/>,
+    parameters: { controls: { disable: true }, docs: { description: { story:
+        'Compare Normal, Hover, Pressed, Disabled and Keyboard focus across the real Cards, Dice, Attack, End turn and Recovery controls. Uses shared CSS selectors and native disabled fieldsets, not cloned artwork or fabricated rule outcomes. Fixed and Dynamic use the same presentation; Classic has no R1 command set.' } } },
+}

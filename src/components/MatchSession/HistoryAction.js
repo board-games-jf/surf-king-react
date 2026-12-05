@@ -1,7 +1,9 @@
 import React from 'react'
 import PlayerIcon from '../Board/PlayerIcon'
 import R1Card from '../Board/R1Card'
-import { FeedbackIcon, HexBadge, EffectChip } from '../Board/r1FeedbackVisuals'
+import DiceFace from '../Board/DiceFace'
+import { useSurfboardHud } from '../Board/PlayerControlDock'
+import { FeedbackIcon, HexBadge, EffectChip, VisualFact, visualText } from '../Board/r1FeedbackVisuals'
 import { resolveCardArt, cardTone, terrainArt } from '../Board/r1CardArt'
 import '../../pages/LocalPage/LocalHistoryGame.css'
 
@@ -16,7 +18,7 @@ const moveVisual = {
     pass: { icon: 'clock', tone: 'neutral' },
 }
 
-function HistoryDetail({ detail, activeCellIds }) {
+function HistoryDetail({ detail, activeCellIds, visual }) {
     if (detail.kind === 'player') return (
         <span className="r1-history-detail"><FeedbackIcon kind="target" />
             <PlayerIcon playerId={detail.playerId} variant="r1-history-target" />
@@ -29,6 +31,15 @@ function HistoryDetail({ detail, activeCellIds }) {
             {detail.origin && <FeedbackIcon kind="move" />}
         </span>
     )
+    if (visual && detail.kind === 'energy') return (
+        <VisualFact kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>
+            {(detail.delta < 0 ? '−' : detail.delta > 0 ? '+' : '') + Math.abs(detail.delta)}
+            {['own','target'].includes(detail.subject) ? ' · ' + visualText(detail.subject) : detail.subject ? ' · ' + detail.subject : ''}
+        </VisualFact>
+    )
+    if (visual && detail.kind === 'dice') return <span className="sk-example-dice" aria-label={visualText('attacker')+' '+detail.attack.join(', ')+' / '+visualText('defender')+' '+detail.defense.join(', ')}>
+        {detail.attack.map((value,i)=><DiceFace key={'a'+i} value={value}/>)}<FeedbackIcon kind="balanced"/>{detail.defense.map((value,i)=><DiceFace key={'d'+i} value={value}/>)}
+    </span>
     if (detail.kind === 'energy') return (
         <EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>
             {(detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}{detail.subject ? ' ' + detail.subject : ''}
@@ -43,7 +54,7 @@ function HistoryDetail({ detail, activeCellIds }) {
                 <strong>{detail.playerId != null && <PlayerIcon playerId={detail.playerId}/>} {detail.name}{detail.name === 'Cyclone' ? ' · Redirected' : ''}</strong>
                 <span className="r1-history-terrain-route">
                     {detail.name === 'Cyclone' ? <><HexBadge id={detail.from} activeCellIds={activeCellIds}/><FeedbackIcon kind="swirl"/><FeedbackIcon kind="move"/><HexBadge id={detail.to} activeCellIds={activeCellIds}/></> :
-                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 || detail.zeroLoss ? 'bad' : 'good'}>{detail.zeroLoss ? 'No extra loss' : detail.delta === 0 ? 'Energy full' : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
+                        <><HexBadge id={detail.id} activeCellIds={activeCellIds}/><EffectChip kind="energy" tone={detail.delta < 0 || detail.zeroLoss ? 'bad' : 'good'}>{detail.zeroLoss ? (visual ? visualText('noLoss') : 'No extra loss') : detail.delta === 0 ? (visual ? visualText('full') : 'Energy full') : (detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}</EffectChip></>}
                 </span>
             </span>
         </span>
@@ -53,6 +64,7 @@ function HistoryDetail({ detail, activeCellIds }) {
 
 // The shared visual primitives keep history consistent with the game HUD.
 export function HistoryAction({ action, round, revision, activeCellIds }) {
+    const visualFirst = useSurfboardHud()
     const visual = moveVisual[action.move] || { icon: 'flag', tone: 'neutral' }
     const tone = cardTone[action.cardName] || visual.tone
     const hasArtwork = Boolean(resolveCardArt(action.cardName))
@@ -72,12 +84,12 @@ export function HistoryAction({ action, round, revision, activeCellIds }) {
                     {action.cardName || action.label}
                 </strong>
                 {details.length > 0 && <span className="r1-history-details">
-                    {details.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} />)}
+                    {details.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} visual={visualFirst} />)}
                 </span>}
             </span>
             {hasArtwork && <R1Card name={action.cardName} variant="thumbnail" className="r1-history-card-art" />}
             {effects.length > 0 && <span className="r1-history-terrain-list">
-                {effects.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} />)}
+                {effects.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} visual={visualFirst} />)}
             </span>}
         </span>
     )

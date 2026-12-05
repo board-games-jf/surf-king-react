@@ -1,0 +1,30 @@
+/* Isolated component review: keep the actual roster, without the board or
+   operational dock. Use the same mobile/desktop component sizing. */
+.sk-next-match:has(> .sk-isolated-player-hud) {
+    min-height: 100dvh; height: auto; overflow: visible;
+}
+.sk-next-match > .sk-isolated-player-hud.surf-match {
+    position: relative; display: grid; place-items: center;
+    min-height: 100dvh; height: auto; width: 100%; box-sizing: border-box;
+    padding: 16px 8px; overflow: visible; background: var(--sk-next-canvas);
+}
+.sk-next-match .sk-isolated-player-hud > .r1-floating-hud {
+    position: relative; inset: auto; width: 100%; height: auto;
+    max-width: 720px; pointer-events: auto;
+}
+.sk-next-match .sk-isolated-player-hud .sk-player-hud {
+    position: static; inset: auto; width: 100%; display: grid; justify-items: center;
+}
+.sk-next-match .sk-isolated-player-hud .r1-floating-hud .sk-player-hud-roster {
+    position: static; inset: auto; max-height: none;
+    width: min(176px, 28vw); pointer-events: auto;
+}
+.sk-next-match .sk-isolated-player-hud .sk-roster-panel { max-height: none; }
+.sk-next-match .sk-isolated-player-hud .sk-player-hud .r1-round-order {
+    overflow: visible; max-height: none;
+}
+@media (max-width: 800px) and (orientation: portrait) {
+    .sk-next-match .sk-isolated-player-hud .r1-floating-hud .sk-player-hud-roster {
+        width: 100%;
+    }
+}

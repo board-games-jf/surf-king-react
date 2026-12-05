@@ -646,6 +646,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     G={G}
                     ctx={ctx}
                     moves={moves}
+                    viewSettings={{ mode: viewMode, onChange: setViewMode }}
                     botTurn={botTurn}
                     actionsLocked={cycloneResolving || sessionLocked}
                     controllers={controllers}
@@ -674,7 +675,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     onClearHex={clearHexInspection}
                 />
             ) : (
-                <ClassicControls G={G} ctx={ctx} moves={moves} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
+                <ClassicControls G={G} ctx={ctx} moves={moves} viewSettings={{ mode: viewMode, onChange: setViewMode }} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
                     botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={Boolean(pendingRollArgs)}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />

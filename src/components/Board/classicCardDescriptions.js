@@ -1,9 +1,12 @@
+import intl from 'react-intl-universal'
+import { MAX_ENERGY } from '../../game/SurfKingGame'
+
 // Static summaries of the existing Classic card dispatch in SurfKingGame.js.
 // These descriptions do not determine availability or modify a move.
 const descriptions = {
     Stone: 'Place a Stone that blocks normal movement into its hex.',
     Cyclone: 'Place a hazard that redirects surfers to a free hex.',
-    Island: 'Place an Island; entry restores 2 energy before applying any other movement costs.',
+    Island: 'Place an Island; entry restores 2 energy before applying any other movement costs; final energy is capped at {cap}.',
     Storm: 'Place a Storm; entry costs 1 additional energy.',
     Shark: 'Place a Shark; entry costs 2 additional energy.',
     'Big wave': 'An eligible opponent loses 2 energy.',
@@ -23,3 +26,5 @@ const descriptions = {
 }
 
 export const describeClassicCard = name => descriptions[name]
+    ? intl.get('ui.card.effect.classic.' + name.toLowerCase().replace(/ /g,'_'), name === 'Island' ? {cap:MAX_ENERGY} : undefined).d(descriptions[name].replace('{cap}',String(MAX_ENERGY)))
+    : undefined
