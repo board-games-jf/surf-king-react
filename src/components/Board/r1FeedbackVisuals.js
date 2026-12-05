@@ -16,6 +16,8 @@ export function FeedbackIcon({ kind }) {
         move: <><path d="M3 12h17m-6-6 6 6-6 6"/></>,
         endTurn: <path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>,
         shield: <path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/>,
+        dropInShield: <><path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="M7 13q3-5 5-1t5 0"/></>,
+        crown: <><path d="m3 7 5 5 4-7 4 7 5-5-2 12H5z"/><path d="M6 22h12"/></>,
         swirl: <path d="M21 8c-2-5-12-5-15 0-4 6 5 12 10 7 4-4-3-7-5-3m-8 5c3 5 12 5 16 0"/>,
         check: <path d="m5 12 4 4L19 6"/>,
         active: <><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></>,

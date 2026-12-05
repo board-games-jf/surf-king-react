@@ -27,18 +27,16 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                     const botStatus = isBot(level) && botHud?.activePlayerId === p.position ? botHud.status : null
                     const turnStatus = getPlayerHudStatus(roundOrder, slot)
                     const turnPosition = getTurnPositionLabel(slot)
-                    const state =
-                        winner === p.position
-                            ? 'Winner'
-                            : p.cellPosition >= 49
-                            ? 'Finished'
-                            : p.energy === 0
-                            ? 'Fallen'
-                            : p.activeCard.some((c) => c.Name === 'Amulet')
-                            ? 'Protected'
-                            : p.activeCard.some((c) => c.Name === 'Hang loose')
-                            ? 'Drop In shield'
-                            : ''
+                    // Keep the most relevant visible condition, but retain all
+                    // recorded protections in the accessible description.
+                    const conditions = [
+                        winner === p.position ? 'Winner' : p.cellPosition >= 49 ? 'Finished' : p.energy === 0 ? 'Fallen' : '',
+                        p.activeCard.some(c => c.Name === 'Amulet') ? 'Protected' : '',
+                        p.activeCard.some(c => c.Name === 'Hang loose') ? 'Drop In shield' : '',
+                    ].filter(Boolean)
+                    const state = conditions[0] || ''
+                    const target = targetPlayerIds.includes(p.position)
+                    const targetLabel = target ? intl.get('ui.hud.attackTarget').d('Attack target') : ''
                     return (
                         <button
                             type="button"
@@ -52,7 +50,7 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                             data-viewer={local || undefined}
                             data-order-status={status}
                             data-turn-status={turnStatus}
-                            data-attack-target={targetPlayerIds.includes(p.position) || false}
+                            data-attack-target={target}
                             aria-current={status === 'now' ? 'step' : undefined}
                             aria-label={
                                 'Focus camera on Player ' +
@@ -64,16 +62,19 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 ' cards, ' +
                                 (status === 'now' ? 'current turn' : status === 'played' ? 'played' : TURN_STATUS_LABELS[turnStatus]) +
                                 ', ' + turnPosition + ' in turn order' +
-                                (state ? ', ' + state : '') +
+                                (conditions.length ? ', ' + conditions.join(', ') : '') +
+                                (targetLabel ? ', ' + targetLabel : '') +
                                 (isBot(level) ? ', ' + botLabel(level) : '') +
                                 (botStatus ? ', ' + botStatus : '') +
                                 (local ? ', ' + intl.get('ui.home.you').d('You') : '')
                             }
-                            title={'Focus camera on Player ' + (p.position + 1) + ' · ' + (botStatus || TURN_STATUS_LABELS[turnStatus]) + ' · ' + turnPosition + (state ? ' · ' + state : '') + (isBot(level) ? ' · ' + botLabel(level) : '')}
+                            title={'Focus camera on Player ' + (p.position + 1) + ' · ' + (botStatus || TURN_STATUS_LABELS[turnStatus]) + ' · ' + turnPosition + (conditions.length ? ' · ' + conditions.join(' · ') : '') + (targetLabel ? ' · ' + targetLabel : '') + (isBot(level) ? ' · ' + botLabel(level) : '')}
                             onClick={() => onFocusPlayer(p.position)}
                         >
                             <span className="r1-sidebar-player-heading">
-                                <PlayerIcon playerId={p.position} portrait />
+                                <PlayerIcon playerId={p.position} portrait>
+                                    {target && <span hidden className="sk-roster-target-marker" title={targetLabel}><FeedbackIcon kind="target"/></span>}
+                                </PlayerIcon>
                                 <span className="r1-sidebar-player-copy">
                                     <strong><span className="sk-roster-player-name">Player {p.position + 1}</span>{local && <span className="sk-roster-you"><span className="sk-roster-separator"> · </span>{intl.get('ui.home.you').d('You')}</span>}</strong>
                                     {isBot(level) && <BotIdentity level={level} />}
@@ -97,11 +98,10 @@ export default function PlayerSidebar({ G, ctx, targetPlayerIds = [], onFocusPla
                                 <span className="r1-player-compact-state" aria-hidden="true" title={state}>
                                     <FeedbackIcon
                                         kind={
-                                            state === 'Protected' || state === 'Drop In shield'
-                                                ? 'shield'
-                                                : state === 'Winner' || state === 'Finished'
-                                                ? 'flag'
-                                                : 'warning'
+                                            state === 'Protected' ? 'shield' :
+                                                state === 'Drop In shield' ? 'dropInShield' :
+                                                state === 'Winner' ? 'crown' :
+                                                state === 'Finished' ? 'flag' : 'warning'
                                         }
                                     />
                                     <span className="sk-roster-condition-label">{state}</span>

@@ -11,7 +11,7 @@ export function playerIconInk(color) {
     return (luminance + .05) / .05 >= 1.05 / (luminance + .05) ? '#000000' : '#ffffff'
 }
 
-export default function PlayerIcon({ playerId, variant = '', portrait = false }) {
+export default function PlayerIcon({ playerId, variant = '', portrait = false, children }) {
     const color = PLAYER_BOARD_COLORS[playerId % PLAYER_BOARD_COLORS.length]
     return (
         <span
@@ -19,7 +19,7 @@ export default function PlayerIcon({ playerId, variant = '', portrait = false })
             aria-hidden="true"
             style={{ '--r1-player-color': color, '--r1-player-ink': playerIconInk(color) }}
         >
-            {portrait ? <><span hidden className="sk-player-portrait" data-seat={playerId}/><span className="sk-player-number">{playerId + 1}</span></> : playerId + 1}
+            {portrait ? <><span hidden className="sk-player-portrait" data-seat={playerId}/><span className="sk-player-number">{playerId + 1}</span>{children}</> : playerId + 1}
         </span>
     )
 }

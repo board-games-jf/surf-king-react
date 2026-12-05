@@ -163,3 +163,18 @@ test('isolated roster, status and utilities never mount unrelated widgets', () =
     expect(screen.queryByText('Round 1')).not.toBeInTheDocument()
     expect(screen.queryByRole('button',{name:'Focus player'})).not.toBeInTheDocument()
 })
+
+test('roster preserves simultaneous protection details and attack target semantics', () => {
+    useMediaQuery.mockReturnValue(false)
+    const ctx = { numPlayers: 3, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[1].activeCard = [{ Name: 'Amulet' }, { Name: 'Hang loose' }]
+    G.players[2].activeCard = [{ Name: 'Hang loose' }]
+    const { container } = render(<MatchHud G={G} ctx={ctx} players={<PlayerSidebar G={G} ctx={ctx} targetPlayerIds={[0]} onFocusPlayer={() => {}}/>}/>)
+    const full = screen.getByRole('button', { name: /Focus camera on Player 2/ })
+    expect(full).toHaveAttribute('data-player-condition', 'protected')
+    expect(full).toHaveAccessibleName(/Protected, Drop In shield/)
+    expect(full.title).toMatch(/Protected.*Drop In shield/)
+    expect(screen.getByRole('button', { name: /Focus camera on Player 3/ })).toHaveAttribute('data-player-condition', 'shielded')
+    expect(container.querySelector('[data-attack-target="true"] .r1-player-avatar .sk-roster-target-marker')).not.toBeNull()
+})

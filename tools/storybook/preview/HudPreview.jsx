@@ -20,7 +20,8 @@ export default function HudPreview({ edition, numPlayers, waiting, roster, isola
             G: { ...original, turn: 2, completedInRound: 1,
                 players: Object.fromEntries(original.order.map((id, slot) => [id, {
                     ...original.players[id], energy: [cap, Math.max(1, cap - 2), 0, 1][slot % 4],
-                    ...(edition === 'classic' ? { played: slot === 0 } : {}),
+                    ...(edition === 'classic' ? { played: slot === 0 } :
+                        slot === 3 ? { activeCard: [{ Name: 'Amulet' }, { Name: 'Hang loose' }] } : {}),
                 }])) },
             ctx: { ...context, currentPlayer: String(current) },
         }

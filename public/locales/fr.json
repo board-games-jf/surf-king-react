@@ -118,5 +118,6 @@
     "ui.hud.movementUsed": "Déplacement effectué",
     "ui.hud.recoverFree": "Récupérer gratuitement (1 énergie)",
     "ui.hud.recoverLifeguard": "Utiliser la bouée de sauvetage (3 énergies)",
-    "ui.hud.selectHex": "Choisis un hexagone"
+    "ui.hud.selectHex": "Choisis un hexagone",
+    "ui.hud.attackTarget": "Cible d’attaque"
 }
