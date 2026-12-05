@@ -6,7 +6,7 @@ import { r1Inventory } from '../../game/r1/SurfKingR1'
 import { createDeck } from '../../game/SurfKingGame'
 import { describeR1Card } from './r1CardDescriptions'
 import { describeClassicCard } from './classicCardDescriptions'
-import { resolveCardTone } from './r1CardArt'
+import { resolveCardTone, freeActionCard } from './r1CardArt'
 import R1Card from './R1Card'
 import DiceFace from './DiceFace'
 import './RulesReference.css'
@@ -149,9 +149,9 @@ export function RulesReference({ G }) {
             <section className="sk-rule-section"><h3>{t('energy')}</h3>
                 <p>{t('energyCap',{cap:editionEnergyCap(G||{})})} {visualText('zeroFall')}</p>
                 {r1 && <><p>{visualText('recoverChoice')}</p><div className="sk-rule-recovery">
-                    <div><VisualFact kind="energy" tone="good">+1</VisualFact><strong>{visualText('free')}</strong></div>
+                    <div><R1Card name={freeActionCard} variant="compact" aria-label={visualText('free')}/><VisualFact kind="energy" tone="good">+1</VisualFact><strong>{visualText('free')}</strong></div>
                     <span>{visualText('or')}</span>
-                    <div><R1Card name="Lifeguard float" variant="thumbnail"/><VisualFact kind="energy" tone="good">+3</VisualFact><strong>Lifeguard float</strong><small>{visualText('ifInHand')}</small></div>
+                    <div><R1Card name="Lifeguard float" variant="compact"/><VisualFact kind="energy" tone="good">+3</VisualFact><strong>Lifeguard float</strong><small>{visualText('ifInHand')}</small></div>
                 </div></>}
             </section>
         </div> : <div className="sk-rules-library">

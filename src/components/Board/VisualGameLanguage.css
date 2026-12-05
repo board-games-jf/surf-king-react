@@ -48,7 +48,6 @@
 .sk-rule-result {font-weight:700;}
 .sk-rule-recovery {display:flex;align-items:center;flex-wrap:wrap;gap:10px;}
 .sk-rule-recovery > div {flex:1 1 130px;display:grid;justify-items:start;gap:5px;padding:10px;background:var(--sk-next-raised);border-radius:10px;}
-.sk-rule-recovery img {width:34px;height:34px;object-fit:cover;border-radius:6px;}
 .sk-rule-recovery small {color:var(--sk-next-muted);}
 .sk-rules-card-info {display:grid;min-width:0;gap:10px;}
 .sk-rules-card-footer {display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}

@@ -740,6 +740,14 @@ async function main() {
                 assert.ok((await rules.textContent()).includes('Maximum energy: ' + (edition === 'classic' ? 4 : 5)))
                 assert.ok((await rules.innerText()).includes(edition === 'classic' ? 'Classic' : edition === 'fixed' ? 'Fixed Board' : 'Dynamic Board'))
                 assert.equal(await rules.locator('.sk-rule-steps > li').count(),3)
+                assert.equal(await rules.locator('.sk-rule-steps > li:last-child .sk-rule-step-icon path').getAttribute('d'),'m5 5 7 7-7 7m8-14 7 7-7 7')
+                const recoveryCards = rules.locator('.sk-rule-recovery .sk-card-compact[data-card-tone="recovery"]')
+                assert.equal(await recoveryCards.count(),edition === 'classic' ? 0 : 2)
+                if (edition !== 'classic') {
+                    assert.equal(await recoveryCards.first().getAttribute('data-card-art'),'recovery')
+                    assert.equal(await recoveryCards.last().getAttribute('aria-label'),'Lifeguard float')
+                    assert.ok(await recoveryCards.locator('img').evaluateAll(images=>images.every(img=>img.complete && img.naturalWidth>0)))
+                }
                 assert.ok(await rules.getByText('Reach the beach to win.',{exact:true}).isVisible())
                 assert.ok(await rules.locator('.sk-rule-hud-key .r1-effect-chip').count() === 3)
                 if (edition !== 'classic') {

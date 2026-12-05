@@ -231,3 +231,23 @@ test('standalone reference reuses the edition rules and shares no match state in
     fireEvent.click(screen.getByRole('button',{name:'Card library'}))
     expect(screen.getByRole('button',{name:'Tsunami'})).toBeInTheDocument()
 })
+
+test.each(['classic','fixed','dynamic'])('rules reuse the double-chevron movement symbol and applicable recovery cards (%s)', edition => {
+    const { container } = render(<RulesPageContent G={rulesReferenceState(edition,'Race')}/>)
+    const movement = container.querySelector('.sk-rule-steps > li:last-child .sk-rule-step-icon path')
+    expect(movement).toHaveAttribute('d','m5 5 7 7-7 7m8-14 7 7-7 7')
+    const recovery = container.querySelector('.sk-rule-recovery')
+    if (edition === 'classic') {
+        expect(recovery).toBeNull()
+    } else {
+        const cards = recovery.querySelectorAll('.sk-card-compact[data-card-tone="recovery"]')
+        expect(cards).toHaveLength(2)
+        expect(cards[0]).toHaveAttribute('data-card-art','recovery')
+        expect(cards[1]).toHaveAttribute('aria-label','Lifeguard float')
+        expect(recovery).toHaveTextContent('+1')
+        expect(recovery).toHaveTextContent('+3')
+        expect(recovery).toHaveTextContent('If you have the card')
+    }
+    fireEvent.click(screen.getByRole('button',{name:'Card library'}))
+    expect(screen.queryByRole('button',{name:'Recovery',exact:true})).not.toBeInTheDocument()
+})

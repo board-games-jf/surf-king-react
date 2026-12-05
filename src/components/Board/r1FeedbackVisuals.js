@@ -14,6 +14,7 @@ export function HexBadge({ id, activeCellIds }) {
 
 export function FeedbackIcon({ kind }) {
     if (kind === 'dropIn') return <CardCategoryIcon tone="attack" className="r1-feedback-icon"/>
+    const doubleChevron = <path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>
     const paths = {
         energy: <path d="M13 2 4 14h7l-1 8 10-13h-7z" fill="currentColor" stroke="none"/>,
         range: <g data-icon="hex-range" strokeWidth="1.5">
@@ -21,8 +22,8 @@ export function FeedbackIcon({ kind }) {
             <path d="m4.5 16 6.6-3.8 6.6-3.8" strokeDasharray="1 2"/>
         </g>,
         hex: <path d="m12 2 9 5v10l-9 5-9-5V7z"/>,
-        move: <><path d="M3 12h17m-6-6 6 6-6 6"/></>,
-        endTurn: <path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>,
+        move: doubleChevron,
+        endTurn: doubleChevron,
         shield: <path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/>,
         dropInShield: <><path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="M7 13q3-5 5-1t5 0"/></>,
         crown: <><path d="m3 7 5 5 4-7 4 7 5-5-2 12H5z"/><path d="M6 22h12"/></>,
