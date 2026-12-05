@@ -1,0 +1,1502 @@
+/* Current HUD design, shared by the application and isolated stories.
+   Uses real PlayerHud, RoundStatus, PlayerSidebar, PersonalResources and
+   PlayerControlDock. Legacy stories do not mount this scope. */
+/* Shared roster: theme the surface, not the player identity. */
+.sk-next-match .surf-match .sk-player-hud-roster :is(.r1-hud-brand, .sk-roster-toggle, button.r1-player-badge) {
+    --hud-ink: var(--sk-next-text);
+    --hud-mute: var(--sk-next-muted);
+    --hud-glass: var(--sk-next-surface);
+    --hud-edge: var(--sk-next-edge);
+    --hud-gold: var(--sk-next-action);
+    background: var(--sk-next-surface);
+    color: var(--sk-next-text);
+    border-color: var(--sk-next-edge);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-brand-wave {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:is([data-current='true'], [data-order-status='now'], [aria-pressed='true']) {
+    background: var(--sk-next-selection);
+    border-color: var(--sk-next-selected-edge);
+    box-shadow: 0 0 0 1px var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    border-color: var(--sk-next-danger);
+    box-shadow: 0 0 0 1px var(--sk-next-danger);
+}
+.sk-next-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-player-rank, .r1-sidebar-turn-label, .r1-sidebar-status-icon, .r1-sidebar-hand-count .r1-feedback-icon, .sk-bot-identity) {
+    color: var(--sk-next-muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.sk-next-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
+    color: var(--sk-next-action);
+}
+.sk-next-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-hand-count, .r1-player-compact-state) {
+    color: var(--sk-next-text);
+}
+
+
+.sk-next-match .surf-match .sk-player-hud .sk-roster-toggle {
+    min-height: 44px;
+}
+
+/* Keep the round segments and the persistent personal resources legible in
+   both themes. The original player icon and numerical energy/card counts
+   remain untouched. Preserve the original card artwork. */
+.sk-next-match .surf-match .r1-hud-brand .r1-round-progress-label {
+    border-color: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span {
+    background: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span[data-status='played'] {
+    background: var(--sk-next-action);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span[data-status='now'] {
+    background: var(--sk-next-sun);
+    box-shadow: inset 0 0 0 1px var(--sk-next-muted);
+}
+/* Roster: surfboard-inspired color rail, recognizable medallion and a
+   compact information stack. The current seat is explicit, never color-only. */
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    border-radius: 12px;
+    border-inline-start: 4px solid var(--r1-player-color);
+    box-shadow: 0 2px 6px var(--sk-next-depth);
+    padding-block: 6px;
+    gap: 4px;
+    min-height: 60px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-order-status='now'] {
+    border-inline-start-color: var(--r1-player-color);
+    box-shadow: inset 0 0 0 1px var(--sk-next-selected-edge), 0 3px 8px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    border-color: var(--sk-next-danger);
+    box-shadow: inset 0 0 0 1px var(--sk-next-danger);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-sidebar-player-heading .r1-player-avatar {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-color: var(--sk-next-surface);
+    font-size: 15px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {
+    box-shadow: 0 0 0 2px var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar::after {
+    border-top-color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-sidebar-player-copy > strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 750;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] .r1-sidebar-turn-label {
+    color: var(--sk-next-positive);
+    font-weight: 700;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-sidebar-turn-label {
+    color: var(--sk-next-muted);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-energy-meter {
+    width: auto;
+    justify-self: stretch;
+}
+/* Real initiative, not decorative progress: use each seat's actual color
+   for completed segments and distinguish the current step with a ring. */
+.sk-next-match .surf-match .r1-hud-brand {
+    padding-block: 6px;
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-heading > strong {
+    color: var(--sk-next-text);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span {
+    height: 6px;
+    border-radius: 999px;
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span[data-status='played'] {
+    background: var(--sk-round-player-color);
+    box-shadow: inset 0 0 0 1px var(--sk-next-muted);
+}
+.sk-next-match .surf-match .r1-hud-brand .r1-round-segments > span[data-status='now'] {
+    background: var(--sk-round-player-color);
+    box-shadow: inset 0 0 0 1px var(--sk-next-muted), 0 0 0 1px var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-roster-toggle .sk-roster-current-avatar {
+    width: 25px;
+    height: 25px;
+    flex-basis: 25px;
+    border-color: var(--sk-next-surface);
+    box-shadow: 0 0 0 1px var(--sk-next-action);
+}
+/* Inventory uses the original card back as a tiny 5:7 stack in both active
+   and read-only hand controls. No private art is exposed while closed. */
+.sk-next-match .surf-match button.r1-hand-toggle .sk-hand-inventory-icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 32px;
+    flex: 0 0 30px;
+    background: transparent;
+    isolation: isolate;
+}
+.sk-next-match .surf-match button.r1-hand-toggle .sk-hand-inventory-icon::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    aspect-ratio: 5 / 7;
+    border-radius: 3px;
+    transform: translate(-4px, -1px) rotate(-13deg);
+    background: var(--sk-next-selection);
+    border: 1px solid var(--sk-next-selected-edge);
+    z-index: -1;
+}
+.sk-next-match .surf-match button.r1-hand-toggle .sk-hand-inventory-icon > .r1-feedback-icon { display: none; }
+.sk-next-match .surf-match button.r1-hand-toggle .sk-hand-inventory-art[hidden] {
+    display: block;
+    width: 18px;
+    height: auto;
+    aspect-ratio: 5 / 7;
+    object-fit: contain;
+    border-radius: 3px;
+    transform: translateX(2px) rotate(6deg);
+    box-shadow: 0 1px 3px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle > .sk-hand-inventory-icon { grid-area: icon; }
+.sk-next-match .surf-match .sk-personal-dock > .sk-viewer-hand-toggle {
+    border-radius: 14px;
+}
+.sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle[aria-expanded='true'] .sk-hand-inventory-art {
+    transform: translateX(2px) rotate(0);
+}
+/* Tactile but calm primary controls. No constant animation, no neon or
+   metallic treatment, and all existing disabled/pressed states stay intact. */
+.sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle) {
+    border-radius: 12px;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut):not(:disabled):not([aria-pressed='true']) {
+    box-shadow: inset 0 -3px 0 var(--sk-next-depth), 0 2px 4px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle):not(:disabled):active {
+    transform: translateY(1px);
+}
+@media (max-width: 800px), (max-height: 520px) {
+    .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+        min-height: 54px;
+        padding: 4px 5px;
+        gap: 3px;
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-sidebar-player-heading .r1-player-avatar {
+        width: 23px;
+        height: 23px;
+        flex-basis: 23px;
+        font-size: 12px;
+    }
+    .sk-next-match .surf-match button.r1-hand-toggle .sk-hand-inventory-icon {
+        width: 24px;
+        height: 28px;
+        flex-basis: 24px;
+    }
+    .sk-next-match .surf-match button.r1-hand-toggle .sk-hand-inventory-art[hidden] { width: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle) { transition: none; }
+    .sk-next-match .surf-match .sk-personal-dock button:is(.r1-move-button, .r1-drop-button, .r1-drop-shortcut, .r1-hand-toggle):active { transform: none; }
+}
+
+
+
+/* Operational surfboard: a full silhouette behind commands and inventory.
+   The viewport must provide both width and height before density increases. */
+.sk-next-match .surf-match { --sk-deck-scale: 1; }
+@media (min-width: 1200px) and (min-height: 650px) {
+    .sk-next-match .surf-match { --sk-deck-scale: 1.25; }
+}
+@media (min-width: 1680px) and (min-height: 850px) {
+    .sk-next-match .surf-match { --sk-deck-scale: 1.5; }
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] {
+    width: min(calc(620px * var(--sk-deck-scale)), 100%);
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 2px 4px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+.sk-next-match .surf-match .sk-surfboard-tray {
+    box-sizing: border-box;
+    width: min(calc(440px * var(--sk-deck-scale)), 100%);
+    min-width: 0;
+    min-height: 0;
+    max-height: min(290px, 36dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 8px 10px;
+    border: 1px solid var(--sk-next-edge);
+    border-radius: 16px;
+    background: var(--sk-next-surface);
+    color: var(--sk-next-text);
+    box-shadow: 0 3px 8px var(--sk-next-depth);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.sk-next-match .surf-match .sk-surfboard-tray:empty { display: none; }
+.sk-next-match .surf-match .sk-surfboard-tray > :is(.r1-dock-scroll, .r1-recovery-actions, .r1-swap-choice) {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    flex-shrink: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-tray .r1-recovery-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+.sk-next-match .surf-match .sk-surfboard-tray .r1-recovery-actions > button {
+    min-height: 44px;
+    white-space: normal;
+    max-width: 100%;
+}
+.sk-next-match .surf-match .sk-surfboard-tray .r1-dice-event {
+    position: static;
+    transform: none;
+    margin: 0 auto;
+    width: min(360px, 100%);
+    max-width: 100%;
+    border: 0;
+    box-shadow: none;
+}
+
+/* Keep the actual local seat available even with the mobile roster minimized.
+   The same roster card is reused; there is no second resource display. */
+.sk-next-match .surf-match .sk-player-hud[data-expanded='false'] .sk-player-hud-list:has([data-viewer='true']) { display: block; min-width: 0; }
+.sk-next-match .surf-match .sk-roster-you { color: var(--sk-next-action); font-weight: 750; }
+.sk-next-match .surf-match .sk-surfboard-message {
+    max-width: 100%; padding: 5px 9px; border-radius: 8px; text-align: center;
+    font-size: 11px; overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .sk-classic-public-controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 5px 10px; color: var(--sk-next-text); max-width: 100%;
+}
+.sk-next-match .surf-match .sk-classic-public-controls button {
+    color: var(--sk-next-text); background: var(--sk-next-raised);
+    border: 1px solid var(--sk-next-edge); border-radius: 8px; min-height: 44px;
+}
+.sk-next-match .surf-match .sk-surfboard-core {
+    --sk-deck-control: calc(48px * var(--sk-deck-scale));
+    --sk-deck-gap: calc(6px * var(--sk-deck-scale));
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sk-deck-gap);
+    padding: calc(12px * var(--sk-deck-scale)) calc(28px * var(--sk-deck-scale)) calc(12px * var(--sk-deck-scale)) calc(16px * var(--sk-deck-scale));
+    min-height: calc(72px * var(--sk-deck-scale));
+    position: relative;
+    isolation: isolate;
+}
+.sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) {
+    padding-inline: calc(24px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-surfboard-actions:not(:has(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong)) { display: none; }
+.sk-next-match .surf-match .sk-surfboard-deck-slot {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-deck {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; overflow: visible;
+    filter: drop-shadow(0 3px 5px var(--sk-next-depth));
+}
+.sk-next-match .surf-match .sk-surfboard-outline {
+    stroke: #f9e7c4; stroke-width: 1.5; vector-effect: non-scaling-stroke;
+}
+.sk-next-match .surf-match .sk-surfboard-rail {
+    fill: none; stroke: #08717d; stroke-width: 1.8; vector-effect: non-scaling-stroke; opacity: 1;
+}
+.sk-next-match .surf-match .sk-surfboard-stringer {
+    fill: none; stroke: #ffefce; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .17;
+}
+.sk-next-match .surf-match .sk-surfboard-inventory,
+.sk-next-match .surf-match .sk-surfboard-actions {
+    z-index: 1; display: flex; min-width: 0; max-width: 100%; flex-direction: row;
+    flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sk-deck-gap); background: transparent;
+    box-sizing: border-box; text-align: center;
+}
+.sk-next-match .surf-match .sk-surfboard-actions > :is(.r1-turn-progress, .r1-action-bar, .surf-turn, .sk-personal-dock-guidance, .r1-recovery-actions) {
+    position: static; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box;
+    padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent;
+    color: var(--sk-next-text); overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary:empty { display: none; }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-progress {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sk-deck-gap);
+}
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    width: auto; max-width: 100%; min-width: 0; gap: var(--sk-deck-gap); margin: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button {
+    min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal;
+    box-sizing: border-box; overflow-wrap: anywhere; padding: 5px 9px;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance {
+    max-width: 100%; min-width: 0; width: auto; margin: 0; justify-content: center;
+    text-align: center; white-space: normal; gap: 3px; line-height: 1.3;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance > span {
+    display: block; width: 100%; max-width: 100%; overflow-wrap: anywhere; text-align: center;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .sk-personal-dock-guidance { font-size: 11px; line-height: 1.3; }
+
+.sk-next-match .surf-match .sk-surfboard-actions .surf-turn > strong { white-space: normal; max-width: 100%; }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-personal-cards { color: #06434b; font-size: 15px; font-weight: 750; }
+.sk-next-match .surf-match .sk-surfboard-inventory .r1-turn-card { max-width: 100%; }
+
+/* Tail and nose are dedicated endcaps, not interchangeable command buttons. */
+.sk-next-match .surf-match .sk-surfboard-inventory,
+.sk-next-match .surf-match .sk-surfboard-finish { flex: 0 0 auto; align-self: center; position: relative; z-index: 1; }
+.sk-next-match .surf-match .sk-surfboard-inventory .r1-turn-card { display: flex; border: 0; padding: 0; background: transparent; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
+    display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center;
+    width: auto; min-width: calc(64px * var(--sk-deck-scale)); min-height: var(--sk-deck-control); box-sizing: border-box;
+    padding: calc(5px * var(--sk-deck-scale)) calc(8px * var(--sk-deck-scale)); gap: calc(4px * var(--sk-deck-scale)); border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent; color: #06434b;
+    box-shadow: none; font-weight: 750;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:is([aria-expanded='true'], [data-card-state='used'], :is(:hover, :where([data-command-review-state='hover'] *)), :is(:active, :where([data-command-review-state='pressed'] *))) {
+    background: transparent; border-color: transparent; box-shadow: none;
+}
+.sk-next-match .surf-match .sk-surfboard-tail-fill { stroke: none; }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle[aria-expanded='true']) .sk-surfboard-tail-fill,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-tail-fill {
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-nose-fill { stroke: none; }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-nose-fill { filter: brightness(1.12); }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-fill { filter: brightness(.92); }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled {
+    background: transparent; color: var(--sk-next-muted); border-color: transparent;
+    box-shadow: none; opacity: 1; cursor: not-allowed;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) { color: #284345; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-hand-toggle:disabled .sk-hand-inventory-art { filter: grayscale(1); }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon { width: calc(28px * var(--sk-deck-scale)); height: calc(30px * var(--sk-deck-scale)); flex-basis: calc(28px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-art[hidden] { width: calc(18px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-hand-inventory-icon::before { width: calc(17px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-compact-control-label { display: none; }
+.sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { width: calc(12px * var(--sk-deck-scale)); height: calc(12px * var(--sk-deck-scale)); flex: 0 0 calc(12px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button {
+    display: inline-grid; place-items: center; width: calc(52px * var(--sk-deck-scale)); height: var(--sk-deck-control); min-width: 44px; min-height: 44px;
+    padding: 0; border: 1px solid transparent; box-sizing: border-box;
+    border-radius: 0; background: transparent; color: var(--sk-next-action-text); box-shadow: none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] :is(.sk-surfboard-inventory, .sk-surfboard-finish) button:is(:focus-visible, :where([data-command-review-state='focus'] *)) {
+    outline: 2px solid currentColor; outline-offset: -3px; border-radius: 5px;
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-board-action-icon {
+    width: auto; height: auto; margin: 0; background: transparent; border: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon { width: calc(24px * var(--sk-deck-scale)); height: calc(24px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button {
+    width: var(--sk-deck-control); height: var(--sk-deck-control);
+    min-width: var(--sk-deck-control); min-height: var(--sk-deck-control);
+    flex: 0 0 var(--sk-deck-control); box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: calc(3px * var(--sk-deck-scale)); padding: 0; border-radius: calc(10px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-summary, .r1-action-bar, .surf-turn) > button .r1-feedback-icon {
+    width: calc(22px * var(--sk-deck-scale)); height: calc(22px * var(--sk-deck-scale)); flex: 0 0 calc(22px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-surfboard-actions button .r1-board-action-icon {
+    width: auto; height: auto; margin: 0; background: transparent; border: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-recovery-actions > button {
+    font-size: 13px; font-weight: 750;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .surf-turn > button:not(:has(.r1-feedback-icon)) {
+    width: auto; flex-basis: auto; padding-inline: 8px;
+}
+.sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll:has(.r1-hand, .sk-viewer-hand) {
+    width: min(calc(620px * var(--sk-deck-scale)), 100%); align-items: center;
+    box-sizing: border-box;
+}
+.sk-next-match .surf-match .sk-classic-controls > :is(.sk-viewer-hand, .sk-classic-hand, .sk-hand-card-information, .sk-personal-dock, .sk-classic-public-controls) { justify-self: center; max-width: 100%; }
+.sk-next-match .surf-match .sk-surfboard-tray { align-self: center; margin-inline: auto; }
+.sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll .r1-hud-context[data-attack-open='true'] {
+    align-self: center; padding-top: 8px;
+}
+.sk-next-match .surf-match .sk-classic-dice-result { width: 100%; text-align: center; }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance:empty { display: none; }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance > span,
+.sk-next-match .surf-match .sk-surfboard-actions > .sk-personal-dock-guidance,
+.sk-next-match .surf-match .sk-surfboard-actions .surf-turn > strong {
+    width: fit-content; max-width: 100%; justify-self: center; align-self: center;
+    box-sizing: border-box; padding: calc(3px * var(--sk-deck-scale)) calc(8px * var(--sk-deck-scale)); border-radius: 6px;
+    background: var(--sk-next-surface); color: var(--sk-next-text);
+    line-height: 1.3; white-space: normal; overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex { font-weight: 750; color: #fff5d8; font-size: calc(13px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-inventory .r1-hand-count { font-size: calc(14px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance,
+.sk-next-match .surf-match .sk-surfboard-actions .sk-personal-dock-guidance { font-size: calc(11px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-inventory .sk-personal-cards { font-size: calc(15px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex > span { color: inherit; }
+.sk-next-match .surf-match .sk-surfboard-actions .r1-reopen-dice[aria-expanded='true'] { border-color: var(--sk-next-action); background: var(--sk-next-raised); }
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    border-radius: 9px; box-shadow: none; gap: 3px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true'] {
+    background: var(--sk-next-selection);
+    outline: 1px solid var(--sk-next-selected-edge); outline-offset: -1px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-viewer='true'] .sk-roster-you {
+    font-weight: 800; color: var(--sk-next-action);
+}
+@media (max-width: 420px) {
+    .sk-next-match .surf-match .sk-surfboard-core { --sk-deck-gap: 4px; padding-inline: 14px 28px; }
+    .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) { padding-inline: 24px; }
+    .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle { padding-inline: 5px; gap: 2px; }
+    .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { display: none; }
+}
+@media (max-height: 420px) {
+    .sk-next-match .surf-match .sk-surfboard-tray { max-height: 30dvh; padding: 4px 6px; }
+}
+
+/* Larger hand faces use the same responsive density, not a second card design.
+   Reserve room for the rotated outer cards, focus outline and shadows rather
+   than letting their transformed bounds create unnecessary horizontal scroll. */
+@media (min-width: 1200px) and (min-height: 650px) {
+    .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll:has(.r1-hand, .sk-viewer-hand) {
+        width: 100%;
+    }
+    .sk-next-match .surf-match .r1-floating-hud .r1-hand,
+    .sk-next-match .surf-match .sk-viewer-hand-cards {
+        padding: calc(16px * var(--sk-deck-scale)) calc(20px * var(--sk-deck-scale)) calc(18px * var(--sk-deck-scale));
+        box-sizing: border-box;
+    }
+    .sk-next-match .surf-match .r1-floating-hud .r1-hand button.r1-card-view,
+    .sk-next-match .surf-match .sk-viewer-hand .sk-readonly-card {
+        --card-width: calc(112px * var(--sk-deck-scale));
+        font-size: calc(13px * var(--sk-deck-scale));
+    }
+}
+
+/* Like tail/nose, these two commands are painted from the actual inner rail.
+   Keep the same square hit area and icon density as the rest of the board.
+   Wrapped layouts retain their original individual button backgrounds. */
+/* Band colors are provided by the shared SVG gradients. */
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice[aria-expanded='true']) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
+    filter: brightness(.8) saturate(.55);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='dice'] {
+    filter: brightness(1.1);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='dice'] {
+    filter: brightness(.92);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
+    background: transparent; border-color: transparent; box-shadow: none; transform: none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut):is(:focus-visible, :where([data-command-review-state='focus'] *)) {
+    outline: none; /* The matching curved rail provides keyboard focus below. */
+}
+
+/* One surface per command: the rail itself is the illustrated Attack face.
+   The approved art-only crop has no baked frame; keep the wave curl visible.
+   The fallback for wrapped rows also fills its entire button. */
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut {
+    padding: 0; border: 0; overflow: hidden; box-shadow: none;
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-drop-shortcut > .sk-attack-command-art {
+    display: block; width: 100%; height: 100%; min-width: 0;
+    object-fit: cover; object-position: 56% 40%; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut) {
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] button.r1-drop-shortcut > .sk-attack-command-art {
+    opacity: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-fill {
+    filter: brightness(.86) saturate(1.1);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-attack-fill {
+    opacity: .85;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
+    filter: brightness(.78) saturate(.55);
+}
+
+/* Owner reference: one warm, lacquered deck with curved command sections.
+   Keep the real card reverse and count; only the deck material changes. */
+.sk-next-match .surf-match .sk-surfboard-band-seam {
+    fill: none; stroke: #084c59; stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+}
+.sk-next-match .surf-match .sk-surfboard-inventory :is(.r1-hand-count, .r1-hand-toggle-chevron, .sk-personal-cards),
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards),
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button {
+    color: #06434b;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
+    color: #284345;
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
+    width: calc(39px * var(--sk-deck-scale)); height: calc(42px * var(--sk-deck-scale)); flex: 0 0 calc(39px * var(--sk-deck-scale)); object-fit: contain;
+    filter: drop-shadow(0 2px 2px #06383f80);
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon {
+    width: calc(30px * var(--sk-deck-scale)); height: calc(30px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-surfboard-actions :is(.r1-turn-guidance > span, .sk-personal-dock-guidance, .surf-turn > strong) {
+    background: #075662; color: #fff5d8;
+}
+@media (min-width: 600px) {
+    .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary > button.r1-drop-shortcut {
+        width: calc(94px * var(--sk-deck-scale)); flex-basis: calc(94px * var(--sk-deck-scale));
+    }
+    .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-summary > button.r1-reopen-dice {
+        width: calc(70px * var(--sk-deck-scale)); flex-basis: calc(70px * var(--sk-deck-scale));
+    }
+    .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory :is(button.r1-hand-toggle, .sk-personal-cards) {
+        min-width: calc(94px * var(--sk-deck-scale));
+    }
+}
+
+/* A real keycap above a recessed socket, not a second rectangular button.
+   The curved red material and original artwork remain the only visible face. */
+.sk-next-match .surf-match .sk-surfboard-attack-face {
+    filter: brightness(1);
+    transition: filter 120ms ease;
+}
+.sk-next-match .surf-match .sk-surfboard-attack-socket {
+    stroke: #8d2b1d; stroke-width: 1; stroke-linejoin: round;
+}
+.sk-next-match .surf-match .sk-surfboard-attack-cap {
+    transform: translateY(0);
+    filter: drop-shadow(0 3px 1px #672619b0);
+    transition: transform 130ms ease-out, filter 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-surfboard-attack-bevel {
+    fill: none; stroke-linejoin: round; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-surfboard-attack-focus {
+    stroke: transparent; stroke-width: 2; stroke-linejoin: round; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-attack-face {
+    filter: brightness(1.09);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-attack-face,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-face {
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-attack-cap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-cap {
+    transform: translateY(calc(5px * var(--sk-deck-scale)));
+    transition-duration: 75ms;
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-attack-focus {
+    stroke: #fff3cc;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-attack-face {
+    filter: grayscale(1) brightness(.98);
+}
+.sk-next-match .surf-match .sk-surfboard-core:not([data-integrated-commands='true']) button.r1-drop-shortcut {
+    box-shadow: inset 0 2px 2px #ffcf91, inset 0 -4px 3px #661a15, 0 3px 2px #59191080;
+    border: 2px solid #a32c21;
+}
+.sk-next-match .surf-match .sk-surfboard-core:not([data-integrated-commands='true']) button.r1-drop-shortcut:is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-pressed='true']) {
+    box-shadow: inset 0 3px 4px #661a15, 0 1px 1px #59191080;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match :is(.sk-surfboard-attack-face, .sk-surfboard-attack-cap) { transition: none; }
+}
+
+/* Match the approved illustrated reference: layered warm rails, polished
+   panel lips and the original painted die. No card component overrides. */
+.sk-next-match .surf-match .sk-surfboard-rim-depth {
+    stroke: #bd8139; stroke-width: 1; vector-effect: non-scaling-stroke;
+}
+.sk-next-match .surf-match .sk-surfboard-deck {
+    filter: drop-shadow(0 4px 4px #4e391c55);
+}
+.sk-next-match .surf-match .sk-surfboard-outline {
+    stroke: #fff2d6; stroke-width: 2;
+}
+.sk-next-match .surf-match .sk-surfboard-panel-lip {
+    fill: none; stroke-linejoin: round; pointer-events: none;
+}
+.sk-next-match .surf-match .sk-surfboard-band-seam {
+    stroke-width: 2;
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon {
+    width: calc(34px * var(--sk-deck-scale)); height: calc(34px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
+    filter: drop-shadow(0 3px 2px #06383f80);
+}
+
+/* Material colors belong to the illustrated deck, not the surrounding theme.
+   Disabled commands stay in their slots and retain their original hue. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check),
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory .sk-personal-cards {
+    color: #06434b;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-inventory button.r1-hand-toggle:disabled :is(.r1-hand-count, .r1-hand-toggle-chevron, .r1-card-used-check) {
+    color: #284345;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-finish > button:disabled {
+    color: #06434b; opacity: .58; background: transparent;
+}
+.sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-die {
+    transform: translateX(calc(4px * var(--sk-deck-scale)));
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-board-action-icon {
+    display: grid; place-items: center; line-height: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-finish > button .r1-feedback-icon {
+    display: block;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut):is(:focus-visible, :where([data-command-review-state='focus'] *)) {
+    outline: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-lip {
+    stroke: #fff3cc;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-band-seam {
+    stroke: #fff3cc;
+}
+
+
+/* The pointed nose is the button surface; do not paint a second rectangular
+   shadow or focus box over the ivory. Keep the semantic button and its hit area. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button {
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    outline: none; transform: none; color: #06434b;
+}
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish > button .r1-feedback-icon {
+    transform: translateX(calc(7px * var(--sk-deck-scale)));
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-nose-cap .sk-surfboard-panel-lip {
+    stroke: #06434b; stroke-width: 3;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-nose-fill {
+    filter: brightness(1.06);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:disabled) .sk-surfboard-nose-fill {
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
+    position: relative; display: block;
+}
+.sk-next-match .surf-match .sk-surfboard-die > :is(img, svg) {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    object-fit: contain; pointer-events: none;
+}
+@media (min-width: 600px) {
+    .sk-next-match .surf-match .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-die {
+        transform: translateX(calc(8px * var(--sk-deck-scale)));
+    }
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-turn-guidance > .r1-select-hex {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: calc(5px * var(--sk-deck-scale)); min-width: 0;
+    padding: calc(5px * var(--sk-deck-scale)) calc(8px * var(--sk-deck-scale));
+    color: #06434b; background-color: #fff0cc;
+    background-image: url('../../assets/cards/r1/surfboard-wood-material.webp');
+    background-position: center; background-size: cover; background-repeat: no-repeat;
+    border: 1px solid #d5ad68; border-radius: 8px;
+    box-shadow: inset 0 1px 0 #fffdf0, 0 1px 2px #06383f55;
+    font-weight: 750; line-height: 1.25;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-turn-guidance > .r1-select-hex[data-required='true'] {
+    color: #60370f; background-color: #ffda91; border-color: #b57a32;
+    box-shadow: inset 0 0 0 1px #b57a3255, inset 0 1px 0 #fffdf0, 0 1px 2px #06383f55;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex > .r1-feedback-icon {
+    width: calc(17px * var(--sk-deck-scale)); height: calc(17px * var(--sk-deck-scale));
+    flex: 0 0 calc(17px * var(--sk-deck-scale)); color: #08717d;
+}
+.sk-next-match .surf-match .sk-surfboard-actions .r1-select-hex[data-required='true'] > .r1-feedback-icon {
+    color: #855016;
+}
+
+
+/* Shared tactile treatment for the other curved surfboard commands. The
+   decorative keycaps move inside their rail clips, never the real buttons.
+   Passive inventory retains the material but does not acquire an interaction. */
+.sk-next-match .surf-match .sk-surfboard-panel-keycap {
+    transform: translateY(0);
+    transition: transform 130ms ease-out, filter 130ms ease-out;
+    filter: drop-shadow(0 3px 1px #253c3599);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+    filter: brightness(1.055) drop-shadow(0 1px 1px #253c3555);
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+    transform: translateY(calc(5px * var(--sk-deck-scale)));
+    transition-duration: 75ms;
+    filter: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:disabled) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:disabled) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+    filter: saturate(.72) brightness(.98);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:is(:focus-visible, :where([data-command-review-state='focus'] *)) {
+    outline: none; border-radius: 0;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-tail-cap .sk-surfboard-panel-lip {
+    stroke: #06434b; stroke-width: 3;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled) {
+    box-shadow: inset 0 2px 1px #fff3cc90, inset 0 -2px 1px #06383f80, 0 2px 2px #06383f66;
+    transition: filter 110ms ease, box-shadow 110ms ease;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *)) {
+    filter: brightness(1.07);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) {
+    box-shadow: inset 0 2px 3px #06383f90;
+    filter: brightness(.96);
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match :is(.sk-surfboard-panel-keycap, .r1-recovery-actions > button) { transition: none; }
+}
+
+/* Review-only forced pseudo-states use the same selectors as live input.
+   The available finish command uses a positive green ink on its ivory cap;
+   unavailable finish is neutral gray. Attack retains its red artwork. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button:not(:disabled) {
+    color: #155c40;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button:disabled {
+    color: #68716e; opacity: .8;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button:not(:disabled):is(:focus-visible, :where([data-command-review-state='focus'] *)) {
+    outline: 2px solid #fff3cc; outline-offset: -3px;
+}
+
+
+/* Physical travel is decoration only: the SVG socket and semantic hit area
+   stay fixed. The cavity overlays the cap so the light direction reverses. */
+.sk-next-match .surf-match .sk-surfboard-command-recess {
+    opacity: 0; pointer-events: none; stroke-linejoin: round;
+    transition: opacity 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-command-recess,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-recess,
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap .sk-surfboard-command-recess,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face .sk-surfboard-command-recess {
+    opacity: 1; transition-duration: 75ms;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-tail-cap :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel) {
+    opacity: .24;
+}
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle > *,
+.sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice > *,
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button > * {
+    transition: translate 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']),
+.sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']),
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) { transform: none; }
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > *,
+.sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > *,
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) > * {
+    translate: 0 calc(3px * var(--sk-deck-scale));
+    transition-duration: 75ms;
+}
+/* Compact recovery cards keep their accessible target and approved art.
+   The face lowers into a fixed rim and loses its raised lower-edge shadow. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:not(:disabled) {
+    box-shadow: inset 0 1px 1px #fff3cc90, 0 calc(4px * var(--sk-deck-scale)) 0 #06383f, 0 5px 5px #06383f66;
+    transition: box-shadow 130ms ease-out, filter 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact > * { transition: translate 130ms ease-out; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact::after {
+    content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit;
+    pointer-events: none; opacity: 0;
+    box-shadow: inset 0 calc(5px * var(--sk-deck-scale)) calc(5px * var(--sk-deck-scale)) #062b32b8, inset 0 -2px 0 #fff3cc99;
+    transition: opacity 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) {
+    transform: none; filter: none;
+    box-shadow: inset 0 3px 3px #06383f99;
+    transition-duration: 75ms;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) > * { translate: 0 calc(2px * var(--sk-deck-scale)); transition-duration: 75ms; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))::after { opacity: 1; transition-duration: 75ms; }
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match .sk-surfboard-core :is(.sk-surfboard-attack-cap, .sk-surfboard-attack-face, .sk-surfboard-panel-keycap),
+    .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-command-recess,
+    .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle > *,
+    .sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice > *,
+    .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button > *,
+    .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact, .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact > *, .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact::after {
+        transition: none !important;
+    }
+}
+
+/* Disabled is a neutral material state, not a dimmed colored command.
+   Apply it to the matching complete band and its own control only. The
+   surrounding deck, passive inventory and enabled neighbors keep their art. */
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:disabled) .sk-surfboard-tail-cap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:disabled) .sk-surfboard-nose-cap {
+    filter: grayscale(1);
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core :is(.sk-surfboard-inventory button.r1-hand-toggle, .sk-surfboard-finish > button, .sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut), .sk-surfboard-actions .r1-recovery-actions > button):disabled {
+    filter: grayscale(1);
+    cursor: not-allowed;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-card-compact:disabled {
+    box-shadow: none;
+    opacity: .85;
+}
+
+/* Player HUD: the same lacquered ivory, teal and warm edge treatment as
+   the surfboard dock. Material colors are independent of surrounding theme.
+   Player identity colors remain authoritative, never replaced by status. */
+.sk-next-match .surf-match .sk-player-hud-roster {
+    --sk-roster-ivory: #f6e1b5;
+    --sk-roster-ink: #06434b;
+    --sk-roster-muted: #40595b;
+    --sk-roster-teal: #075662;
+    --sk-roster-cream: #fff5d8;
+    --sk-roster-positive: #155c40;
+    --sk-roster-red: #963a24;
+}
+.sk-next-match .surf-match .sk-player-hud-roster :is(.r1-hud-brand, .sk-roster-toggle) {
+    background: var(--sk-roster-teal);
+    background-image: linear-gradient(160deg, #08717d, #07505b);
+    color: var(--sk-roster-cream);
+    --hud-ink: var(--sk-roster-cream);
+    --hud-mute: #dbebdf;
+    --hud-gold: #ffe0a1;
+    border: 1px solid #d5ab68;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 #75bfc4, inset 0 -2px 0 #043e48, 0 2px 4px #263c3540;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-brand-wave {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-progress-label {
+    color: var(--sk-next-muted); border-color: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='next'] { background: var(--sk-next-muted); opacity: .45; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='now'] {
+    box-shadow: 0 0 0 1px var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    --hud-ink: var(--sk-roster-ink);
+    --hud-mute: var(--sk-roster-muted);
+    --sk-energy-ink: var(--sk-roster-ink);
+    --sk-energy-fill: #08717d;
+    --sk-energy-empty: #f6e1b5;
+    --sk-energy-outline: #526d66;
+    background: var(--sk-roster-ivory);
+    background-image: linear-gradient(180deg, #fff4d8, #f8e6bf 52%, #edcf98);
+    color: var(--sk-roster-ink);
+    border: 1px solid #cda86a;
+    border-inline-start: 4px solid var(--r1-player-color);
+    border-radius: 12px 16px 16px 12px;
+    box-shadow: inset 0 1px 0 #fffdf0, inset 0 -2px 0 #c9a264, 0 2px 4px #263c3540;
+    opacity: 1;
+    transition: filter 120ms ease, box-shadow 120ms ease;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-order-status='now'] {
+    --hud-ink: var(--sk-roster-cream);
+    --hud-mute: #dbebdf;
+    --sk-energy-ink: var(--sk-roster-cream);
+    --sk-energy-fill: #98e3b6;
+    --sk-energy-empty: #164b51;
+    --sk-energy-outline: #b6dfd0;
+    background: var(--sk-roster-teal);
+    background-image: linear-gradient(160deg, #08717d, #07505b);
+    color: var(--sk-roster-cream);
+    border-color: #e5bf76; border-inline-start-color: var(--r1-player-color);
+    box-shadow: inset 0 1px 0 #70c4c5, inset 0 -2px 0 #043b46, 0 0 0 1px #e5bf76;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-player-rank, .r1-sidebar-turn-label, .r1-sidebar-status-icon, .r1-sidebar-hand-count, .r1-sidebar-hand-count .r1-feedback-icon, .sk-bot-identity, .r1-player-compact-state, .sk-roster-you) {
+    color: var(--hud-ink);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] :is(.r1-sidebar-turn-label, .r1-sidebar-status-icon) {
+    color: #d1f6da;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-sidebar-turn-label {
+    color: var(--sk-roster-positive);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-turn-status='upNext'] .r1-sidebar-turn-label {
+    color: #795115;
+    font-weight: 750;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-heading .r1-player-avatar {
+    border-color: #fff4cf;
+    box-shadow: 0 1px 2px #263c3566;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {
+    box-shadow: 0 0 0 2px #d1f6da, 0 2px 3px #043b46;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar::after { border-top-color: #d1f6da; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen'] {
+    --sk-energy-fill: #963a24;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen']:not([data-current='true']) .r1-player-compact-state {
+    color: var(--sk-roster-red); font-weight: 750;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    border-color: #b53c25; border-inline-start-color: var(--r1-player-color);
+    box-shadow: inset 0 0 0 1px #b53c25, inset 0 -2px 0 #c9a264, 0 0 0 1px #b53c25;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:not(:disabled):hover,
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle:hover { filter: brightness(1.05); }
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:not(:disabled):active,
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle:active {
+    filter: brightness(.95); box-shadow: inset 0 2px 3px #263c354d;
+}
+.sk-next-match .surf-match .sk-player-hud-roster :is(button.r1-player-badge, .sk-roster-toggle):focus-visible {
+    outline: 2px solid #155c40; outline-offset: -2px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster :is(button.r1-player-badge[data-current='true'], .sk-roster-toggle):focus-visible {
+    outline-color: #fff5d8;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge { transition: none; }
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-viewer='true'] .sk-roster-you {
+    color: var(--hud-ink); font-weight: 850;
+}
+
+/* Risk-inspired information density, with the original Surf King materials.
+   The seat medallion and list order do the work of repeated text. Keep the
+   accessible button name, tooltip, and underlying resource values intact. */
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) max-content max-content;
+    grid-template-rows: auto auto;
+    align-items: center;
+    align-content: center;
+    column-gap: 4px; row-gap: 2px;
+    min-height: 44px;
+    padding: 5px 6px;
+    border-radius: 9px 16px 16px 9px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-player-heading, .r1-sidebar-player-meta) {
+    display: contents;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-heading .r1-player-avatar {
+    grid-column: 1; grid-row: 1 / 3;
+    width: 30px; height: 30px;
+    align-self: center;
+    font-size: 15px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy {
+    grid-column: 2 / 4; grid-row: 1;
+    display: flex; align-items: center; gap: 3px;
+    min-width: 0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy > strong {
+    font-size: 11px; line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-turn-label, .r1-sidebar-turn-position, .sk-roster-condition-label) {
+    display: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-bot-identity {
+    font-size: 0; gap: 0; flex: 0 0 12px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-rank {
+    grid-column: 4; grid-row: 1;
+    justify-self: end; align-self: center;
+    color: var(--sk-roster-muted);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-rank :is(.r1-feedback-icon, .r1-player-played) {
+    width: 13px; height: 13px; flex-basis: 13px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-player-played {
+    color: var(--sk-roster-positive); background: transparent;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-turn-status='upNext'] .r1-sidebar-status-icon { color: #795115; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] .r1-sidebar-status-icon { color: #d1f6da; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-energy-meter {
+    grid-column: 2; grid-row: 2;
+    width: auto; min-width: 0; font-size: 11px;
+    gap: 3px; justify-self: start;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.sk-energy-segments, .sk-energy-cap) { display: none; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-hand-count {
+    grid-column: 3; grid-row: 2;
+    justify-self: end; font-size: 11px; gap: 2px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-hand-count .r1-feedback-icon {
+    width: 12px; height: 12px; flex-basis: 12px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-state {
+    grid-column: 4; grid-row: 2; justify-self: end;
+    width: 13px; height: 13px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand {
+    gap: 3px; padding-block: 4px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-progress-label { display: none; }
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle {
+    min-height: 44px; padding-block: 3px;
+}
+@media (max-width: 800px), (max-height: 520px) {
+    .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+        grid-template-columns: 24px minmax(0, 1fr) max-content max-content;
+        column-gap: 3px; padding: 4px;
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-heading .r1-player-avatar {
+        width: 24px; height: 24px; font-size: 12px;
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy > strong { font-size: 10px; }
+}
+
+
+/* Approved portrait roster: fixed seat art, dynamic resources and state. */
+.sk-next-match .surf-match .sk-player-hud-roster {
+    --sk-portrait-size:64px; --sk-strip-height:51px; --sk-strip-ink:#fff3d7;
+    width:min(176px,28vw);gap:7px;
+}
+.sk-next-match .surf-match .sk-roster-utilities[hidden] {display:block;position:relative;pointer-events:auto;flex:0 0 auto;z-index:3;}
+.sk-next-match .surf-match .sk-roster-utility-row {display:flex;gap:8px;justify-content:center;}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {
+    display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;padding:6px;border-radius:50%;
+    background:linear-gradient(#19515b,#062a35);color:#fff1d2;border:3px solid #fff0cf;
+    box-shadow:0 2px 3px #001c2e70,inset 0 1px 2px #70b1b2;cursor:pointer;
+}
+.sk-next-match .surf-match .sk-roster-utility > svg {width:100%;height:100%;}
+.sk-next-match .surf-match .sk-roster-utility:is(:hover,[aria-expanded='true']) {background:#08717d;}
+.sk-next-match .surf-match .sk-roster-utility:active {box-shadow:inset 0 2px 4px #001c2e;}
+.sk-next-match .surf-match .sk-roster-utility-panel {
+    box-sizing:border-box;position:absolute;z-index:4;top:calc(100% + 5px);left:0;width:min(240px,calc(100vw - 24px));
+    padding:10px;background:#fff0d0;color:#06434b;border:1px solid #cda86a;border-radius:10px;box-shadow:0 3px 12px #001c2e66;font-size:12px;
+}
+.sk-roster-utility-panel header,.sk-roster-utility-options {display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.sk-roster-utility-panel p {margin:6px 0 0;line-height:1.4;}
+.sk-roster-utility-panel button:not(.r1-close-button, .r1-card-view, .sk-card-compact) {min-height:32px;background:#075662;color:#fff4d8;border:1px solid #cda86a;border-radius:6px;padding:4px 8px;cursor:pointer;}
+.sk-roster-utility-panel button[aria-pressed='true']:not(.r1-card-view, .sk-card-compact) {background:#155c40;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr);gap:6px;align-items:start;min-height:0;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-panel {display:contents;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {grid-column:1/-1;min-width:0;min-height:0;}
+/* Both tiles are owned by MatchStatus. Scope this surface above the generic
+   r1-glass theme bridge so stylesheet import order cannot repaint either tile. */
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status :is(.r1-hud-brand,.sk-roster-toggle) {
+    position:static;width:100%;min-width:0;min-height:49px;padding:4px;box-sizing:border-box;
+    color:var(--sk-next-text);--hud-ink:var(--sk-next-text);--hud-mute:var(--sk-next-muted);
+    background-color:var(--sk-strip-bottom);background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-bottom));
+    border:1px solid var(--sk-next-edge);border-radius:12px;box-shadow:inset 0 1px 1px var(--sk-next-edge),0 3px 4px var(--sk-next-depth);align-items:center;justify-content:center;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand {flex-direction:column;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-heading {display:flex;flex-direction:column;align-items:center;gap:1px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-round-heading > span:not(.r1-brand-wave),
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle strong > span:first-child {color:var(--sk-next-muted);font-size:10px;letter-spacing:0;font-weight:850;text-transform:uppercase;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .r1-hud-brand .r1-round-heading > strong,
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle .sk-roster-count {
+    color:var(--sk-next-text);font-size:23px;font-weight:900;line-height:1;font-style:normal;
+    text-shadow:none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle strong {display:flex;flex-direction:column;align-items:center;gap:1px;}
+.sk-next-match .surf-match .sk-player-hud-roster :is(.r1-brand-wave,.sk-roster-toggle > svg,.sk-roster-toggle > .r1-player-avatar,.sk-roster-separator) {display:none;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-round-segments {height:3px;width:90%;padding:0;gap:2px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-round-segments > span {height:3px;box-shadow:none;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-round-order {padding:4px 7px 5px 3px;gap:5px;align-items:stretch;}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    --hud-ink:var(--sk-strip-ink);--hud-mute:#c4dbd9;--sk-energy-ink:var(--sk-strip-ink);
+    display:grid;position:relative;isolation:isolate;box-sizing:border-box;
+    grid-template-columns:var(--sk-portrait-size) minmax(0,1fr) 12px;grid-template-rows:1fr 1fr;
+    column-gap:5px;row-gap:0;width:100%;min-width:0;min-height:calc(var(--sk-portrait-size) + 6px);max-width:none;
+    padding:3px 5px 3px 0;margin:0;overflow:visible;align-self:stretch;
+    border:0;border-radius:999px;background:transparent;color:var(--sk-strip-ink);box-shadow:none;opacity:1;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge::before {
+    content:'';position:absolute;z-index:-1;inset:calc((var(--sk-portrait-size) + 6px - var(--sk-strip-height))/2) 0;
+    border:2px solid var(--r1-player-color);border-radius:999px;background:linear-gradient(180deg,#124d58,#052934 60%);
+    box-shadow:inset 0 1px 1px #ffffff65,0 3px 3px #001a2a66;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true'] {
+    --hud-ink:var(--sk-strip-ink);--sk-energy-ink:var(--sk-strip-ink);background:transparent;border:0;box-shadow:none;padding:3px 5px 3px 0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::before {border-color:#64ffe3;box-shadow:0 0 0 1px #b4fff2,0 0 9px #2cf5d5,inset 0 0 8px #2cf5d545;}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::after {
+    content:'';position:absolute;right:-5px;top:calc(50% - 6px);border-left:8px solid #64ffe3;border-top:6px solid transparent;border-bottom:6px solid transparent;filter:drop-shadow(0 0 3px #2cf5d5);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true']::before {border-color:#ff8d73;box-shadow:0 0 0 1px #b53c25,0 0 7px #ff8d73;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-heading .r1-player-avatar {
+    grid-column:1;grid-row:1/3;position:relative;display:grid;place-items:center;width:var(--sk-portrait-size);height:var(--sk-portrait-size);box-sizing:border-box;
+    background:var(--r1-player-color);border:3px solid var(--r1-player-color);border-radius:50%;box-shadow:inset 0 1px 2px #fff9db,0 3px 4px #001c2e80;overflow:visible;z-index:1;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {border-color:#64ffe3;box-shadow:0 0 0 1px #b4fff2,0 0 8px #2cf5d5;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar::after {display:none;}
+.sk-next-match .surf-match .r1-player-badge .sk-player-portrait[hidden] {
+    display:block;position:absolute;inset:1px;border-radius:50%;border:1px solid #fff8df75;
+    background-image:url('../../assets/hud/player-portraits-reference.webp');background-size:400% 100%;background-repeat:no-repeat;
+}
+.sk-next-match .surf-match .sk-player-portrait[data-seat='0'] {background-position:0 50%;}
+.sk-next-match .surf-match .sk-player-portrait[data-seat='1'] {background-position:33.333% 50%;}
+.sk-next-match .surf-match .sk-player-portrait[data-seat='2'] {background-position:66.667% 50%;}
+.sk-next-match .surf-match .sk-player-portrait[data-seat='3'] {background-position:100% 50%;}
+.sk-next-match .surf-match .r1-player-badge .sk-player-portrait:is([data-seat='4'],[data-seat='5'],[data-seat='6'])[hidden] {background-image:radial-gradient(circle at 35% 25%,#ffffff66,#00000022 60%,#00000066);background-size:100% 100%;}
+.sk-next-match .surf-match .r1-player-badge .sk-player-number {
+    position:absolute;bottom:-3px;left:-3px;width:24px;height:24px;display:grid;place-items:center;box-sizing:border-box;
+    border:2px solid var(--r1-player-color);border-radius:50%;background:linear-gradient(#385b61,#092b36);color:#fff3d7;font-weight:900;font-size:16px;line-height:1;text-shadow:0 1px 2px #001c2e;box-shadow:0 2px 2px #001c2e80;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy {position:absolute;z-index:2;left:29px;bottom:-1px;width:max-content;max-width:calc(var(--sk-portrait-size) - 6px);display:flex;gap:2px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy > strong {display:none;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .r1-sidebar-player-copy > strong {display:block;}
+.sk-next-match .surf-match .r1-player-badge .sk-roster-player-name {display:none;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .sk-roster-you {
+    display:block;background:linear-gradient(#fff7df,#dfc59a);color:#06434b;padding:2px 6px;border-radius:8px;text-transform:uppercase;font-size:9px;white-space:nowrap;box-shadow:0 1px 2px #001c2e70;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-bot-identity {color:#fff4da;background:#07333f;border-radius:50%;padding:2px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-energy-meter,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-hand-count {grid-column:2;justify-self:start;display:flex;align-items:center;gap:6px;color:var(--sk-strip-ink);font-size:17px;font-weight:850;line-height:1.05;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-energy-meter {grid-row:1;align-self:end;margin-bottom:2px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-hand-count {grid-row:2;align-self:start;margin-top:2px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.sk-energy-meter,.r1-sidebar-hand-count) > .r1-feedback-icon {width:17px;height:17px;flex:0 0 17px;color:var(--sk-strip-ink);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-rank {grid-column:3;grid-row:1;align-self:end;color:var(--sk-strip-ink);margin-bottom:3px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-state {grid-column:3;grid-row:2;color:#ffaf95;align-self:start;margin-top:3px;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen']:not([data-current='true']) .r1-player-compact-state {color:#ffaf95;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-player-played {color:#b7efce;}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-turn-status='upNext'] .r1-sidebar-status-icon {color:#ffe0a1;}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible {outline:2px solid #fff4d8;outline-offset:-1px;}
+@media (max-width:800px), (max-height:520px) {
+    .sk-next-match .surf-match .sk-player-hud-roster {--sk-portrait-size:44px;--sk-strip-height:38px;gap:4px;}
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-energy-meter,
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-hand-count {font-size:12px;gap:3px;}
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.sk-energy-meter,.r1-sidebar-hand-count) > .r1-feedback-icon {width:12px;height:12px;flex-basis:12px;}
+    .sk-next-match .surf-match .r1-player-badge .sk-player-number {width:19px;height:19px;font-size:12px;}
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy {left:16px;}
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .sk-roster-you {font-size:7px;padding:2px 4px;}
+    .sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {width:32px;height:32px;padding:5px;}
+}
+@media (max-width:800px) and (orientation:portrait) {
+    .sk-next-match .surf-match .sk-player-hud-roster {width:100%;}
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {grid-template-columns:repeat(2,minmax(0,85px)) 1fr;}
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {grid-column:1/-1;}
+    .sk-next-match .surf-match .sk-roster-utility-row {justify-content:flex-start;}
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-round-order {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+.sk-next-match .surf-match .sk-player-hud-roster .r1-round-heading .sk-round-format {display:none;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle > svg.sk-roster-players-icon[hidden] {display:block;width:19px;height:19px;flex:0 0 19px;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {grid-template-rows:auto minmax(0,1fr);}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {overflow-y:auto;overflow-x:hidden;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list .r1-round-order {overflow:visible;}
+
+
+/* Match widgets are independent siblings. Shared coastal tokens govern all
+   non-art surfaces; seat identity colors and approved portrait art do not change. */
+.sk-next-match .surf-match .sk-player-hud-roster {
+    --sk-strip-ink:var(--sk-next-text);
+    --sk-strip-top:var(--sk-next-surface);
+    --sk-strip-bottom:var(--sk-next-raised);
+    --sk-strip-active:var(--sk-next-selection);
+    --sk-strip-highlight:var(--sk-next-selected-edge);
+    --sk-strip-shadow:var(--sk-next-depth);
+}
+.sk-next-match[data-theme='dark'] .surf-match .sk-player-hud-roster {
+    --sk-strip-top:var(--sk-next-raised);
+    --sk-strip-bottom:var(--sk-next-surface);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {
+    display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr);gap:6px;flex-shrink:0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .r1-hud-brand {width:100%;flex:initial;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {overflow:visible;min-height:0;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list .r1-round-order {overflow-y:auto;overflow-x:hidden;}
+.sk-next-match .surf-match .sk-player-hud-roster[data-match-hud-section='players'] .r1-round-order {overflow:visible;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utilities {display:block;position:relative;pointer-events:auto;flex:0 0 auto;z-index:3;}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    --hud-ink:var(--sk-strip-ink);--hud-mute:var(--sk-next-muted);--sk-energy-ink:var(--sk-strip-ink);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge::before {
+    background-color:var(--sk-strip-bottom);
+    background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-bottom));
+    box-shadow:inset 0 1px 1px var(--sk-next-edge),0 3px 4px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::before {
+    background-color:var(--sk-strip-active);background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-active));
+    border-color:var(--sk-strip-highlight);box-shadow:0 0 0 1px var(--sk-strip-highlight),0 2px 6px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::after {
+    border-left-color:var(--sk-strip-highlight);filter:none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {
+    border-color:var(--r1-player-color);box-shadow:0 0 0 2px var(--sk-strip-highlight),0 2px 5px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .r1-player-badge .sk-player-number {
+    color:var(--sk-next-text);background:linear-gradient(var(--sk-strip-top),var(--sk-strip-bottom));
+    text-shadow:none;box-shadow:0 2px 3px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .sk-roster-you,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-bot-identity {
+    color:var(--sk-next-text);background:var(--sk-next-raised);box-shadow:0 1px 3px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-status-icon,.r1-sidebar-player-rank) {color:var(--sk-next-muted);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] .r1-sidebar-status-icon,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-player-played {color:var(--sk-next-positive);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-turn-status='upNext'] .r1-sidebar-status-icon {color:var(--sk-next-warning);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-state,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen']:not([data-current='true']) .r1-player-compact-state {color:var(--sk-next-danger);}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true']::before {
+    border-color:var(--sk-next-danger);box-shadow:0 0 0 1px var(--sk-next-danger),0 3px 5px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible {outline-color:var(--sk-next-focus);}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
+    color:var(--sk-next-text);background:var(--sk-next-surface);border-color:var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button:not(.r1-close-button, .r1-card-view, .sk-card-compact) {
+    background:var(--sk-next-raised);color:var(--sk-next-text);border-color:var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button[aria-pressed='true']:not(.r1-card-view, .sk-card-compact) {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
+@media (max-width:800px) and (orientation:portrait) {
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {grid-template-columns:repeat(2,minmax(0,85px));}
+}
+
+/* Avatar-first roster: the resource strip holds only energy and cards.
+   Existing rank/condition marks are anchored to the portrait edge instead
+   of introducing a status column. Keep waiting and next in the tooltip. */
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    --sk-avatar-marker-size: 19px;
+    --sk-strip-end-padding: 14px;
+    grid-template-columns: var(--sk-portrait-size) minmax(0, max-content);
+    column-gap: 8px;
+    width: max-content; max-width: 100%; min-width: 0;
+    align-self: flex-start; justify-self: start;
+    padding-inline: 0 var(--sk-strip-end-padding);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-rank {
+    display: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-sidebar-player-rank,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-state,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-roster-target-marker[hidden] {
+    display: grid; place-items: center; position: absolute; z-index: 3;
+    grid-area: auto; align-self: auto; justify-self: auto;
+    width: var(--sk-avatar-marker-size); height: var(--sk-avatar-marker-size);
+    box-sizing: border-box; margin: 0; padding: 2px; border-radius: 50%;
+    border: 1px solid var(--sk-next-edge); background: var(--sk-next-raised);
+    box-shadow: 0 1px 3px var(--sk-strip-shadow); pointer-events: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-sidebar-player-rank {
+    top: 0; left: 0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-state {
+    top: 0; left: calc(var(--sk-portrait-size) - var(--sk-avatar-marker-size));
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge:is([data-player-condition='protected'],[data-player-condition='shielded']) .r1-player-compact-state {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge:is([data-player-condition='winner'],[data-player-condition='finished']) .r1-player-compact-state {
+    color: var(--sk-next-positive);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen'] .sk-player-portrait {
+    filter: grayscale(1);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-roster-target-marker[hidden] {
+    right: -3px; top: calc(50% - var(--sk-avatar-marker-size) / 2);
+    color: var(--sk-next-danger); border-color: var(--sk-next-danger);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-attack-target='true'] .r1-player-avatar {
+    box-shadow: 0 0 0 2px var(--sk-next-danger), 0 2px 5px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-player-rank,.r1-player-compact-state,.sk-roster-target-marker) .r1-feedback-icon {
+    width: 100%; height: 100%; flex-basis: auto;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-rank .r1-player-played {
+    width: 100%; height: 100%; display: grid; place-items: center;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy:has(.sk-bot-identity) {
+    left: calc(var(--sk-portrait-size) - var(--sk-avatar-marker-size)); bottom: 0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-bot-identity {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    width: var(--sk-avatar-marker-size); height: var(--sk-avatar-marker-size);
+    border: 1px solid var(--sk-next-edge); padding: 2px; flex-basis: auto;
+    font-size: 0; line-height: 0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-bot-identity svg {
+    width: 100%; height: 100%; flex: 0 0 100%;
+}
+@media (max-width: 800px), (max-height: 520px) {
+    .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+        --sk-avatar-marker-size: 15px; --sk-strip-end-padding: 10px; column-gap: 6px;
+    }
+}
+
+/* The portrait and real resource values determine the badge width. Keep
+   the pill as the only strip surface, not a second outer active outline. */
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true'] {
+    width: max-content; max-width: 100%; min-width: 0;
+    padding-inline: 0 var(--sk-strip-end-padding);
+    border: 0; border-radius: 999px; background: transparent; box-shadow: none;
+    outline: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::before {
+    border-width: 2px;
+    box-shadow: inset 0 1px 1px var(--sk-next-edge), 0 2px 4px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    box-shadow: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true']::before {
+    box-shadow: 0 2px 4px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy {
+    grid-area: auto; right: auto; left: calc(var(--sk-portrait-size) * .55);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy:has(.sk-bot-identity) {
+    left: calc(var(--sk-portrait-size) - var(--sk-avatar-marker-size));
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible,
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']:focus-visible {
+    outline: 2px solid var(--sk-next-focus); outline-offset: 2px;
+}
+
+/* Match Status shares the same theme surfaces as the portrait roster.
+   Seat colors encode initiative; only the track and emphasis follow theme. */
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .r1-round-progress-label {
+    color: var(--sk-next-muted);
+    border-color: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle .sk-roster-players-icon {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:hover {
+    filter: none; border-color: var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:active {
+    filter: none; background-color: var(--sk-next-selection);
+    background-image: none; box-shadow: inset 0 2px 3px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:focus-visible {
+    outline: 2px solid var(--sk-next-focus); outline-offset: 2px;
+}
+
+/* Match utilities share the circular map rail material and semantic states. */
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {
+    width:44px;height:44px;min-width:44px;padding:9px;
+    color:var(--sk-next-text);border:2px solid var(--sk-next-edge);
+    background-color:var(--sk-next-raised);
+    background-image:linear-gradient(180deg,var(--sk-next-surface),var(--sk-next-raised));
+    box-shadow:inset 0 1px 1px var(--sk-next-surface),0 3px 0 var(--sk-next-edge),0 4px 5px var(--sk-next-depth);
+    transition:background-color 130ms ease-out,border-color 130ms ease-out,box-shadow 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:hover {
+    color:var(--sk-next-action);border-color:var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility[aria-expanded='true'],
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:active {
+    background:var(--sk-next-selection);color:var(--sk-next-action);border-color:var(--sk-next-selected-edge);
+    box-shadow:inset 0 2px 3px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:focus-visible {
+    outline:2px solid var(--sk-next-focus);outline-offset:3px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
+    width:min(320px,calc(100vw - 24px));max-height:min(65dvh,520px);overflow:auto;
+    padding:12px;font-size:13px;
+}
+.sk-match-preferences {display:grid;gap:12px;margin-top:12px;}
+.sk-match-preference-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}
+.sk-match-preference-row .sk-roster-utility-options {flex-wrap:wrap;}
+.sk-next-match .surf-match .sk-match-preferences button {min-height:44px;min-width:44px;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-preferences .sk-match-leave {
+    color:var(--sk-next-danger);border-color:var(--sk-next-danger);background:var(--sk-next-danger-bg);
+}
+.sk-match-rules dl {display:grid;gap:5px;margin:12px 0 0;}
+.sk-match-rules dt {font-weight:750;}
+.sk-match-rules dd {margin:0 0 8px;line-height:1.45;overflow-wrap:anywhere;}
+.sk-match-rule-edition {color:var(--sk-next-muted);}
+@media (prefers-reduced-motion:reduce) {
+    .sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {transition:none;}
+}
+
+/* Recovery uses the same measured rail keycaps as Dice, with the original
+   thumbnail art painted inside the rail and the real compact card as input.
+   Wrapped commands retain their existing self-contained face. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option,
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option:is(:hover, :active, :disabled, :where([data-command-review-state] *)) {
+    background: transparent; border: 0; border-radius: 0; box-shadow: none; filter: none; opacity: 1;
+    transform: none; padding: 0;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-recovery-art { opacity: 0; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-card-family { border-radius: 0 0 65% 0; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-compact-card-footer { background: #06383f; border: 1px solid #fff3dc; border-radius: 999px; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option::after, .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option:is(:active, :where([data-command-review-state='pressed'] *))::after { opacity: 0; }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option:disabled { filter: grayscale(1); }
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='recovery-card'] .sk-surfboard-panel-keycap { filter: brightness(1.055) drop-shadow(0 1px 1px #253c3555); }
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-panel-keycap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='recovery-card'] .sk-surfboard-panel-keycap { transform: translateY(calc(5px * var(--sk-deck-scale))); transition-duration: 75ms; filter: none; }
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-command-recess,
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='recovery-card'] .sk-surfboard-command-recess { opacity: 1; transition-duration: 75ms; }
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-panel-lip,
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='recovery-card'] .sk-surfboard-panel-lip { opacity: .24; }
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:disabled) .sk-surfboard-command-cap[data-command='recovery-free'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:disabled) .sk-surfboard-command-cap[data-command='recovery-card'] { filter: grayscale(1); }
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-panel-lip,
+.sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-command-cap[data-command='recovery-card'] .sk-surfboard-panel-lip { stroke: #fff3cc; stroke-width: 3; }
+
+/* Same-width, individually contained energy pills. The real command retains
+   its existing hit area and accessible energy label at every density. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option[data-energy-display='bolts'] .sk-compact-card-footer {
+    width: 76%; max-width: 76%; min-width: 0; align-self: center;
+    flex: 0 0 calc(12px * var(--sk-deck-scale));
+    border-radius: 999px; background: #06383f; border: 1px solid #fff3dc;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option[data-energy-display='bolts'] .sk-recovery-energy[data-energy-display='bolts'] {
+    color: #ffda39; gap: calc(2px * var(--sk-deck-scale));
+    padding-inline: calc(2px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option[data-energy-display='bolts'] .sk-recovery-energy[data-energy-display='bolts'] .r1-feedback-icon {
+    width: calc(7px * var(--sk-deck-scale)); height: calc(9px * var(--sk-deck-scale));
+    flex: 0 1 calc(7px * var(--sk-deck-scale)); min-width: 0;
+}
+
+

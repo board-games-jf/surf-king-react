@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react'
 import { resolveGameDefinition } from '../../game/editionPresentation'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import LocalHistoryGame from './LocalHistoryGame'
+import { AppMatchSurface } from '../../components/Board/CoastalMatchSurface'
 import MatchSetup from './MatchSetup'
 import { LOCAL_MATCH_SCHEMA, LOCAL_MATCH_RULES, loadLocalMatch, localMatchHead, saveLocalMatch, clearLocalMatch, discardUnreadableMatch } from './localMatchStorage'
 
@@ -68,8 +69,8 @@ export default function LocalPage() {
             <p role="alert">{loaded.status === 'incompatible' ? 'The saved match uses an incompatible version.' : 'The saved match could not be read.'} Your save has not been deleted.</p>
             <button type="button" onClick={discard}>Discard saved match</button>
         </section></main> : !session ? <MatchSetup onPlay={match => activate(match)}/> :
-            <LocalHistoryGame key={session.id} numPlayers={session.match.numPlayers} gameDefinition={resolveGameDefinition(session.match)}
+            <AppMatchSurface><LocalHistoryGame key={session.id} numPlayers={session.match.numPlayers} gameDefinition={resolveGameDefinition(session.match)}
                 controllers={session.match.controllers} initialViewMode={session.viewMode} initialRecord={session.record} onPersist={persist}
-                onPlayAgain={mode => activate(session.match, mode)} onLeave={leave}/>}
+                onPlayAgain={mode => activate(session.match, mode)} onLeave={leave}/></AppMatchSurface>}
     </>
 }
