@@ -24,3 +24,9 @@ test('placement facts state the trigger and removal without ambiguous arrows', (
     expect(visualCardFacts(fixed,'Stone').map(f=>f.label)).toEqual(['placeHex','rangeUpTo','entryEnergy','removed'])
     expect(visualCardFacts(fixed,'Stone').find(f=>f.label==='entryEnergy').values.n).toBe('−1')
 })
+
+test.each([[fixed,5],[dynamic,5],[classic,4]])('Island explains the entry gain and edition energy cap (%p)', (G,cap) => {
+    const facts = visualCardFacts(G,'Island')
+    expect(facts.find(f=>f.label==='entryEnergy').values.n).toBe('+2')
+    expect(facts.find(f=>f.label==='cap').values.n).toBe(cap)
+})

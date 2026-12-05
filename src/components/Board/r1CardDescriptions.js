@@ -1,4 +1,5 @@
 import intl from 'react-intl-universal'
+import { MAX_ENERGY } from '../../game/r1/SurfKingR1'
 
 // Shared edition-aware effect descriptions; no legality or command logic.
 const descriptions = {
@@ -10,7 +11,7 @@ const descriptions = {
     Tsunami: 'Opponent within 1 hex loses up to 3 energy (minimum 1 remaining).',
     Storm: 'Place within 2 hexes; entry costs 1 energy.',
     Cyclone: 'Place within 2 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
-    Island: 'Place within 2 hexes; every ordinary entry restores 2 energy; Island stays in place.',
+    Island: 'Place within 2 hexes; every ordinary entry restores 2 energy, up to {cap}; Island stays in place.',
     Jumping: 'Land on an adjacent hazard, stay there and ignore its effect.',
     Amulet: 'Protect against opponent attacks and Change until your next turn.',
     Change: 'Swap positions with an unprotected standing opponent within 2 hexes. Unlike a Drop In conquest, this card ends your turn.',
@@ -31,6 +32,7 @@ export const describeR1Card = (G, name) => {
     const fallback = dynamic ? adaptiveDescriptions[name] : descriptions[name]
     if (!fallback) return undefined
     const key = 'ui.card.effect.' + (dynamic ? 'dynamic' : 'r1') + '.' + name.toLowerCase().replace(/ /g,'_')
-    const description = intl.get(key).d(fallback)
+    const values = name === 'Island' ? {cap:MAX_ENERGY} : undefined
+    const description = intl.get(key,values).d(values ? fallback.replace('{cap}',String(values.cap)) : fallback)
     return movementCardNames.includes(name) ? description + ' ' + intl.get('ui.card.effect.movementNote').d(movementCardNote) : description
 }

@@ -205,7 +205,7 @@ export function visualCardFacts(G, name) {
         case 'Stone': return [...target,...(r1 ? [entryEnergy('−1','bad'),f('clock','removed')] : [f('blocked','block',{},'bad')])]
         case 'Storm': return [...target,entryEnergy('−1','bad')]
         case 'Shark': return [...target,entryEnergy('−2','bad')]
-        case 'Island': return [...target,entryEnergy('+2','good')]
+        case 'Island': return [...target,entryEnergy('+2','good'),max]
         case 'Cyclone': return [...target,f('swirl','redirectEntry')]
         case 'Jumping': return r1 ? [...reach,f('shield','ignore',{},'good'),f('move','movementUsed'),f('endTurn','end')] : [f('blocked','remove')]
         case 'Change': return [rival,...reach,f('move','swap'),...(r1?[f('shield','unprotected'),f('endTurn','end')]:[])]
@@ -288,7 +288,7 @@ export function HexEffects({ info, visual = false }) {
                 info.edition==='classic' && info.title==='Stone' ? <VisualFact kind="blocked" label="block" tone="bad"/> :
                 info.title==='Cyclone' ? <VisualFact kind="swirl" label="redirect"/> :
                 info.title==='Beach' ? <VisualFact kind="flag" label="finish"/> :
-                labels[info.title] ? <><VisualFact kind="energy" tone={info.title==='Island'?'good':'bad'}>{labels[info.title]}<span className="r1-sr-only"> {visualText('energy')}</span></VisualFact>{info.title==='Stone' && <VisualFact kind="clock" label="once"/>}</> :
+                labels[info.title] ? <><VisualFact kind="energy" tone={info.title==='Island'?'good':'bad'}>{labels[info.title]}<span className="r1-sr-only"> {visualText('energy')}</span></VisualFact>{info.title==='Stone' && <VisualFact kind="clock" label="once"/>}{info.title==='Island' && <VisualFact kind="energy" label="cap" values={{n:info.energyCap ?? editionEnergyCap({ruleset:info.edition==='classic'?undefined:'R1'})}}/>}</> :
                 !info.occupant && <VisualFact kind="wave" label="clear"/>}
             {info.risk && <VisualFact kind="warning" label="fallRisk" tone="bad"/>}
         </div>

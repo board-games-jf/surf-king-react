@@ -797,6 +797,10 @@ async function main() {
                     assert.deepEqual(invalid, [], 'Rules uses the original card face and an intact title inside its ivory ribbon')
                 }
                 await checkLibraryFaces(cards)
+                await rules.getByRole('button',{name:'Island',exact:true}).click()
+                const island = rules.getByRole('region',{name:'Island',exact:true})
+                await island.waitFor()
+                assert.ok(await island.getByText('Max. '+(edition==='classic'?4:5),{exact:true}).isVisible())
                 await rules.getByRole('button',{name:'Tsunami',exact:true}).click()
                 const detail = rules.getByRole('region',{name:'Tsunami'})
                 await detail.waitFor()
