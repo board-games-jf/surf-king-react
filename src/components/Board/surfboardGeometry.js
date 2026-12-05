@@ -62,3 +62,12 @@ export function surfboardRimDepth(height) {
     const scaleY = 1.02
     return { scaleY, translateY: height * (1 - scaleY) / 2 }
 }
+
+// Reserve curved-edge clearance only when the next slot is not an adjacent
+// integrated command. Guidance elsewhere in the row must not create a gap.
+export function surfboardTailEnd({ tailRight, gap, height, firstCommandLeft, hasContextActions }) {
+    if (firstCommandLeft != null && Math.abs(firstCommandLeft - tailRight - gap) <= 1)
+        return firstCommandLeft - gap / 2
+    const bend = Math.min(height * .36, 30) / 2
+    return tailRight + gap / 2 - (hasContextActions ? Math.max(0, bend - gap / 2) : 0)
+}
