@@ -1,0 +1,6 @@
+/* Route recovery shares the current shell, panel, tokens and action. */
+.sk-error-page { min-width:0; align-content:start; }
+.sk-error-page > .sk-next-panel { width:min(100%,680px); margin-inline:auto; }
+.sk-error-page h1 { font-size:clamp(28px,4vw,48px); }
+.sk-error-page .sk-next-action { justify-self:start; }
+@media (max-height:520px) { .sk-error-page { padding-block:12px; } }

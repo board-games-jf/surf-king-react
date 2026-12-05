@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Fab } from '../../components/Fab'
-import cardBack from '../../assets/cards/r1/cardback.webp'
+import { useLocation, useNavigate } from 'react-router-dom'
+import IdentityRecovery, { identityMessage } from '../../components/CoastalHome/IdentityRecovery'
 import '../LocalPage/MatchSetup.css'
 import './OnlineEntry.css'
 import PrivateRooms from './PrivateRooms'
@@ -9,8 +8,6 @@ import HomePage from '../HomePage'
 import CoastalSignIn from '../../components/CoastalHome/CoastalSignIn'
 import { ProfileHeading, ProfileEditor, PlayOptions, AccountActions, GuestExitNotice } from '../../components/CoastalHome/CoastalProfile'
 import { Action, Notice } from '../../components/Board/CoastalPrimitives'
-
-const guestLimit = 'A Guest can only resume while this browser retains its session. A nickname cannot recover a lost session.'
 
 // The host supplies a configured Auth adapter and one-time callback. Private
 // lobby actions are available only in the explicitly enabled development entry.
@@ -117,16 +114,16 @@ export default function OnlineEntry({ adapter, callback = {} }) {
         adapter={adapter} subject={identity.subject} initialInvite={initialInvite} unified={!initialInvite && roomMode === 'play'} joinOnly={Boolean(initialInvite) || roomMode === 'join'} resumeOnly={!initialInvite && roomMode === 'resume'}
         onBack={() => { selectRoomMode(false); setDiscovery(null); navigate(location.pathname, { replace: true }) }}/>
     if (view.status === 'signed-out' || view.status === 'loading') return <HomePage>{t => <>
-        {error && <p role="alert">{error}</p>}
-        {view.message && <p role="status">{view.message}</p>}
+        {error && <Notice role="alert">{identityMessage(t, error)}</Notice>}
+        {view.message && <Notice role="status">{identityMessage(t, view.message)}</Notice>}
         {view.status === 'loading' ? <p role="status">{t('checkingSession')}</p> :
             <CoastalSignIn t={t} guestEntry={guestEntry} setGuestEntry={setGuestEntry}
                 nickname={nickname} setNickname={setNickname} busy={busy}
                 onGoogle={() => run(() => adapter.google())} onGuest={name => run(() => adapter.guest(name))}/>}
     </>}</HomePage>
     if (ready) return <HomePage>{t => <div className="sk-next-auth-inline" aria-label={t('online')}>
-        {error && <Notice role="alert">{error}</Notice>}
-        {view.message && <Notice role="status">{view.message}</Notice>}
+        {error && <Notice role="alert">{identityMessage(t, error)}</Notice>}
+        {view.message && <Notice role="status">{identityMessage(t, view.message)}</Notice>}
         <ProfileHeading t={t} profile={identity.profile} guest={identity.isGuest}/>
         {(!profileSaved || editingSubject === identity.subject) ? <ProfileEditor
             key={identity.subject + ':' + identity.profile.nickname + ':' + identity.profile.avatar + ':' + identity.profile.saved}
@@ -155,34 +152,11 @@ export default function OnlineEntry({ adapter, callback = {} }) {
             onConfirm={async () => { const result = await run(() => adapter.signOut(identity.subject)); if (result?.status === 'signed-out') setExitSubject(null) }}
             onCancel={() => setExitSubject(null)}/>}
     </div>}</HomePage>
-    return <main className="sk-match-setup sk-online-entry">
-        <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
-        <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
-        <div className="sk-setup-layout">
-            <section className="sk-setup-panel sk-setup-options" aria-label="Online identity">
-                {error && <p role="alert">{error}</p>}
-                {view.message && <p role="status">{view.message}</p>}
-                {view.status === 'loading' && <p role="status">Checking your session…</p>}
-                {view.status === 'login-pending' && <Fab size="medium" variant="extended" disabled={busy} onClick={() => {
-                    if (window.confirm('Confirm the earlier consent page is closed before cancelling.')) run(() => adapter.cancelGoogle())
-                }}>Cancel sign-in</Fab>}
-                {view.status === 'link-pending' && <Fab size="medium" variant="extended" disabled={busy} onClick={() => {
-                    if (window.confirm('Confirm the earlier consent page is closed before cancelling.')) run(() => adapter.cancelLink())
-                }}>Check cancelled linking</Fab>}
-                {['error', 'blocked', 'link-pending', 'login-pending'].includes(view.status) &&
-                    <Fab size="medium" variant="extended" disabled={busy} onClick={() => run(() => adapter.restore())}>Check session</Fab>}
-            </section>
-            <section className="sk-setup-panel sk-setup-summary" aria-label="Identity information">
-                <h2>Your account</h2>
-                <p>Choose the nickname and avatar other players will see.</p>
-                <p>{guestLimit}</p>
-                <p>Local play does not require an account.</p>
-                {identity && <p>Signed in as {identity.isGuest ? 'Guest' : 'Google account'}.</p>}
-            </section>
-        </div>
-        <footer className="sk-setup-footer">
-            <div><strong>Online profile</strong><small>{roomsAvailable ? 'Private online play' : 'Multiplayer coming soon.'}</small></div>
-            <Fab size="medium" variant="extended" component={Link} to="/">Back</Fab>
-        </footer>
-    </main>
+    return <HomePage>{t => <IdentityRecovery t={t} status={view.status} message={view.message} error={error}
+        identity={identity} busy={busy} onCheck={() => run(() => adapter.restore())}
+        onCancel={() => {
+            if (!window.confirm(t('confirmConsentClosed'))) return
+            if (view.status === 'login-pending') run(() => adapter.cancelGoogle())
+            else if (view.status === 'link-pending') run(() => adapter.cancelLink())
+        }} onBack={() => navigate('/')}/>}</HomePage>
 }
