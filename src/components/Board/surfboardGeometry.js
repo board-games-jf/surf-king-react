@@ -29,13 +29,16 @@ export function surfboardBand(width, height, start, end) {
     }
 }
 
-// Keep the carved ivory insert independent of the outer rail and deck length.
-export function surfboardTailFace(width, height, tailEnd) {
-    const sx = Math.min(height / 128, width / 240, tailEnd / 120)
-    const sy = height / 128
-    const p = (x, y) => `${x * sx} ${y * sy}`
-    const edge = `M${p(69,0)} C${p(51,17)} ${p(35,38)} ${p(29,55)} Q${p(43,59)} ${p(51,62)} Q${p(57,64)} ${p(51,66)} Q${p(43,69)} ${p(29,73)} C${p(35,90)} ${p(51,111)} ${p(69,128)}`
-    return { edge, path: `${edge} H${width} V0Z`, tipX: 54 * sx, shoulderX: 29 * sx, centerY: height / 2 }
+// The approved painted tail is a 384 x 256 image. Preserve its aspect
+// ratio and focal notch at every deck size; extend only the straight material.
+export function surfboardTailArtwork(width, height) {
+    const sx = Math.min(height / 128, width / 240)
+    const imageHeight = height * 112 / 128
+    return {
+        x: 8 * sx, y: height * 8 / 128,
+        width: imageHeight * 1.5, height: imageHeight,
+        repeatWidth: imageHeight / 2,
+    }
 }
 
 // A slightly inset, rounded face follows the same direction of curvature

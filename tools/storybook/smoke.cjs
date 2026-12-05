@@ -93,17 +93,21 @@ async function assertSurfboardCore(dock) {
     assert.equal(capGeometry.sameRail, true)
     assert.equal(capGeometry.count, capGeometry.expected)
     assert.equal(capGeometry.transparent, true)
-    const tailProfile = await core.evaluate(el => {
-        const profile = el.querySelector('.sk-surfboard-tail-profile')
+    const tailArtwork = await core.evaluate(async el => {
         const cap = el.querySelector('.sk-surfboard-tail-cap')
-        if (!cap) return !profile
-        const edge = cap.querySelector('.sk-surfboard-tail-edge')
-        const face = cap.querySelector('g[clip-path]')
-        return !!profile && !!edge && !!face && profile.getAttribute('d').startsWith(edge.getAttribute('d')) &&
-            face.getAttribute('clip-path') === 'url(#' + profile.parentElement.id + ')' &&
-            !!el.querySelector('.sk-surfboard-tail-inlay') && !el.querySelector('.sk-surfboard-tail-notch')
+        if (!cap) return !el.querySelector('.sk-surfboard-tail-art')
+        const art = cap.querySelector('image.sk-surfboard-tail-art')
+        if (!art || !art.getAttribute('href')?.includes('surfboard-inventory-tail')) return false
+        const src = new Image()
+        src.src = art.getAttribute('href')
+        await src.decode()
+        return src.naturalWidth === 384 && src.naturalHeight === 256 &&
+            Math.abs(Number(art.getAttribute('width')) / Number(art.getAttribute('height')) - 1.5) < .000001 &&
+            art.getAttribute('preserveAspectRatio') === 'xMinYMid meet' &&
+            cap.hasAttribute('clip-path') &&
+            !el.querySelector('.sk-surfboard-tail-profile, .sk-surfboard-tail-edge, .sk-surfboard-tail-inlay, .sk-surfboard-tail-notch')
     })
-    assert.equal(tailProfile, true, 'Inventory wood is clipped to its curved swallow-tail edge, not overpainted')
+    assert.equal(tailArtwork, true, 'Inventory tail uses the approved painted WebP, clipped without distorting its focal notch')
     const middleCaps = await core.evaluate(el => {
         const rail = el.querySelector('.sk-surfboard-rail')
         return [...el.querySelectorAll('.sk-surfboard-command-cap')].map(cap => {

@@ -1,4 +1,4 @@
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailFace } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailArtwork } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -64,15 +64,17 @@ test('attack face follows the actual curved seams at every height', () => {
 })
 
 
-test('the inventory swallow-tail is a curved inset, independent of straight deck length', () => {
+test('painted inventory tail keeps its exact aspect ratio and focal placement as the deck grows', () => {
     for (const height of [60, 72, 90, 108]) {
-        const a = surfboardTailFace(360, height, 110)
-        const b = surfboardTailFace(540, height, 110)
-        expect(a.edge).toBe(b.edge)
-        expect(a.tipX).toBeGreaterThan(a.shoulderX)
-        expect(a.centerY).toBe(height / 2)
-        expect(a.edge).toMatch(/^M.*C.*Q.*Q.*Q.*C/)
-        expect(a.path).toBe(a.edge + ' H360 V0Z')
-        expect(surfboardTailFace(100, height, 82).tipX).toBeLessThan(41)
+        const a = surfboardTailArtwork(360, height)
+        const b = surfboardTailArtwork(540, height)
+        expect(a).toEqual(b)
+        expect(a.width / a.height).toBeCloseTo(384 / 256)
+        expect(a.y).toBeCloseTo(height * 8 / 128)
+        expect(a.y + a.height).toBeCloseTo(height * 120 / 128)
+        expect(a.repeatWidth / a.height).toBeCloseTo(128 / 256)
+        const narrow = surfboardTailArtwork(100, height)
+        expect(narrow.x).toBeLessThanOrEqual(a.x)
+        expect(narrow.width / narrow.height).toBeCloseTo(1.5)
     }
 })
