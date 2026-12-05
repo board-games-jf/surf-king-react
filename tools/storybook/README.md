@@ -80,3 +80,8 @@ Visual approval uses real rendered screenshots tied to the exact commit. Legacy/
 The dedicated Attack command uses the approved higher-resolution, art-only red-wave WebP (SK-DEC-115) within the existing measured SVG rail; the right-aligned cover crop preserves its curl. Review `attack-art-idle-*` and `attack-art-selected-*` screenshots from the actual Storybook commit, not a regenerated mockup. Other controls and geometry are unchanged.
 
 The current Surfboard HUD includes Commands / state gallery (R1): static normal, hover, pressed, disabled and keyboard-focus specimens of the real command/recovery controls in both R1 editions. Shared pseudo-state selectors keep the gallery aligned with live presentation; native disabled fieldsets and inert specimens prevent game actions. Use the existing interactive stories for actual event and selection testing.
+
+
+### Illustrated scenery review (#220)
+
+`Screens / Home / Illustrated scenery (review)` mounts the same production HomeFrame and CoastalShell as the default story. The local app can opt in using `/?scenery=illustrated#/`. The default scene remains unchanged. Place `beach-day.mp4`, `beach-dusk.mp4`, `beach-day.webp`, and `beach-dusk.webp` under `public/scenery/` before running the review. Those four binary assets are not yet committed. They are local conversions of the owner-selected six-frame generated loops (not a new simulation or full-resolution video); matching first-frame posters support paused/reduced-motion and playback failure. Review both themes, pause/resume, reduced motion, narrow/short/wide viewports and missing assets; no visual acceptance is claimed until the actual shared screen is rendered and observed.
