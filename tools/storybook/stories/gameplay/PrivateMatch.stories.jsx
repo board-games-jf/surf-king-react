@@ -6,9 +6,9 @@ import { useReviewTheme } from '../../preview/ReviewTheme'
 
 function Review({ connected = true, busy = false, botStatus, finished = false, locale = 'en', onAction }) {
     const [theme] = useReviewTheme()
-    const [ready, setReady] = useState(false)
-    useEffect(() => { let active = true; initializeHomeLocale(locale).then(() => { if (active) setReady(true) }); return () => { active = false } }, [locale])
-    if (!ready) return null
+    const [loadedLocale, setLoadedLocale] = useState(null)
+    useEffect(() => { let active = true; initializeHomeLocale(locale).then(() => { if (active) setLoadedLocale(locale) }); return () => { active = false } }, [locale])
+    if (loadedLocale !== locale) return null
     return <CoastalMatchSurface theme={theme} locale={locale} embedded>
         <PrivateMatchFrame t={homeText} viewerSeat={0} currentPlayer={1} controller="hard" botStatus={botStatus}
             connected={connected} busy={busy} errorCode={connected ? '' : 'TEMPORARY_UNAVAILABLE'}
