@@ -2,6 +2,11 @@ import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import OnlineEntry from './index'
+import intl from 'react-intl-universal'
+import en from "../../../public/locales/en.json"
+
+jest.mock("../../components/CoastalHome/BeachAmbient", () => () => null)
+beforeAll(() => intl.init({ currentLocale: 'en', locales: { en } }))
 
 const initial = {
     subject: 'verified-subject', isGuest: false,

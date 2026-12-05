@@ -1,33 +1,26 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import intl from 'react-intl-universal'
+import en from '../../../public/locales/en.json'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import HomePage from './index'
 
-jest.mock('react-intl-universal', () => ({
-    __esModule: true,
-    default: { get: (key) => key },
-}))
+jest.mock('../../components/CoastalHome/BeachAmbient', () => () => null)
+beforeAll(() => intl.init({ currentLocale: 'en', locales: { en } }))
 
-test('keeps the existing homepage links without exposing the board catalog', () => {
-    render(
-        <MemoryRouter>
-            <HomePage />
-        </MemoryRouter>
-    )
+function Location() { return <output>{useLocation().pathname}</output> }
 
-    expect(screen.getByRole('heading', { name: 'Surf King' })).toBeInTheDocument()
-    expect(screen.getByText(/A surfing-themed board game/)).toBeInTheDocument()
+test('public Home renders the approved frame and legal links without local tools', () => {
+    render(<MemoryRouter><HomePage development={false}><button>Real entry</button></HomePage></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: /Find your.*next wave/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Real entry' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms')
-    expect(screen.queryByText('home.catalog')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-        '/online',
-        '/ai',
-        '/local',
-        '/obstacles',
-        '/customize',
-        '/animations',
-        '/privacy',
-        '/terms',
-    ])
+    expect(screen.queryByRole('button', { name: 'Play local' })).not.toBeInTheDocument()
+})
+
+test('development Home navigates to the real local route', () => {
+    render(<MemoryRouter><HomePage development/><Location/></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Play local' }))
+    expect(screen.getByText('/local')).toBeInTheDocument()
 })
