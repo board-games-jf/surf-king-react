@@ -307,9 +307,48 @@
 }
 
 /* Online shares the local history utility rail but has room navigation chrome. */
-.sk-online-history-board .r1-history-panel {max-height:min(55dvh,480px,max(80px,calc(100% - var(--sk-panel-floor) - 8px)));}
 .sk-online-history-panel p {margin:0;}
 .sk-online-history-item {padding:7px;border:1px solid #ffffff0b;border-radius:8px;background:#ffffff05;}
 .sk-online-history-older {min-height:36px;border:1px solid #88bab1;border-radius:7px;background:#225661;}
 .sk-online-history-older:disabled {opacity:.55;cursor:default;}
 .sk-history-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+
+/* Shared history disclosure. Do not let a tall turn dock reduce history to an
+   unusable sliver; give the open corner panel priority over dock chrome only
+   when necessary. Native modal escapes the board's clipping/stacking context. */
+.r1-local-history-game {
+    --sk-history-floor:min(var(--sk-panel-floor),max(var(--sk-rail-panel-floor),calc(100dvh - 260px)));
+}
+.r1-history-panel { margin:0; inset:auto; text-align:left; overflow:auto; overscroll-behavior:contain; }
+.r1-history-panel header { gap:8px; flex:0 0 auto; }
+.r1-history-panel header strong { min-width:0; overflow-wrap:anywhere; }
+.sk-history-header-actions { display:flex; align-items:center; gap:4px; flex:0 0 auto; }
+.r1-history-panel header .sk-history-header-actions button {
+    display:grid; place-items:center; width:44px; height:44px; padding:8px;
+    border:1px solid var(--sk-next-edge,#80b9b0); border-radius:10px;
+    background:var(--sk-next-raised,#174955); color:inherit;
+}
+.sk-history-header-actions button svg { width:20px; height:20px; }
+.r1-history-panel :is(button,select):focus-visible {
+    outline:2px solid var(--sk-next-focus,#ffda86); outline-offset:-2px;
+}
+.r1-history-panel ol { align-content:start; overscroll-behavior:contain; }
+.r1-history-panel ol:not(:empty) { min-height:min(80px,20dvh); }
+.r1-local-history-game .r1-history-panel[data-history-layout='corner'] {
+    bottom:calc(var(--sk-history-floor) - var(--sk-rail-bottom));
+    max-height:min(55dvh,480px,max(80px,calc(100dvh - var(--sk-history-floor) - 8px)));
+}
+.r1-history .r1-history-panel[data-history-layout='modal'],
+.r1-local-history-game .r1-history-panel[data-history-layout='modal'] {
+    position:fixed; inset:0; margin:auto; width:min(760px,calc(100vw - 24px));
+    max-width:calc(100vw - 24px); min-height:min(360px,calc(100dvh - 24px));
+    max-height:calc(100dvh - 24px); padding:clamp(12px,2.5vw,24px);
+    font-size:14px; gap:12px; box-shadow:0 12px 48px #082a3b55;
+}
+.r1-history-panel[data-history-layout='modal']::backdrop { background:#061f30a6; }
+.r1-history-panel[data-history-layout='modal'] header strong { font-size:clamp(18px,3vw,26px); }
+.r1-history-panel[data-history-layout='modal'] ol { flex:1 1 auto; gap:8px; }
+.r1-history-panel[data-history-layout='modal'] :is(li button,.sk-online-history-item) { padding:clamp(9px,1.8vw,15px); }
+.r1-history-panel[data-history-layout='modal'] .r1-history-action-text { font-size:clamp(13px,1.6vw,16px); }
+.r1-history-panel[data-history-layout='modal'] .r1-history-entry .r1-history-card-art { width:44px; height:auto; aspect-ratio:5/7; }
+.r1-history-panel[data-history-layout='modal'] .r1-history-actions button { min-height:44px; }

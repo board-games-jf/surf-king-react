@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import Chevron from '../Icons/Chevron'
-import { FeedbackIcon } from '../Board/r1FeedbackVisuals'
+import HistoryRail, { historyText } from './HistoryRail'
 import { HistoryAction } from './HistoryAction'
 import { formatAction, historyMoveLabel } from '../../game/historyPresentation'
 
@@ -68,17 +67,13 @@ export default function OnlineMatchHistory({ matchId, revision, connected, loadP
         } finally { if (ticket === generation.current.value) setLoading(false) }
     }
     const current = page?.matchId === matchId ? page : null
-    return <aside className="r1-history" aria-label="Match history">
-        {open && <section className="r1-history-panel sk-online-history-panel">
-            <header><strong>Match history</strong>
-                <button type="button" aria-label="Minimize history" onClick={() => onOpenChange(false)}><Chevron direction="down"/></button>
-            </header>
-            <small>Read-only · Confirmed online actions</small>
-            {!connected && <p role="status">Reconnect to update history.</p>}
-            {error && <div role="alert">History unavailable. <button type="button" disabled={!connected || loading}
-                onClick={() => setRefresh(value => value + 1)}>Retry</button></div>}
-            {loading && <small role="status">Loading history…</small>}
-            {current && !current.events.length && <p>No actions yet.</p>}
+    return <HistoryRail open={open} onOpenChange={onOpenChange} mapHostRef={mapHostRef} panelClassName="sk-online-history-panel">
+            <small>{historyText('onlineReadOnly')}</small>
+            {!connected && <p role="status">{historyText('reconnect')}</p>}
+            {error && <div role="alert">{historyText('unavailable')} <button type="button" disabled={!connected || loading}
+                onClick={() => setRefresh(value => value + 1)}>{historyText('retry')}</button></div>}
+            {loading && <small role="status">{historyText('loading')}</small>}
+            {current && !current.events.length && <p>{historyText('empty')}</p>}
             <ol>
                 {current?.events.slice().reverse().map(event => {
                     const action = toAction(event)
@@ -90,13 +85,7 @@ export default function OnlineMatchHistory({ matchId, revision, connected, loadP
                 })}
             </ol>
             {current?.nextBeforeRevision != null && <button type="button" className="sk-online-history-older"
-                disabled={!connected || loading} onClick={loadOlder}>Load older actions</button>}
-            <small>Earlier matches may have action names only.</small>
-        </section>}
-        <button type="button" className="r1-history-toggle" aria-label="History" title="History" aria-expanded={open}
-            onClick={() => onOpenChange(!open)}>
-            <FeedbackIcon kind="clock"/> <span className="sk-history-label">History</span> <Chevron direction={open ? 'down' : 'up'}/>
-        </button>
-        <div className="sk-map-tool-host" ref={mapHostRef}/>
-    </aside>
+                disabled={!connected || loading} onClick={loadOlder}>{historyText('older')}</button>}
+            <small>{historyText('legacy')}</small>
+    </HistoryRail>
 }

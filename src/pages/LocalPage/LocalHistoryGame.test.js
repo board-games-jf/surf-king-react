@@ -574,3 +574,21 @@ test('a stale mounted session cannot overwrite a newer saved generation', () => 
         expect(loadLocalMatch(localStorage).record).toEqual(newer)
     } finally { localStorage.removeItem(LOCAL_MATCH_KEY) }
 })
+
+test('expanded local history preserves selected state and can fork without losing the original timeline', () => {
+    render(<LocalHistoryGame numPlayers={2}/>)
+    const initial = screen.getByTestId('state').textContent
+    fireEvent.click(screen.getAllByRole('button', { name: /^Move \\d/ })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Expand history' }))
+    const modal = screen.getByRole('dialog', { name: 'Match history' })
+    fireEvent.click(within(modal).getByRole('button', { name: /Match started/ }))
+    expect(screen.getByTestId('state')).toHaveTextContent(initial)
+    fireEvent.click(within(modal).getByRole('button', { name: 'Restore corner history' }))
+    expect(modal).toHaveAttribute('data-history-layout', 'corner')
+    expect(within(modal).getByRole('button', { name: /Match started/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(modal).getByRole('button', { name: 'Expand history' }))
+    fireEvent.click(within(modal).getByRole('button', { name: 'Play from here' }))
+    expect(within(modal).getByLabelText('Timeline')).toHaveValue('1')
+    expect(within(modal).getByRole('option', { name: 'Original' })).toBeInTheDocument()
+})
