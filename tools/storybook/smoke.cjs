@@ -250,6 +250,36 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Card information must coexist with the original hand in current R1.
+        // Run before unrelated match chrome checks so regressions are reported independently.
+        for (const [edition, theme, viewport] of [
+            ['dynamic', 'light', {width:1440,height:900}],
+            ['dynamic', 'dark', {width:320,height:568}],
+            ['fixed', 'dark', {width:1440,height:900}],
+            ['fixed', 'light', {width:780,height:320}],
+        ]) {
+            await open('Components/Match/Surfboard HUD', 'Full hand', viewport, async page => {
+                const hand = page.locator('.r1-hand')
+                const cards = hand.locator('button.r1-card-view')
+                await hand.waitFor()
+                const count = await cards.count()
+                assert.equal(count,5)
+                const card = hand.getByRole('button', {name:/^Stone/})
+                assert.equal(await card.getAttribute('aria-disabled'),'false')
+                await card.click()
+                const detail = page.getByLabel('Card information')
+                await detail.waitFor()
+                assert.equal(await detail.getAttribute('data-selected'),'true')
+                assert.equal(await card.getAttribute('aria-pressed'),'true')
+                assert.equal(await cards.count(),count)
+                assert.ok(await card.isVisible())
+                await page.getByRole('button',{name:'Hide cards',exact:true}).waitFor()
+                await detail.getByRole('button',{name:'Deselect card'}).click()
+                await detail.waitFor({state:'detached'})
+                assert.equal(await cards.count(),count)
+                assert.equal(await card.getAttribute('aria-pressed'),'false')
+            }, {edition,theme})
+        }
         // Run shared dismiss interactions independently of gameplay smoke failures.
         for (const [theme,hasTouch,viewport] of [
             ['light',false,{width:1440,height:900}],
@@ -2042,6 +2072,25 @@ async function main() {
                 await shell.locator('.r1-history').screenshot({path: path.join(output, 'map-rail-' + theme + '-' + edition + '-' + view + '-' + viewport.width + '.png')})
                 const after = await board.boundingBox()
                 assert.deepEqual(after, before, 'utilities cannot resize the match')
+                if (edition !== 'classic') {
+                    const hand = board.locator('.r1-hand')
+                    if (await hand.count()) {
+                        const cards = hand.locator('button.r1-card-view')
+                        const first = hand.locator('button.r1-card-view[aria-disabled="false"]').first()
+                        if (await first.count()) {
+                            const count = await cards.count()
+                            await first.click()
+                            const detail = board.getByLabel('Card information')
+                            await detail.waitFor()
+                            assert.equal(await detail.getAttribute('data-selected'),'true')
+                            assert.equal(await cards.count(),count)
+                            assert.ok(await hand.locator('button[aria-pressed="true"]').isVisible())
+                            await detail.getByRole('button',{name:'Deselect card'}).click()
+                            await detail.waitFor({state:'detached'})
+                            assert.equal(await cards.count(),count)
+                        }
+                    }
+                }
                 await history.click()
                 const historyPanel = shell.locator('.r1-history-panel')
                 await historyPanel.waitFor()

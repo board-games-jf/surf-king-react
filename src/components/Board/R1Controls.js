@@ -378,16 +378,19 @@ export default function R1Controls({
         result: hasDice && dismissedDice !== diceKey,
         cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
     }) : null
+    // Card selection belongs to the hand disclosure; only other selections
+    // (notably Drop In) replace it with a different contextual panel.
+    const cardSelectionPanel = surfboard && panel === 'selection' && !!selectedCard
     const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
     const reopenAvailable = canReopenDice(
         hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop, dropOverlay ? null : selection, G.dropResult?.attackerId, ctx.currentPlayer
     )
     const closeViewerHand = viewerHand.close
     useEffect(() => {
-        if (!surfboard || !['rolling', 'decision', 'selection', 'result'].includes(panel)) return
+        if (!surfboard || cardSelectionPanel || !['rolling', 'decision', 'selection', 'result'].includes(panel)) return
         setHandHidden(true)
         closeViewerHand()
-    }, [surfboard, panel, closeViewerHand])
+    }, [surfboard, panel, cardSelectionPanel, closeViewerHand])
     const displayedViewerHand = surfboard ? {
         ...viewerHand, open: panel === 'cards' && viewerHand.open,
         toggle: () => {
@@ -464,7 +467,9 @@ export default function R1Controls({
         : null
     const [cardHandOverrideKey, setCardHandOverrideKey] = useState(null)
     const cardHandSuppressed = targetedCardKey !== null && cardHandOverrideKey !== targetedCardKey
-    const handVisible = surfboard ? panel === 'cards' && !humanActionsBlocked : !handHidden && !handSuppressed && !cardHandSuppressed
+    const handVisible = surfboard
+        ? !humanActionsBlocked && !handHidden && (panel === 'cards' || cardSelectionPanel)
+        : !handHidden && !handSuppressed && !cardHandSuppressed
     useEffect(() => {
         if (targetedCardKey === null) setCardHandOverrideKey(null)
     }, [targetedCardKey])
@@ -577,8 +582,10 @@ export default function R1Controls({
                 inspectCard(null)
                 if (surfboard) {
                     if (rollingDrop || swapChoice) return
-                    if (handVisible) setHandHidden(true)
-                    else {
+                    if (handVisible) {
+                        if (cardSelectionPanel) setSelection(null)
+                        setHandHidden(true)
+                    } else {
                         if (selection) setSelection(null)
                         setDismissedDice(diceKey)
                         setHandHidden(false)

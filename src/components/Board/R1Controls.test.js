@@ -4,7 +4,7 @@ import R1Controls from './R1Controls'
 import { SurfboardHudContext } from './PlayerControlDock'
 import { getR1HexFeedback } from './r1HexFeedback'
 import { getR1CardFeedback } from './r1CardFeedback'
-import { createR1Deck, setupR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
+import { createR1Deck, setupR1, setupAdaptiveR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
 
 test('shows distinct illustrations and current R1 effects, including Surf Current', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
@@ -1542,6 +1542,62 @@ test('current surfboard empty active hand is closed and disabled until a card is
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
 })
 
+
+test.each([['Fixed', setupR1, false], ['Dynamic', setupAdaptiveR1, true]])('current %s hand retains all cards when information is pinned or a target is selected', (_, setup, adaptive) => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setup(ctx)
+    const deck = createR1Deck(adaptive)
+    G.turn = 2
+    G.players[0].energy = 2
+    G.players[0].cards = ['Stone', 'Energy x2', 'Amulet'].map(name => deck.find(card => card.Name === name))
+    const moves = { useCard: jest.fn(), pass: jest.fn() }
+    const setSelection = jest.fn()
+    const onTarget = jest.fn()
+    const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls G={G} ctx={ctx} moves={moves} selection={selection}
+        setSelection={setSelection} onTarget={onTarget} viewerPlayerId={0}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame(null))
+    const hand = screen.getByLabelText('Player 1 hand')
+    const stone = within(hand).getByRole('button', { name: /Stone/ })
+    const energy = within(hand).getByRole('button', { name: /Energy x2/ })
+    expect(stone).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(stone)
+    expect(setSelection).toHaveBeenLastCalledWith({ kind: 'card', index: 0 })
+    rerender(frame({ kind: 'card', index: 0 }))
+    expect(screen.getByLabelText('Player 1 hand')).toBe(hand)
+    expect(within(hand).getAllByRole('button')).toHaveLength(3)
+    expect(stone).toBeInTheDocument()
+    expect(stone).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Card information')).toHaveAttribute('data-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Hide cards' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.mouseEnter(energy)
+    expect(screen.getByLabelText('Card information')).toHaveTextContent('Energy x2')
+    fireEvent.mouseLeave(energy)
+    expect(screen.getByLabelText('Card information')).toHaveTextContent('Stone')
+    fireEvent.click(energy)
+    expect(setSelection).toHaveBeenLastCalledWith({ kind: 'card', index: 1 })
+    rerender(frame({ kind: 'card', index: 1 }))
+    expect(energy).toHaveAttribute('aria-pressed', 'true')
+    expect(stone).toHaveAttribute('aria-pressed', 'false')
+    expect(within(hand).getAllByRole('button')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Deselect card' }))
+    expect(setSelection).toHaveBeenLastCalledWith(null)
+    rerender(frame(null))
+    expect(screen.queryByLabelText('Card information')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Player 1 hand')).toBe(hand)
+    fireEvent.click(stone)
+    rerender(frame({ kind: 'card', index: 0 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide cards' }))
+    expect(setSelection).toHaveBeenLastCalledWith(null)
+    rerender(frame(null))
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Card information')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    expect(within(screen.getByLabelText('Player 1 hand')).getAllByRole('button')).toHaveLength(3)
+    expect(G.players[0].cards).toHaveLength(3)
+    expect(moves.useCard).not.toHaveBeenCalled()
+    expect(moves.pass).not.toHaveBeenCalled()
+    expect(onTarget).not.toHaveBeenCalled()
+})
 
 test('current surfboard shows Drop In only while the real attack query permits it', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
