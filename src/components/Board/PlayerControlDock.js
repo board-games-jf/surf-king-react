@@ -25,6 +25,9 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const face = attack && surfboardAttackFace(h, attack.start, attack.end)
     const depth = surfboardRimDepth(h)
     const tailFace = tail > 0 ? surfboardTailFace(w, h, tail) : null
+    const lastCommand = commands[commands.length - 1]
+    const recoveryTip = nose === w && lastCommand?.kind.startsWith('recovery-') && lastCommand.end < w
+        ? surfboardBand(w, h, lastCommand.end, w) : null
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -38,6 +41,10 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 </linearGradient>
                 <linearGradient id={id('ocean')} x1="0" y1="0" x2="0" y2="1">
                     <stop stopColor="#087c89"/><stop offset=".19" stopColor="#087b85"/><stop offset=".49" stopColor="#00717b"/><stop offset=".51" stopColor="#005c66"/><stop offset=".95" stopColor="#00727d"/><stop offset="1" stopColor="#004d57"/>
+                </linearGradient>
+                <linearGradient id={id('recovery-tip-depth')} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#003d48"/><stop offset=".24" stopColor="#086b76"/><stop offset=".49" stopColor="#1594a0"/>
+                    <stop offset=".51" stopColor="#06545e"/><stop offset=".84" stopColor="#086c77"/><stop offset="1" stopColor="#46b3b9"/>
                 </linearGradient>
                 <linearGradient id={id('attack-bevel')} x1="0" y1="0" x2="0" y2="1">
                     <stop stopColor="#fff0b6"/><stop offset=".12" stopColor="#ffb16d"/>
@@ -76,6 +83,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 <pattern id={id('grain')} width="47" height="9" patternUnits="userSpaceOnUse">
                     <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
                 </pattern>
+                {recoveryTip && <clipPath id={id('recovery-tip')}><path d={recoveryTip.path}/></clipPath>}
                 {tailFace && <clipPath id={id('tail-face')}><path className="sk-surfboard-tail-profile" d={tailFace.path}/></clipPath>}
                 {face && <clipPath id={id('attack-face')}><path d={face.path}/></clipPath>}
                 {bands.map(band => <clipPath key={band.kind} id={id(band.kind)}><path d={band.path}/></clipPath>)}
@@ -84,6 +92,10 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
             <path className="sk-surfboard-outline" d={outline} fill={`url(#${id('rim')})`}/>
             <g clipPath={`url(#${railClip})`}>
                 <path d={rail} fill={`url(#${id('ocean')})`}/>
+                {recoveryTip && <g className="sk-surfboard-recovery-tip" clipPath={`url(#${id('recovery-tip')})`}>
+                    <path d={rail} fill={`url(#${id('recovery-tip-depth')})`}/>
+                    <path d={rail} fill="none" stroke="#034650" strokeWidth={h * .07} opacity=".55"/>
+                </g>}
                 {tailFace && <g className="sk-surfboard-tail-inlay" clipPath={`url(#${id('tail')})`}>
                     <path d={tailFace.edge} transform={`translate(${-h * .105} 0)`} fill="none" stroke="#004d57" strokeWidth={h * .105} opacity=".55"/>
                     <path d={tailFace.edge} transform={`translate(${-h * .08} 0)`} fill="none" stroke="#35aab1" strokeWidth={h * .028} opacity=".8"/>

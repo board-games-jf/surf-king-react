@@ -1737,8 +1737,8 @@ async function main() {
                 await art.waitFor()
                 assert.ok(await art.evaluate(img => img.complete && img.naturalWidth > 0 && img.src.includes('lifeguardfloat')))
                 const chip = lifeguard.locator('.sk-recovery-energy')
-                assert.equal(await chip.innerText(), '+3')
-                assert.equal(await chip.locator('svg').count(), 1)
+                assert.equal(await chip.innerText(), '')
+                assert.equal(await chip.locator('svg').count(), 3)
                 await assertThemeText(chip)
                 const free = recovery.getByRole('button', { name: 'Recover free (1 energy)' })
                 assert.equal(await free.getAttribute('data-recovery-source'), 'free')
@@ -1746,12 +1746,14 @@ async function main() {
                 assert.equal(await free.getAttribute('data-card-variant'), 'compact')
                 assert.equal(await lifeguard.getAttribute('data-card-variant'), 'compact')
                 assert.ok(await free.locator('img').evaluate(img => img.complete && img.naturalWidth > 0 && img.src.includes('recovery')))
-                assert.equal(await free.locator('.sk-recovery-energy').innerText(), '+1')
+                assert.equal(await free.locator('.sk-recovery-energy').innerText(), '')
+                assert.equal(await free.locator('.sk-recovery-energy svg').count(), 1)
                 const integrated = await dock.locator('.sk-surfboard-core').getAttribute('data-integrated-commands') === 'true'
                 if (viewport.width >= 1200) assert.ok(integrated)
                 if (integrated) {
                     const caps = dock.locator('.sk-surfboard-command-cap[data-command^="recovery-"]')
                     assert.equal(await caps.count(), 2)
+                    assert.equal(await dock.locator('.sk-surfboard-recovery-tip').count(), 1)
                     for (const option of [free, lifeguard]) {
                         const source = await option.getAttribute('data-recovery-source')
                         const face = dock.locator(`.sk-surfboard-command-cap[data-command="recovery-${source}"] image.sk-surfboard-recovery-fill`)
@@ -1778,11 +1780,21 @@ async function main() {
                     }
                     assert.ok(imageBox.y + imageBox.height <= footerBox.y, 'Energy footer stays below the artwork')
                     assert.ok(symbolBox.y + symbolBox.height <= footerBox.y, 'Family symbol does not overlap energy')
-                    assert.ok(imageBox.width >= bounds.width - 6 * deckScale(viewport) - 1 && Math.abs(footerBox.width - imageBox.width) <= 1 &&
-                        Math.abs(footerBox.x - imageBox.x) <= 1, 'Artwork and lower footer fill the same inset')
+                    assert.ok(imageBox.width >= bounds.width - 6 * deckScale(viewport) - 1 && footerBox.width < imageBox.width &&
+                        footerBox.width <= bounds.width * .77 && Math.abs(footerBox.x + footerBox.width / 2 - bounds.x - bounds.width / 2) <= 1,
+                        'Energy capsule is narrower and individually centered')
+                    const bolts = await effect.locator('svg').evaluateAll(nodes => nodes.map(node => {
+                        const {left, right, width} = node.getBoundingClientRect()
+                        return {left, right, width}
+                    }))
+                    assert.ok(bolts.every((bolt, i) => bolt.width > 0 && bolt.left >= footerBox.x && bolt.right <= footerBox.x + footerBox.width && (!i || bolt.left > bolts[i-1].right)), 'Energy bolts are separated and contained')
                     assert.ok(Math.abs((imageBox.y + footerBox.y + footerBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
                         'The complete recovery stack is vertically centered')
                 }
+                const freeFooter = await free.locator('.sk-compact-card-footer').boundingBox()
+                const cardFooter = await lifeguard.locator('.sk-compact-card-footer').boundingBox()
+                assert.ok(Math.abs(freeFooter.width - cardFooter.width) <= 1, 'Recovery capsules share width')
+                assert.ok(freeFooter.x + freeFooter.width <= cardFooter.x || cardFooter.x + cardFooter.width <= freeFooter.x || freeFooter.y + freeFooter.height <= cardFooter.y || cardFooter.y + cardFooter.height <= freeFooter.y, 'Recovery capsules never overlap')
                 const geometry = await recovery.locator(':scope > button').evaluateAll(nodes => nodes.map(node => {
                     const style = getComputedStyle(node)
                     return [node.offsetWidth, node.offsetHeight, style.borderRadius]

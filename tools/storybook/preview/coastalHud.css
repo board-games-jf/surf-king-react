@@ -1462,7 +1462,7 @@
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-recovery-art { opacity: 0; }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-card-family { border-radius: 0 0 65% 0; }
-.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-compact-card-footer { background: #06383fe6; border: 0; border-radius: calc(3px * var(--sk-deck-scale)); }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option .sk-compact-card-footer { background: #06383f; border: 1px solid #fff3dc; border-radius: 999px; }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option::after, .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option:is(:active, :where([data-command-review-state='pressed'] *))::after { opacity: 0; }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core[data-integrated-commands='true'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option:disabled { filter: grayscale(1); }
 .sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-panel-keycap,
@@ -1477,3 +1477,19 @@
 .sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:disabled) .sk-surfboard-command-cap[data-command='recovery-card'] { filter: grayscale(1); }
 .sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='free']:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-command-cap[data-command='recovery-free'] .sk-surfboard-panel-lip,
 .sk-next-match .surf-match .sk-surfboard-core:has(button[data-recovery-source='card']:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-command-cap[data-command='recovery-card'] .sk-surfboard-panel-lip { stroke: #fff3cc; stroke-width: 3; }
+
+/* Same-width, individually contained energy pills. The real command retains
+   its existing hit area and accessible energy label at every density. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option[data-energy-display='bolts'] .sk-compact-card-footer {
+    width: 76%; max-width: 76%; min-width: 0; align-self: center;
+    flex: 0 0 calc(12px * var(--sk-deck-scale));
+    border-radius: 999px; background: #06383f; border: 1px solid #fff3dc;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option[data-energy-display='bolts'] .sk-recovery-energy[data-energy-display='bolts'] {
+    color: #ffda39; gap: calc(2px * var(--sk-deck-scale));
+    padding-inline: calc(2px * var(--sk-deck-scale));
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-recovery-actions > button.sk-recovery-option[data-energy-display='bolts'] .sk-recovery-energy[data-energy-display='bolts'] .r1-feedback-icon {
+    width: calc(7px * var(--sk-deck-scale)); height: calc(9px * var(--sk-deck-scale));
+    flex: 0 1 calc(7px * var(--sk-deck-scale)); min-width: 0;
+}

@@ -855,7 +855,7 @@ export default function R1Controls({
                 }
                 return surfboard ? <R1Card key={option.id} name={option.cardName} variant="compact" interactive
                     className={option.className + ' sk-recovery-option'} data-recovery-source={option.source}
-                    energy={option.energy} aria-label={label} title={label} onClick={execute}/>
+                    energy={option.energy} energyDisplay="bolts" aria-label={label} title={label} onClick={execute}/>
                     : <button key={option.id} type="button" className={option.className} onClick={execute}>{label}</button>
             })}
             {reopenDiceButton}
