@@ -3,7 +3,7 @@ import StudioReview from '../../preview/StudioReview'
 
 export default {
     title: 'Assets & Studio/3D library',
-    parameters: { layout: 'fullscreen', docs: { description: { component: 'Live development-only model, rig, board and animation tools from the application. No duplicated geometry or game session. Appearance saves use in-memory storage, and links navigate only within this isolated review router. The rig editor is technical-only in this catalog; legacy application routes remain during the parity gate.' } } },
+    parameters: { layout: 'fullscreen', docs: { description: { component: 'Live development-only model, rig, board and animation tools from the application. No duplicated geometry or game session. Appearance saves use in-memory storage, and links navigate only within this isolated review router. Technical tools are reachable through this development-only review router, not through application hash routes.' } } },
     render: args => <StudioReview key={args.initialPath} {...args}/>,
     argTypes: { initialPath: { control: false } },
 }

@@ -541,7 +541,8 @@ async function main() {
                 await players.selectOption('1')
                 await players.selectOption('0')
                 assert.equal(await page.getByRole('button', { name: 'fish', exact: true }).getAttribute('aria-pressed'), 'true')
-                await page.getByRole('link', { name: 'Ver no tabuleiro' }).waitFor()
+                assert.equal(await page.getByRole('link', { name: 'Ver no tabuleiro' }).count(), 0)
+                assert.equal(await page.getByRole('link', { name: 'Jogo local' }).count(), 1)
             })
         }
         // Reuse the standalone geometry and motion assertions against the real Storybook tools.
@@ -928,6 +929,9 @@ async function main() {
             })
         }
         await open('Screens/Home', 'Development home', { width: 390, height: 844 }, async page => {
+            await page.getByRole('button', { name: 'Explore Customize' }).waitFor()
+            assert.equal(await page.getByRole('button', { name: 'Explore Obstacle gallery' }).count(), 0)
+            assert.equal(await page.getByRole('button', { name: 'Explore Animation studio' }).count(), 0)
             await page.getByRole('button', { name: 'Play local' }).click()
             await page.getByRole('heading', { name: 'Play local', exact: true }).waitFor()
             await page.getByRole('button', { name: 'Back home', exact: true }).click()
