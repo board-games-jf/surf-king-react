@@ -43,7 +43,21 @@ export default function OnlineAuthRoute() {
     const [entryCallback, setEntryCallback] = useState(null)
 
     useEffect(() => {
-        if (!enabled) return <HomePage>{t => <Notice role="status">{t('authUnavailable')}</Notice>}</HomePage>
+        if (!enabled) return undefined
+        let active = true
+        setError(false)
+        loadAdapter().then(value => {
+            if (active) {
+                setEntryCallback(consumeCallback())
+                setAdapter(value)
+            }
+        }).catch(() => {
+            if (active) setError(true)
+        })
+        return () => { active = false }
+    }, [enabled, retry])
+
+    if (!enabled) return <HomePage>{t => <Notice role="status">{t('authUnavailable')}</Notice>}</HomePage>
     if (error) return <HomePage>{t => <><Notice role="alert">{t('authInitFailed')}</Notice>
         <Action onClick={() => setRetry(value => value + 1)}>{t('retry')}</Action></>}</HomePage>
     if (!adapter || entryCallback === null) return <HomePage>{t => <p role="status">{t('checkingSession')}</p>}</HomePage>
