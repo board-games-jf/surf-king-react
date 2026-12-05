@@ -1,0 +1,11 @@
+/* Review-only artwork; preserve each original frame's aspect ratio. */
+.sk-beach-illustrated { position:absolute; inset:0; pointer-events:none; }
+.sk-beach-illustrated-poster,.sk-beach-illustrated-video {
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%;
+    opacity:0;
+}
+.sk-beach-illustrated [data-ready="true"] { opacity:1; }
+.sk-beach-illustrated[data-illustrated-ready="true"]::after {
+    content:""; position:absolute; inset:auto 0 0; height:12%;
+    background:linear-gradient(transparent,var(--beach-overlay)); pointer-events:none;
+}
