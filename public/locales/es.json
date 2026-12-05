@@ -309,5 +309,11 @@
     "ui.home.authUnavailable": "La identidad en línea no está disponible en este entorno.",
     "ui.home.authInitFailed": "No se pudo iniciar la autenticación. Vuelve a verificar la sesión.",
     "ui.home.retry": "Reintentar",
-    "ui.home.checkingSession": "Comprobando tu sesión…"
+    "ui.home.checkingSession": "Comprobando tu sesión…",
+    "ui.home.profileAvatar": "Tu avatar de perfil",
+    "ui.home.linkGoogle": "Vincular Google",
+    "ui.home.confirmLink": "¿Vincular tu perfil de invitado a una cuenta de Google que controlas?",
+    "ui.home.refreshSession": "Actualizar sesión",
+    "ui.home.roomsUnavailable": "Las salas privadas en línea no están disponibles en este entorno.",
+    "ui.home.checkingRooms": "Comprobando las salas privadas…"
 }

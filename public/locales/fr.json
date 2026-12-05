@@ -309,5 +309,11 @@
     "ui.home.authUnavailable": "L’identité en ligne n’est pas disponible dans cet environnement.",
     "ui.home.authInitFailed": "Impossible d’initialiser l’authentification. Vérifiez à nouveau la session.",
     "ui.home.retry": "Réessayer",
-    "ui.home.checkingSession": "Vérification de votre session…"
+    "ui.home.checkingSession": "Vérification de votre session…",
+    "ui.home.profileAvatar": "Votre avatar de profil",
+    "ui.home.linkGoogle": "Associer Google",
+    "ui.home.confirmLink": "Associer votre profil invité à un compte Google que vous contrôlez ?",
+    "ui.home.refreshSession": "Actualiser la session",
+    "ui.home.roomsUnavailable": "Les salons privés en ligne ne sont pas disponibles dans cet environnement.",
+    "ui.home.checkingRooms": "Vérification des salons privés…"
 }

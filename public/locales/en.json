@@ -345,5 +345,11 @@
     "ui.home.authUnavailable": "Online identity is not available in this environment.",
     "ui.home.authInitFailed": "Could not initialize authentication. Retry the session check.",
     "ui.home.retry": "Retry",
-    "ui.home.checkingSession": "Checking your session…"
+    "ui.home.checkingSession": "Checking your session…",
+    "ui.home.profileAvatar": "Your profile avatar",
+    "ui.home.linkGoogle": "Link Google",
+    "ui.home.confirmLink": "Link your Guest profile to a Google account you control?",
+    "ui.home.refreshSession": "Refresh session",
+    "ui.home.roomsUnavailable": "Private online rooms are not available in this environment.",
+    "ui.home.checkingRooms": "Checking private rooms…"
 }
