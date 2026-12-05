@@ -230,6 +230,12 @@ async function main() {
                     }
                     assert.equal(await page.locator('.sk-player-hud, .r1-player-badge, .r1-card-piles, .sk-classic-public-controls, .surf-map, .surf-scene, .r1-movement-access').count(), 0, 'Isolated Surfboard HUD never mounts unrelated match chrome')
                 }
+                if (['Foundations/Visual direction', 'Components/Interface toolkit', 'Components/Cards/Faces', 'Components/Players/Energy', 'Components/Players/Participant controller', 'Legacy/Design comparisons/Card energy placement'].includes(title)) {
+                    const canvas = page.locator('[data-review-canvas]')
+                    await canvas.waitFor()
+                    assert.equal(await canvas.getAttribute('data-theme'), theme, 'Review canvas shares the global theme')
+                    assert.equal(await canvas.locator('.sk-next-top, .sk-next-theme, .sk-next-brand').count(), 0, 'Isolated review excludes the player-screen header')
+                }
                 await check(page)
                 assert.deepEqual(errors, [], id + ' must render without uncaught errors')
                 await page.screenshot({ path: path.join(output, id + '-' + edition + '-' + view + '-' + theme + '-' + viewport.width + 'x' + viewport.height + '.png'), timeout: 60000 })

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import R1Card from '../../../../../src/components/Board/R1Card'
 import R1CardBadges from '../../../../../src/components/Board/R1CardBadges'
 import { cardArt, cardTone, freeActionCard } from '../../../../../src/components/Board/r1CardArt'
-import { Shell, Panel } from '../../../preview/CoastalComponents'
+import { ReviewCanvas, Panel } from '../../../preview/CoastalComponents'
 
 const names = Object.keys(cardArt)
 const categories = [
@@ -29,9 +29,9 @@ function CardPreview({ name, blocked = false, isNew = false, initiallySelected =
 }
 
 function SingleCard(args) {
-    return <Shell><main className="sk-next-content"><Panel><h1>Card face</h1>
+    return <ReviewCanvas><Panel><h1>Card face</h1>
         <CardPreview key={[args.name, args.blocked, args.isNew, args.initiallySelected].join(':')} {...args}/>
-    </Panel></main></Shell>
+    </Panel></ReviewCanvas>
 }
 
 export default {
@@ -48,7 +48,7 @@ export const Interactive = { name: 'Interactive face', render: args => <SingleCa
 export const States = {
     name: 'State comparison',
     parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
+    render: () => <ReviewCanvas>
         <h1>Card states</h1>
         <div className="sk-card-state-grid">
             {[
@@ -60,12 +60,12 @@ export const States = {
             <Panel><h2>Contextual thumbnail</h2><div className="r1-received-card"><R1Card name="Island" variant="thumbnail"/><span>Received <strong>Island</strong></span></div></Panel>
         </div>
         <p>Hover and keyboard focus use the real hand styles. The used-card check belongs to the hand toggle, not an individual face.</p>
-    </main></Shell>,
+    </ReviewCanvas>,
 }
 export const Gallery = {
     name: 'All R1 artwork',
     parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
+    render: () => <ReviewCanvas>
         <h1>R1 card catalog</h1>
         <p>Maritime family symbols and original artwork. Effects and reach are shown only in contextual inspection.</p>
         {categories.map(([tone, label]) => <Panel key={tone}><h2>{label}</h2>
@@ -75,13 +75,13 @@ export const Gallery = {
         </Panel>)}
         <Panel><h2>Card back · full 5:7</h2><div className="sk-next-cards"><R1Card side="back"/></div></Panel>
         <Panel><h2>Free action · not in deck</h2><div className="sk-next-cards"><R1Card name={freeActionCard}/></div></Panel>
-    </main></Shell>,
+    </ReviewCanvas>,
 }
 
 export const Compact = {
     name: 'Compact action cards',
     parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
+    render: () => <ReviewCanvas>
         <h1>Compact card variant</h1>
         <Panel><h2>Recovery commands</h2><div className="sk-next-row" data-compact-recovery>
             <R1Card name={freeActionCard} variant="compact" interactive energy={1} aria-label="Recover free (1 energy)" data-recovery-source="free"/>
@@ -91,13 +91,13 @@ export const Compact = {
             {[...names, freeActionCard].map(name => <R1Card key={name} name={name} variant="compact" title={name}/>)}
         </div></Panel>
         <Panel><h2>Card back · compact</h2><R1Card side="back" variant="compact"/></Panel>
-    </main></Shell>,
+    </ReviewCanvas>,
 }
 
 export const Backs = {
     name: 'Card backs',
     parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
+    render: () => <ReviewCanvas>
         <h1>Card backs</h1>
         <Panel><h2>Full face and back · 5:7</h2><div className="sk-next-cards">
             <R1Card name="Amulet"/><R1Card side="back"/>
@@ -106,13 +106,13 @@ export const Backs = {
             <R1Card name="Amulet" variant="compact"/><R1Card side="back" variant="compact"/>
         </div></Panel>
         <p>Both backs reuse the approved full-bleed crown and wave artwork. No hidden card information is rendered.</p>
-    </main></Shell>,
+    </ReviewCanvas>,
 }
 
 export const RecoveryArtwork = {
     name: 'Recovery artwork',
     parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
+    render: () => <ReviewCanvas>
         <h1>Recovery across variants</h1>
         <p>Free action, not in the deck. One approved illustration; no energy baked into the image.</p>
         <Panel><h2>Full face and thumbnail</h2><div className="sk-next-cards" data-recovery-variants>
@@ -123,5 +123,5 @@ export const RecoveryArtwork = {
             <R1Card name={freeActionCard} variant="compact"/>
             <R1Card name={freeActionCard} variant="compact" energy={1}/>
         </div></Panel>
-    </main></Shell>,
+    </ReviewCanvas>,
 }

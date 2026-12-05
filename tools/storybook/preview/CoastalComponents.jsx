@@ -29,10 +29,20 @@ export function Panel({ children, className = '' }) {
 export function Seat({ color, number, children }) {
     return <div className="sk-next-seat"><span className="sk-next-seat-dot" style={{ backgroundColor: color }} aria-hidden="true"/><strong>Player {number}</strong>{children}</div>
 }
+// The same semantic theme root serves full screens and isolated component review.
+function CoastalSurface({ theme, locale, heroBrand = false, paused = false, review = false, children }) {
+    return <div className="sk-next" lang={locale || "en"} data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'} data-review-canvas={review || undefined}>{children}</div>
+}
+
+export function ReviewCanvas({ children }) {
+    const [theme] = useReviewTheme()
+    return <CoastalSurface theme={theme} review><main className="sk-next-content">{children}</main></CoastalSurface>
+}
+
 export function Shell({ children, onHome, heroBrand = false, t = englishHomeText, locale, onLocaleChange, changingLocale = false }) {
     const [theme, setTheme] = useReviewTheme()
     const [paused, setPaused] = useState(false)
-    return <div className="sk-next" lang={locale || "en"} data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
+    return <CoastalSurface theme={theme} locale={locale} heroBrand={heroBrand} paused={paused}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
         <Brand compact={heroBrand}/>
         <div className="sk-next-row sk-next-theme" role="group" aria-label={t("theme")}>
             <HeaderAction icon={SunIcon} label={t("light")} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}/>
@@ -41,7 +51,7 @@ export function Shell({ children, onHome, heroBrand = false, t = englishHomeText
         {onLocaleChange && <LanguagePicker locale={locale} onChange={onLocaleChange} disabled={changingLocale} label={t("language")}/>}
         {heroBrand && <HeaderAction compact icon={paused ? PlayIcon : PauseIcon} label={t(paused ? 'resumeScenery' : 'pause')} data-scenery-control={paused ? 'play' : 'pause'} onClick={() => setPaused(value => !value)}/>}
         {onHome && <Action tone="quiet" onClick={onHome}>{t('back')}</Action>}
-    </header>{children}</div>
+    </header>{children}</CoastalSurface>
 }
 
 export function Brand({ compact = false }) {

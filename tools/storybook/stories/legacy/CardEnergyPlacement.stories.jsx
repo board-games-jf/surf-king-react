@@ -1,7 +1,7 @@
 import React from 'react'
 import R1Card from '../../../../src/components/Board/R1Card'
 import { freeActionCard } from '../../../../src/components/Board/r1CardArt'
-import { Shell, Panel } from '../../preview/CoastalComponents'
+import { ReviewCanvas, Panel } from '../../preview/CoastalComponents'
 
 export default { title: 'Legacy/Design comparisons/Card energy placement', id: 'legacy-card-energy-placement' }
 
@@ -10,7 +10,7 @@ export default { title: 'Legacy/Design comparisons/Card energy placement', id: '
 export const EnergyPlacement = {
     name: 'Energy placement comparison',
     parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
+    render: () => <ReviewCanvas>
         <h1>Compact energy placement</h1>
         <p>Actual shared cards at 48px. Bottom is the approved gameplay layout; top is historical.</p>
         <Panel><div data-card-visual-review>
@@ -24,5 +24,5 @@ export const EnergyPlacement = {
                 </div>
             </section>)}
         </div></Panel>
-    </main></Shell>,
+    </ReviewCanvas>,
 }

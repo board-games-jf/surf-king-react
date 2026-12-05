@@ -3,14 +3,14 @@ import EnergyMeter from '../../../../../src/components/Board/EnergyMeter'
 import { MAX_ENERGY as CLASSIC_CAP } from '../../../../../src/game/SurfKingGame'
 import { MAX_ENERGY as R1_CAP } from '../../../../../src/game/r1/SurfKingR1'
 import { useReviewMode } from '../../../preview/ReviewTheme'
-import { Shell, Panel } from '../../../preview/CoastalComponents'
+import { ReviewCanvas, Panel } from '../../../preview/CoastalComponents'
 import '../../../preview/coastalGameplay.css'
 
 function EnergyReview({ density, energy, change }) {
     const { edition } = useReviewMode()
     const cap = edition === 'classic' ? CLASSIC_CAP : R1_CAP
     const current = Math.min(energy, cap)
-    return <Shell><main className="sk-next-content">
+    return <ReviewCanvas>
         <h1>Energy</h1>
         <Panel><h2>Interactive value</h2>
             <EnergyMeter energy={current} cap={cap} density={density}
@@ -27,7 +27,7 @@ function EnergyReview({ density, energy, change }) {
                 <div><p>Energy gained</p><EnergyMeter energy={cap} cap={cap} gained={2} density={density}/></div>
             </div>
         </Panel>
-    </main></Shell>
+    </ReviewCanvas>
 }
 
 export default {

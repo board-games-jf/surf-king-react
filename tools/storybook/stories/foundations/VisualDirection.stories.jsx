@@ -1,6 +1,6 @@
 import React from 'react'
 import { PLAYER_BOARD_COLORS } from '../../../../src/constants/playerBoardColors'
-import { Mark, Panel, Seat, Shell } from '../../preview/CoastalComponents'
+import { Mark, Panel, Seat, ReviewCanvas } from '../../preview/CoastalComponents'
 const colors = [
     ['Canvas', '--sk-next-canvas'], ['Surface', '--sk-next-surface'],
     ['Raised surface', '--sk-next-raised'], ['Text', '--sk-next-text'],
@@ -8,7 +8,7 @@ const colors = [
     ['Focus', '--sk-next-focus'], ['Danger', '--sk-next-danger'], ['Sun', '--sk-next-sun'], ['Coral', '--sk-next-coral'],
 ]
 function Foundations() {
-    return <Shell><main className="sk-next-content">
+    return <ReviewCanvas>
         <p className="sk-next-eyebrow">01 / Visual direction</p>
         <h1>Surf King — Visual direction</h1>
         <p className="sk-next-lead">A calm, contemporary surf experience. Soft white and sand surfaces, clean typography, ocean-blue actions and carefully placed tropical accents let the original artwork breathe. Dark mode follows the same rhythm.</p>
@@ -19,7 +19,7 @@ function Foundations() {
             <Seat key={color} number={i + 1} color={color}><small>{color}</small></Seat>)}</div></Panel>
         <Panel><h2>Type, spacing and shape</h2><div className="sk-next-type-example"><p className="sk-next-eyebrow">Round 02 / Competition</p><h1>Make your move.</h1><h2>Your turn</h2><p>Choose an action and inspect the board.</p><small>Waiting for the next player</small></div>
             <div className="sk-next-spacing">{[4, 8, 12, 16, 24, 32, 48].map(n => <div key={n}><span style={{ width: n, height: n }}/><small>{n}px</small></div>)}</div></Panel>
-    </main></Shell>
+    </ReviewCanvas>
 }
 
 export default { title: 'Foundations/Visual direction' }
