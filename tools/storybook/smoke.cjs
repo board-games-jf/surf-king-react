@@ -78,8 +78,8 @@ async function assertCenteredHand(page, dock, selector) {
 }
 
 function deckScale(viewport) {
-    return viewport.width >= 1680 && viewport.height >= 850 ? 1.5 :
-        viewport.width >= 1200 && viewport.height >= 650 ? 1.25 : 1
+    return viewport.width >= 1680 && viewport.height >= 850 ? 1.25 :
+        viewport.width >= 1200 && viewport.height >= 650 ? 1.125 : 1
 }
 
 async function assertMovementWood(indicator) {
@@ -385,6 +385,30 @@ async function main() {
             if (name === 'Bot thinking') await frame.getByText('Bot · Hard is playing.').waitFor()
             await frame.evaluate(el => { el.scrollTop = 0 })
         },{theme})
+        // Keep desktop cards and commands compact independently, including the waiting hand.
+        for (const [viewport, scale, cardWidth, theme] of [
+            [{ width: 1440, height: 900 }, 1.125, 120, 'light'],
+            [{ width: 1920, height: 1080 }, 1.25, 132, 'dark'],
+            [{ width: 1440, height: 500 }, 1, null, 'light'],
+        ]) for (const [name, selector, edition] of [
+            ['Opening turn', '.r1-hand button.r1-card-view', 'dynamic'],
+            ['Waiting / hand open', '.sk-viewer-hand .sk-readonly-card', 'fixed'],
+        ]) await open('Components/Match/Surfboard HUD', name, viewport, async page => {
+            const core = page.locator('.sk-surfboard-core')
+            const cards = page.locator(selector)
+            await core.waitFor()
+            await cards.first().waitFor()
+            assert.equal(await core.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--sk-deck-scale'))), scale)
+            assert.ok(await core.evaluate(el => [...el.querySelectorAll('button')].every(button =>
+                button.getBoundingClientRect().height >= 44)))
+            const sizes = await cards.evaluateAll(nodes => nodes.map(el => ({
+                width: el.offsetWidth, height: el.offsetHeight,
+            })))
+            assert.equal(sizes.length, 2)
+            assert.ok(sizes.every(({width, height}) =>
+                width > 0 && height > 0 && Math.abs(width / height - 5 / 7) < .02 &&
+                (cardWidth === null ? width < 120 : width === cardWidth)), JSON.stringify(sizes))
+        }, { edition, theme })
         // Shared live HUD: no external bars, actions in Settings, both-axis density.
         let largePortrait
         for (const [name,theme,viewport] of [
@@ -2343,7 +2367,7 @@ async function main() {
                     assert.ok(geometry.cards.every(card => Math.abs(card.width / card.height - 5 / 7) < .02))
                     if (viewport.width >= 1440) {
                         assert.ok(geometry.scroll <= geometry.client + 1, JSON.stringify(geometry))
-                        assert.ok(geometry.cards.every(card => card.visible && card.width === 112 * deckScale(viewport)), JSON.stringify(geometry))
+                        assert.ok(geometry.cards.every(card => card.visible && card.width === (viewport.width >= 1680 && viewport.height >= 850 ? 132 : 120)), JSON.stringify(geometry))
                         await assertCenteredHand(page, dock, '.r1-hand')
                     } else {
                         assert.ok(geometry.scroll > geometry.client, 'Narrow hand keeps genuine horizontal scrolling')
