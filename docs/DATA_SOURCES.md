@@ -152,3 +152,8 @@ Owner-approved generated concept e3fa2ed4, 2026-12-04, supplied again as `player
 - Movement material: `src/assets/cards/r1/surfboard-wood-material.webp`, direct crop (505,265)-(940,348) of the approved 1447×1087 PNG from generation `fec4ba59-bfef-49d1-a85f-ba67e193868a`, resized to 300×57 WebP quality 84, verified blob `5ba5b62d8859e99d7c46bef16da6ab85d0053c7d`. No icon or count included. Shared movement guidance uses this crop without tiling or aspect distortion; the inventory-specific redesign was superseded by the restoration of `92d014cf`.
 
 - Inventory rollback: original shared ivory rail material restored from `92d014cf`; the historical painted-tail WebP is no longer imported by the HUD. Movement material remains active.
+
+
+## Coconut artwork (PR #201)
+
+- Source: standalone square illustration shown to the owner in the scenario C discussion (ChatGPT-generated, 2026-12-05, generation `93e8054e-5d1a-44b5-8ba1-8afb112e1b7e`). No external references imported. Resized directly with Lanczos to 304×304 WebP, quality 80; no recoloring, labels, frame or state baked into the image. `src/assets/cards/r1/coconut.webp`, Git blob `eefced1965ad6a2bbe5f86d08cebb158daa2b4b2`, SHA-256 `4d7277ed60b108f7063072d81071da7329236e4579b8a1ca8b0c8a58d7a2a897`. Shared visual identity in all editions; Dynamic and Classic effects remain distinct. Rendered review pending.

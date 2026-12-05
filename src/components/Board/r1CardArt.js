@@ -7,6 +7,7 @@ import storm from '../../assets/cards/r1/storm.webp'
 import cyclone from '../../assets/cards/r1/cyclone.webp'
 import island from '../../assets/cards/r1/island.webp'
 import energyx2 from '../../assets/cards/r1/energyx2.webp'
+import coconut from '../../assets/cards/r1/coconut.webp'
 import lifeguardfloat from '../../assets/cards/r1/lifeguardfloat.webp'
 import jumping from '../../assets/cards/r1/jumping.webp'
 import surfcurrent from '../../assets/cards/r1/surfcurrent.webp'
@@ -25,7 +26,7 @@ export const cardArt = {
     'Cyclone': cyclone,
     'Island': island,
     'Energy x2': energyx2,
-    Coconut: require('../../assets/cards/coconut.png'), // Temporary until the reviewed square asset is imported.
+    Coconut: coconut,
     'Lifeguard float': lifeguardfloat,
     'Jumping': jumping,
     'Surf Current': surfcurrent,
@@ -57,7 +58,6 @@ export const terrainArt = { Shark: shark, Stone: cardArt.Stone, Storm: cardArt.S
 // the shared frame; each edition supplies its own rules and feedback.
 const classicOnlyArt = {
     'Bottled water': require('../../assets/cards/bottledwater.png'),
-    'Coconut': require('../../assets/cards/coconut.png'),
     'Energy': require('../../assets/cards/energy.png'),
     'Energy x3': require('../../assets/cards/energyx3.png'),
     'Swimming fin': require('../../assets/cards/swimmingfin.png'),
@@ -66,7 +66,7 @@ const classicOnlyArt = {
 export const freeActionCard = 'Recovery'
 const freeActionArt = require('../../assets/cards/r1/recovery.webp')
 const classicOnlyTone = {
-    'Bottled water': 'move', Coconut: 'recovery', Energy: 'recovery',
+    'Bottled water': 'move', Energy: 'recovery',
     'Energy x3': 'recovery', 'Swimming fin': 'recovery',
 }
 export const resolveCardTone = name => name === freeActionCard ? 'recovery' : cardTone[name] || classicOnlyTone[name]

@@ -3,7 +3,7 @@
 // commands commit; never expose receipt keys, arguments or private snapshots.
 const ACTION_TYPES = new Set(['quickManeuver', 'maneuver', 'dropIn', 'useCard', 'recover', 'pass', 'resolveSwap', 'abandon'])
 const CARD_NAMES = new Set(['Cyclone', 'Island', 'Stone', 'Storm', 'Shark', 'Big wave', 'Change', 'Energy x2',
-    'Hang loose', 'Jumping', 'Lifeguard float', 'Sunburn', 'Tsunami', 'Amulet', 'Surf Current'])
+    'Hang loose', 'Jumping', 'Lifeguard float', 'Sunburn', 'Tsunami', 'Amulet', 'Surf Current', 'Coconut'])
 const PAGE_SIZE = 50
 const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 const hex = n => integer(n, 0, 52)

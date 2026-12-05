@@ -48,8 +48,8 @@ test.each([2,3,4,5,6,7])('draft setup and complete reverse order for %i players'
         expect(G.players[G.order[0]].cellPosition).toBe(available[n-1])
         expect(chooseR1Start(G, ctx, available[0])).toBe(INVALID_MOVE)
         const cards = [...G.deck, ...Object.values(G.players).flatMap(p => p.cards)]
-        expect(cards).toHaveLength(64)
-        expect(new Set(cards.map(c => c.id)).size).toBe(64)
+        expect(cards).toHaveLength(68)
+        expect(new Set(cards.map(c => c.id)).size).toBe(68)
         G.order.forEach((id, slot) => {
             const expected = adaptiveStartingResources(n, slot, 'draft')
             expect(G.players[id].energy).toBe(expected.energy)

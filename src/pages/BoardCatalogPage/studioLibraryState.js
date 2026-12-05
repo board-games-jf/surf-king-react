@@ -10,7 +10,7 @@ export const STUDIO_GROUPS = Object.freeze([
     card('sunburn', 'Sunburn'), card('bigwave', 'Big Wave', 'Big wave'),
     card('tsunami', 'Tsunami'), card('amulet', 'Amulet'), card('stone', 'Stone'),
     card('storm', 'Storm'), card('cyclone', 'Cyclone'), card('island', 'Island'),
-    card('energy', 'Energy x2'), card('lifeguard', 'Lifeguard Float', 'Lifeguard float'),
+    card('energy', 'Energy x2'), card('coconut', 'Coconut'), card('lifeguard', 'Lifeguard Float', 'Lifeguard float'),
     card('jumping', 'Jumping'), card('current', 'Surf Current'), card('change', 'Change'),
     card('hangloose', 'Hang Loose', 'Hang loose'),
     { id: 'card-hand', label: 'Hand interaction' },
