@@ -1,6 +1,6 @@
 # Project Handoff
 
-- #202 / PR #239: prior CI 47574773401 passed all four Full hand hover/selection/geometry cases (Fixed/Dynamic, light/dark, desktop/narrow/short), then stopped at the obsolete Legacy Home heading assertion. Reconcile with main `d5dbe479`, retaining history, HUD density and current story assertions. Exact reconciled-head CI and rendered review pending. No deployment authorized.
+- #202 / PR #239: prior CI 47574773401 passed all four Full hand hover/selection/geometry cases (Fixed/Dynamic, light/dark, desktop/narrow/short), then stopped at the obsolete Legacy Home heading assertion. The compatibility story mounts current HomePage; verify its actual heading and intercepted legal navigation rather than the removed Online anchor. Reconcile with main `d5dbe479`, retaining history, HUD density and current story assertions. Exact reconciled-head CI and rendered review pending. No deployment authorized.
 
 - #244: reduce desktop surfboard command sizes from 60/72px to 54/60px at the existing 1200×650 and 1680×850 thresholds; full R1 active/read-only hand faces use independent 120/132px widths. Preserve the 48px compact baseline, 5:7 card geometry, shared component and board camera, roster and rules. Update existing Storybook description, density contract and early active/waiting browser checks; smoke script syntax parsed, local checkout blocked by GitHub DNS. Exact-head CI, actual rendered review and integration with open #239 remain pending. Owner authorized merge after validation; no deployment authorized.
 

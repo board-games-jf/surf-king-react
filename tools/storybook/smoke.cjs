@@ -831,9 +831,11 @@ async function main() {
                 await page.getByText('Last action: Close', { exact: true }).waitFor()
             })
             await open('Legacy/Local entry', 'Home', viewport, async page => {
-                await page.getByRole('heading', { name: 'Surf King' }).waitFor()
-                await page.getByRole('link', { name: 'Online', exact: true }).click()
-                await page.getByText('Story navigation only: /online', { exact: true }).waitFor()
+                // This compatibility story mounts the current HomePage, not a copied legacy screen.
+                await page.locator('.sk-next-hero h1').waitFor()
+                const privacy = page.locator('.sk-next-legal a[href="/privacy"]')
+                await privacy.click()
+                await page.getByText('Story navigation only: /privacy', { exact: true }).waitFor()
             })
             for (const [name, ruleset, positions] of [
                 ['Dynamic Setup', 'adaptive', 'random'], ['Fixed Setup', 'R1', 'random'],
