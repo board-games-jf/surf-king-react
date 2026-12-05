@@ -274,6 +274,28 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
     )
 }
 
+// Map the existing authoritative reason to localized presentation text; no new legality logic.
+function localizedAttackReason(reason) {
+    const keys = {
+        'Match finished.': 'finished',
+        'Complete Surf Current movement first.': 'current',
+        'Attacks unlock in round 2.': 'round',
+        'Recover before attacking.': 'recover',
+        'You have reached the beach.': 'beach',
+        'Choose whether to swap positions first.': 'swap',
+        'Resolve the discard first.': 'discard',
+        'Attack before moving.': 'movement',
+        'Drop In requires at least 2 energy.': 'energy',
+        'Nearby opponents are fallen or finished.': 'fallen',
+        'Nearby standing opponents are protected by Amulet or Hang Loose.': 'protected',
+        'Nearby standing opponents are protected by Amulet.': 'amulet',
+        'Close the selected card first.': 'selection',
+    }
+    const distance = reason.match(/^No opponent within (\d+) hexes\.$/)
+    if (distance) return intl.get('ui.hud.attackBlocked.range', {n: Number(distance[1])}).d(reason)
+    return keys[reason] ? intl.get('ui.hud.attackBlocked.' + keys[reason]).d(reason) : reason
+}
+
 export default function R1Controls({
     G,
     ctx,
@@ -325,6 +347,10 @@ export default function R1Controls({
     const dropTargets = r1DropPlayerTargets(G, ctx)
     const dropReason = r1AttackUnavailableReason(G, ctx, DROP_IN_RANGE, dropTargets)
     const dropDisabled = !!dropReason || (!!selection && selection.kind !== 'drop')
+    const attackBlocked = dropDisabled && !dropOverlay
+    const [revealedAttackReason, setRevealedAttackReason] = useState(null)
+    const attackReason = dropReason || (selection && selection.kind !== 'drop' ? 'Close the selected card first.' : null)
+    const attackReasonText = attackReason ? localizedAttackReason(attackReason) : null
     const maxAttackDice = r1MaxAttackDice(player.energy)
     const selectedDefender =
         selection?.kind === 'drop' && selection.targetPlayerId !== undefined
@@ -336,6 +362,10 @@ export default function R1Controls({
     const swapCard = G.currentMove === 'swap_card'
     const conquered = swapCard || G.currentMove === 'swap_attack'
     const showTurnSteps = conquered || ['use_card', 'maneuver', 'current_first', 'current_second'].includes(G.currentMove)
+    // Keep an unavailable optional command in its slot, but omit commands outside their phase.
+    const attackBelongsToPhase = G.turn > 1 && (conquered || (!G.moved && ['use_card', 'maneuver'].includes(G.currentMove))) && G.winner == null
+    const attackReasonKey = [G.turn, ctx.currentPlayer, G.currentMove, attackReason].join(':')
+    useEffect(() => { setRevealedAttackReason(null) }, [attackReasonKey, humanActionsBlocked, rollingDrop])
     const cardAvailable =
         ['use_card', 'swap_card', 'recover'].includes(G.currentMove) &&
         hand.cards.some((_, index) => r1CardPlayable(G, ctx, index))
@@ -1192,20 +1222,26 @@ export default function R1Controls({
                                 <div className="r1-turn-summary">
                                     {!surfboard && handCard}
                                     {surfboard && reopenDiceButton}
-                                    {(!surfboard || dropOverlay || (!dropDisabled && !selection)) && <button
+                                    {(!surfboard || attackBelongsToPhase || dropOverlay) && <button
                                         type="button"
                                         className="r1-drop-shortcut"
                                         aria-label={surfboard ? intl.get('ui.hud.attacking').d('Drop In') : 'Drop In'}
-                                        disabled={dropDisabled && !dropOverlay}
+                                        disabled={!surfboard && attackBlocked}
+                                        aria-disabled={surfboard && attackBlocked ? true : undefined}
                                         aria-pressed={selection?.kind === 'drop'}
                                         aria-describedby={`r1-drop-status-${dockDescriptionId}`}
-                                        title={
+                                        title={surfboard && attackBlocked ? attackReasonText : (
                                             dropReason ||
                                             (selection && selection.kind !== 'drop'
                                                 ? 'Close the selected card first.'
                                                 : 'Choose a Drop In opponent. Conquest swaps use all movement but allow further attacks.')
-                                        }
+                                        )}
                                         onClick={() => {
+                                            if (attackBlocked) {
+                                                if (surfboard) setRevealedAttackReason(key => key === attackReasonKey ? null : attackReasonKey)
+                                                return
+                                            }
+                                            setRevealedAttackReason(null)
                                             inspectCard(null)
                                             if (surfboard && !dropOverlay) setDismissedDice(diceKey)
                                             setSelection(
@@ -1236,6 +1272,9 @@ export default function R1Controls({
                                             {!surfboard && <span aria-hidden="true">↗</span>}
                                         </span>
                                     )}
+                                    {surfboard && attackBelongsToPhase && attackBlocked && revealedAttackReason === attackReasonKey && (
+                                        <span className="r1-drop-unavailable sk-attack-blocked-explanation" role="status">{attackReasonText}</span>
+                                    )}
                                     {!surfboard && dropReason && !selection && (
                                         <span className="r1-drop-unavailable">{dropReason}</span>
                                     )}
@@ -1243,7 +1282,7 @@ export default function R1Controls({
                             </div>
                         )}
                         <span id={`r1-drop-status-${dockDescriptionId}`} role="status" className="r1-sr-only">
-                            {dropReason ||
+                            {(surfboard && attackBlocked ? attackReasonText : dropReason) ||
                                 dropTargets.length +
                                     ' opponent(s) in range · Free attack, maximum energy loss ' +
                                     maxAttackDice +
