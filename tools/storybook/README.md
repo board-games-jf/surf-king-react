@@ -12,7 +12,7 @@ From repository root, `./storybook.sh` (or `npm run storybook` after installing 
 | --- | --- |
 | Foundations | Visual direction: original brand, semantic colors, player colors, typography, spacing. |
 | Components | Interface toolkit; Participant controller; Energy; Cards (full, thumbnail, compact, backs and states); Card inspection; Player HUD (round, roster, resources); Surfboard HUD (opening, hand disclosure, recovery, movement, end-turn and waiting states); Hex inspection (movement, hazards, Drop In, edition-specific options). Uses real shared components, including composite widgets, with isolated state fixtures and inert board commands. |
-| Screens | Home (public and development); Online / Match setup; Online / Private room (waiting, ready, member, reconnecting, rematch). |
+| Screens | Home (public and development); Rules (full page, shared with the Match Utilities modal); Online / Match setup; Online / Private room (waiting, ready, member, reconnecting, rematch). |
 | Journeys | Online entry (new and returning player), with local scenario actions. |
 | Gameplay | Match: real seeded Classic, Fixed, Dynamic Random and Dynamic Draft (both renderers after setup), coastal roster and main-action chrome, global game mode, board view and theme; player controls, seven-player and bot scenarios. Detailed feedback and result redesign pending. |
 | Assets & Studio | 3D library: obstacles; surfers, boards, poses and hands; board catalog; animation studio and effects. Real application tools and model factories. |

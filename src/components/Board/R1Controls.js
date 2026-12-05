@@ -257,7 +257,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 {targetButtons && (playerTargets ? targetButtons : (
                     <details className="r1-card-hex-picker">
                         <summary className="sk-chevron-summary" aria-label="Choose target hex by number">
-                            <FeedbackIcon kind="range" />
+                            <FeedbackIcon kind="hex" />
                             <span>Hex list</span>
                             <span className="r1-card-hex-count">{feedback.targets.length}</span>
                             <Chevron />

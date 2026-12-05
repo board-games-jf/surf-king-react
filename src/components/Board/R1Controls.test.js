@@ -3,6 +3,7 @@ import { render, screen, within, fireEvent, act } from '@testing-library/react'
 import R1Controls from './R1Controls'
 import { SurfboardHudContext } from './PlayerControlDock'
 import { getR1HexFeedback } from './r1HexFeedback'
+import { getR1CardFeedback } from './r1CardFeedback'
 import { createR1Deck, setupR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
 
 test('shows distinct illustrations and current R1 effects, including Surf Current', () => {
@@ -1691,4 +1692,15 @@ test('current free recovery preserves real cards even when card-funded recovery 
     expect(moves.useCard).not.toHaveBeenCalled()
     expect(G.players[0].energy).toBe(1)
     expect(G.players[0].cards).toEqual([card])
+})
+
+test('current inspection can present one structured recovery outcome without changing the hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer:'0', random:{Number:()=>0,Shuffle:xs=>xs.slice()} }
+    const G = setupR1(ctx)
+    G.players[0].cards = [createR1Deck().find(card=>card.Name==='Lifeguard float')]
+    G.players[0].energy = 0
+    G.currentMove = 'recover'
+    expect(getR1CardFeedback(G,ctx,0).energyChange).toEqual({from:0,to:3})
+    expect(G.players[0].energy).toBe(0)
+    expect(G.players[0].cards).toHaveLength(1)
 })

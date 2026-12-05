@@ -832,6 +832,21 @@ async function main() {
                 assert.equal(await settings.count(),0)
             }, {theme,edition})
         }
+        for (const [theme,edition,viewport] of [
+            ['light','classic',{width:320,height:568}],
+            ['dark','dynamic',{width:1440,height:900}],
+            ['light','fixed',{width:780,height:320}],
+        ]) {
+            await open('Screens/Rules','Full page',viewport,async page => {
+                const reference = page.locator('.sk-rules-page')
+                await reference.getByRole('heading',{name:'Rules',level:1}).waitFor()
+                assert.ok(await reference.getByText('Reach the beach to win.',{exact:true}).isVisible())
+                await reference.getByRole('button',{name:'Card library'}).click()
+                assert.equal(await reference.locator('.sk-rules-card-grid button.r1-card-view').count(),edition==='classic'?18:14)
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+                await reference.screenshot({path:path.join(output,'rules-page-'+theme+'-'+edition+'-'+viewport.width+'.png')})
+            },{theme,edition})
+        }
         for (const [theme, edition, view] of [['light', 'dynamic', '3d'], ['dark', 'fixed', '2d'], ['dark', 'classic', '3d']]) {
             await open('Components/Player HUD', 'Roster / mixed states', {width: 1440, height: 900}, async page => {
                 const roster = page.locator('.sk-player-hud-roster')

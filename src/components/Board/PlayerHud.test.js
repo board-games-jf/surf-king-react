@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import MatchHud from './MatchHud'
 import CloseButton from './CloseButton'
 import PanelHeader from './PanelHeader'
-import { MatchPreferencesContext, MatchLeaveContext } from './MatchUtilities'
+import { MatchPreferencesContext, MatchLeaveContext, RulesPageContent, rulesReferenceState, rulesPageHref } from './MatchUtilities'
 import PlayerSidebar from './PlayerSidebar'
 import { BotHudContext } from './BotHud'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -144,6 +144,8 @@ test('match utilities expose only settings and edition rules without changing ma
     expect(screen.getByRole('group',{name:'Match utilities'}).querySelectorAll('button')).toHaveLength(2)
     expect(screen.queryByRole('button',{name:'Last dice result'})).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button',{name:'Rules'}))
+    expect(screen.getByRole('dialog',{name:'Rules'})).toBeInTheDocument()
+    expect(screen.getByRole('link',{name:'Open full rules in a new tab'})).toHaveAttribute('target','_blank')
     expect(screen.getByRole('region',{name:'Rules'})).toHaveTextContent('Maximum energy: 5.')
     fireEvent.click(screen.getByRole('button',{name:'Card library'}))
     expect(screen.getByRole('button',{name:'Tsunami'})).toBeInTheDocument()
@@ -215,4 +217,17 @@ test('shared close control keeps native button semantics and the panel header re
     expect(screen.getByRole('button', {name:'Close example'})).toBeDisabled()
     fireEvent.click(screen.getByRole('button', {name:'Close example'}))
     expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+test('standalone reference reuses the edition rules and shares no match state in its URL', () => {
+    const G = { ...rulesReferenceState('dynamic','Dominion'), players: {0:{cards:[{Name:'Amulet'}]}}, matchID:'private' }
+    const href = rulesPageHref(G,{theme:'dark',locale:'pt-PT'})
+    const params = new URLSearchParams(href.split('?')[1])
+    expect(Object.fromEntries(params)).toEqual({edition:'dynamic',format:'Dominion',theme:'dark',lang:'pt-PT'})
+    expect(href).not.toContain('private')
+    render(<RulesPageContent G={rulesReferenceState('dynamic','Dominion')}/>)
+    expect(screen.getByRole('heading',{name:'Rules',level:1})).toBeInTheDocument()
+    expect(screen.getByText('Reach the beach or be the last surfer standing.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Card library'}))
+    expect(screen.getByRole('button',{name:'Tsunami'})).toBeInTheDocument()
 })
