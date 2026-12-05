@@ -34,9 +34,10 @@ function SingleCard(args) {
     </Panel></ReviewCanvas>
 }
 
-export default {
+export default { tags: ['autodocs'],
     title: 'Components/Cards/Faces', id: 'components-cards',
     component: R1Card,
+    parameters: { docs: { description: { component: "R1Card is the shared visual identity for faces, compact action cards, thumbnails and backs. The full face retains 5:7 proportions; compact cards retain the native square frame. Use name, variant, side, interactive, accessible description and contextual energy where appropriate. Family symbols, art, and card backs come from the real asset catalog. R1CardBadges supplies new/unavailable state markers; selected and disabled semantics come from the caller. Controls for blocked, isNew and initiallySelected belong to the review fixture, not the R1Card API. A blocked card may still be inspected; it cannot execute an action. Reverse cards must never reveal face details. Do not copy card artwork or implement another face. Test keyboard focus, both themes, meaningful card proportions and real hand context." } } },
     args: { name: 'Island', blocked: false, isNew: false, initiallySelected: false },
     argTypes: {
         name: { control: 'select', options: names }, blocked: { control: 'boolean' },

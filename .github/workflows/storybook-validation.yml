@@ -38,6 +38,8 @@ jobs:
         run: npm test -- --watchAll=false --runInBand src/components/Board/HexInspector.test.js src/components/Board/editionHexInspection.test.js src/components/Board/r1HexActions.test.js src/map/contract/targetHighlight.test.js src/map/views/Board3D/createTargetHighlights.test.js
       - name: Test shared energy presentation
         run: npm test -- --watchAll=false --runInBand src/components/Board/EnergyMeter.test.js src/components/Board/PlayerIcon.test.js src/components/Board/PlayerHud.test.js src/components/Board/R1Controls.test.js src/components/Board/ClassicControls.test.js
+      - name: Test shared UI primitives and touch dismissal
+        run: npm test -- --watchAll=false --runInBand src/components/Board/CoastalPrimitives.test.js src/components/Board/CloseButton.test.js
       - name: Test ambient motion geometry
         run: node --test tools/storybook/preview/birdFlight.test.mjs
       - name: Build local Storybook

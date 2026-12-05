@@ -11,12 +11,12 @@ function CardInspectionReview({ waiting }) {
     </ReviewApplicability>
 }
 
-export default {
+export default { tags: ['autodocs'],
     title: 'Components/Cards/Inspection', id: 'current-card-inspection',
     component: CardInspectionReview,
     args: { waiting: true },
     argTypes: { waiting: { control: false } },
-    parameters: { docs: { description: { component: 'Inspect the actual viewer hand and edition-specific card information. Open Cards when waiting. Board commands are inert in this isolated preview.' } } },
+    parameters: { docs: { description: { component: 'Use the real viewer-hand disclosure and edition-specific card information, including inspection during a waiting turn. Open Cards when waiting. Waiting and Classic opening are distinct rule contexts. Preserve accessible labels, keyboard navigation, disabled versus inspectable distinctions, contextual close and focus. Review both themes and constrained/spacious layouts. The waiting argument selects a fixture, not the production component API. Board commands are inert; use Gameplay/Match for actual action dispatch.' } } },
 }
 
 export const Waiting = { name: 'Waiting for turn' }

@@ -20,7 +20,7 @@ function HexInspectionReview({ scenario }) {
     </ReviewApplicability>
 }
 
-export default {
+export default { tags: ['autodocs'],
     title: 'Components/Match/Hex inspection', id: 'current-hex-inspection',
     component: HexInspectionReview,
     args: { scenario: 'move' },
@@ -28,7 +28,7 @@ export default {
         scenario: { control: false },
     },
     parameters: { docs: { description: { component:
-        'Real shared HexInspector, real edition-specific availability queries and real adaptive placement. Curated public positions are review fixtures, not legal match checkpoints. Selecting an option is read-only; confirming records the option key without dispatching a move. See Gameplay/Match for actual map interaction in 2D and 3D.' } } },
+        'Real shared HexInspector, real edition-specific availability queries and real adaptive placement. Curated public positions are review fixtures, not legal match checkpoints. Selecting an option is read-only; confirming records the option key without dispatching a move. The scenario selects an edition-specific public fixture; it is not the HexInspector API. Preserve readable options, disabled reasons, focus, accessible labels and contextual dismissal in both themes and constrained/spacious layouts. See Gameplay/Match for actual map interaction in 2D and 3D.' } } },
 }
 
 export const FreeMovement = { name: 'Free movement' }

@@ -196,6 +196,9 @@ async function main() {
     ].map(name => 'Components/' + name)
     const actualComponents = [...new Set(stories.map(entry => entry.title).filter(title => title.startsWith('Components/')))]
     assert.deepEqual(actualComponents.sort(), expectedComponents.sort())
+    for (const title of expectedComponents) {
+        assert.ok(Object.values(entries).some(entry => entry.type === 'docs' && entry.title === title), title + ' must expose individual Autodocs')
+    }
     assert.ok(stories.every(entry => !entry.title.startsWith('Patterns/')))
     assert.ok(!stories.some(entry => entry.title === 'Journeys/Online entry' && entry.name === 'New player'), 'Public Home owns the new-player entry')
     assert.ok(!stories.some(entry => entry.title === 'Components/Cards/Faces' && ['Selected face', 'Blocked face', 'New card', 'New and blocked', 'Energy placement comparison'].includes(entry.name)), 'Current card states use the interactive face and comparison; historical designs stay in Legacy')
@@ -364,6 +367,9 @@ async function main() {
             await open('Components/Actions/Icon button', 'Variants', viewport, async page => {
                 assert.equal(await page.getByRole('button', {name:'Light'}).getAttribute('aria-pressed'),'true')
                 assert.equal(await page.getByRole('button', {name:'Disabled example'}).isDisabled(),true)
+                await page.getByRole('button', {name:'Dark',exact:true}).click()
+                await page.waitForFunction(()=>document.querySelector('[data-review-canvas]').dataset.theme === 'dark')
+                assert.equal(await page.getByRole('button', {name:'Dark',exact:true}).getAttribute('aria-pressed'),'true')
             })
             await open('Components/Forms & Selection/Selection control', 'Interactive', viewport, async page => {
                 await page.getByRole('button', { name: 'Bots', exact: true }).click()
@@ -389,7 +395,7 @@ async function main() {
                 assert.equal(await page.locator('.sk-next-chip--alert').count(),1)
             })
             await open('Components/Feedback/Notice', 'Example', viewport, async page => {
-                await page.getByRole('status').getByText('Your connection was interrupted. Game actions remain unavailable.').waitFor()
+                assert.equal(await page.getByRole('status').textContent(),'Your connection was interrupted. Game actions remain unavailable.')
             })
             await open('Components/Surfaces & Overlays/Panel', 'Example', viewport, async page => {
                 await page.locator('.sk-next-panel').getByRole('heading',{name:'Panel'}).waitFor()

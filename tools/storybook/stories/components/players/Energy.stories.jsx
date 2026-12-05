@@ -30,8 +30,9 @@ function EnergyReview({ density, energy, change }) {
     </ReviewCanvas>
 }
 
-export default {
+export default { tags: ['autodocs'],
     title: 'Components/Players/Energy', id: 'current-energy', component: EnergyReview,
+    parameters: { docs: { description: { component: "Use the real EnergyMeter for current energy and authoritative edition capacity. The meter accepts energy, cap, density (full, compact, auto), resolved lost/gained counts, a localized accessible label and decorative mode when the surrounding component already conveys the value. Classic and R1 capacities come from the engine constants. Do not use this component for a signed terrain/card delta or calculate rule outcomes inside it. The icon and current numeric value remain meaningful in compact layouts; segments show capacity and resolved changes. The story controls change fixture values; test both themes, all valid values, narrow and spacious layouts and reduced motion." } } },
     args: { density: 'full', energy: 3, change: 'none' },
     argTypes: {
         density: { control: 'inline-radio', options: ['full', 'compact', 'auto'] },
