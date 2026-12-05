@@ -5,6 +5,7 @@ import { editionEnergyCap } from '../../game/editionPresentation'
 import './VisualGameLanguage.css'
 import CardCategoryIcon from './CardCategoryIcon'
 import Chevron from '../Icons/Chevron'
+import SurfboardDiceIcon from './SurfboardDiceIcon'
 import { CHANGE_RANGE, r1AttackRange, r1PlacementRange } from '../../game/r1/SurfKingR1'
 export { terrainArt } from './r1CardArt'
 
@@ -13,6 +14,7 @@ export function HexBadge({ id, activeCellIds }) {
 }
 
 export function FeedbackIcon({ kind }) {
+    if (kind === 'dice') return <SurfboardDiceIcon/>
     if (kind === 'dropIn') return <CardCategoryIcon tone="attack" className="r1-feedback-icon"/>
     const doubleChevron = <path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>
     const paths = {
@@ -35,7 +37,6 @@ export function FeedbackIcon({ kind }) {
         unfavorable: <path d="m3 8 6 6 4-4 8 8m-6 0h6v-6"/>,
         clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></>,
         lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,
-        dice: <><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="7.5" cy="7.5" r=".9" fill="currentColor"/><circle cx="16.5" cy="7.5" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="7.5" cy="16.5" r=".9" fill="currentColor"/><circle cx="16.5" cy="16.5" r=".9" fill="currentColor"/></>,
         cards: <><rect x="7" y="4" width="12" height="16" rx="2"/><path d="M5 7H4v12a2 2 0 0 0 2 2h10"/></>,
         target: <><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></>,
         blocked: <><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></>,

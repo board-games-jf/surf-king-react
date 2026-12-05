@@ -1,5 +1,6 @@
 import React from 'react'
 import DiceTray from '../../../../../src/components/Board/DiceTray'
+import { DICE_ROLL_MS } from '../../../../../src/game/actionPresentationTiming'
 import SurfboardDiceIcon from '../../../../../src/components/Board/SurfboardDiceIcon'
 import CoastalGameSurface from '../../../preview/CoastalGameSurface'
 
@@ -19,3 +20,21 @@ export const DefenderWinsTie={args:{model:{...base,attackerDice:[4],defenderDice
 export const HistoricalFreeTie={args:{model:{...base,attackerDice:[4],defenderDice:[4],attackerLoss:0}}}
 export const Classic={args:{model:{...base,classic:true,attackerDice:[5,0],defenderDice:[4,0],attackerLoss:1,defenderLoss:1}}}
 export const ReducedMotion={args:{reduced:true}}
+
+function ContinuousThrow() {
+    const [run,setRun]=React.useState(0)
+    const [stage,setStage]=React.useState('rolling')
+    const scope=React.useMemo(()=>({run}),[run])
+    React.useEffect(()=>{
+        setStage('rolling')
+        const gap=setTimeout(()=>setStage('gap'),DICE_ROLL_MS)
+        const result=setTimeout(()=>setStage('result'),DICE_ROLL_MS+120)
+        return ()=>{clearTimeout(gap);clearTimeout(result)}
+    },[run])
+    const pending={...base,attackerDice:[null,null],defenderDice:[null],rolling:true}
+    return <CoastalGameSurface><div style={{padding:20,maxWidth:600,margin:'auto'}}>
+        <DiceTray model={stage==='rolling'?pending:stage==='result'?base:null} continuityKey={scope} cueKey={'combat:'+run}/>
+        <button type="button" onClick={()=>setRun(r=>r+1)}>Replay</button>
+    </div></CoastalGameSurface>
+}
+export const ThrowToConfrontation={render:()=> <ContinuousThrow/>}

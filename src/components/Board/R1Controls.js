@@ -755,7 +755,7 @@ export default function R1Controls({
                 )}
                 {showDice && (
                     <PanelHeader
-                        title={dropPresentation.title}
+                        title={showFullDice ? dropPresentation.title : repeatTarget != null ? intl.get('ui.hud.repeatAttack').d('Attack again?') : swapChoice ? visualText('swapFirst') : dropPresentation.title}
                         backLabel="Back from dice result"
                         closeLabel="Close dice result"
                         onBack={humanActionsBlocked || swapChoice ? undefined : () => {

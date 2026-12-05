@@ -13,7 +13,7 @@ const cardNames = ['Amulet', 'Energy x2', 'Island', 'Stone', 'Lifeguard float']
 
 // Visual fixture only: use real card definitions and the actual production HUD.
 // Board commands are deliberately inert; use Gameplay/Match for playable states.
-export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, conquest = false, recovery = false, initialHandOpen, initialInspectionIndex, movePhase, commandState, isolated = false }) {
+export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, conquest = false, recovery = false, initialHandOpen, initialInspectionIndex, movePhase, commandState, tabletopResults = false, isolated = false }) {
     const { G, ctx, viewer } = useMemo(() => {
         const { G: initial, ctx } = initialState(edition, 4)
         const viewer = waiting ? (Number(ctx.currentPlayer) + 1) % 4 : Number(ctx.currentPlayer)
@@ -40,7 +40,7 @@ export default function TurnDockPreview({ edition, energy, cardCount, waiting, p
             {edition === 'classic'
                 ? <ClassicControls showMatchChrome={!isolated} G={G} ctx={ctx} viewerPlayerId={viewer} initialHandOpen={initialHandOpen} initialInspectionIndex={initialInspectionIndex} moves={previewMoves}
                     selection={selection} onCancel={() => setSelection(null)} onCard={noop} onPass={noop}/>
-                : <R1Controls showMatchChrome={!isolated} G={G} ctx={ctx} viewerPlayerId={viewer} initialDiceOpen={commandState === 'ready' || commandState === 'attack' ? false : undefined} initialHandOpen={commandState ? false : initialHandOpen} initialInspectionIndex={initialInspectionIndex} moves={previewMoves}
+                : <R1Controls tabletopResults={tabletopResults} showMatchChrome={!isolated} G={G} ctx={ctx} viewerPlayerId={viewer} initialDiceOpen={commandState === 'ready' || commandState === 'attack' ? false : undefined} initialHandOpen={commandState ? false : initialHandOpen} initialInspectionIndex={initialInspectionIndex} moves={previewMoves}
                     selection={selection} setSelection={setSelection} onTarget={noop}/>}
 
         </div>

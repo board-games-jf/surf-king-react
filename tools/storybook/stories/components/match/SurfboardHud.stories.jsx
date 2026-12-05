@@ -8,7 +8,7 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -83,3 +83,5 @@ export const CommandStateGallery = {
     parameters: { controls: { disable: true }, docs: { description: { story:
         'Compare Normal, Hover, Pressed, Disabled and Keyboard focus across the real Cards, Dice, Attack, End turn and Recovery controls. Uses shared CSS selectors and native disabled fieldsets, not cloned artwork or fabricated rule outcomes. Fixed and Dynamic use the same presentation; Classic has no R1 command set.' } } },
 }
+
+export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false} }

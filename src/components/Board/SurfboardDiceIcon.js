@@ -1,5 +1,6 @@
 import React from 'react'
 import diceCommandArt from '../../assets/cards/r1/dice-command-reference.webp'
+import './SurfboardDiceIcon.css'
 
 // Preserve the approved painted die. The original source has four pips on
 // both the top and right faces; complete its visible faces to 4, 2 and 6.
