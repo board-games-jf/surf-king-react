@@ -733,7 +733,8 @@
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish > button:disabled) .sk-surfboard-nose-fill {
     filter: none;
 }
-.sk-next-match .surf-match .sk-surfboard-actions button.r1-reopen-dice .sk-surfboard-die {
+/* The painted die owns its layers in every placement, including the compact conquest header. */
+.sk-next-match .surf-match .sk-surfboard-die {
     position: relative; display: block;
 }
 .sk-next-match .surf-match .sk-surfboard-die > :is(img, svg) {
