@@ -197,7 +197,7 @@ function disposeImported(root) {
   geometries.forEach(geometry => geometry.dispose())
 }
 
-export default function ArtReviewPage({ previewStorage } = {}) {
+export default function ArtReviewPage({ previewStorage, technicalReview = true } = {}) {
   const holder = useRef(null)
   const active = useRef(null)
   const [status, setStatus] = useState('A carregar a surfista...')
@@ -498,7 +498,7 @@ export default function ArtReviewPage({ previewStorage } = {}) {
           <p>Modelos selecionados · Personalização visual · Câmara livre</p>
         </div>
       </header>
-      <div className={freePose ? "art-review-grid is-posing" : "art-review-grid"}>
+      <div className={!technicalReview ? "art-review-grid is-customizing" : freePose ? "art-review-grid is-posing" : "art-review-grid"}>
         <div className="art-review-settings">
           <LocalPlayerControls playerId={playerId} onPlayerChange={choosePlayer} />
           <AthleteCharacterControls character={characterType} onCharacter={chooseCharacter} />
@@ -509,7 +509,7 @@ export default function ArtReviewPage({ previewStorage } = {}) {
               else setSelectedPose('base')
             }} onStyle={changeStyle} />
         </div>
-        <div className="art-review-pose-tools">
+        {technicalReview && <div className="art-review-pose-tools">
           <FreePoseControls ready={ready} pose={freePose}
             onToggle={() => {
               if (freePose) { active.current?.endFreePose(); setFreePose(null) }
@@ -525,7 +525,7 @@ export default function ArtReviewPage({ previewStorage } = {}) {
             onFocusJoint={() => active.current?.focusJoint()}
             onHandView={view => active.current?.focusJoint(view)}
             onFullBody={() => active.current?.restoreView()} />
-        </div>
+        </div>}
         <section className="art-review-stage" aria-label="Pré-visualização 3D real">
           <div className="art-review-canvas" ref={holder} />
           {status && <div className="art-review-status" role="status">{status}</div>}

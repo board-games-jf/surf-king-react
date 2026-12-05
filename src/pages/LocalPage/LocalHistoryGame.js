@@ -4,7 +4,6 @@ import useLocalBots from './useLocalBots'
 import { localMatchHead } from './localMatchStorage'
 import { createLocalSession } from './createLocalSession'
 import { BotHudContext } from '../../components/Board/BotHud'
-import Chevron from '../../components/Icons/Chevron'
 import { isR1CycloneResolving } from '../../game/terrainPresentation'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { editionWinner } from '../../game/editionPresentation'
@@ -15,10 +14,9 @@ import { useSurfboardHud } from '../../components/Board/PlayerControlDock'
 import MatchVictory, { ResultReopen } from '../../components/Board/MatchVictory'
 import { useVictoryInspection } from '../../components/Board/useVictoryInspection'
 import { localVictoryResult } from '../../game/victoryPresentation'
-import { FeedbackIcon } from '../../components/Board/r1FeedbackVisuals'
+import HistoryRail, { historyText } from '../../components/MatchSession/HistoryRail'
 import { describeAction, formatAction } from '../../game/historyPresentation'
 import { HistoryAction } from '../../components/MatchSession/HistoryAction'
-import './LocalHistoryGame.css'
 
 export { describe, describeAction } from '../../game/historyPresentation'
 export { HistoryAction } from '../../components/MatchSession/HistoryAction'
@@ -185,86 +183,59 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                 </MatchLeaveContext.Provider>
             </div>
             {victory && <ResultReopen onClick={victoryInspection.reopen}/>}
-            <aside className="r1-history" aria-label="Match history">
-                {open && (
-                    <section className="r1-history-panel">
-                        <header>
-                            <strong>Match history</strong>
-                            <button
-                                type="button"
-                                aria-label="Minimize history"
-                                onClick={() => {
-                                    setOpen(false)
-                                    setPreview(null)
-                                }}
-                            >
-                                <Chevron direction="down"/>
-                            </button>
-                        </header>
-                        <label>
-                            Timeline{' '}
-                            <select
-                                value={viewBranch}
-                                onChange={(event) => {
-                                    setViewBranch(Number(event.target.value))
-                                    setPreview(null)
-                                }}
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                        {branch.id === activeBranch ? ' · playing' : ''}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <ol>
-                            {path
-                                .slice()
-                                .reverse()
-                                .map((item) => (
-                                    <li key={item.id}>
-                                        <button
-                                            type="button"
-                                            aria-pressed={preview === item.id}
-                                            aria-label={(item.round === 0 || item.state.G.draft ? 'Setup' : 'Round ' + (item.round ?? item.state.G.turn ?? 1)) + ' · ' + formatAction(item.action, item.state.G.activeCellIds)}
-                                            onClick={() => setPreview(item.id)}
-                                        >
-                                            <HistoryAction action={item.action} activeCellIds={item.state.G.activeCellIds} round={item.round ?? (item.state.G.draft ? 0 : item.state.G.turn ?? 1)} />
-                                        </button>
-                                    </li>
-                                ))}
-                        </ol>
-                        {selected && (
-                            <div className="r1-history-actions">
-                                <span>Previewing a past state</span>
-                                <button type="button" onClick={() => setPreview(null)}>
-                                    Back to game
+            <HistoryRail open={open} mapHostRef={setMapHost} onOpenChange={value => {
+                setOpen(value)
+                if (value) setMapOpen(false)
+                else setPreview(null)
+            }}>
+                <label>
+                    {historyText('timeline')}{' '}
+                    <select
+                        value={viewBranch}
+                        onChange={(event) => {
+                            setViewBranch(Number(event.target.value))
+                            setPreview(null)
+                        }}
+                    >
+                        {branches.map((branch) => (
+                            <option key={branch.id} value={branch.id}>
+                                {branch.name}
+                                {branch.id === activeBranch ? ' · ' + historyText('playing') : ''}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <ol>
+                    {path
+                        .slice()
+                        .reverse()
+                        .map((item) => (
+                            <li key={item.id}>
+                                <button
+                                    type="button"
+                                    aria-pressed={preview === item.id}
+                                    aria-label={(item.round === 0 || item.state.G.draft ? 'Setup' : 'Round ' + (item.round ?? item.state.G.turn ?? 1)) + ' · ' + formatAction(item.action, item.state.G.activeCellIds)}
+                                    onClick={() => setPreview(item.id)}
+                                >
+                                    <HistoryAction action={item.action} activeCellIds={item.state.G.activeCellIds} round={item.round ?? (item.state.G.draft ? 0 : item.state.G.turn ?? 1)} />
                                 </button>
-                                <button type="button" onClick={() => resume(selected)}>
-                                    Play from here
-                                </button>
-                            </div>
-                        )}
-                        <small>Timelines are kept for this local session.</small>
-                        {onLeave && (!currentHud || selected || boardState.G.draft) && <button type="button" className="sk-local-leave" onClick={onLeave}>Leave room</button>}
-                    </section>
+                            </li>
+                        ))}
+                </ol>
+                {selected && (
+                    <div className="r1-history-actions">
+                        <span>{historyText('preview')}</span>
+                        <button type="button" onClick={() => setPreview(null)}>
+                            {historyText('back')}
+                        </button>
+                        <button type="button" onClick={() => resume(selected)}>
+                            {historyText('fork')}
+                        </button>
+                    </div>
                 )}
-                <button
-                    type="button"
-                    className="r1-history-toggle"
-                    aria-label="History" title="History"
-                    aria-expanded={open}
-                    onClick={() => {
-                        setOpen(!open)
-                        if (open) setPreview(null)
-                        else setMapOpen(false)
-                    }}
-                >
-                    <FeedbackIcon kind="clock"/> <span className="sk-history-label">History</span> <Chevron direction={open ? 'down' : 'up'}/>
-                </button>
-                <div className="sk-map-tool-host" ref={setMapHost}/>
-            </aside>
+                <small>{historyText('localNote')}</small>
+                {onLeave && (!currentHud || selected || boardState.G.draft) && <button type="button" className="sk-local-leave" onClick={onLeave}>{historyText('leave')}</button>}
+            </HistoryRail>
         </div>
         </BotHudContext.Provider>
     )

@@ -216,10 +216,10 @@
    The viewport must provide both width and height before density increases. */
 .sk-next-match .surf-match { --sk-deck-scale: 1; }
 @media (min-width: 1200px) and (min-height: 650px) {
-    .sk-next-match .surf-match { --sk-deck-scale: 1.25; }
+    .sk-next-match .surf-match { --sk-deck-scale: 1.125; --sk-hand-card-width: 120px; --sk-hand-font-size: 14px; }
 }
 @media (min-width: 1680px) and (min-height: 850px) {
-    .sk-next-match .surf-match { --sk-deck-scale: 1.5; }
+    .sk-next-match .surf-match { --sk-deck-scale: 1.25; --sk-hand-card-width: 132px; --sk-hand-font-size: 15px; }
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] {
     width: min(calc(620px * var(--sk-deck-scale)), 100%);
@@ -503,7 +503,7 @@
     .sk-next-match .surf-match .sk-surfboard-tray { max-height: 30dvh; padding: 4px 6px; }
 }
 
-/* Larger hand faces use the same responsive density, not a second card design.
+/* Hand faces have their own restrained desktop density, independent of the deck.
    Reserve room for the rotated outer cards, focus outline and shadows rather
    than letting their transformed bounds create unnecessary horizontal scroll. */
 @media (min-width: 1200px) and (min-height: 650px) {
@@ -517,8 +517,8 @@
     }
     .sk-next-match .surf-match .r1-floating-hud .r1-hand button.r1-card-view,
     .sk-next-match .surf-match .sk-viewer-hand .sk-readonly-card {
-        --card-width: calc(112px * var(--sk-deck-scale));
-        font-size: calc(13px * var(--sk-deck-scale));
+        --card-width: var(--sk-hand-card-width);
+        font-size: var(--sk-hand-font-size);
     }
 }
 

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict')
+const { verifyBoardMotion, verifyFingers } = require('../../scripts/surfer-webgl-checks.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
@@ -77,8 +78,8 @@ async function assertCenteredHand(page, dock, selector) {
 }
 
 function deckScale(viewport) {
-    return viewport.width >= 1680 && viewport.height >= 850 ? 1.5 :
-        viewport.width >= 1200 && viewport.height >= 650 ? 1.25 : 1
+    return viewport.width >= 1680 && viewport.height >= 850 ? 1.25 :
+        viewport.width >= 1200 && viewport.height >= 650 ? 1.125 : 1
 }
 
 async function assertMovementWood(indicator) {
@@ -384,6 +385,30 @@ async function main() {
             if (name === 'Bot thinking') await frame.getByText('Bot · Hard is playing.').waitFor()
             await frame.evaluate(el => { el.scrollTop = 0 })
         },{theme})
+        // Keep desktop cards and commands compact independently, including the waiting hand.
+        for (const [viewport, scale, cardWidth, theme] of [
+            [{ width: 1440, height: 900 }, 1.125, 120, 'light'],
+            [{ width: 1920, height: 1080 }, 1.25, 132, 'dark'],
+            [{ width: 1440, height: 500 }, 1, null, 'light'],
+        ]) for (const [name, selector, edition] of [
+            ['Opening turn', '.r1-hand button.r1-card-view', 'dynamic'],
+            ['Waiting / hand open', '.sk-viewer-hand .sk-readonly-card', 'fixed'],
+        ]) await open('Components/Match/Surfboard HUD', name, viewport, async page => {
+            const core = page.locator('.sk-surfboard-core')
+            const cards = page.locator(selector)
+            await core.waitFor()
+            await cards.first().waitFor()
+            assert.equal(await core.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--sk-deck-scale'))), scale)
+            assert.ok(await core.evaluate(el => [...el.querySelectorAll('button')].every(button =>
+                button.getBoundingClientRect().height >= 44)))
+            const sizes = await cards.evaluateAll(nodes => nodes.map(el => ({
+                width: el.offsetWidth, height: el.offsetHeight,
+            })))
+            assert.equal(sizes.length, 2)
+            assert.ok(sizes.every(({width, height}) =>
+                width > 0 && height > 0 && Math.abs(width / height - 5 / 7) < .02 &&
+                (cardWidth === null ? width < 120 : width === cardWidth)), JSON.stringify(sizes))
+        }, { edition, theme })
         // Shared live HUD: no external bars, actions in Settings, both-axis density.
         let largePortrait
         for (const [name,theme,viewport] of [
@@ -417,6 +442,29 @@ async function main() {
             if (name.includes('reconnecting')) await frame.locator('.sk-hud-feedback').getByRole('alert').waitFor()
             await settings.click()
         },{theme})
+        for (const [theme, viewport] of [['light', {width: 390, height: 500}], ['dark', {width: 1440, height: 900}]]) {
+            await open('Gameplay/History', 'Online / read-only history', viewport, async page => {
+                const panel = page.getByRole('dialog', {name:'Match history'})
+                await panel.getByRole('listitem').first().waitFor()
+                await panel.getByRole('button', {name:'Load older actions'}).click()
+                await panel.getByRole('listitem').nth(23).waitFor()
+                await panel.getByRole('button', {name:'Expand history'}).click()
+                assert.equal(await panel.evaluate(el => el.matches(':modal')), true)
+                const bounds = await panel.boundingBox()
+                assert.ok(Math.abs(bounds.x + bounds.width/2 - viewport.width/2) < 3)
+                assert.ok(Math.abs(bounds.y + bounds.height/2 - viewport.height/2) < 3)
+                assert.equal(await panel.getByRole('listitem').count(),24)
+                assert.equal(await panel.getByRole('button', {name:'Play from here'}).count(),0)
+                await page.screenshot({path:path.join(output,'history-modal-'+theme+'-'+viewport.width+'.png')})
+                await page.keyboard.press('Escape')
+                assert.equal(await panel.evaluate(el => el.matches(':modal')),false)
+                assert.equal(await panel.getByRole('listitem').count(),24)
+                await panel.getByRole('button', {name:'Minimize history'}).click()
+                await panel.waitFor({state:'detached'})
+                await page.getByRole('button',{name:'History',exact:true}).click()
+                await panel.getByRole('listitem').first().waitFor()
+            }, {theme})
+        }
         // Verify current local configuration before the known card-inspection timeout.
         for (const [edition, theme, viewport, ruleset, positions] of [
             ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
@@ -521,6 +569,33 @@ async function main() {
                 assert.ok(geometry.every(rect => rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.width + 1 && rect.bottom <= viewport.height + 1), 'Result actions stay reachable')
             }, {edition,theme,view})
         }
+        // Validate the player-facing creator separately from the technical rig tools.
+        for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+            await open('Screens/Local/Surfer customization', 'Customize surfer', viewport, async page => {
+                const save = page.getByRole('button', { name: 'Guardar visual', exact: true })
+                const stored = () => page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')])
+                const before = await stored()
+                await page.getByLabel('Rotating imported GLB asset review').waitFor()
+                await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Guardar visual' && !el.disabled))
+                assert.equal(await page.getByRole('button', { name: 'Editar pose livre' }).count(), 0)
+                assert.equal(await page.locator('.art-review-pose-tools').count(), 0)
+                await page.getByRole('button', { name: 'fish', exact: true }).click()
+                await page.getByRole('button', { name: 'Em pé', exact: true }).click()
+                await save.click()
+                await page.getByText('Appearance saved in this review session only.', { exact: true }).waitFor()
+                assert.deepEqual(await stored(), before)
+                const players = page.getByRole('combobox', { name: 'Jogador local' })
+                await players.selectOption('1')
+                await players.selectOption('0')
+                assert.equal(await page.getByRole('button', { name: 'fish', exact: true }).getAttribute('aria-pressed'), 'true')
+                await page.getByRole('link', { name: 'Ver no tabuleiro' }).waitFor()
+            })
+        }
+        // Reuse the standalone geometry and motion assertions against the real Storybook tools.
+        const captureStudio = async (page, canvas, name, settle = true) => {
+            if (settle) await page.waitForTimeout(800)
+            await canvas.screenshot({ path: path.join(output, 'studio-parity-' + name + '.png'), timeout: 60000 })
+        }
         // Validate the real development tools before the unrelated Full hand failure.
         for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
             await open('Assets & Studio/3D library', 'Obstacles', viewport, async page => {
@@ -560,6 +635,8 @@ async function main() {
                     await button.click()
                     assert.equal(await button.getAttribute('aria-pressed'), 'true')
                 }
+                // Match the already validated standalone rig baseline before checking geometry.
+                await page.getByRole('button', { name: 'Em pé', exact: true }).click()
                 await page.getByRole('button', { name: 'Editar pose livre' }).click()
                 for (const hand of ['Esquerda', 'Direita']) {
                     const button = page.getByRole('button', { name: hand, exact: true })
@@ -568,6 +645,7 @@ async function main() {
                 }
                 await page.getByRole('button', { name: 'Repor pose', exact: true }).click()
                 await page.getByRole('button', { name: 'Sair da pose livre' }).click()
+                await verifyFingers(page, page.locator('.art-review-canvas canvas'), character === 'Feminina' ? 'female' : 'male', captureStudio)
                 await save.click()
                 await page.getByText('Appearance saved in this review session only.', { exact: true }).waitFor()
                 assert.deepEqual(await stored(), before)
@@ -582,6 +660,11 @@ async function main() {
             await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
             await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
             const panel = page.getByRole('complementary', { name: 'Catalog controls' })
+            const actualBoard = page.locator('canvas[data-athlete-male-ready="true"][data-athlete-female-ready="true"]')
+            await actualBoard.waitFor()
+            await verifyBoardMotion(page, actualBoard, 0, 'male', captureStudio)
+            await verifyBoardMotion(page, actualBoard, 1, 'female', captureStudio)
+            await panel.getByRole('button', { name: 'Reset showcase' }).click()
             await panel.getByRole('button', { name: 'Focus on the selected male surfer' }).click()
             await panel.getByText('Hex 2 · Surfer 1', { exact: true }).waitFor()
             const fall = panel.getByRole('button', { name: 'Fall off board' })
@@ -2296,7 +2379,7 @@ async function main() {
                     assert.ok(geometry.cards.every(card => Math.abs(card.width / card.height - 5 / 7) < .02))
                     if (viewport.width >= 1440) {
                         assert.ok(geometry.scroll <= geometry.client + 1, JSON.stringify(geometry))
-                        assert.ok(geometry.cards.every(card => card.visible && card.width === 112 * deckScale(viewport)), JSON.stringify(geometry))
+                        assert.ok(geometry.cards.every(card => card.visible && card.width === (viewport.width >= 1680 && viewport.height >= 850 ? 132 : 120)), JSON.stringify(geometry))
                         await assertCenteredHand(page, dock, '.r1-hand')
                     } else {
                         assert.ok(geometry.scroll > geometry.client, 'Narrow hand keeps genuine horizontal scrolling')
@@ -2575,6 +2658,10 @@ async function main() {
                 await historyPanel.waitFor()
                 assert.equal(await historyPanel.evaluate(el => getComputedStyle(el).backgroundColor),
                     theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                await historyPanel.getByRole('button', {name:'Expand history'}).click()
+                assert.equal(await historyPanel.evaluate(el => el.matches(':modal')),true)
+                await historyPanel.getByRole('button', {name:'Restore corner history'}).click()
+                assert.equal(await historyPanel.evaluate(el => el.matches(':modal')),false)
                 await history.click()
                 // In the actual 2D match, inspect a highlighted destination.
                 // Opening/closing the inspector must not dispatch a move.
