@@ -43,6 +43,21 @@ async function assertThemeText(locator, expectedSurface) {
     assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
 }
 
+// Rules navigation shares a foreground with both semantic surfaces.
+async function assertRulesNavigationContrast(reference, theme) {
+    const buttons = reference.locator('.sk-rules-navigation button')
+    assert.equal(await buttons.count(), 2)
+    const foreground = theme === 'dark' ? 'rgb(242, 250, 249)' : 'rgb(18, 57, 74)'
+    for (const button of await buttons.all()) {
+        const selected = await button.getAttribute('aria-pressed') === 'true'
+        const surface = theme === 'dark'
+            ? (selected ? 'rgb(32, 91, 101)' : 'rgb(25, 63, 80)')
+            : (selected ? 'rgb(216, 243, 237)' : 'rgb(237, 246, 245)')
+        await assertThemeText(button, surface)
+        assert.equal(await button.evaluate(el => getComputedStyle(el).color), foreground)
+    }
+}
+
 async function assertCenteredHand(page, dock, selector) {
     const deck = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
     const hand = page.locator(selector)
@@ -823,6 +838,7 @@ async function main() {
                 await utility.getByRole('button',{name:'Rules',exact:true}).click()
                 const rules = shell.getByRole('region',{name:'Rules',exact:true})
                 await rules.waitFor()
+                await assertRulesNavigationContrast(rules, theme)
                 const dialog = shell.getByRole('dialog',{name:'Rules',exact:true})
                 assert.ok(await dialog.evaluate(el=>el.matches(':modal')))
                 const bounds = await dialog.boundingBox()
@@ -857,8 +873,19 @@ async function main() {
                 await rules.locator('.sk-visual-details summary').first().click()
                 assert.equal(await rules.locator('.sk-visual-details[open]').count(),1)
                 await rules.getByRole('button',{name:'Card library'}).click()
+                await assertRulesNavigationContrast(rules, theme)
                 const cards = rules.locator('.sk-rules-card-grid button.r1-card-view')
-                assert.equal(await cards.count(),edition === 'classic' ? 18 : 14)
+                assert.equal(await cards.count(),edition === 'classic' ? 18 : edition === 'dynamic' ? 15 : 14)
+                const scroll = rules.locator('.sk-rules-scroll')
+                assert.equal(await scroll.evaluate(el => getComputedStyle(el).overflowY), 'auto')
+                if (viewport.height <= 568) assert.ok(await scroll.evaluate(el => el.scrollHeight > el.clientHeight))
+                await cards.last().scrollIntoViewIfNeeded()
+                assert.ok(await cards.last().evaluate(el => {
+                    const card = el.getBoundingClientRect()
+                    const panel = el.closest('.sk-rules-scroll').getBoundingClientRect()
+                    return card.bottom > panel.top && card.top < panel.bottom
+                }), 'Last library card is reachable inside the rules modal')
+                await scroll.evaluate(el => {el.scrollTop = 0})
                 const checkLibraryFaces = async locator => {
                     const invalid = await locator.evaluateAll(nodes => nodes.flatMap(card => {
                         const style = getComputedStyle(card)
@@ -944,13 +971,34 @@ async function main() {
             ['light','classic',{width:320,height:568}],
             ['dark','dynamic',{width:1440,height:900}],
             ['light','fixed',{width:780,height:320}],
+            ['dark','classic',{width:390,height:844}],
+            ['light','dynamic',{width:390,height:844}],
+            ['dark','fixed',{width:320,height:568}],
         ]) {
             await open('Screens/Rules','Full page',viewport,async page => {
                 const reference = page.locator('.sk-rules-page')
                 await reference.getByRole('heading',{name:'Rules',level:1}).waitFor()
+                await assertRulesNavigationContrast(reference, theme)
                 assert.ok(await reference.getByText('Reach the beach to win.',{exact:true}).isVisible())
                 await reference.getByRole('button',{name:'Card library'}).click()
-                assert.equal(await reference.locator('.sk-rules-card-grid button.r1-card-view').count(),edition==='classic'?18:14)
+                await assertRulesNavigationContrast(reference, theme)
+                const cards = reference.locator('.sk-rules-card-grid button.r1-card-view')
+                assert.equal(await cards.count(),edition==='classic'?18:edition==='dynamic'?15:14)
+                const root = reference.locator('..')
+                assert.equal(await root.evaluate(el => getComputedStyle(el).overflowY), 'visible')
+                const scrollRange = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight)
+                if (viewport.height <= 568) assert.ok(scrollRange > 0, 'Short reference viewport must scroll')
+                if (scrollRange > 0) {
+                    await page.mouse.move(Math.floor(viewport.width/2), Math.floor(viewport.height/2))
+                    await page.mouse.wheel(0, Math.min(300, scrollRange))
+                    await page.waitForFunction(() => document.scrollingElement.scrollTop > 0)
+                }
+                await cards.last().scrollIntoViewIfNeeded()
+                assert.ok(await cards.last().evaluate(el => {
+                    const rect = el.getBoundingClientRect()
+                    return rect.bottom > 0 && rect.top < innerHeight
+                }), 'Last library card is reachable in the reference tab')
+                await page.evaluate(() => window.scrollTo(0, 0))
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
                 await reference.screenshot({path:path.join(output,'rules-page-'+theme+'-'+edition+'-'+viewport.width+'.png')})
             },{theme,edition})
@@ -1092,7 +1140,7 @@ async function main() {
             await choices.first().waitFor()
             assert.equal(await choices.count(), 2)
             assert.deepEqual(await choices.locator('.sk-recovery-energy').allInnerTexts(), ['+1', '+3'])
-            assert.equal(await page.locator('[data-compact-catalog] [data-card-variant="compact"]').count(), 15)
+            assert.equal(await page.locator('[data-compact-catalog] [data-card-variant="compact"]').count(), 16)
             assert.ok(await choices.evaluateAll(nodes => nodes.every(node => node.offsetWidth === 48 && node.offsetHeight === 48)))
             const compactFaces = page.locator('[data-compact-catalog] [data-card-variant="compact"]')
             assert.equal(new Set(await compactFaces.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor))).size, 6)
@@ -1173,13 +1221,16 @@ async function main() {
                 for (const theme of ['Light', 'Dark']) {
                     await page.getByRole('button', { name: theme, exact: true }).click()
                     await page.locator('.sk-next[data-theme="' + theme.toLowerCase() + '"]').waitFor()
-                    await assertUniformCards(cards, 14)
+                    await assertUniformCards(cards, 15)
                     const groups = await page.locator('[data-card-category]').evaluateAll(nodes => nodes.map(el => ({
                         tone: el.dataset.cardCategory, cards: [...el.children].map(card => card.dataset.cardTone),
                     })))
                     assert.equal(groups.length, 6)
-                    assert.deepEqual(groups.map(g => g.cards.length), [3, 4, 2, 2, 1, 2])
+                    assert.deepEqual(groups.map(g => g.cards.length), [3, 4, 2, 3, 1, 2])
                     assert.ok(groups.every(g => g.cards.every(tone => tone === g.tone)))
+                    const coconut = cards.filter({hasText:'Coconut'})
+                    assert.equal(await coconut.count(), 1)
+                    assert.equal(await coconut.getAttribute('data-card-tone'), 'recovery')
                     const faces = await cards.evaluateAll(nodes => nodes.map(card => ({
                         family: card.querySelector('.sk-card-family')?.dataset.family,
                         tone: card.dataset.cardTone,

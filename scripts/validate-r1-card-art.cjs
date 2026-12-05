@@ -13,6 +13,7 @@ const approved = {
     "cyclone": "2967186211da9c7831b35fc56243abdd137cd448",
     "island": "da897bedb56b8d8356910f35136706f7703eb258",
     "energyx2": "ad8a2cacafbf689e079f6a82ef4eaf35fd15ebd1",
+    "coconut": "eefced1965ad6a2bbe5f86d08cebb158daa2b4b2",
     "lifeguardfloat": "323106fead35f8d8eab505fd4138f6a9d0d13885",
     "jumping": "2a560086ffc424d360d8163241cd14bde3d3541b",
     "surfcurrent": "5132288ec9cee73e3a823344de5010f1005d7245",

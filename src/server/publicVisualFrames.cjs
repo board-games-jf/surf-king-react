@@ -6,7 +6,7 @@ const int = (value, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(
 const hex = value => int(value, 0, 52)
 const terrain = new Set(['Cyclone', 'Island', 'Stone', 'Storm', 'Shark'])
 const cards = new Set([...terrain, 'Big wave', 'Change', 'Energy x2', 'Hang loose', 'Jumping', 'Lifeguard float',
-    'Sunburn', 'Tsunami', 'Amulet', 'Surf Current'])
+    'Sunburn', 'Tsunami', 'Amulet', 'Surf Current', 'Coconut'])
 const number = (value, min, max) => { if (!int(value, min, max)) fail(); return value }
 const cell = value => { if (!hex(value)) fail(); return value }
 const nullable = (value, check) => value == null ? null : check(value)

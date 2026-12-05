@@ -152,6 +152,8 @@ const visualLabels = {
     "rangeOne": "1 hex away",
     "placeHex": "Place on a hex",
     "entryEnergy": "{n} energy on entry",
+    "movementEnergy": "+1 energy per move",
+    "thisTurn": "This turn",
     "removed": "Removed after first entry",
     "redirectEntry": "Redirects on entry",
     "energyFloor": "At least 1 energy remains",
@@ -198,7 +200,7 @@ export function visualCardFacts(G, name) {
     switch(name) {
         case 'Energy': case 'Energy x2': case 'Energy x3':
             return [self,good(name==='Energy'?1:name==='Energy x2'?2:3),max]
-        case 'Coconut': return [self,f('energy','full',{},'good'),max]
+        case 'Coconut': return r1 && G.boardSize ? [self,f('energy','movementEnergy',{},'good'),f('clock','thisTurn'),max] : [self,f('energy','full',{},'good'),max]
         case 'Lifeguard float': case 'Swimming fin':
             return [f('warning','fallen'),f('energy','recover',{n:name==='Swimming fin'?1:r1?3:2},'good')]
         case 'Bottled water': return [self,f('move','freeMove',{},'good')]

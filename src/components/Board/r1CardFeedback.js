@@ -19,7 +19,7 @@ export function getR1CardFeedback(G, ctx, index) {
     const playerIds = playable ? r1CardPlayerTargets(G, ctx, index) : []
     const previewIds = playable && name === 'Surf Current' ?
         r1MoveTargets({ ...G, currentMove: 'current_first' }, ctx) :
-        playable && ['Energy x2', 'Lifeguard float', 'Amulet', 'Hang loose'].includes(name) ? [player.cellPosition] : targets
+        playable && ['Energy x2', 'Coconut', 'Lifeguard float', 'Amulet', 'Hang loose'].includes(name) ? [player.cellPosition] : targets
     let reason = null
     if (!playable) {
         if (G.winner != null) reason = 'Match finished.'

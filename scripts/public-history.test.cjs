@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { publicHistoryPage } = require('../src/server/publicHistory.cjs')
+const { publicHistoryPage, publicEvent } = require('../src/server/publicHistory.cjs')
 
 test('public history pages are chronological, bounded, and stable under append', () => {
     const ledger = Array.from({ length: 123 }, (_, i) => ({
@@ -51,4 +51,10 @@ test('rich public outcomes are allowlisted recursively, legacy events remain rea
     assert.ok(!JSON.stringify(event).includes('private'))
     assert.deepEqual(publicEvent({ revision: 1, seat: 0, type: 'pass' }, 2), { revision: 1, seat: 0, type: 'pass' })
     assert.equal(publicEvent({ revision: 2, seat: 0, type: 'useCard', cardName: 'private' }, 2).cardName, undefined)
+})
+
+
+test('public history retains played Coconut name and excludes hidden card identity', () => {
+    assert.deepEqual(publicEvent({ revision: 1, seat: 0, type: 'useCard', cardName: 'Coconut', cardId: 67 }, 2),
+        { revision: 1, seat: 0, type: 'useCard', cardName: 'Coconut' })
 })

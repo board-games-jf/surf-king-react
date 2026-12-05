@@ -3,6 +3,7 @@ import { ADAPTIVE_BOARD_LAYOUTS, adaptiveStartingResources, adaptiveMatchInfo } 
 import { INVALID_MOVE } from 'boardgame.io/core'
 import layout from '../../map/layout/board-layout.json'
 import {
+    CardCoconut,
     CardAmulet,
     CardChange,
     CardHangLoose,
@@ -106,9 +107,11 @@ export const R1_ADAPTIVE_ATTACK_RANGE = { 'Big wave': 3, Sunburn: 4, Tsunami: 1 
 export const r1AttackRange = (G, name) => (G.boardSize ? R1_ADAPTIVE_ATTACK_RANGE : R1_ATTACK_RANGE)[name]
 export const r1PlacementRange = (G, name) => (G.boardSize && name === 'Cyclone' ? 3 : R1_PLACEMENT_RANGE[name])
 const attackDamage = { 'Big wave': 2, Sunburn: 1, Tsunami: 3 }
-const ADAPTIVE_COUNTS = [9, 8, 6, 6, 2, 4, 5, 4, 4, 3, 1, 4, 4, 4]
-export const R1_ADAPTIVE_INVENTORY = R1_INVENTORY.map(([card], index) => [card, ADAPTIVE_COUNTS[index]])
-export const r1Inventory = (G) => (G.boardSize ? R1_ADAPTIVE_INVENTORY : R1_INVENTORY)
+const LEGACY_ADAPTIVE_COUNTS = [9, 8, 6, 6, 2, 4, 5, 4, 4, 3, 1, 4, 4, 4]
+const LEGACY_ADAPTIVE_INVENTORY = R1_INVENTORY.map(([card], index) => [card, LEGACY_ADAPTIVE_COUNTS[index]])
+const ADAPTIVE_COUNTS = [8, 8, 6, 7, 2, 4, 5, 4, 4, 3, 2, 4, 4, 4]
+export const R1_ADAPTIVE_INVENTORY = [...R1_INVENTORY.map(([card], index) => [card, ADAPTIVE_COUNTS[index]]), [CardCoconut, 3]]
+export const r1Inventory = (G) => (G.boardSize ? (G.dynamicDeckVersion === 2 ? R1_ADAPTIVE_INVENTORY : LEGACY_ADAPTIVE_INVENTORY) : R1_INVENTORY)
 const placementNames = Object.keys(R1_PLACEMENT_RANGE)
 const attackNames = Object.keys(R1_ATTACK_RANGE)
 const validCell = (id) => Number.isInteger(id) && id >= 0 && id < ADJ.length
@@ -162,6 +165,7 @@ function setupMatch(ctx, adaptive, startingPositions = 'random') {
         ...(adaptive
             ? {
                   boardSize: size,
+                  dynamicDeckVersion: 2,
                   activeCellIds: adaptiveGraphs[size].ids.slice(),
                   format: info.format,
                   winnerReason: null,
@@ -290,7 +294,12 @@ function hurt(G, ctx, p, damage, attacker = null) {
         receiveCard(G, ctx, attacker, card)
     } else G.discardedCards.push(card)
 }
+// Only the active surfer can carry Coconut; its effect is removed at turn end.
+function gainCoconutEnergy(p) {
+    if (p.activeCard.some(card => card.Name === CardCoconut.Name)) capEnergy(p, p.energy + 1)
+}
 function relocate(G, p, to) {
+    if (p.cellPosition !== to) gainCoconutEnergy(p)
     p.cellPosition = to
 }
 function terrainDamage(G, ctx, p, amount, source) {
@@ -363,8 +372,13 @@ function finishDominion(G) {
     G.message = 'Player ' + (G.winner + 1) + ' is the last surfer standing!'
     return true
 }
+function expireCoconut(G, p) {
+    G.discardedCards.push(...p.activeCard.filter(card => card.Name === CardCoconut.Name))
+    p.activeCard = p.activeCard.filter(card => card.Name !== CardCoconut.Name)
+}
 function endR1Turn(G, ctx) {
     const p = actor(G, ctx)
+    expireCoconut(G, p)
     G.completedInRound++
     if (isBeach(p.cellPosition)) {
         G.finishers.push(p.position)
@@ -549,6 +563,7 @@ export function r1CardPlayable(G, ctx, index) {
     if (!['use_card', 'swap_card'].includes(G.currentMove) || !alive(p)) return false
     if (G.currentMove === 'swap_card' && [CardJumping.Name, CardSurfCurrent.Name, CardChange.Name].includes(name))
         return false
+    if (name === CardCoconut.Name) return Boolean(G.boardSize)
     if (name === CardEnergyX2.Name) return p.energy < MAX_ENERGY
     if (name === CardAmulet.Name) return !shielded(p)
     if (name === CardHangLoose.Name) return !shielded(p) && !hangLoose(p)
@@ -607,11 +622,11 @@ export function useR1Card(G, ctx, index, to, playerId) {
         targetId: opponent?.position ?? null,
         targetOrigin: opponent?.cellPosition ?? null,
         amount,
-        discarded: !placementNames.includes(name) && name !== CardAmulet.Name && name !== CardHangLoose.Name,
+        discarded: !placementNames.includes(name) && name !== CardCoconut.Name && name !== CardAmulet.Name && name !== CardHangLoose.Name,
     })
     if (placementNames.includes(name)) {
         G.cells[to].obstacle = spend(G, p, index, 'board')
-    } else if (name === CardAmulet.Name || name === CardHangLoose.Name) {
+    } else if (name === CardCoconut.Name || name === CardAmulet.Name || name === CardHangLoose.Name) {
         p.activeCard.push(spend(G, p, index, 'active'))
         if (G.boardSize && name === CardHangLoose.Name) capEnergy(p, p.energy + 1)
     } else {
@@ -696,7 +711,7 @@ export function r1DropIn(G, ctx, to, diceCount, playerId) {
         defenderLoss +
         ' energy.' +
         (q.energy === 0 ? ' Player ' + (q.position + 1) + ' fell!' : '')
-    if (q.energy === 0 && finishDominion(G)) return
+    if (q.energy === 0 && finishDominion(G)) { expireCoconut(G, p); return }
     if (q.energy === 0 && q.cellPosition !== p.cellPosition) {
         G.pendingSwap = { targetPlayerId: q.position, resumeMove: G.currentMove }
         G.currentMove = 'swap_choice'
@@ -727,6 +742,7 @@ export function r1ResolveSwap(G, ctx, accept) {
     const from = p.cellPosition
     const to = q.cellPosition
     // Exchange occupancy atomically, not by relocating one actor over the other.
+    gainCoconutEnergy(p)
     p.cellPosition = to
     q.cellPosition = from
     G.moved = true

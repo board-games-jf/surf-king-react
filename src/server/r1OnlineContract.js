@@ -62,7 +62,7 @@ const combat = event => event ? {
 export function projectR1Gameplay(state, seat) {
     const { G, ctx } = state
     const projected = {
-        ...pick(G, ['ruleset', 'boardSize', 'format', 'winnerReason', 'turn', 'currentMove',
+        ...pick(G, ['ruleset', 'boardSize', 'dynamicDeckVersion', 'format', 'winnerReason', 'turn', 'currentMove',
             'completedInRound', 'moved', 'redirected', 'winner', 'message', 'dropResultSequence']),
         order: G.order.slice(), finishers: G.finishers.slice(),
         ...(G.activeCellIds ? { activeCellIds: G.activeCellIds.slice() } : {}),
