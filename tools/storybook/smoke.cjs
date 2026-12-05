@@ -266,7 +266,7 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
-        // Reproduce the compact conquest icon overflow before unrelated browser checks.
+        // Conquest keeps the existing Dice command in the deck, never in the decision header.
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', {width:390,height:844}],
             ['dynamic', 'dark', {width:780,height:320}],
@@ -277,11 +277,32 @@ async function main() {
             const decision = page.getByRole('group', {name:'Position conquest'})
             const close = page.getByRole('button', {name:'Close dice result'})
             await result.waitFor()
+            const dock = page.getByRole('group', {name:'Player control dock'})
+            const core = dock.locator('.sk-surfboard-core')
+            const reopen = core.getByRole('button', {name:'Dice result',exact:true})
+            await reopen.waitFor()
+            assert.equal(await reopen.getAttribute('aria-expanded'), 'true')
             await close.click()
             await result.waitFor({state:'detached'})
             await decision.waitFor()
             assert.equal(await decision.getAttribute('data-compact'), 'true')
-            const reopen = decision.getByRole('button', {name:'Dice result',exact:true})
+            assert.equal(await decision.getByRole('button', {name:'Dice result',exact:true}).count(), 0)
+            assert.equal(await page.getByRole('button', {name:'Dice result',exact:true}).count(), 1)
+            assert.equal(await reopen.getAttribute('aria-expanded'), 'false')
+            assert.ok(await reopen.isEnabled())
+            await core.locator('.sk-surfboard-inventory .sk-personal-cards').waitFor()
+            const cap = core.locator('.sk-surfboard-command-cap[data-command="dice"]')
+            await cap.waitFor({state:'attached'})
+            await assertSurfboardCore(dock)
+            // Wait for the existing keycap's transition to finish after closing the result.
+            await page.waitForFunction(() => {
+                const cap = document.querySelector('.sk-surfboard-command-cap[data-command="dice"]')
+                if (!cap) return false
+                const transform = getComputedStyle(cap.querySelector('.sk-surfboard-panel-keycap')).transform
+                const offset = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42
+                return Math.abs(offset) < .1 &&
+                    Number(getComputedStyle(cap.querySelector('.sk-surfboard-command-recess')).opacity) === 0
+            })
             const icon = reopen.locator('.sk-surfboard-die')
             await icon.locator('img').evaluate(img => img.decode())
             const geometry = await icon.evaluate(el => {
@@ -300,17 +321,24 @@ async function main() {
             assert.equal(geometry.positioned, true)
             assert.equal(geometry.insideButton, true)
             assert.deepEqual(geometry.layers, [true, true], 'Both artwork and pips remain inside the icon')
-            assert.ok(geometry.width <= 40 && geometry.height <= 40, JSON.stringify(geometry))
+            const buttonBox = await reopen.boundingBox()
+            assert.ok(buttonBox && geometry.width <= buttonBox.width + 1 && geometry.height <= buttonBox.height + 1, JSON.stringify(geometry))
             for (const name of ['Swap positions', 'Stay']) {
-                await decision.getByRole('button', {name,exact:true}).click({trial:true})
+                const button = decision.getByRole('button', {name,exact:true})
+                await assertThemeText(button)
+                await button.click({trial:true})
             }
             await reopen.click()
             await result.waitFor()
             await decision.waitFor()
             assert.equal(await decision.getAttribute('data-compact'), 'false')
+            assert.equal(await reopen.getAttribute('aria-expanded'), 'true')
+            assert.equal(await decision.getByRole('button', {name:'Dice result',exact:true}).count(), 0)
+            for (const name of ['Swap positions', 'Stay']) await assertThemeText(decision.getByRole('button', {name,exact:true}))
             await close.click()
             await result.waitFor({state:'detached'})
             assert.equal(await decision.getAttribute('data-compact'), 'true')
+            assert.equal(await reopen.getAttribute('aria-expanded'), 'false')
             await decision.getByRole('button', {name:'Stay',exact:true}).click({trial:true})
         }, {edition, theme})
         // Standalone documents must follow the actual browser preference without a review override.
