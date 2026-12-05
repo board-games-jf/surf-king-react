@@ -675,6 +675,9 @@ async function main() {
                 const surface = theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(237, 246, 245)'
                 for (const tile of [status.locator('.r1-hud-brand'), toggle]) {
                     assert.equal(await tile.evaluate(el => getComputedStyle(el).backgroundColor), surface)
+                    const gradient = await tile.evaluate(el => getComputedStyle(el).backgroundImage)
+                    assert.ok(gradient.startsWith('linear-gradient('), 'Match Status tiles retain their shared themed surface, not generic glass')
+                    assert.ok(gradient.includes(surface), 'Gradient ends at the expected theme surface')
                     assert.equal(await tile.evaluate(el => getComputedStyle(el).color), textColor)
                     assert.equal(await tile.evaluate(el => getComputedStyle(el).borderTopColor), theme === 'dark' ? 'rgb(52, 89, 106)' : 'rgb(214, 229, 229)')
                 }

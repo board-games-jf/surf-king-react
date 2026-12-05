@@ -1122,7 +1122,9 @@
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr);gap:6px;align-items:start;min-height:0;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-panel {display:contents;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {grid-column:1/-1;min-width:0;min-height:0;}
-.sk-next-match .surf-match .sk-player-hud-roster :is(.r1-hud-brand,.sk-roster-toggle) {
+/* Both tiles are owned by MatchStatus. Scope this surface above the generic
+   r1-glass theme bridge so stylesheet import order cannot repaint either tile. */
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status :is(.r1-hud-brand,.sk-roster-toggle) {
     position:static;width:100%;min-width:0;min-height:49px;padding:4px;box-sizing:border-box;
     color:var(--sk-next-text);--hud-ink:var(--sk-next-text);--hud-mute:var(--sk-next-muted);
     background-color:var(--sk-strip-bottom);background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-bottom));
