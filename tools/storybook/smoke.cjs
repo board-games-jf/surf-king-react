@@ -184,9 +184,9 @@ async function main() {
     const browser = await chromium.launch({ channel: 'chrome', headless: true,
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
     try {
-        async function open(title, name, viewport, check, { edition = 'dynamic', theme = 'light', view = '3d', deviceScaleFactor = 1 } = {}) {
+        async function open(title, name, viewport, check, { edition = 'dynamic', theme = 'light', view = '3d', deviceScaleFactor = 1, hasTouch = false } = {}) {
             const id = find(title, name)
-            const page = await browser.newPage({ viewport, deviceScaleFactor })
+            const page = await browser.newPage({ viewport, deviceScaleFactor, hasTouch, isMobile: hasTouch })
             const errors = []
             page.on('pageerror', error => errors.push(error.message))
             page.setDefaultTimeout(60000)
@@ -210,6 +210,54 @@ async function main() {
                 await page.screenshot({ path: path.join(output, id + '-' + viewport.width + 'x' + viewport.height + '-failure.png'), timeout: 10000 }).catch(() => {})
                 throw error
             } finally { await page.close() }
+        }
+        // Run shared dismiss interactions independently of gameplay smoke failures.
+        for (const [theme,hasTouch,viewport] of [
+            ['light',false,{width:1440,height:900}],
+            ['dark',false,{width:1440,height:900}],
+            ['light',true,{width:320,height:568}],
+            ['dark',true,{width:780,height:320}],
+        ]) {
+            await open('Components/Interface toolkit','Component library',viewport,async page => {
+                const close = page.getByRole('button',{name:'Close example',exact:true})
+                await close.scrollIntoViewIfNeeded()
+                const svg = close.locator('svg')
+                const geometry = await close.boundingBox()
+                assert.equal(geometry.width,44)
+                assert.equal(geometry.height,44)
+                assert.equal(await svg.evaluate(el=>el.getBoundingClientRect().width),18)
+                assert.equal(await close.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)')
+                assert.equal(await page.getByRole('button',{name:'Disabled close example'}).isDisabled(),true)
+                const x=geometry.x+22, y=geometry.y+22
+                const pressed = () => page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-close-review] .r1-close-button')).boxShadow !== 'none')
+                if (hasTouch) {
+                    const session = await page.context().newCDPSession(page)
+                    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+                    await pressed()
+                    await close.screenshot({path:path.join(output,'close-pressed-touch-'+theme+'.png')})
+                    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+                    await page.getByText('Dismissals: 1',{exact:true}).waitFor()
+                    await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-close-review] .r1-close-button')).backgroundColor==='rgba(0, 0, 0, 0)')
+                    await session.detach()
+                } else {
+                    await close.hover()
+                    await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-close-review] .r1-close-button')).backgroundColor!=='rgba(0, 0, 0, 0)')
+                    await close.screenshot({path:path.join(output,'close-hover-'+theme+'.png')})
+                    await page.mouse.down()
+                    await pressed()
+                    await close.screenshot({path:path.join(output,'close-pressed-'+theme+'.png')})
+                    await page.mouse.up()
+                    await page.getByText('Dismissals: 1',{exact:true}).waitFor()
+                    await page.mouse.move(0,0)
+                    await close.focus()
+                    await page.keyboard.press('Tab')
+                    await page.keyboard.press('Shift+Tab')
+                    assert.equal(await close.evaluate(el=>el.matches(':focus-visible')),true)
+                    await page.keyboard.press('Space')
+                    await page.getByText('Dismissals: 2',{exact:true}).waitFor()
+                }
+                assert.equal((await close.boundingBox()).width,44,'Interaction never shrinks the hit area')
+            },{theme,hasTouch})
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
             await open('Legacy/Foundations', 'Brand And Type', viewport, async page => {

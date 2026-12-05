@@ -1,6 +1,8 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import MatchHud from './MatchHud'
+import CloseButton from './CloseButton'
+import PanelHeader from './PanelHeader'
 import { MatchPreferencesContext, MatchLeaveContext } from './MatchUtilities'
 import PlayerSidebar from './PlayerSidebar'
 import { BotHudContext } from './BotHud'
@@ -198,4 +200,19 @@ test('roster preserves simultaneous protection details and attack target semanti
     expect(full.title).toMatch(/Protected.*Drop In shield/)
     expect(screen.getByRole('button', { name: /Focus camera on Player 3/ })).toHaveAttribute('data-player-condition', 'shielded')
     expect(container.querySelector('[data-attack-target="true"] .r1-player-avatar .sk-roster-target-marker')).not.toBeNull()
+})
+
+test('shared close control keeps native button semantics and the panel header reuses it', () => {
+    const onClose = jest.fn()
+    const { rerender } = render(<PanelHeader title="Example" closeLabel="Close example" onClose={onClose}/>)
+    const button = screen.getByRole('button', {name:'Close example'})
+    expect(button).toHaveClass('r1-close-button')
+    expect(button).toHaveAttribute('type','button')
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden','true')
+    fireEvent.click(button)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(<CloseButton label="Close example" onClick={onClose} disabled/>)
+    expect(screen.getByRole('button', {name:'Close example'})).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', {name:'Close example'}))
+    expect(onClose).toHaveBeenCalledTimes(1)
 })

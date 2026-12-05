@@ -225,15 +225,7 @@
     background: linear-gradient(135deg, #d16a52, #a63631);
     border-color: #ffc2a1;
 }
-.r1-board-action .r1-board-action-close {
-    justify-content: center;
-    min-width: 36px;
-    padding: 5px 8px;
-    background: transparent;
-    border-color: transparent;
-    font-size: 20px;
-    line-height: 1;
-}
+
 .r1-floating-hud .r1-player-badge {
     flex: 0 0 auto;
     min-width: 95px;
@@ -387,14 +379,6 @@
     position: absolute;
     top: 3px;
     right: 3px;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    font-size: 20px;
-    line-height: 1;
 }
 .r1-card-detail {
     display: flex;
@@ -435,7 +419,7 @@
 }
 .r1-panel-header {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) 28px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
     gap: 5px;
     flex-basis: 100%;
@@ -450,7 +434,7 @@
     text-align: center;
     line-height: 1.2;
 }
-.r1-floating-hud .r1-panel-header-action {
+.r1-floating-hud .r1-panel-header-action:not(.r1-close-button) {
     display: grid;
     place-items: center;
     width: 28px;
@@ -463,7 +447,7 @@
     font-size: 20px;
     line-height: 1;
 }
-.r1-panel-header-action svg {
+.r1-panel-header-action:not(.r1-close-button) svg {
     display: block;
     width: 18px;
     height: 18px;
@@ -1193,13 +1177,7 @@
 
 
 .r1-floating-hud .r1-inspection-close {
-    pointer-events: auto;
     align-self: flex-start;
-    padding: 1px 6px;
-    font-size: 16px;
-    line-height: 1.2;
-    background: transparent;
-    border: 0;
 }
 .r1-card-detail .r1-confirm-card {
     pointer-events: auto;
@@ -1931,15 +1909,13 @@
 }
 .r1-hand-toggle-chevron { color: #a9d7d2; }
 
-.r1-card-detail[data-closable='true'] {
-    padding-right: 38px;
+ .r1-card-detail[data-closable='true'] {
+    padding-right: 54px;
 }
 .r1-floating-hud .r1-card-detail .r1-inspection-close {
     position: absolute;
     top: 5px;
     right: 7px;
-    min-width: 28px;
-    min-height: 28px;
 }
 
 .r1-player-energy-bolts {
@@ -2661,7 +2637,7 @@
     scrollbar-width: thin;
 }
 .r1-hex-inspector-body {
-    padding-right: 23px;
+    padding-right: 48px;
     outline: none;
 }
 .r1-hex-inspector .r1-inspection-heading strong {
@@ -3442,37 +3418,6 @@
     .r1-combat-marker {
         transition: none;
     }
-}
-
-/* Shared close control across game panels. */
-.r1-floating-hud .r1-close-button,
-.r1-board-action .r1-close-button {
-    display: inline-grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: #e3f2ed;
-}
-.r1-close-button svg {
-    display: block;
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.r1-floating-hud .r1-close-button:hover,
-.r1-board-action .r1-close-button:hover {
-    background: #ffffff24;
 }
 
 .r1-dice-target {
