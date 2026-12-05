@@ -21,7 +21,7 @@ export function FeedbackIcon({ kind }) {
             <path d="M1 17l2.5-4.33h5L11 17l-2.5 4.33h-5z M8.5 12.67l2.5-4.33h5l2.5 4.33-2.5 4.33h-5z M16 8.34L18.5 4h5l2.5 4.34L23.5 12.67h-5z" transform="translate(.1 1) scale(.88)"/>
             <path d="m4.5 16 6.6-3.8 6.6-3.8" strokeDasharray="1 2"/>
         </g>,
-        hex: <path d="m12 2 9 5v10l-9 5-9-5V7z"/>,
+        hex: <path data-icon="hex" d="m12 2 9 5v10l-9 5-9-5V7z"/>,
         move: doubleChevron,
         endTurn: doubleChevron,
         shield: <path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/>,
