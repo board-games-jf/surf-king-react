@@ -588,7 +588,8 @@ async function main() {
                 await players.selectOption('1')
                 await players.selectOption('0')
                 assert.equal(await page.getByRole('button', { name: 'fish', exact: true }).getAttribute('aria-pressed'), 'true')
-                await page.getByRole('link', { name: 'Ver no tabuleiro' }).waitFor()
+                assert.equal(await page.getByRole('link', { name: 'Ver no tabuleiro' }).count(), 0)
+                assert.equal(await page.getByRole('link', { name: 'Jogo local' }).count(), 1)
             })
         }
         // Reuse the standalone geometry and motion assertions against the real Storybook tools.
@@ -692,10 +693,24 @@ async function main() {
             await library.getByRole('button', { name: 'Sunburn', exact: true }).click()
             const inspector = page.getByRole('complementary', { name: 'Animation inspector' })
             const play = inspector.getByRole('button', { name: /Play Sunburn/ })
+            const stop = inspector.getByRole('button', { name: 'Stop preview' })
+            // Hold the absolute cue clock while exercising the short-lived Stop
+            // control. Software WebGL can take longer than the cue to paint.
+            // Date is fixed, but browser timers, rendering and real clicks run.
+            const previewTime = Date.now()
+            await page.clock.setFixedTime(new Date(previewTime))
             await play.click()
-            await inspector.getByRole('button', { name: 'Stop preview' }).click()
+            await stop.waitFor()
+            assert.equal(await play.isDisabled(), true)
+            await stop.click()
+            await stop.waitFor({ state: 'detached' })
+            assert.equal(await play.isEnabled(), true)
             await play.click()
-            await inspector.getByRole('button', { name: 'Stop preview' }).click()
+            await stop.waitFor()
+            await page.clock.setFixedTime(new Date(previewTime + 10000))
+            await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+            await stop.waitFor({ state: 'detached' })
+            assert.equal(await play.isEnabled(), true)
             await search.fill('Shark')
             await library.getByRole('button', { name: 'Shark', exact: true }).click()
             await inspector.getByText('Ambient shark motion runs continuously.', { exact: false }).waitFor()
@@ -989,6 +1004,9 @@ async function main() {
             })
         }
         await open('Screens/Home', 'Development home', { width: 390, height: 844 }, async page => {
+            await page.getByRole('button', { name: 'Explore Customize' }).waitFor()
+            assert.equal(await page.getByRole('button', { name: 'Explore Obstacle gallery' }).count(), 0)
+            assert.equal(await page.getByRole('button', { name: 'Explore Animation studio' }).count(), 0)
             await page.getByRole('button', { name: 'Play local' }).click()
             await page.getByRole('heading', { name: 'Play local', exact: true }).waitFor()
             await page.getByRole('button', { name: 'Back home', exact: true }).click()

@@ -2,7 +2,7 @@ name: Local Storybook validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/pages/Error/**', 'src/Routes.test.js', 'src/Routes.js', 'src/pages/ArtReviewPage/**', 'src/pages/SurferStudioPage/**', 'src/pages/BoardCatalogPage/**', 'src/pages/ObstacleGalleryPage/**', 'scripts/surfer-webgl-checks.cjs', 'scripts/validate-surfer-webgl.cjs', 'src/localDevelopment*', 'public/locales/**', 'public/legal.css', 'public/privacy/**', 'public/terms/**', 'scripts/sync-legal-theme.cjs', 'scripts/hosted-server.test.cjs', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/pages/LocalPage/DraftBoard*', 'src/components/HexGrid/**', 'src/pages/LocalPage/LocalSetupScreen*', 'src/pages/LocalPage/setupText.js', 'src/pages/LocalPage/index.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/pages/Error/**', 'src/Routes.test.js', 'src/Routes.js', 'src/pages/ArtReviewPage/**', 'src/pages/SurferStudioPage/**', 'src/pages/BoardCatalogPage/**', 'src/pages/ObstacleGalleryPage/**', 'scripts/check-technical-route-boundary.cjs', 'scripts/surfer-webgl-checks.cjs', 'scripts/validate-surfer-webgl.cjs', 'src/localDevelopment*', 'public/locales/**', 'public/legal.css', 'public/privacy/**', 'public/terms/**', 'scripts/sync-legal-theme.cjs', 'scripts/hosted-server.test.cjs', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/pages/LocalPage/DraftBoard*', 'src/components/HexGrid/**', 'src/pages/LocalPage/LocalSetupScreen*', 'src/pages/LocalPage/setupText.js', 'src/pages/LocalPage/index.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
 permissions:
   contents: read
 jobs:
@@ -54,6 +54,10 @@ jobs:
           node --test scripts/hosted-server.test.cjs
       - name: Test shared technical rig and player appearance controls
         run: npm test -- --watchAll=false --runInBand src/pages/SurferStudioPage/SurferStudioPage.test.js src/pages/ArtReviewPage/freePoseEditor.test.js src/pages/ArtReviewPage/previewFingerRig.test.js src/pages/ArtReviewPage/contactFist.test.js
+      - name: Check application technical route boundary
+        run: node scripts/check-technical-route-boundary.cjs
+      - name: Test studio placement, library, effects and victory contracts
+        run: npm test -- --watchAll=false --runInBand src/pages/BoardCatalogPage
       - name: Build application
         run: npm run build
       - name: Test ambient motion geometry

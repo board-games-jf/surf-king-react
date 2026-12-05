@@ -24,3 +24,12 @@ test('development Home navigates to the real local route', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play local' }))
     expect(screen.getByText('/local')).toBeInTheDocument()
 })
+
+
+test('development Home keeps player customization but no technical studio navigation', () => {
+    render(<MemoryRouter><HomePage development/><Location/></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: 'Explore Obstacle gallery' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Explore Animation studio' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Explore Customize' }))
+    expect(screen.getByText('/customize')).toBeInTheDocument()
+})

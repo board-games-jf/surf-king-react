@@ -142,7 +142,7 @@ flowchart TB
 flowchart LR
   Snapshot[Public snapshot] --> Scene[Live 3D scene]
   Scene --> Factory[createObstacleModel]
-  Gallery[Optional in-app model gallery] --> Factory
+  Gallery[Development Storybook obstacle gallery] --> Factory
   Factory --> Shark[Shark fin + water]
   Factory --> Stone[Layered stone]
   Factory --> Island[Sandy island + palm]
@@ -152,12 +152,12 @@ flowchart LR
 
 - `obstacleModels.js` builds Three.js meshes for the five existing obstacle identifiers; `sharkModel.js` remains the dedicated dorsal-fin component.
 - `createScene.js` instantiates the same factory from the authoritative public snapshot; no mock placements or image sprites are used in a match.
-- The `/obstacles` route previews exactly these factories in a separate WebGL scene without modifying game state.
+- The development Storybook obstacle story previews exactly these factories in a separate WebGL scene without modifying game state.
 - Player models and coastal scenery continue using the existing `surfModels.js` and `createCoastalScenery.js` code.
 
 ## Interactive 3D board catalog (Issue #15, merged PR #16)
 
-The standalone `/#/catalog` route uses the existing `Board3D` component rather than an independent renderer. A pure `catalogState.js` fixture creates 53 cells, model placements, surfer positions and a public snapshot matching the renderer contract. Its click tools operate only on local React state, not the real `boardgame.io` match.
+The development Storybook board catalog uses the existing `Board3D` component rather than an independent renderer. A pure `catalogState.js` fixture creates 53 cells, model placements, surfer positions and a public snapshot matching the renderer contract. Its click tools operate only on local React state, not the real `boardgame.io` match.
 
 ```mermaid
 flowchart LR
@@ -174,7 +174,12 @@ This is a visual design sandbox with illustrative placements, not an alternate r
 
 `obstacleModels.js` keeps a single model factory for match, gallery and catalog. Stone and Island procedural meshes match the silhouettes/palette of the repository card images; Shark, Storm and Cyclone use foam/wakes directly above the scene ocean without opaque blue water cylinders. Storm flashes select among prebuilt branched lightning geometries; Cyclone and Shark use bounded deterministic multi-frequency motion. No per-frame meshes are allocated. All visual effects remain outside the game-state and rule engine.
 
-## Surfer gallery and cosmetic creator (Issue #20, draft PR #21)
+
+## Current technical-tool boundary (SK-DEC-109)
+
+The development-only Storybook Assets & Studio library owns obstacle inspection, the interactive board catalog, free-joint/finger rig review, and Animation Studio. Its internal MemoryRouter and in-memory appearance storage preserve cross-tool navigation without touching player profiles or match state. Application hash routes `/obstacles`, `/animations`, `/catalog`, `/surfers` and `/art-review` are retired in this candidate; `/customize` retains local player appearance, preset poses, board choice and persisted profiles without technical editing or catalog navigation. Home keeps local play and customization in local development. The game still uses the shared model factories and Board3D. The historic prototype descriptions below refer to earlier iterations, not current entry routes.
+
+## Historical surfer gallery and cosmetic creator (Issue #20, draft PR #21)
 
 The existing `createSurferModel()` procedural Three.js model now accepts optional normalized cosmetic choices while preserving its original six-argument game rendering contract. The same constructor is used in live play and `SurferViewer`; no gameplay state enters the studio.
 

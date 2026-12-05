@@ -18,11 +18,13 @@ export default function StudioReview({ initialPath, technicalReview = true }) {
     const [storage] = useState(createReviewStorage)
     return <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
-            <Route path="/obstacles" element={<ObstacleGalleryPage/>}/>
-            <Route path="/catalog" element={<BoardCatalogPage previewStorage={storage}/>}/>
-            <Route path="/animations" element={<BoardCatalogPage animationStudio previewStorage={storage}/>}/>
+            {technicalReview && <>
+                <Route path="/obstacles" element={<ObstacleGalleryPage/>}/>
+                <Route path="/catalog" element={<BoardCatalogPage previewStorage={storage}/>}/>
+                <Route path="/animations" element={<BoardCatalogPage animationStudio previewStorage={storage}/>}/>
+                <Route path="/surfers" element={<SurferStudioPage previewStorage={storage} technicalReview/>}/>
+            </>}
             <Route path="/customize" element={<SurferStudioPage previewStorage={storage} technicalReview={technicalReview}/>}/>
-            <Route path="/surfers" element={<SurferStudioPage previewStorage={storage} technicalReview={technicalReview}/>}/>
             <Route path="*" element={<main style={{ padding: 24 }}><h1>Storybook studio</h1><p>Choose another story in the sidebar to review player-facing screens.</p></main>}/>
         </Routes>
     </MemoryRouter>

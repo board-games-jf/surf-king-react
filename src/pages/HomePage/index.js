@@ -10,7 +10,7 @@ export const homeText = (key, values) => intl.get('ui.home.' + key, values)
 export default function HomePage({ children, development = isLocalDevelopment() }) {
     const preferences = useContext(AppPreferencesContext)
     const navigate = useNavigate()
-    const destinations = { local: '/local', customize: '/customize', obstacles: '/obstacles', studio: '/animations' }
+    const destinations = { local: '/local', customize: '/customize' }
     return <HomeFrame t={homeText} development={development} theme={preferences?.theme || 'light'}
         setTheme={preferences?.setTheme} locale={preferences?.locale || 'en'}
         onLocaleChange={preferences?.changeLocale} changingLocale={preferences?.changing}

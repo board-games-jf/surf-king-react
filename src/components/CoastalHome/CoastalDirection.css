@@ -41,7 +41,7 @@
 .sk-next-hero h1 em { font-style:normal; color:var(--sk-next-action); }
 .sk-next-hero .sk-next-action--primary { font-size:18px; padding:12px 24px; }
 .sk-next-art-caption { font-size:13px; color:var(--sk-next-muted); text-align:center; }
-.sk-next-home-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.sk-next-home-tools { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
 .sk-next-home-tools .sk-next-panel { grid-template-rows:auto auto 1fr auto; justify-items:start; }
 .sk-next-home-tools p:not(.sk-next-eyebrow),.sk-next-footer { color:var(--sk-next-muted); }
 .sk-next-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; font-size:13px; }

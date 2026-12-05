@@ -534,7 +534,7 @@ export default function ArtReviewPage({ previewStorage, technicalReview = true }
       <footer className="art-review-footer">
         <div className="art-review-controls">
           <button type="button" disabled={!ready} onClick={save}>Guardar visual</button>
-          {ready && <Link to="/catalog" state={{ athletePlayerId: playerId }}>Ver no tabuleiro</Link>}
+          {technicalReview && ready && <Link to="/catalog" state={{ athletePlayerId: playerId }}>Ver no tabuleiro</Link>}
           <Link to="/local">Jogo local</Link>
         </div>
         {saved && <p role="status">{previewStorage ? 'Appearance saved in this review session only.' : <>Visual associado ao jogador {Number(playerId) + 1} neste navegador. Abre novamente o tabuleiro 3D para o veres.</>}</p>}

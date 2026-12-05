@@ -4,6 +4,8 @@ const assert = require('node:assert/strict')
 const { verifyBoardMotion, verifyFingers } = require('./surfer-webgl-checks.cjs')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
 const candidate = process.env.SURFER_CANDIDATE_GLB
+const appBase = process.env.APP_URL || 'http://127.0.0.1:4173'
+const storybookBase = process.env.STORYBOOK_URL || 'http://127.0.0.1:6006'
 const output = candidate ? 'artifacts/male-review' : 'artifacts/surfer-review'
 fs.mkdirSync(output, { recursive: true })
 async function capture(page, canvas, name, settle = true) {
@@ -11,15 +13,41 @@ async function capture(page, canvas, name, settle = true) {
   await canvas.screenshot({ path: output + '/' + name + '.png', timeout: 60000 })
 }
 
+async function verifyPlayerAppearance(browser) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  page.setDefaultTimeout(60000)
+  try {
+    await page.goto(appBase + '/#/customize')
+    const save = page.getByRole('button', { name: 'Guardar visual', exact: true })
+    await save.waitFor()
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Guardar visual' && !button.disabled))
+    assert.equal(await page.getByRole('button', { name: 'Editar pose livre' }).count(), 0)
+    assert.equal(await page.getByRole('link', { name: 'Ver no tabuleiro' }).count(), 0)
+    await page.getByRole('combobox', { name: 'Jogador local' }).selectOption('0')
+    const character = candidate ? 'male' : 'female'
+    await page.getByRole('button', { name: candidate ? 'Masculino' : 'Feminina', exact: true }).click()
+    await page.locator('canvas[data-athlete-character="' + character + '"]').waitFor()
+    await page.getByRole('button', { name: 'fish', exact: true }).click()
+    await save.click()
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('surf-king-local-surfer-profiles-v1')))
+    assert.deepEqual(saved.players['0'], { character, boardType: 'fish' })
+    await page.reload()
+    await page.locator('canvas[data-athlete-character="' + character + '"]').waitFor()
+    assert.equal(await page.getByRole('button', { name: 'fish', exact: true }).getAttribute('aria-pressed'), 'true')
+    console.log('Real player customization saves and restores the appearance without technical routes.')
+  } finally { await page.close() }
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
   try {
+    await verifyPlayerAppearance(browser)
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     page.setDefaultTimeout(60000)
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    await page.goto('http://127.0.0.1:4173/#/' + (process.env.VERIFY_FINGER_RIG === 'true' ? 'art-review' : 'customize'))
+    await page.goto(storybookBase + '/iframe.html?id=assets-studio-3d-library--surfers-and-boards&viewMode=story')
     await page.locator('canvas[data-athlete-character="female"]').waitFor({state:'visible'})
     if (candidate) {
       await page.getByRole('button', {name: 'Masculino'}).click()
@@ -55,8 +83,7 @@ async function main() {
     if (candidate) {
       assert.equal(await page.getByRole('button', {name: 'Guardar visual'}).isDisabled(), false)
       await page.getByRole('button', {name: 'Guardar visual'}).click()
-      await page.reload()
-      await page.locator('canvas[data-athlete-character="male"]').waitFor({state:'visible'})
+      await page.getByText('Appearance saved in this review session only.', { exact: true }).waitFor()
       await page.getByRole('link', {name: 'Ver no tabuleiro'}).click()
       const board = page.locator('canvas[data-athlete-male-ready="true"][data-athlete-female-ready="true"]')
       await board.waitFor({state:'visible'})
@@ -70,7 +97,7 @@ async function main() {
       await page.locator('canvas[data-athlete-character="female"]').waitFor({state:'visible'})
       await capture(page, canvas, 'female-restored')
       assert.deepEqual(errors,[])
-      console.log('Approved male selection, save/reload, real catalog placement and female restoration exercised.')
+      console.log('Approved male selection, in-memory catalog transfer and female restoration exercised.')
       return
     }
     await page.setViewportSize({width:390,height:844})
