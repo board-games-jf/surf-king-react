@@ -20,7 +20,13 @@ export function preferredLocale() {
 
 export default async function initLocale(requested = preferredLocale()) {
     const currentLocale = normalizeLocale(requested) || 'en'
-    const { data } = await axios.get((process.env.PUBLIC_URL || '') + '/locales/' + SUPPORTED_LOCALES[currentLocale] + '.json')
-    await intl.init({ currentLocale, locales: { [currentLocale]: data } })
+    const load = name => axios.get((process.env.PUBLIC_URL || '') + '/locales/' + name + '.json').then(response => response.data)
+    // Older screens do not yet have all five translations. Keep their existing
+    // English messages visible until those screens are migrated, never blank keys.
+    const [data, fallback] = await Promise.all([
+        load(SUPPORTED_LOCALES[currentLocale]),
+        currentLocale === 'en' ? Promise.resolve({}) : load('en'),
+    ])
+    await intl.init({ currentLocale, locales: { [currentLocale]: { ...fallback, ...data } } })
     return currentLocale
 }

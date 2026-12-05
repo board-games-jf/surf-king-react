@@ -37,3 +37,10 @@ test('a failed catalog request does not initialize a new locale', async () => {
     await expect(initLocale('es')).rejects.toThrow('unavailable')
     expect(intl.init).not.toHaveBeenCalled()
 })
+
+test('missing legacy messages fall back to English without overriding translated messages', async () => {
+    axios.get.mockImplementation(url => Promise.resolve({ data: url.endsWith('/en.json')
+        ? { hello: 'Hello', legacy: 'Go home' } : { hello: 'Bonjour' } }))
+    await initLocale('fr')
+    expect(intl.init).toHaveBeenCalledWith({ currentLocale: 'fr', locales: { fr: { hello: 'Bonjour', legacy: 'Go home' } } })
+})
