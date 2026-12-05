@@ -1305,6 +1305,8 @@ async function main() {
                     await guidance.waitFor()
                     await assertThemeText(guidance)
                     assert.equal(await guidance.locator('svg.r1-feedback-icon').count(), 1)
+                    assert.equal(await guidance.locator('[data-icon="hex"]').count(), 1)
+                    assert.equal(await guidance.locator('[data-icon="hex-range"]').count(), 0)
                     assert.equal(await guidance.locator('svg').evaluate(el => getComputedStyle(el).color), 'rgb(8, 113, 125)')
                     const hintBox = await guidance.boundingBox()
                     assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
