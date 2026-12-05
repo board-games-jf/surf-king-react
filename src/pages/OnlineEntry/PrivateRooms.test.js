@@ -26,8 +26,9 @@ test('ready host starts Dynamic Random directly on the shared game board', async
     const hostAdapter = adapterFor(host)
     const mounted = render(<PrivateRooms adapter={hostAdapter} subject={host.subject} onBack={() => {}}/>)
     fireEvent.click(await screen.findByRole('button', { name: 'Start match' }))
-    expect(await screen.findByRole('heading', { name: 'Private match' })).toBeInTheDocument()
     expect(await screen.findByRole('group', { name: 'Player control dock' })).toBeInTheDocument()
+    // The live frame no longer renders a redundant match heading above the board.
+    expect(screen.queryByRole('heading', { name: 'Private match' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Strategic Draft' })).not.toBeInTheDocument()
     const hostView = service.handle(host, { action: 'mine' }).room.match
     const friendView = service.handle(friend, { action: 'mine' }).room.match
@@ -40,7 +41,11 @@ test('ready host starts Dynamic Random directly on the shared game board', async
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
     expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
     expect(hostAdapter.roomRequest).toHaveBeenCalledWith(host.subject, { action: 'history', roomId: joined.id, matchId: hostView.id, beforeRevision: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand history' }))
+    expect(screen.getByRole('dialog', { name: 'Match history' })).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByText('No actions yet.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Play from here' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Restore corner history' }))
     expect(await screen.findByRole('group', { name: 'Player control dock' })).toBeInTheDocument()
     mounted.unmount()
     render(<PrivateRooms adapter={adapterFor(friend)} subject={friend.subject} onBack={() => {}}/>)

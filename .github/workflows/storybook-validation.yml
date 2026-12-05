@@ -46,6 +46,8 @@ jobs:
         run: npm test -- --watchAll=false --runInBand src/pages/HomePage/index.test.js src/pages/Error/index.test.js src/Routes.test.js src/components/CoastalHome/IdentityRecovery.test.js src/components/CoastalHome/RoomRecovery.test.js src/components/CoastalHome/PrivateMatchFrame.test.js src/pages/OnlineEntry/OnlineEntry.test.js src/auth/OnlineAuthRoute.test.js src/localDevelopment.test.js src/components/CoastalHome/PrivateLobby.test.js
       - name: Test persistent match results and inspection
         run: npm test -- --watchAll=false --runInBand src/components/Board/MatchVictory.test.js src/game/victoryPresentation.test.js src/pages/LocalPage/LocalHistoryGame.test.js
+      - name: Test online history and private room integration
+        run: npm test -- --watchAll=false --runInBand src/components/MatchSession/OnlineMatchHistory.test.js src/pages/OnlineEntry/PrivateRooms.test.js
       - name: Check standalone legal documents and shared tokens
         run: |
           node scripts/sync-legal-theme.cjs --check
