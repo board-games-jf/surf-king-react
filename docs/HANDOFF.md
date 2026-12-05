@@ -1,5 +1,8 @@
 # Project Handoff
 
+- PR #199: owner screenshot exposed the round number still painted cream on the light surface after the theme correction. Removed the obsolete higher-specificity cream rule, and explicitly share theme foreground, font weight, size and no text shadow between Round and Players values in the existing Match Status scope. Extended the six-case browser checks to compare the actual computed numeric styles and contrast. No layout or other widget changes. Smoke syntax checked; integrated and rendered verification pending. No merge/deploy.
+
+
 - PR #199: owner approved the compact Player HUD visually and requested consistent Match Status light/dark colors. Replace fixed ivory/teal tile colors with the same shared surface/raised/text/muted/edge/shadow tokens as the roster, and use action/selection/focus tokens for the Players icon and interaction. Keep actual seat colors for completed/current progress, muted theme track for upcoming, selected edge for active. No geometry, rules, disclosures or Legacy changes. Independent Match Status browser checks now cover all three editions in both themes, text contrast, real progress colors, disclosure and screenshots; run these before the outstanding roster geometry check. Prior exact-head CI 47457529923 passed 156 unit tests and the build, then failed the resource-strip end-gap assertion (104.14px); owner reported the roster visually good, so do not redesign it in this task. Smoke syntax and palette contrast checked; new integrated/rendered review pending. No merge/deploy.
 
 

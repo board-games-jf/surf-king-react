@@ -558,10 +558,17 @@ async function main() {
                     assert.equal(await label.evaluate(el => getComputedStyle(el).color), mutedColor)
                     await assertThemeText(label, surface)
                 }
-                for (const value of [status.locator('.r1-round-heading > strong'), toggle.locator('.sk-roster-count')]) {
-                    assert.equal(await value.evaluate(el => getComputedStyle(el).color), textColor)
+                const roundValue = status.locator('.r1-round-heading > strong')
+                const playerValue = toggle.locator('.sk-roster-count')
+                for (const value of [roundValue, playerValue]) {
+                    assert.equal(await value.evaluate(el => getComputedStyle(el).color), textColor, 'Actual numeric foreground must follow the theme, not the former cream palette')
                     await assertThemeText(value, surface)
                 }
+                const valueStyle = el => {
+                    const {color, fontSize, fontWeight, textShadow} = getComputedStyle(el)
+                    return {color, fontSize, fontWeight, textShadow}
+                }
+                assert.deepEqual(await roundValue.evaluate(valueStyle), await playerValue.evaluate(valueStyle), 'Round and Players share the same numeric visual hierarchy')
                 assert.equal(await toggle.locator('.sk-roster-players-icon').evaluate(el => getComputedStyle(el).color), theme === 'dark' ? 'rgb(117, 223, 212)' : 'rgb(0, 119, 141)')
                 const segments = await round.locator('[data-status]').evaluateAll(nodes => nodes.map(el => {
                     const style = getComputedStyle(el)
