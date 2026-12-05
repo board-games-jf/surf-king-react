@@ -1,4 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useContext, useRef, useState } from 'react'
+import { AppPreferencesContext } from '../../appPreferences'
 import { resolveGameDefinition } from '../../game/editionPresentation'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import LocalHistoryGame from './LocalHistoryGame'
@@ -21,6 +22,8 @@ const saveWarning = 'saveWarning'
 const conflictWarning = 'conflictWarning'
 
 export default function LocalPage() {
+    // Re-render localized setup/recovery and warnings on preference changes without remounting sessions.
+    useContext(AppPreferencesContext)
     const [loaded, setLoaded] = useState(() => loadLocalMatch(storage))
     const [session, setSession] = useState(() => loaded.status === 'ok' ? sessionFrom(loaded.record) : null)
     const activeId = useRef(session?.id)
