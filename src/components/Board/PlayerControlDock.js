@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailArtwork } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailArtwork, surfboardTailWoodMask } from './surfboardGeometry'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 import inventoryTailArt from '../../assets/cards/r1/surfboard-inventory-tail.webp'
 
@@ -11,7 +11,7 @@ export const SurfboardHudContext = createContext(false)
 export const useSurfboardHud = () => useContext(SurfboardHudContext)
 
 // The deck is a decorative, noninteractive layer, never a content mask.
-function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
+function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [], inventoryOnly = false }) {
     const { width: w, height: h, outline, rail, stringer } = surfboardGeometry(width, height)
     const railClip = 'surfboard-rail-' + useId().replace(/:/g, '')
     const tail = Math.min(w, Math.max(0, tailEnd))
@@ -27,8 +27,19 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const depth = surfboardRimDepth(h)
     const tailArt = tail > 0 ? surfboardTailArtwork(w, h) : null
     const lastCommand = commands[commands.length - 1]
-    const recoveryTip = nose === w && lastCommand?.kind.startsWith('recovery-') && lastCommand.end < w
-        ? surfboardBand(w, h, lastCommand.end, w) : null
+    const tailWood = tailArt && surfboardTailWoodMask(tailArt, tail, h)
+    const tipStart = inventoryOnly ? tail : lastCommand?.kind.startsWith('recovery-') ? lastCommand.end : null
+    const recoveryTip = nose === w && tipStart != null && tipStart > 0 && tipStart < w
+        ? surfboardBand(w, h, tipStart, w) : null
+    // Identical pixels in both layers; only the wood mask travels with the button.
+    const tailMaterial = tailArt && <>
+        {tail + Math.min(h * .36, 30) / 2 > tailArt.x + tailArt.width && <rect x={tailArt.x + tailArt.width} y={tailArt.y}
+            width={tail + Math.min(h * .36, 30) / 2 - tailArt.x - tailArt.width} height={tailArt.height}
+            fill={`url(#${id('tail-material')})`}/>}
+        <image className="sk-surfboard-tail-art" href={inventoryTailArt}
+            x={tailArt.x} y={tailArt.y} width={tailArt.width} height={tailArt.height}
+            preserveAspectRatio="xMinYMid meet"/>
+    </>
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -85,6 +96,13 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                     <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
                 </pattern>
                 {recoveryTip && <clipPath id={id('recovery-tip')}><path d={recoveryTip.path}/></clipPath>}
+                {tailWood && <>
+                    <clipPath id={id('tail-wood')}><path d={tailWood.path} transform={tailWood.transform}/></clipPath>
+                    <mask id={id('tail-fixed')} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+                        <rect width={w} height={h} fill="white"/>
+                        <path d={tailWood.path} transform={tailWood.transform} fill="black"/>
+                    </mask>
+                </>}
                 {tailArt && <pattern id={id('tail-material')} patternUnits="userSpaceOnUse"
                     x={tailArt.x + tailArt.width} y={tailArt.y}
                     width={tailArt.repeatWidth} height={tailArt.height} viewBox="0 0 128 256">
@@ -103,9 +121,12 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
             <path className="sk-surfboard-outline" d={outline} fill={`url(#${id('rim')})`}/>
             <g clipPath={`url(#${railClip})`}>
                 <path d={rail} fill={`url(#${id('ocean')})`}/>
-                {recoveryTip && <g className="sk-surfboard-recovery-tip" clipPath={`url(#${id('recovery-tip')})`}>
+                {recoveryTip && <g className={inventoryOnly ? 'sk-surfboard-idle-tip' : 'sk-surfboard-recovery-tip'} clipPath={`url(#${id('recovery-tip')})`}>
                     <path d={rail} fill={`url(#${id('recovery-tip-depth')})`}/>
                     <path d={rail} fill="none" stroke="#034650" strokeWidth={h * .07} opacity=".55"/>
+                </g>}
+                {tailArt && <g className="sk-surfboard-tail-stationary" clipPath={`url(#${id('tail')})`}>
+                    <g mask={`url(#${id('tail-fixed')})`}>{tailMaterial}</g>
                 </g>}
                 {bands.map(band => {
                     const { kind, start, end, seam } = band
@@ -113,18 +134,11 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                     const fill = kind === 'attack' ? '#c72e23' : `url(#${id(cap === 'command' ? 'ocean' : 'ivory')})`
                     return <g key={kind} className={`sk-surfboard-${cap}-cap`} data-command={kind}
                         data-band-start={start} data-band-end={end} clipPath={`url(#${id(kind)})`}>
-                        <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={kind === 'tail' ? `url(#${id('ocean')})` : fill}/>
+                        <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={kind === 'tail' ? 'transparent' : fill}/>
                         {kind === 'tail' ? <>
-                            <path className="sk-surfboard-panel-socket" d={rail} fill={`url(#${id('panel-depth')})`}/>
                             <g className="sk-surfboard-panel-keycap">
-                                {w > tailArt.x + tailArt.width && <rect x={tailArt.x + tailArt.width} y={tailArt.y}
-                                    width={w - tailArt.x - tailArt.width} height={tailArt.height}
-                                    fill={`url(#${id('tail-material')})`}/>}
-                                <image className="sk-surfboard-tail-art" href={inventoryTailArt}
-                                    x={tailArt.x} y={tailArt.y} width={tailArt.width} height={tailArt.height}
-                                    preserveAspectRatio="xMinYMid meet"/>
-                                {/* Only semantic focus and the existing shared seam use vector strokes. */}
-                                <path className="sk-surfboard-panel-lip" d={rail} stroke="transparent" strokeWidth={h * .065}/>
+                                <g clipPath={`url(#${id('tail-wood')})`}>{tailMaterial}</g>
+                                <path className="sk-surfboard-panel-lip" d={band.path} stroke="transparent" strokeWidth={h * .065}/>
                                 {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id('ivory-bevel')})`} strokeWidth={h * .075}/>}
                             </g>
                         </> : kind !== 'attack' && <>
@@ -142,7 +156,8 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             </g>
                         </>}
                         {kind !== 'attack' && <path className="sk-surfboard-command-recess" d={band.path}
-                            fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}/>}
+                            fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}
+                            clipPath={kind === 'tail' ? `url(#${id('tail-wood')})` : undefined}/>}
                         {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
                     </g>
                 })}
@@ -181,7 +196,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
 // The roster owns personal resources. The deck owns commands and inventory.
 function SurfboardHudCore({ inventory, actions, finish, compact }) {
     const core = useRef(null)
-    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null, commands: [] })
+    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null, commands: [], inventoryOnly: false })
     const hasInventory = !!inventory, hasFinish = !!finish
     useLayoutEffect(() => {
         const node = core.current
@@ -228,9 +243,10 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
                     end: Math.min(noseStart ?? width, rect.right - left + gap / 2),
                 }
             }).filter(command => command.end > command.start) : []
+            const inventoryOnly = !!tail && !nose && visible.length === 0 && otherContent.length === 0
             setSize(previous => previous.width === width && previous.height === height &&
-                previous.tailEnd === tailEnd && previous.noseStart === noseStart &&
-                JSON.stringify(previous.commands) === JSON.stringify(commands) ? previous : { width, height, tailEnd, noseStart, commands })
+                previous.tailEnd === tailEnd && previous.noseStart === noseStart && previous.inventoryOnly === inventoryOnly &&
+                JSON.stringify(previous.commands) === JSON.stringify(commands) ? previous : { width, height, tailEnd, noseStart, commands, inventoryOnly })
         }
         measure()
         if (typeof ResizeObserver === 'undefined') return undefined

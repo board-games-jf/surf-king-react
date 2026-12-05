@@ -41,6 +41,16 @@ export function surfboardTailArtwork(width, height) {
     }
 }
 
+// Pixel-derived boundary of the warm wood on the approved 384 x 256 WebP.
+// This mask separates the painted wood from the stationary turquoise pixels;
+// it is not replacement artwork. Its open right edge follows the material.
+export function surfboardTailWoodMask(art, bandEnd, deckHeight) {
+    const scale = art.height / 256
+    const right = Math.max(384, (bandEnd + Math.min(deckHeight * .36, 30) / 2 - art.x) / scale + 2)
+    const edge = 'M199 11 L166 12 138 14 136 16 136 20 116 24 92 28 86 32 80 36 75 40 71 44 66 48 63 52 60 56 56 60 53 64 50 68 47 72 45 76 43 80 40 84 39 88 36 92 37 94 41 96 49 100 57 104 66 108 74 112 82 116 90 120 91 122 87 124 81 128 73 132 66 136 60 140 53 144 46 148 44 150 37 152 38 156 40 160 43 164 45 168 48 172 51 176 54 180 57 184 60 188 63 192 67 196 71 200 74 204 79 208 83 212 88 216 94 220 100 224 108 228 119 232 135 236 153 238 170 239'
+    return { path: `${edge} H${right} V11Z`, transform: `translate(${art.x} ${art.y}) scale(${scale})` }
+}
+
 // A slightly inset, rounded face follows the same direction of curvature
 // as its rail band. Fit the original illustration without stretching it.
 export function surfboardAttackFace(height, start, end) {

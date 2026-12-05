@@ -142,4 +142,4 @@ Owner-approved generated concept e3fa2ed4, 2026-12-04, supplied again as `player
 
 - Source: owner-approved ChatGPT-generated artwork, generation `6faa53e3-8733-4c3b-84b8-5964f0cbb087`, 2026-12-05. Original 1536×1024 PNG, approved before integration.
 - Asset: `src/assets/cards/r1/surfboard-inventory-tail.webp`, direct Lanczos resize to 384×256, WebP quality 80; no redraw, recoloring, labels, icons or alterations to the illustration. Git blob `2e5fbc098ddd94081ea0447d93a4dded83a11bfa`; SHA-256 `f6063b2559dfd6401d9e4d59a303ffce7923cf148087037d2f2bafa720391470`.
-- Placement: preserve source ratio and focal notch; clip to the existing rail and measured inventory band. Only mirror the rightmost straight material as needed to extend wider bands. Rendered review pending.
+- Placement: preserve source ratio and focal notch; clip to the existing rail and measured inventory band. Only mirror the rightmost straight material as needed to extend wider bands. The wood boundary is a mask traced from the source pixels (warm red/blue separation); the fixed inlay and moving wood reuse identical asset pixels, with no new artwork. Rendered review pending.

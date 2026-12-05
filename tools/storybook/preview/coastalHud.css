@@ -322,7 +322,7 @@
     isolation: isolate;
 }
 .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) {
-    padding-inline: calc(24px * var(--sk-deck-scale));
+    padding-inline: calc(16px * var(--sk-deck-scale)) calc(46px * var(--sk-deck-scale));
 }
 .sk-next-match .surf-match .sk-surfboard-actions:not(:has(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong)) { display: none; }
 .sk-next-match .surf-match .sk-surfboard-deck-slot {
@@ -481,7 +481,7 @@
 }
 @media (max-width: 420px) {
     .sk-next-match .surf-match .sk-surfboard-core { --sk-deck-gap: 4px; padding-inline: 14px 28px; }
-    .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) { padding-inline: 24px; }
+    .sk-next-match .surf-match .sk-surfboard-core:not(:has(.sk-surfboard-actions :is(button, .r1-select-hex, .sk-personal-dock-guidance, .surf-turn > strong), .sk-surfboard-finish)) { padding-inline: 14px 46px; }
     .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle { padding-inline: 5px; gap: 2px; }
     .sk-next-match .surf-match .sk-surfboard-inventory button.r1-hand-toggle > svg { display: none; }
 }

@@ -96,7 +96,10 @@ async function assertSurfboardCore(dock) {
     const tailArtwork = await core.evaluate(async el => {
         const cap = el.querySelector('.sk-surfboard-tail-cap')
         if (!cap) return !el.querySelector('.sk-surfboard-tail-art')
-        const art = cap.querySelector('image.sk-surfboard-tail-art')
+        const art = cap.querySelector('.sk-surfboard-panel-keycap image.sk-surfboard-tail-art')
+        const fixed = el.querySelector('.sk-surfboard-tail-stationary')
+        if (!fixed || cap.contains(fixed) || fixed.querySelector('image')?.getAttribute('href') !== art?.getAttribute('href')) return false
+        if (!fixed.querySelector('g[mask]') || !art?.parentElement.hasAttribute('clip-path')) return false
         if (!art || !art.getAttribute('href')?.includes('surfboard-inventory-tail')) return false
         const src = new Image()
         src.src = art.getAttribute('href')
@@ -139,8 +142,17 @@ async function assertSurfboardCore(dock) {
         if (!(await core.locator('.sk-surfboard-actions').isVisible()) && !(await core.locator('.sk-surfboard-finish').count())) {
             const scale = await core.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--sk-deck-scale')) || 1)
             assert.ok(outline.width <= 251 * scale, 'Idle deck is compact at its responsive density')
-            assert.ok(Math.abs(box.x + box.width / 2 - outline.x - outline.width / 2) <= 3,
-                'Compact inventory is centered')
+            assert.ok(box.x + box.width / 2 < outline.x + outline.width / 2,
+                'Compact inventory stays on the left of the independent tip')
+            const tip = core.locator('.sk-surfboard-idle-tip')
+            assert.equal(await tip.count(), 1)
+            assert.equal(await tip.locator('xpath=ancestor::*[@data-command]').count(), 0)
+            const separation = await core.evaluate(el => {
+                const svg = el.querySelector('.sk-surfboard-deck')
+                const tail = el.querySelector('.sk-surfboard-tail-cap')
+                return svg.viewBox.baseVal.width - Number(tail.dataset.bandEnd) - Math.min(svg.viewBox.baseVal.height * .36, 30) / 2
+            })
+            assert.ok(separation >= 15 * scale, 'Unused right tip has its own stationary surface')
         }
     }
     // Test the actual SVG silhouette, not merely the rectangular viewport.
@@ -1655,7 +1667,15 @@ async function main() {
                 const cardBounds = await card.boundingBox()
                 assert.ok(cardBounds && cardBounds.height >= 44)
                 await assertSurfboardCore(dock)
+                const core = dock.locator('.sk-surfboard-core')
+                const snapshotFixed = () => core.locator('.sk-surfboard-idle-tip, .sk-surfboard-tail-stationary').evaluateAll(nodes =>
+                    nodes.map(node => ({ matrix: Array.from([node.getCTM().a, node.getCTM().d, node.getCTM().e, node.getCTM().f]), filter: getComputedStyle(node).filter })))
+                const fixedBefore = await snapshotFixed()
+                await core.screenshot({path: path.join(output, 'inventory-independent-tip-idle-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
                 await card.click()
+                await page.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector('.sk-surfboard-tail-cap .sk-surfboard-panel-keycap')).transform).m42 > 1)
+                assert.deepEqual(await snapshotFixed(), fixedBefore, 'The inlay and right tip never move with the inventory')
+                await core.screenshot({path: path.join(output, 'inventory-independent-tip-open-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
                 const hand = page.getByRole('group', { name: /Player \d+ hand/ })
                 await hand.waitFor()
                 const identity = await hand.getAttribute('aria-label')

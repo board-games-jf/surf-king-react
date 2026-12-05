@@ -1,4 +1,4 @@
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailArtwork } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailArtwork, surfboardTailWoodMask } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -76,5 +76,19 @@ test('painted inventory tail keeps its exact aspect ratio and focal placement as
         const narrow = surfboardTailArtwork(100, height)
         expect(narrow.x).toBeLessThanOrEqual(a.x)
         expect(narrow.width / narrow.height).toBeCloseTo(1.5)
+    }
+})
+
+
+test('inventory wood mask is registered to the source pixels and extends only to its own band', () => {
+    for (const height of [60, 72, 90, 108]) {
+        const art = surfboardTailArtwork(360, height)
+        const a = surfboardTailWoodMask(art, 110, height)
+        const b = surfboardTailWoodMask(art, 160, height)
+        expect(a.transform).toBe(b.transform)
+        expect(a.transform).toBe(`translate(${art.x} ${art.y}) scale(${art.height / 256})`)
+        expect(a.path.split(' H')[0]).toBe(b.path.split(' H')[0])
+        expect(a.path).toContain('91 122')
+        expect(Number(b.path.match(/ H([\d.]+)/)[1])).toBeGreaterThanOrEqual(Number(a.path.match(/ H([\d.]+)/)[1]))
     }
 })
