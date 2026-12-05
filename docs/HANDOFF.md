@@ -1,5 +1,8 @@
 # Project Handoff
 
+- PR #199: owner requested a restyle of the existing map/history pair, without duplicating their responsibilities in Match Utilities. The current gameplay candidate now shares one circular theme-aware treatment for the two rail buttons, preserving their existing 44px geometry, icons, location, panel exclusivity and camera/history behavior. Use a raised normal face, semantic hover/focus/expanded colors and depressed shadow/icon on press; reduced motion removes transitions. Extend the existing playable edition/view matrix with computed style and exclusive disclosure checks and rail screenshots. Prior CI 47458431450 passed 156 unit tests and build, failed the Match Status surface-color assertion (white versus raised light surface) before reaching gameplay; this remains a blocker for full browser validation. Smoke syntax checked; integrated/rendered review pending. Legacy and Match Utilities functionality unchanged. No merge/deploy.
+
+
 - PR #199: owner screenshot exposed the round number still painted cream on the light surface after the theme correction. Removed the obsolete higher-specificity cream rule, and explicitly share theme foreground, font weight, size and no text shadow between Round and Players values in the existing Match Status scope. Extended the six-case browser checks to compare the actual computed numeric styles and contrast. No layout or other widget changes. Smoke syntax checked; integrated and rendered verification pending. No merge/deploy.
 
 
