@@ -11,7 +11,7 @@ From repository root, `./storybook.sh` (or `npm run storybook` after installing 
 | Group | Responsibility and current coverage |
 | --- | --- |
 | Foundations | Visual direction: original brand, semantic colors, player colors, typography, spacing. |
-| Components | Interface toolkit (shared actions, fields and feedback); Players (participant controller, energy, player HUD); Cards (faces, compact, backs, states and inspection); Match (status, surfboard HUD, hex inspection and utilities). Isolated real components and inert commands. |
+| Components | Actions (button, icon button, close button); Forms & Selection (text field, selection control, participant controller, language picker); Feedback (status badge, notice); Surfaces & Overlays (panel); Players (energy, player HUD); Cards (faces, compact, backs, states and inspection); Match (status, surfboard HUD, hex inspection and utilities). Isolated real components and inert commands. |
 | Screens | Home (public and development); Rules (full page, shared with the Match Utilities modal); Online / Match setup; Online / Private room (waiting, ready, member, reconnecting, rematch). |
 | Journeys | Online entry (returning player); new-player entry is exercised in Screens/Home / Public home. |
 | Gameplay | Match: real seeded Classic, Fixed, Dynamic Random and Dynamic Draft (both renderers after setup), coastal roster and main-action chrome, global game mode, board view and theme; player controls, seven-player and bot scenarios. Detailed feedback and result redesign pending. |
@@ -26,6 +26,10 @@ tools/storybook/
   stories/
     foundations/
     components/
+      actions/
+      forms/
+      feedback/
+      surfaces/
       players/
       cards/
       match/
@@ -41,7 +45,7 @@ tools/storybook/
   DESIGN_REVIEW.md
 ```
 
-Add one story declaration per subject, grouped by responsibility. Use Controls and a single state gallery for interchangeable visual states; retain separate entry states only when they demonstrate distinct interaction or rule contexts. Do not duplicate the public Home journey or cards in the toolkit. Historical design comparisons belong in Legacy. Component stories must mount only the reviewed component and its own disclosures; use the shared ReviewCanvas for foundations and standalone coastal primitives, or CoastalGameSurface for real gameplay components. Both consume the global theme; only actual player screens mount the Shell header. Keep unrelated match chrome out of component stories. Full-match context belongs in Gameplay/Match. Independently reviewable reusable widgets belong in Components, even if they compose other components. Screens show individual product contexts, Journeys connect screens, Gameplay executes real match rules, and Assets & Studio owns technical inspection tools. Do not introduce a separate Patterns group for component states or reserve empty navigation groups. Use descriptive stable titles, no numbered proposal names. Do not duplicate source components, model geometry, game rules or locale catalogs. Preserve Legacy story IDs for regression where possible; split current stories have new IDs. Shared preview modules are temporary until production adoption, when both surfaces must use the same source. Keep player-facing copy translated in all five locales; technical documentation belongs outside the player canvas.
+Add one story declaration per subject, grouped by responsibility. Use Controls and a single state gallery for interchangeable visual states; retain separate entry states only when they demonstrate distinct interaction or rule contexts. Do not duplicate the public Home journey or cards in generic component groups. Use each dedicated primitive story; the former Interface toolkit aggregate is retired. Current action, field, notice, badge, panel and language picker implementations live in src/components/Board/CoastalPrimitives.js, CoastalPrimitives.css and CoastalLanguagePicker.js. Current screen candidates consume them; migration of legacy player screens is still pending. Documentation must state purpose, source, public inputs, meaningful interaction states, accessibility, theme, responsiveness and limitations. Use Autodocs for individual components; scenario controls are fixture inputs, not necessarily the production API. Historical design comparisons belong in Legacy. Component stories must mount only the reviewed component and its own disclosures; use the shared ReviewCanvas for foundations and standalone coastal primitives, or CoastalGameSurface for real gameplay components. Both consume the global theme; only actual player screens mount the Shell header. Keep unrelated match chrome out of component stories. Full-match context belongs in Gameplay/Match. Independently reviewable reusable widgets belong in Components, even if they compose other components. Screens show individual product contexts, Journeys connect screens, Gameplay executes real match rules, and Assets & Studio owns technical inspection tools. Do not introduce a separate Patterns group for component states or reserve empty navigation groups. Use descriptive stable titles, no numbered proposal names. Do not duplicate source components, model geometry, game rules or locale catalogs. Preserve Legacy story IDs for regression where possible; split current stories have new IDs. Shared preview modules are temporary until production adoption, when both surfaces must use the same source. Keep player-facing copy translated in all five locales; technical documentation belongs outside the player canvas.
 
 ## Review and boundaries
 

@@ -189,7 +189,9 @@ async function main() {
     // Keep independently reviewable components in one place, without breaking
     // bookmarked story IDs or retaining duplicate current/Patterns entries.
     const expectedComponents = [
-        'Interface toolkit', 'Players/Participant controller', 'Players/Energy', 'Players/Player HUD',
+        'Actions/Button', 'Actions/Icon button', 'Actions/Close button', 'Forms & Selection/Text field',
+        'Forms & Selection/Selection control', 'Forms & Selection/Participant controller', 'Forms & Selection/Language picker',
+        'Feedback/Status badge', 'Feedback/Notice', 'Surfaces & Overlays/Panel', 'Players/Energy', 'Players/Player HUD',
         'Cards/Faces', 'Cards/Inspection', 'Match/Status', 'Match/Utilities', 'Match/Surfboard HUD', 'Match/Hex inspection',
     ].map(name => 'Components/' + name)
     const actualComponents = [...new Set(stories.map(entry => entry.title).filter(title => title.startsWith('Components/')))]
@@ -198,7 +200,7 @@ async function main() {
     assert.ok(!stories.some(entry => entry.title === 'Journeys/Online entry' && entry.name === 'New player'), 'Public Home owns the new-player entry')
     assert.ok(!stories.some(entry => entry.title === 'Components/Cards/Faces' && ['Selected face', 'Blocked face', 'New card', 'New and blocked', 'Energy placement comparison'].includes(entry.name)), 'Current card states use the interactive face and comparison; historical designs stay in Legacy')
     assert.equal(entries['components-cards--interactive']?.title, 'Components/Cards/Faces')
-    assert.equal(entries['components-participant-controller--participant-controller']?.title, 'Components/Players/Participant controller')
+    assert.equal(entries['components-participant-controller--participant-controller']?.title, 'Components/Forms & Selection/Participant controller')
     for (const [id, title] of [
         ['current-turn-dock--round-one', 'Components/Match/Surfboard HUD'],
         ['current-card-inspection--waiting', 'Components/Cards/Inspection'],
@@ -230,7 +232,7 @@ async function main() {
                     }
                     assert.equal(await page.locator('.sk-player-hud, .r1-player-badge, .r1-card-piles, .sk-classic-public-controls, .surf-map, .surf-scene, .r1-movement-access').count(), 0, 'Isolated Surfboard HUD never mounts unrelated match chrome')
                 }
-                if (['Foundations/Visual direction', 'Components/Interface toolkit', 'Components/Cards/Faces', 'Components/Players/Energy', 'Components/Players/Participant controller', 'Legacy/Design comparisons/Card energy placement'].includes(title)) {
+                if ((['Foundations/Visual direction', 'Components/Cards/Faces', 'Components/Players/Energy', 'Legacy/Design comparisons/Card energy placement'].includes(title) || /^Components\/(Actions|Forms & Selection|Feedback|Surfaces & Overlays)\//.test(title))) {
                     const canvas = page.locator('[data-review-canvas]')
                     await canvas.waitFor()
                     assert.equal(await canvas.getAttribute('data-theme'), theme, 'Review canvas shares the global theme')
@@ -252,7 +254,7 @@ async function main() {
             ['light',true,{width:320,height:568}],
             ['dark',true,{width:780,height:320}],
         ]) {
-            await open('Components/Interface toolkit','Component library',viewport,async page => {
+            await open('Components/Actions/Close button','Interactive',viewport,async page => {
                 const close = page.getByRole('button',{name:'Close example',exact:true})
                 await close.scrollIntoViewIfNeeded()
                 const svg = close.locator('svg')
@@ -267,11 +269,19 @@ async function main() {
                 if (hasTouch) {
                     const session = await page.context().newCDPSession(page)
                     await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+                    await page.waitForFunction(()=>document.querySelector('[data-close-review] .r1-close-button').hasAttribute('data-touch-pressed'))
                     await pressed()
                     await close.screenshot({path:path.join(output,'close-pressed-touch-'+theme+'.png')})
                     await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
                     await page.getByText('Dismissals: 1',{exact:true}).waitFor()
                     await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-close-review] .r1-close-button')).backgroundColor==='rgba(0, 0, 0, 0)')
+                    assert.equal(await close.getAttribute('data-touch-pressed'),null)
+                    const next = await close.boundingBox()
+                    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:next.x+22,y:next.y+22}]})
+                    await page.waitForFunction(()=>document.querySelector('[data-close-review] .r1-close-button').hasAttribute('data-touch-pressed'))
+                    await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})
+                    await page.waitForFunction(()=>!document.querySelector('[data-close-review] .r1-close-button').hasAttribute('data-touch-pressed'))
+                    assert.equal(await page.getByText('Dismissals: 1',{exact:true}).count(),1,'Cancelled touch must not activate dismiss')
                     await session.detach()
                 } else {
                     await close.hover()
@@ -344,15 +354,45 @@ async function main() {
                 assert.equal(await page.locator('.sk-next-seat').count(), 7)
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
-            await open('Components/Interface toolkit', 'Component library', viewport, async page => {
+            await open('Components/Actions/Button', 'Variants', viewport, async page => {
                 await page.getByRole('button', { name: 'Play match' }).click()
                 await page.getByText('Primary selected', { exact: true }).waitFor()
-                await page.getByRole('button', { name: 'Bots', exact: true }).click()
-                assert.equal(await page.getByRole('button', { name: 'Bots', exact: true }).getAttribute('aria-pressed'), 'true')
-                await page.getByRole('textbox', { name: 'Nickname' }).fill('Test surfer')
-                await page.getByText('Selected: Bots · Test surfer', { exact: true }).waitFor()
+                assert.equal(await page.getByRole('button', { name: 'Coming soon' }).isDisabled(), true)
                 assert.equal(await page.locator('.r1-card-view').count(), 0, 'Cards have one dedicated review location')
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            })
+            await open('Components/Actions/Icon button', 'Variants', viewport, async page => {
+                assert.equal(await page.getByRole('button', {name:'Light'}).getAttribute('aria-pressed'),'true')
+                assert.equal(await page.getByRole('button', {name:'Disabled example'}).isDisabled(),true)
+            })
+            await open('Components/Forms & Selection/Selection control', 'Interactive', viewport, async page => {
+                await page.getByRole('button', { name: 'Bots', exact: true }).click()
+                assert.equal(await page.getByRole('button', { name: 'Bots', exact: true }).getAttribute('aria-pressed'), 'true')
+                await page.getByText('Selected: Bots', { exact: true }).waitFor()
+            })
+            await open('Components/Forms & Selection/Text field', 'Interactive', viewport, async page => {
+                await page.getByRole('textbox', { name: 'Nickname' }).fill('Test surfer')
+                await page.getByText('Nickname: Test surfer', { exact: true }).waitFor()
+            })
+            await open('Components/Forms & Selection/Language picker', 'Interactive', viewport, async page => {
+                const picker = page.getByRole('combobox',{name:'Language'})
+                assert.equal(await picker.locator('option').count(),5)
+                const width = (await picker.boundingBox()).width
+                for (const locale of ['pt-PT','pt-BR','fr','es','en']) {
+                    await picker.selectOption(locale)
+                    assert.equal(await picker.inputValue(),locale)
+                    assert.equal((await picker.boundingBox()).width,width)
+                }
+            })
+            await open('Components/Feedback/Status badge', 'Variants', viewport, async page => {
+                assert.equal(await page.locator('.sk-next-chip').count(),3)
+                assert.equal(await page.locator('.sk-next-chip--alert').count(),1)
+            })
+            await open('Components/Feedback/Notice', 'Example', viewport, async page => {
+                await page.getByRole('status').getByText('Your connection was interrupted. Game actions remain unavailable.').waitFor()
+            })
+            await open('Components/Surfaces & Overlays/Panel', 'Example', viewport, async page => {
+                await page.locator('.sk-next-panel').getByRole('heading',{name:'Panel'}).waitFor()
             })
             await open('Screens/Home', 'Public home', viewport, async page => {
                 const logo = page.locator('.sk-next-brand-art').getByRole('img', { name: 'Surf King', exact: true })
@@ -917,7 +957,7 @@ async function main() {
             assert.equal(await target.evaluate(el => getComputedStyle(el, '::before').borderTopColor), 'rgb(255, 183, 164)')
             assert.equal(await page.locator('.sk-surfboard-core').count(), 0)
         }, {theme: 'dark', edition: 'dynamic'})
-        await open('Components/Players/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
+        await open('Components/Forms & Selection/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
             const wrapper = page.locator('.sk-controller-review-width')
             const control = wrapper.locator('.sk-controller-carousel')
             for (const [width, density, columns] of [[500,'full',4],[324,'compact',4],[204,'compact',4],[180,'compact',2],[100,'compact',2],[500,'full',4]]) {

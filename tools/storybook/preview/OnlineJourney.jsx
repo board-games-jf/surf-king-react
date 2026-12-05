@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Action } from './CoastalComponents'
+import { Action, TextField, Notice } from '../../../src/components/Board/CoastalPrimitives'
 import { MAX_NICKNAME, normalizeNickname } from '../../../src/auth/onlineProfile'
 import { isBot } from '../../../src/game/bots/controllers'
 import PlayIcon from '@material-ui/icons/PlayArrow'
@@ -49,7 +49,7 @@ export default function OnlineJourney({ initialIdentity = null, initialLobby, t,
                 const name = normalizeNickname(nickname)
                 if (name) { setIdentity({ nickname: name, guest: true, avatar: 'default' }); setGuestEntry(false) }
             }}>
-                <label className="sk-next-field">{t("nickname")}<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder={t("placeholder")} /></label>
+                <TextField label={t("nickname")} maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder={t("placeholder")}/>
                 <small>{t("guestLimit")}</small>
                 <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>{t("playGuest")}</button>
                 <Action tone="quiet" onClick={() => setGuestEntry(false)}>{t("cancel")}</Action>
@@ -62,7 +62,7 @@ export default function OnlineJourney({ initialIdentity = null, initialLobby, t,
             const name = normalizeNickname(nickname)
             if (name) { setIdentity({ ...identity, nickname: name, avatar }); setEditing(false) }
         }}>
-            <label className="sk-next-field">{t("nickname")}<input maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)}/></label>
+            <TextField label={t("nickname")} maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)}/>
             <fieldset className="sk-next-avatar-options"><legend>{t("avatar")}</legend>
                 <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>{t("defaultAvatar")}</label>
                 {!identity.guest && <label><input type="radio" name="sk-preview-avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>{t("googlePhoto")}</label>}
@@ -79,7 +79,7 @@ export default function OnlineJourney({ initialIdentity = null, initialLobby, t,
                 event.preventDefault()
                 if (invite.trim()) { setSubmitted({ action: 'join' }); onGameAction?.({ action: 'join', invite: invite.trim() }) }
             }}>
-                <label className="sk-next-field">{t('invite')}<input value={invite} maxLength={400} onChange={event => setInvite(event.target.value)}/></label>
+                <TextField label={t('invite')} value={invite} maxLength={400} onChange={event => setInvite(event.target.value)}/>
                 <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!invite.trim()}>{t('join')}</button>
                 <Action tone="quiet" onClick={() => setChoice('')}>{t('cancel')}</Action>
             </form> : choice === 'lobby' && lobby ? <PrivateLobby room={lobby.room} invite={lobby.invite} connected={lobby.connected} t={t} onCommand={command => {
@@ -97,7 +97,7 @@ export default function OnlineJourney({ initialIdentity = null, initialLobby, t,
                 <Action tone="quiet" onClick={editProfile}>{t("edit")}</Action>
                 <Action tone="quiet" onClick={() => identity.guest ? setShowExit(true) : reset()}>{t("signout")}</Action>
             </div>}
-            {showExit && <div className="sk-next-notice"><p>{t("guestExit")}</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>{t("confirmExit")}</Action><Action tone="quiet" onClick={() => setShowExit(false)}>{t("cancel")}</Action></div></div>}
+            {showExit && <Notice><p>{t("guestExit")}</p><div className="sk-next-row"><Action tone="danger" onClick={reset}>{t("confirmExit")}</Action><Action tone="quiet" onClick={() => setShowExit(false)}>{t("cancel")}</Action></div></Notice>}
         </>}
     </div>
 }

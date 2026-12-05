@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react'
 import { isBot } from '../../../src/game/bots/controllers'
 import { PLAYER_BOARD_COLORS } from '../../../src/constants/playerBoardColors'
 import { ControllerIcon, ControllerCarousel } from '../../../src/pages/LocalPage/PlayerControllerPicker'
-import { Action } from './CoastalComponents'
+import { Action, Notice, StatusBadge } from '../../../src/components/Board/CoastalPrimitives'
 import CopyIcon from '@material-ui/icons/FileCopyOutlined'
 
 // Read the room projection, not private server state. canStart is supplied by the adapter.
@@ -31,8 +31,8 @@ export default function PrivateLobby({ room, invite, connected = true, busy = fa
             <h2>{t('privateRoom')}</h2>
             <small>{t('dynamicRandom')} · {t('roomCount', { count: room.setup.numPlayers })}</small>
         </header>
-        {!connected && <p className="sk-next-notice" role="status">{t('reconnecting')}</p>}
-        {room.rematchLobby && <p className="sk-next-notice">{t('rematchLobby')}</p>}
+        {!connected && <Notice as="p" role="status">{t('reconnecting')}</Notice>}
+        {room.rematchLobby && <Notice as="p">{t('rematchLobby')}</Notice>}
         {isHost && <section className="sk-next-lobby-invite" aria-label={t('inviteFriends')}>
             <div className="sk-next-row sk-next-lobby-invite-heading">
                 <strong>{t('inviteFriends')}</strong>
@@ -60,12 +60,12 @@ export default function PrivateLobby({ room, invite, connected = true, busy = fa
                         <strong>{label}</strong>
                         {label !== player && <small>{player}{seat.id === room.viewerSeat ? ' · ' + t('you') : ''}{seat.id === room.hostSeat ? ' · ' + t('host') : ''}</small>}
                     </div>
-                    <span className="sk-next-chip" data-ready={seat.occupied && seat.ready}>{t(!seat.occupied ? 'openSeat' : seat.ready ? 'ready' : 'notReady')}</span>
+                    <StatusBadge data-ready={seat.occupied && seat.ready}>{t(!seat.occupied ? 'openSeat' : seat.ready ? 'ready' : 'notReady')}</StatusBadge>
                     {editable && <div className="sk-next-lobby-controller"><ControllerCarousel value={seat.controller} text={t} label={t('controllerChange', { controller: player })} disabled={locked} onChange={controller => command('setController', { seat: seat.id, controller })}/></div>}
                 </div>
             })}
         </div>
-        {!room.startSupported && <p className="sk-next-notice">{t('unsupportedSetup')}</p>}
+        {!room.startSupported && <Notice as="p">{t('unsupportedSetup')}</Notice>}
         <div className="sk-next-lobby-actions">
             <Action tone={isHost ? 'secondary' : 'primary'} aria-pressed={Boolean(ownSeat?.ready)} disabled={locked || !ownSeat} onClick={() => command('ready', { ready: !ownSeat.ready })}>{t(ownSeat?.ready ? 'markNotReady' : 'markReady')}</Action>
             {isHost ? <Action disabled={locked || !room.canStart} onClick={() => command('startMatch')}>{t('startGame')}</Action> : <small>{t('waitingHost')}</small>}

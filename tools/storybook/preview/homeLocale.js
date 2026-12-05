@@ -6,7 +6,7 @@ import fr from '../../../public/locales/fr.json'
 import es from '../../../public/locales/es.json'
 
 export const homeLocales = { en, 'pt-PT': ptPT, 'pt-BR': ptBR, fr, es }
-export const localeOptions = [['en', 'English'], ['pt-PT', 'Português (Portugal)'], ['pt-BR', 'Português (Brasil)'], ['fr', 'Français'], ['es', 'Español']]
+export { localeOptions } from '../../../src/components/Board/CoastalLanguagePicker'
 export const initializeHomeLocale = locale => intl.init({ currentLocale: locale, locales: homeLocales })
 export const homeText = (key, values) => intl.get('ui.home.' + key, values).d(en['ui.home.' + key])
 export const englishHomeText = key => en['ui.home.' + key]

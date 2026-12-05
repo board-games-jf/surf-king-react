@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { Action, HeaderAction } from '../../../src/components/Board/CoastalPrimitives'
+export { Action, HeaderAction, Panel } from '../../../src/components/Board/CoastalPrimitives'
 import { cardArt } from '../../../src/components/Board/r1CardArt'
 import cardBack from '../../../src/assets/cards/r1/cardback.webp'
 import BeachAmbient from './BeachAmbient'
@@ -13,18 +15,6 @@ import './coastalDirection.css'
 
 export function Mark() {
     return <img className="sk-next-mark" src={cardBack} alt="Surf King"/>
-}
-export function Action({ tone = 'primary', children, className = '', ...props }) {
-    return <button type="button" className={['sk-next-action', 'sk-next-action--' + tone, className].filter(Boolean).join(' ')} {...props}>{children}</button>
-}
-export function HeaderAction({ icon: Icon, label, compact = false, ...props }) {
-    return <Action tone="secondary" className={'sk-next-header-action' + (compact ? ' sk-next-header-action--icon' : '')} aria-label={label} title={label} {...props}>
-        <Icon aria-hidden="true" focusable="false" className="sk-next-header-icon"/>
-        {!compact && <span className="sk-next-header-label">{label}</span>}
-    </Action>
-}
-export function Panel({ children, className = '' }) {
-    return <section className={'sk-next-panel ' + className}>{children}</section>
 }
 export function Seat({ color, number, children }) {
     return <div className="sk-next-seat"><span className="sk-next-seat-dot" style={{ backgroundColor: color }} aria-hidden="true"/><strong>Player {number}</strong>{children}</div>

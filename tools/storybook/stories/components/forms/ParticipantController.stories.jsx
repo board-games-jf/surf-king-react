@@ -10,5 +10,5 @@ function ControllerCarouselDemo() {
     </Panel></ReviewCanvas>
 }
 
-export default { title: 'Components/Players/Participant controller', id: 'components-participant-controller' }
+export default { title: 'Components/Forms & Selection/Participant controller', id: 'components-participant-controller', component: ControllerCarousel, tags: ['autodocs'], parameters: { docs: { description: { component: "Use the real ControllerCarousel for assigning a human or bot difficulty to a seat. Controlled value/onChange, accessible label and disabled state are shared with setup. Direct selection and responsive horizontal layout retain all options; the story is not a match setup command." } } } }
 export const ParticipantController = { name: 'Responsive chooser', render: () => <ControllerCarouselDemo/> }

@@ -46,15 +46,15 @@ button.r1-close-button,
         color: var(--sk-next-action, #bff5e7);
     }
 }
-button.r1-close-button:not(:disabled):active,
-.r1-floating-hud button.r1-close-button:not(:disabled):active,
-.r1-board-action button.r1-close-button:not(:disabled):active {
+button.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]),
+.r1-floating-hud button.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]),
+.r1-board-action button.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]) {
     background-color: var(--sk-next-selection, #ffffff38);
     color: var(--sk-next-action, #eafffa);
     box-shadow: inset 0 2px 5px var(--sk-next-depth, #001c2e80);
     transition-duration: 75ms;
 }
-.r1-close-button:not(:disabled):active svg {
+.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]) svg {
     transform: translateY(2px) scale(.9);
     transition-duration: 75ms;
 }
@@ -75,5 +75,5 @@ button.r1-close-button:disabled {
     .r1-close-button svg {
         transition: none;
     }
-    .r1-close-button:not(:disabled):active svg { transform: none; }
+    .r1-close-button:not(:disabled):is(:active, [data-touch-pressed]) svg { transform: none; }
 }

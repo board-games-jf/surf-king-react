@@ -64,8 +64,11 @@ export default {
         options: { storySort: { order: [
             'Foundations',
             'Components', [
-                'Interface toolkit',
-                'Players', ['Participant controller', 'Energy', 'Player HUD'],
+                'Actions', ['Button', 'Icon button', 'Close button'],
+                'Forms & Selection', ['Text field', 'Selection control', 'Participant controller', 'Language picker'],
+                'Feedback', ['Status badge', 'Notice'],
+                'Surfaces & Overlays', ['Panel'],
+                'Players', ['Energy', 'Player HUD'],
                 'Cards', ['Faces', 'Inspection'],
                 'Match', ['Status', 'Surfboard HUD', 'Hex inspection', 'Utilities'],
             ],
