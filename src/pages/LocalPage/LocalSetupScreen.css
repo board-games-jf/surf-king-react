@@ -1,0 +1,31 @@
+/* Current local setup keeps the existing state and two-pane layout; the shared shell owns theme and preferences. */
+.sk-local-setup-frame > .sk-next { height:100vh; height:100dvh; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden; }
+.sk-next .sk-local-setup-current { height:auto; min-height:0; background:var(--sk-next-canvas); color:var(--sk-next-text); font:inherit; }
+.sk-next .sk-local-setup-current .sk-setup-brand { color:inherit; text-shadow:none; }
+.sk-next .sk-local-setup-current .sk-setup-brand h1 { padding:0; border:0; box-shadow:none; background:none; color:inherit; font-size:clamp(22px,3vw,34px); }
+.sk-next .sk-local-setup-current :is(.sk-setup-panel,.sk-setup-footer) { background:var(--sk-next-surface); border:1px solid var(--sk-next-edge); box-shadow:0 6px 20px var(--sk-next-panel-shadow); }
+.sk-next .sk-local-setup-current .sk-setup-options h2 > span { background:var(--sk-next-action); color:var(--sk-next-action-text); }
+.sk-next .sk-local-setup-current :is(.sk-setup-editions,.sk-setup-modes,.sk-setup-positions,.sk-setup-counts) button { background:var(--sk-next-surface); color:var(--sk-next-text); border:1px solid var(--sk-next-edge); min-height:44px; overflow-wrap:anywhere; }
+.sk-next .sk-local-setup-current :is(.sk-setup-editions,.sk-setup-modes,.sk-setup-positions,.sk-setup-counts) button[aria-pressed=true] { background:var(--sk-next-selection); color:var(--sk-next-text); border-color:var(--sk-next-selected-edge); box-shadow:inset 0 0 0 1px var(--sk-next-selected-edge); }
+.sk-next .sk-local-setup-current :is(.sk-setup-caption,.sk-edition-description,.sk-setup-note,.sk-setup-modes small,.sk-setup-editions small,.sk-setup-footer small,.sk-setup-resources thead,.sk-setup-resources th small) { color:var(--sk-next-muted); }
+.sk-next .sk-local-setup-current .sk-setup-editions button[aria-pressed=true] strong::before { color:var(--sk-next-action); }
+.sk-next .sk-local-setup-current .sk-setup-positions strong small { background:var(--sk-next-raised); color:var(--sk-next-text); }
+.sk-next .sk-local-setup-current :is(.sk-setup-summary-title,.sk-setup-stats span,.sk-edition-notice,.sk-setup-draft-note) { background:var(--sk-next-raised); color:var(--sk-next-text); border-color:var(--sk-next-selected-edge); }
+.sk-next .sk-local-setup-current .sk-setup-stats strong { color:var(--sk-next-text); }
+.sk-next .sk-local-setup-current .sk-setup-resources :is(th,td) { border-color:var(--sk-next-edge); white-space:normal; }
+.sk-next .sk-local-setup-current .sk-resource { color:var(--sk-next-text); flex-wrap:wrap; }
+.sk-next .sk-local-setup-current .sk-resource :is([data-extra=true],small) { background:var(--sk-next-warning-bg); color:var(--sk-next-warning); }
+.sk-next .sk-local-setup-current .sk-setup-footer .sk-setup-play { background:var(--sk-next-action); color:var(--sk-next-action-text); border:1px solid var(--sk-next-action); box-shadow:none; min-height:44px; margin:0; font-size:clamp(15px,2vw,20px); }
+.sk-next .sk-local-setup-current .sk-setup-footer .sk-setup-play:disabled { background:var(--sk-next-raised); color:var(--sk-next-muted); border-color:var(--sk-next-edge); }
+.sk-next .sk-local-setup-current .sk-edition-notice button { background:var(--sk-next-surface); color:var(--sk-next-text); border-color:var(--sk-next-edge); min-height:44px; }
+.sk-next .sk-local-setup-current .sk-controller-seat,.sk-next .sk-local-setup-current .sk-controller-presets button { background:var(--sk-next-surface); color:var(--sk-next-text); border-color:var(--sk-next-edge); }
+.sk-next .sk-local-setup-current .sk-controller-seat { border-inline-start-color:var(--sk-seat-color); }
+.sk-next .sk-local-setup-current .sk-controller-seat[aria-expanded=true] { background:var(--sk-next-selection); border-color:var(--sk-next-selected-edge); }
+.sk-next .sk-local-setup-current button:focus-visible { outline:3px solid var(--sk-next-focus); outline-offset:2px; }
+.sk-next .sk-local-setup-current .sk-setup-editions button { min-width:0; }
+.sk-next .sk-local-setup-current .sk-setup-footer > div { overflow-wrap:anywhere; }
+.sk-local-recovery { overflow:auto; align-content:start; }
+.sk-local-recovery .sk-next-panel { width:min(100%,680px); margin-inline:auto; }
+.sk-local-recovery h1 { font-size:clamp(24px,4vw,36px); }
+.sk-next .sk-local-save-warning--coastal,.sk-next-match .sk-local-save-warning--coastal { background:var(--sk-next-warning-bg); color:var(--sk-next-warning); border:1px solid var(--sk-next-warning); }
+@media (max-width:470px) { .sk-next .sk-local-setup-current .sk-setup-editions { grid-template-columns:1fr; } }

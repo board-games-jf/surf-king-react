@@ -372,5 +372,16 @@
     "ui.result.switchView": "Mudar para a visão {view}",
     "ui.result.fallback": "Celebração 3D indisponível. Exibindo o resultado da partida.",
     "ui.result.fireworks": "Lançar fogos de artifício",
-    "ui.result.reopen": "Ver resultado"
+    "ui.result.reopen": "Ver resultado",
+    "ui.local.recovery": "Recuperação da partida local",
+    "ui.local.incompatible": "A partida salva usa uma versão incompatível.",
+    "ui.local.corrupt": "Não foi possível ler a partida salva.",
+    "ui.local.retained": "A partida salva não foi excluída.",
+    "ui.local.discard": "Excluir partida salva",
+    "ui.local.confirmDiscard": "Excluir a partida local ilegível e iniciar uma nova?",
+    "ui.local.confirmLeave": "Sair da partida e excluir o progresso local?",
+    "ui.local.saveWarning": "Não foi possível salvar o progresso local. Você pode continuar jogando, mas atualizar a página pode restaurar uma partida anterior.",
+    "ui.local.conflictWarning": "A partida salva mudou em outra sessão. Esta sessão não a substituirá.",
+    "ui.local.clearWarning": "Não foi possível excluir a partida salva. A partida atual continua aberta.",
+    "ui.local.discardWarning": "A partida salva mudou ou não pôde ser excluída. Atualize a página para verificar novamente."
 }

@@ -336,5 +336,16 @@
     "ui.result.switchView": "Passer à la vue {view}",
     "ui.result.fallback": "Célébration 3D indisponible. Affichage du résultat de la partie.",
     "ui.result.fireworks": "Lancer un feu d’artifice",
-    "ui.result.reopen": "Voir le résultat"
+    "ui.result.reopen": "Voir le résultat",
+    "ui.local.recovery": "Récupération de la partie locale",
+    "ui.local.incompatible": "La partie sauvegardée utilise une version incompatible.",
+    "ui.local.corrupt": "Impossible de lire la partie sauvegardée.",
+    "ui.local.retained": "Votre sauvegarde n’a pas été supprimée.",
+    "ui.local.discard": "Supprimer la partie sauvegardée",
+    "ui.local.confirmDiscard": "Supprimer la sauvegarde locale illisible et démarrer une nouvelle partie ?",
+    "ui.local.confirmLeave": "Quitter la partie et supprimer la progression locale ?",
+    "ui.local.saveWarning": "Impossible d’enregistrer la progression locale. Vous pouvez continuer à jouer, mais actualiser la page peut restaurer une partie précédente.",
+    "ui.local.conflictWarning": "La partie sauvegardée a changé dans une autre session. Cette session ne l’écrasera pas.",
+    "ui.local.clearWarning": "Impossible de supprimer la partie sauvegardée. Votre partie actuelle reste ouverte.",
+    "ui.local.discardWarning": "La partie sauvegardée a changé ou n’a pas pu être supprimée. Actualisez pour vérifier à nouveau."
 }

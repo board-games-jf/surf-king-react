@@ -372,5 +372,16 @@
     "ui.result.switchView": "Switch to {view} view",
     "ui.result.fallback": "3D celebration unavailable. Showing the match result.",
     "ui.result.fireworks": "Launch fireworks",
-    "ui.result.reopen": "View result"
+    "ui.result.reopen": "View result",
+    "ui.local.recovery": "Local match recovery",
+    "ui.local.incompatible": "The saved match uses an incompatible version.",
+    "ui.local.corrupt": "The saved match could not be read.",
+    "ui.local.retained": "Your save has not been deleted.",
+    "ui.local.discard": "Discard saved match",
+    "ui.local.confirmDiscard": "Discard the unreadable local save and start a new match?",
+    "ui.local.confirmLeave": "Leave this room and discard local match progress?",
+    "ui.local.saveWarning": "Local progress could not be saved. You can continue playing, but refreshing may restore an earlier match.",
+    "ui.local.conflictWarning": "The saved match changed in another session. This session will not overwrite it.",
+    "ui.local.clearWarning": "The saved match could not be cleared. Your current match is still open.",
+    "ui.local.discardWarning": "The saved match changed or could not be cleared. Reload to check it again."
 }

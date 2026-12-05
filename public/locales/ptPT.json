@@ -336,5 +336,16 @@
     "ui.result.switchView": "Mudar para a vista {view}",
     "ui.result.fallback": "Celebração 3D indisponível. A mostrar o resultado da partida.",
     "ui.result.fireworks": "Lançar fogo de artifício",
-    "ui.result.reopen": "Ver resultado"
+    "ui.result.reopen": "Ver resultado",
+    "ui.local.recovery": "Recuperação da partida local",
+    "ui.local.incompatible": "A partida guardada utiliza uma versão incompatível.",
+    "ui.local.corrupt": "Não foi possível ler a partida guardada.",
+    "ui.local.retained": "A partida guardada não foi eliminada.",
+    "ui.local.discard": "Eliminar partida guardada",
+    "ui.local.confirmDiscard": "Eliminar a partida local ilegível e iniciar uma nova?",
+    "ui.local.confirmLeave": "Sair da partida e eliminar o progresso local?",
+    "ui.local.saveWarning": "Não foi possível guardar o progresso local. Podes continuar a jogar, mas atualizar a página pode repor uma partida anterior.",
+    "ui.local.conflictWarning": "A partida guardada mudou noutra sessão. Esta sessão não a substituirá.",
+    "ui.local.clearWarning": "Não foi possível eliminar a partida guardada. A partida atual continua aberta.",
+    "ui.local.discardWarning": "A partida guardada mudou ou não pôde ser eliminada. Atualiza a página para verificar novamente."
 }

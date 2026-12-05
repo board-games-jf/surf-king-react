@@ -1,4 +1,6 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
+import { Action } from '../../components/Board/CoastalPrimitives'
+import { localHomeText } from './setupText'
 import { MATCH_FORMATS, adaptiveMatchInfo, adaptiveStartingResources } from '../../game/r1/matchSetup'
 import cardBack from '../../assets/cards/r1/cardback.webp'
 import { MAX_ENERGY } from '../../game/SurfKingGame'
@@ -24,8 +26,11 @@ function ResourceCount({ value, type, base = 2 }) {
     </span>
 }
 
-export default function MatchSetup({ onPlay, participantMode = 'local', initialSetup, preview = false, onBack, submitLabel }) {
+export default function MatchSetup({ onPlay, participantMode = 'local', initialSetup, preview = false, onBack, submitLabel, current = false }) {
     const online = participantMode !== 'local'
+    const coastal = current && !online
+    const root = useRef(null)
+    const SetupAction = coastal ? Action : LegacyAction
     const solo = participantMode === 'bots'
     const [numPlayers, setNumPlayers] = useState(initialSetup?.numPlayers ?? 2)
     const [controllers, setControllers] = useState(() => initialSetup?.controllers ?? (solo ? SOLO_EXAMPLE.slice() : []))
@@ -49,9 +54,9 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
         return solo && !isBot(value) ? 'medium' : value
     })
     const startLabel = adaptive ? positions === 'draft' ? 'Strategic Draft' : 'Random' : ruleset === 'R1' ? 'Random starts' : 'Fixed starts'
-    return <main className={preview ? "sk-match-setup sk-setup-preview" : "sk-match-setup"}>
-        <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
-        <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>{solo ? 'Play vs Bots' : online ? 'Play with Friends' : 'Start Match'}</h1></header>
+    return <main ref={root} className={coastal ? "sk-match-setup sk-local-setup-current" : preview ? "sk-match-setup sk-setup-preview" : "sk-match-setup"}>
+        {!coastal && <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>}
+        <header className="sk-setup-brand">{!coastal && <img src={cardBack} alt="Surf King" className="sk-setup-logo"/>}<h1>{solo ? 'Play vs Bots' : online ? 'Play with Friends' : 'Start Match'}</h1></header>
         <div className="sk-setup-layout">
             <section className="sk-setup-panel sk-setup-options" aria-label="Match configuration">
                 {preview && <p className="sk-setup-caption"><strong>Design review only</strong> · No online service is connected.</p>}
@@ -78,6 +83,7 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
                 </div>
                 {online && <p className="sk-setup-caption">{solo ? 'You are Player 1. All other seats are bots.' : 'You are the host. Other human seats are reserved for invited friends.'}</p>}
                 <PlayerControllerPicker participants={participants} lockFirst={online} botsOnly={solo}
+                    text={coastal ? localHomeText : undefined} popoverContainer={coastal ? () => root.current?.closest(".sk-next") : undefined}
                     onPreset={preset => setControllers(Array.from({ length: supportedCounts[supportedCounts.length - 1] }, (_, id) => id === 0 ? 'human' : preset))}
                     onChange={(id, value) => setControllers(previous => {
                     if ((online && id === 0) || (solo && !isBot(value))) return previous
@@ -132,7 +138,9 @@ export default function MatchSetup({ onPlay, participantMode = 'local', initialS
         <footer className="sk-setup-footer">
             <div><strong>{adaptive ? info.format : edition.title} · {numPlayers} players</strong><small>{startLabel} · {edition.title}</small></div>
             {onBack && <button type="button" className="sk-setup-back" onClick={onBack}>Back</button>}
-            <button type="button" className="sk-setup-play" disabled={!onPlay || (preview && solo)} onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(online || participants.some(isBot) ? { controllers: participants } : {}) })}>{submitLabel || (preview ? solo ? 'Start private match' : 'Preview lobby' : '▶ Play')}</button>
+            <SetupAction className="sk-setup-play" disabled={!onPlay || (preview && solo)} onClick={() => onPlay({ numPlayers, ruleset, positions: adaptive ? positions : 'random', ...(online || participants.some(isBot) ? { controllers: participants } : {}) })}>{submitLabel || (preview ? solo ? 'Start private match' : 'Preview lobby' : coastal ? localHomeText('play') : '▶ Play')}</SetupAction>
         </footer>
     </main>
 }
+
+function LegacyAction({ tone, ...props }) { return <button type="button" {...props}/> }

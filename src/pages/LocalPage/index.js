@@ -4,6 +4,8 @@ import { resolveLocalViewerSeat } from '../../game/viewerSeat'
 import LocalHistoryGame from './LocalHistoryGame'
 import { AppMatchSurface } from '../../components/Board/CoastalMatchSurface'
 import MatchSetup from './MatchSetup'
+import { LocalSetupFrame, LocalRecovery, LocalSaveWarning } from './LocalSetupScreen'
+import { setupText } from './setupText'
 import { LOCAL_MATCH_SCHEMA, LOCAL_MATCH_RULES, loadLocalMatch, localMatchHead, saveLocalMatch, clearLocalMatch, discardUnreadableMatch } from './localMatchStorage'
 
 // Access through the port so even a browser that denies localStorage can play.
@@ -15,8 +17,8 @@ const storage = {
 const newId = () => window.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
 const token = record => ({ sessionId: record.sessionId, generation: record.generation })
 const sessionFrom = record => ({ id: record.sessionId, match: record.match, viewMode: record.viewMode, record })
-const saveWarning = 'Local progress could not be saved. You can continue playing, but refreshing may restore an earlier match.'
-const conflictWarning = 'The saved match changed in another session. This session will not overwrite it.'
+const saveWarning = 'saveWarning'
+const conflictWarning = 'conflictWarning'
 
 export default function LocalPage() {
     const [loaded, setLoaded] = useState(() => loadLocalMatch(storage))
@@ -42,11 +44,11 @@ export default function LocalPage() {
         else setWarning(result.status === 'conflict' ? conflictWarning : saveWarning)
     }, [session])
     const leave = () => {
-        if (!window.confirm('Leave this room and discard local match progress?')) return
+        if (!window.confirm(setupText('confirmLeave'))) return
         if (saved.current) {
             const result = clearLocalMatch(storage, saved.current)
             if (result.status !== 'ok') {
-                setWarning('The saved match could not be cleared. Your current match is still open.')
+                setWarning('clearWarning')
                 return
             }
         }
@@ -56,21 +58,20 @@ export default function LocalPage() {
         setSession(null)
     }
     const discard = () => {
-        if (!window.confirm('Discard the unreadable local save and start a new match?')) return
+        if (!window.confirm(setupText('confirmDiscard'))) return
         const result = discardUnreadableMatch(storage, loaded.status)
         if (result.status === 'ok') { setLoaded({ status: 'empty' }); setWarning(null) }
-        else setWarning('The saved match changed or could not be cleared. Reload to check it again.')
+        else setWarning('discardWarning')
     }
     const recovery = !session && ['corrupt', 'incompatible'].includes(loaded.status)
-    return <>
-        {warning && <div className="sk-local-save-warning" role="alert">{warning}</div>}
-        {recovery ? <main className="sk-match-setup"><section className="sk-setup-panel">
-            <h1>Local match recovery</h1>
-            <p role="alert">{loaded.status === 'incompatible' ? 'The saved match uses an incompatible version.' : 'The saved match could not be read.'} Your save has not been deleted.</p>
-            <button type="button" onClick={discard}>Discard saved match</button>
-        </section></main> : !session ? <MatchSetup onPlay={match => activate(match)}/> :
-            <AppMatchSurface><LocalHistoryGame key={session.id} numPlayers={session.match.numPlayers} gameDefinition={resolveGameDefinition(session.match)}
-                controllers={session.match.controllers} initialViewMode={session.viewMode} initialRecord={session.record} onPersist={persist}
-                onPlayAgain={mode => activate(session.match, mode)} onLeave={leave}/></AppMatchSurface>}
-    </>
+    if (!session) return <LocalSetupFrame>
+        <LocalSaveWarning warning={warning}/>
+        {recovery ? <LocalRecovery status={loaded.status} onDiscard={discard}/> : <MatchSetup current onPlay={match => activate(match)}/>}
+    </LocalSetupFrame>
+    return <AppMatchSurface>
+        <LocalSaveWarning warning={warning}/>
+        <LocalHistoryGame key={session.id} numPlayers={session.match.numPlayers} gameDefinition={resolveGameDefinition(session.match)}
+            controllers={session.match.controllers} initialViewMode={session.viewMode} initialRecord={session.record} onPersist={persist}
+            onPlayAgain={mode => activate(session.match, mode)} onLeave={leave}/>
+    </AppMatchSurface>
 }
