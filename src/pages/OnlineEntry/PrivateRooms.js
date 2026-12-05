@@ -5,6 +5,7 @@ import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { Fab } from '../../components/Fab'
 import { createOnlineSession } from '../../components/MatchSession/createOnlineSession'
 import SessionLiveBoard from '../../components/MatchSession/SessionLiveBoard'
+import { AppMatchSurface } from '../../components/Board/CoastalMatchSurface'
 
 const errors = {
     ROOM_NOT_FOUND: 'This invitation or room is unavailable. Ask the host for a new invite.',
@@ -53,7 +54,7 @@ function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resu
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabel={playAgainLabel} resultError={resultError}/>
+    return <AppMatchSurface embedded><SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabel={playAgainLabel} resultError={resultError}/></AppMatchSurface>
 }
 
 // Actual room UI; the server supplies all membership and revision state.

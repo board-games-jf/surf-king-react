@@ -22,6 +22,7 @@ test('rematch remounts the session with the same setup and current renderer; lea
     jest.spyOn(window, 'confirm').mockReturnValue(true)
     render(<LocalPage/>)
     fireEvent.click(screen.getByText('Choose match'))
+    expect(screen.getByText('4:human,medium,easy,hard:3d:0').closest('.sk-next-match')).not.toBeNull()
     fireEvent.click(screen.getByText('Move'))
     expect(screen.getByText('4:human,medium,easy,hard:3d:1')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Play again'))
