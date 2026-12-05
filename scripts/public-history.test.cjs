@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { publicHistoryPage } = require('../src/server/publicHistory.cjs')
+const { publicHistoryPage, publicEvent } = require('../src/server/publicHistory.cjs')
 
 test('public history pages are chronological, bounded, and stable under append', () => {
     const ledger = Array.from({ length: 123 }, (_, i) => ({

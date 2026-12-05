@@ -73,7 +73,7 @@ export function HistoryAction({ action, round, revision, activeCellIds }) {
     return (
         <span className="r1-history-entry" data-tone={tone} aria-hidden="true">
             <span className="r1-history-identity">
-                {action.playerId !== null
+                {action.playerId != null
                     ? <PlayerIcon playerId={action.playerId} variant="r1-history-actor" />
                     : <span className="r1-history-system-icon"><FeedbackIcon kind="flag" /></span>}
             </span>

@@ -28,3 +28,12 @@ test('bounded frame window preserves real predecessor links and strips private n
     assert.throws(() => appendVisualFrame([], 1, 2, { ...G, cardVisualEvent: { ...G.cardVisualEvent, name: 'secret' } }, 2),
         { roomCode: 'INVALID_CHECKPOINT' })
 })
+
+
+test('played Coconut is a public card event without a private card identity', () => {
+    const source = { ...G, cardVisualEvent: { id: 2, name: 'Coconut', playerId: 0, origin: 1, discarded: false, privateId: 'secret' } }
+    const frames = appendVisualFrame([], 0, 1, source, 2)
+    assert.equal(frames[0].visual.cardVisualEvent.name, 'Coconut')
+    assert.equal(frames[0].visual.cardVisualEvent.privateId, undefined)
+    assert.deepEqual(readVisualWindow(frames, 2, 1), frames)
+})
