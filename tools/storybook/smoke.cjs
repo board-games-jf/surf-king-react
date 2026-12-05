@@ -322,6 +322,32 @@ async function main() {
                 assert.equal(await page.getByTestId('recovery-action').textContent(),'back')
             }
         },{theme})
+        // Actual private-match frame; the board projection is intentionally absent.
+        for (const [name,theme,viewport] of [
+            ['Match unavailable','light',{width:320,height:568}],
+            ['Reconnecting','dark',{width:780,height:320}],
+            ['Bot paused','dark',{width:1440,height:900}],
+            ['Bot thinking','light',{width:768,height:1024}],
+            ['Waiting for rematch','dark',{width:1680,height:950}],
+        ]) await open('Gameplay/Private match status',name,viewport,async page => {
+            const frame = page.locator('.sk-live-private-match')
+            await frame.getByRole('heading',{name:'Private match'}).waitFor()
+            assert.equal(await frame.locator('.sk-online-match-body').evaluate(el => el.clientHeight >= 320),true)
+            assert.ok(await frame.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+            assert.equal(await page.locator('.sk-next-match').getAttribute('data-theme'),theme)
+            const refresh = frame.getByRole('button',{name:'Refresh match'})
+            assert.equal(await refresh.isEnabled(),true)
+            await refresh.scrollIntoViewIfNeeded()
+            assert.equal(await refresh.isVisible(),true)
+            if (name === 'Waiting for rematch') {
+                assert.equal(await frame.getByRole('button',{name:'Abandon match'}).count(),0)
+                assert.equal(await frame.getByRole('button',{name:'Leave room'}).isEnabled(),true)
+                await frame.getByText('Waiting for the host to open a rematch.').waitFor()
+            } else assert.equal(await frame.getByRole('button',{name:'Abandon match'}).isDisabled(),name === 'Reconnecting')
+            if (name === 'Bot paused') await frame.getByText('Bot progression paused. The server could not complete its next legal action.').waitFor()
+            if (name === 'Bot thinking') await frame.getByText('Bot · Hard is playing.').waitFor()
+            await frame.evaluate(el => { el.scrollTop = 0 })
+        },{theme})
         // Verify current local configuration before the known card-inspection timeout.
         for (const [edition, theme, viewport, ruleset, positions] of [
             ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],

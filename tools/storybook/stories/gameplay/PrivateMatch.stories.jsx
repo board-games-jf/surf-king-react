@@ -4,12 +4,12 @@ import PrivateMatchFrame from '../../../../src/components/CoastalHome/PrivateMat
 import { initializeHomeLocale, homeText } from '../../preview/homeLocale'
 import { useReviewTheme } from '../../preview/ReviewTheme'
 
-function Review({ connected = true, busy = false, botStatus, finished = false, onAction }) {
+function Review({ connected = true, busy = false, botStatus, finished = false, locale = 'en', onAction }) {
     const [theme] = useReviewTheme()
     const [ready, setReady] = useState(false)
-    useEffect(() => { let active = true; initializeHomeLocale('en').then(() => { if (active) setReady(true) }); return () => { active = false } }, [])
+    useEffect(() => { let active = true; initializeHomeLocale(locale).then(() => { if (active) setReady(true) }); return () => { active = false } }, [locale])
     if (!ready) return null
-    return <CoastalMatchSurface theme={theme} embedded>
+    return <CoastalMatchSurface theme={theme} locale={locale} embedded>
         <PrivateMatchFrame t={homeText} viewerSeat={0} currentPlayer={1} controller="hard" botStatus={botStatus}
             connected={connected} busy={busy} errorCode={connected ? '' : 'TEMPORARY_UNAVAILABLE'}
             waitingRematch={finished} onBack={() => onAction('back')}
@@ -18,7 +18,7 @@ function Review({ connected = true, busy = false, botStatus, finished = false, o
     </CoastalMatchSurface>
 }
 export default { title: 'Gameplay/Private match status', component: Review,
-    args: { onAction: () => {} }, parameters: { layout: 'fullscreen', docs: { description: { component: 'The production private-match frame with a deliberately unavailable board projection. No server, command or match simulation. Real board and result scenarios remain in Gameplay/Match and Gameplay/Result.' } } } }
+    args: { onAction: () => {}, locale: 'en' }, argTypes: { locale: { control: 'select', options: ['en','pt-PT','pt-BR','fr','es'] } }, parameters: { layout: 'fullscreen', docs: { description: { component: 'The production private-match frame with a deliberately unavailable board projection. No server, command or match simulation. Real board and result scenarios remain in Gameplay/Match and Gameplay/Result.' } } } }
 export const Unavailable = { name: 'Match unavailable' }
 export const Reconnecting = { name: 'Reconnecting', args: { connected: false } }
 export const BotPaused = { name: 'Bot paused', args: { botStatus: 'paused' } }
