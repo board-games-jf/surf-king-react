@@ -1,5 +1,7 @@
 # Project Handoff
 
+- PR #199: owner approved restoring only the left inventory-edge notch, integrating the two R1 Recovery commands into the existing measured rail bands with their unchanged artwork and lower energy labels, and showing only the current inventory count without a chevron. Current HUD only; Legacy, card faces, artwork, Dice/Attack, rules and disclosure semantics retained. Wrapped recovery uses the existing compact fallback. Added browser assertions and count regressions; integrated build/browser and actual visual review pending (local checkout blocked by GitHub DNS). No merge/deploy.
+
 - PR #199: continued visual-first adoption into terrain inspection (existing HexEffects with signed energy/condition facts), known unavailable card reasons (compact icon/label with full original reason available; unknown reasons unchanged) and existing HistoryAction (signed actual energy, actor/target labels and reusable die faces when dice data exists). Extracted existing DiceFace, no duplicate pip renderer; guide now displays actual pips for its example and explicit alternative recovery choices. Adjusted browser checks for collapsed descriptions and real pips. No fabricated history outcomes or new dispatch/availability logic. Legacy retains existing presentation. Remaining: other turn guidance and history event coverage, authoritative computed outcome previews, full localization of existing engine reasons and visual/CI acceptance. No merge/deploy.
 
 

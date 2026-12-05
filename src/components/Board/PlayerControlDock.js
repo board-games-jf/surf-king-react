@@ -95,11 +95,16 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                                 <g transform={`translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .91)`}>
                                     <path d={rail} fill={fill}/>
                                     {cap !== 'command' && <path d={rail} fill={`url(#${id('grain')})`}/>}
+                                    {band.art && <image className="sk-surfboard-recovery-fill" href={band.art}
+                                        x={start} y={0} width={end - start + Math.min(h * .36, 30) / 2} height={h}
+                                        preserveAspectRatio={kind === 'recovery-free' ? 'xMidYMin slice' : 'xMidYMid slice'}/>}
                                     <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .065}/>
                                     {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .075}/>}
                                 </g>
                             </g>
                         </>}
+                        {kind === 'tail' && <path className="sk-surfboard-tail-notch" d={`M0 ${h * .12} L${h * .28} ${h / 2} L0 ${h * .88}Z`}
+                            fill={`url(#${id('ocean')})`} stroke="#35aab1" strokeWidth={h * .012}/>}
                         {kind !== 'attack' && <path className="sk-surfboard-command-recess" d={band.path}
                             fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}/>}
                         {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
@@ -147,7 +152,7 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
         const tail = node.querySelector('.sk-surfboard-inventory')
         const nose = node.querySelector('.sk-surfboard-finish')
         const actionRow = node.querySelector('.sk-surfboard-actions')
-        const commandButtons = [...node.querySelectorAll('.sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut)')]
+        const commandButtons = [...node.querySelectorAll('.sk-surfboard-actions button:is(.r1-reopen-dice, .r1-drop-shortcut, .sk-recovery-option)')]
         const measure = () => {
             const { width, height, left, top } = node.getBoundingClientRect()
             if (!width || !height) return
@@ -155,9 +160,6 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
             const tailRight = tail ? tail.getBoundingClientRect().right - left : 0
             // Keep the curved inventory edge out of non-band controls such
             // as recovery cards and mandatory movement guidance.
-            const hasContextActions = actionRow?.querySelector('.r1-recovery-actions, .r1-turn-guidance:not(:empty)')
-            const bend = Math.min(height * .36, 30) / 2
-            const tailEnd = tail ? tailRight + gap / 2 - (hasContextActions ? Math.max(0, bend - gap / 2) : 0) : 0
             const noseStart = nose ? nose.getBoundingClientRect().left - left - gap / 2 : null
             // Paint single-axis commands as contiguous slices of the same rail.
             // If content wraps vertically, retain the ordinary compact buttons
@@ -176,10 +178,16 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
                     return other.right <= rect.left + .5 || other.left >= rect.right - .5
                 })
             })
+            const hasContextActions = actionRow?.querySelector('.r1-turn-guidance:not(:empty)') ||
+                (!(aligned && clear) && actionRow?.querySelector('.r1-recovery-actions'))
+            const bend = Math.min(height * .36, 30) / 2
+            const tailEnd = tail ? tailRight + gap / 2 - (hasContextActions ? Math.max(0, bend - gap / 2) : 0) : 0
             const commands = aligned && clear ? visible.map(button => {
                 const rect = button.getBoundingClientRect()
                 return {
-                    kind: button.classList.contains('r1-drop-shortcut') ? 'attack' : 'dice',
+                    kind: button.dataset.recoverySource ? 'recovery-' + button.dataset.recoverySource :
+                        button.classList.contains('r1-drop-shortcut') ? 'attack' : 'dice',
+                    art: button.dataset.recoverySource ? button.querySelector('img.r1-card-thumbnail')?.getAttribute('src') : undefined,
                     start: Math.max(tailEnd, rect.left - left - gap / 2),
                     end: Math.min(noseStart ?? width, rect.right - left + gap / 2),
                 }

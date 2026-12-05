@@ -29,19 +29,19 @@ export function useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, acti
         toggle: () => { if (player?.cards.length) setOpenSeat(value => value === id ? null : id) } }
 }
 
-export function ViewerHandToggle({ hand, cap }) {
+export function ViewerHandToggle({ hand, cap, compact = false }) {
     if (!hand.readOnly) return null
-    return <HandInventoryToggle count={hand.player.cards.length} cap={cap} open={hand.open} onToggle={hand.toggle} readOnly/>
+    return <HandInventoryToggle count={hand.player.cards.length} cap={cap} open={hand.open} onToggle={hand.toggle} readOnly compact={compact}/>
 }
 
-export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = false, disabled = false }) {
+export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = false, disabled = false, compact = false }) {
     const expanded = count > 0 && open
     return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0 || disabled} aria-expanded={expanded}
         aria-label={expanded ? 'Hide cards' : 'Show cards'} title={expanded ? 'Hide cards' : 'Show cards'} onClick={onToggle}>
         <HandInventoryIcon readOnly={readOnly}/>
         <strong className="sk-compact-control-label">Cards</strong>
-        <span className="r1-hand-count">{count}{cap ? '/' + cap : ''}</span>
-        <Chevron direction={expanded ? 'down' : 'up'}/>
+        <span className="r1-hand-count">{count}{cap && !compact ? '/' + cap : ''}</span>
+        {!compact && <Chevron direction={expanded ? 'down' : 'up'}/>}
     </button>
 }
 

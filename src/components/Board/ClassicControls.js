@@ -104,8 +104,8 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     <button type="button" className="sk-turn-pass-icon" aria-label={skipLabel} title={skipLabel} onClick={onPass}><FeedbackIcon kind="endTurn"/></button>}
                 compact={surfboard && !viewerHand.canAct && winner == null && !diceButton}
                 details={surfboard ? diceDetail : null}
-                inventory={surfboard && winner == null && (!rollingDrop || !viewerHand.player?.cards.length) ? (viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand}/> :
-                    viewerHand.canAct ? (selection && player.cards.length > 0 ? null : <HandInventoryToggle count={player.cards.length} open={activeHandOpen}
+                inventory={surfboard && winner == null && (!rollingDrop || !viewerHand.player?.cards.length) ? (viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand} compact/> :
+                    viewerHand.canAct ? (selection && player.cards.length > 0 ? null : <HandInventoryToggle count={player.cards.length} open={activeHandOpen} compact
                         onToggle={() => { inspection.clear(); setDismissedDice(diceKey); setActiveHandHidden(activeHandOpen) }}/>) : null) : null}>
                 {!surfboard && winner == null && <ViewerHandToggle hand={viewerHand}/>}
 

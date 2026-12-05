@@ -93,10 +93,11 @@ async function assertSurfboardCore(dock) {
     assert.equal(capGeometry.sameRail, true)
     assert.equal(capGeometry.count, capGeometry.expected)
     assert.equal(capGeometry.transparent, true)
+    assert.equal(await core.locator('.sk-surfboard-tail-notch').count(), await core.locator('.sk-surfboard-tail-cap').count())
     const middleCaps = await core.evaluate(el => {
         const rail = el.querySelector('.sk-surfboard-rail')
         return [...el.querySelectorAll('.sk-surfboard-command-cap')].map(cap => {
-            const button = el.querySelector(cap.dataset.command === 'attack' ? 'button.r1-drop-shortcut' : 'button.r1-reopen-dice')
+            const button = el.querySelector(cap.dataset.command.startsWith('recovery-') ? `button[data-recovery-source="${cap.dataset.command.slice(9)}"]` : cap.dataset.command === 'attack' ? 'button.r1-drop-shortcut' : 'button.r1-reopen-dice')
             return !!button && cap.querySelector('path').getAttribute('d') === rail.getAttribute('d') &&
                 cap.hasAttribute('clip-path') &&
                 Number(cap.dataset.bandEnd) - Number(cap.dataset.bandStart) >= button.getBoundingClientRect().width - 1 &&
@@ -117,6 +118,8 @@ async function assertSurfboardCore(dock) {
     const button = inventory.locator('button.r1-hand-toggle')
     if (await button.count()) {
         assert.equal(await button.count(), 1)
+        assert.match(await button.locator('.r1-hand-count').innerText(), /^\d+$/)
+        assert.equal(await button.locator(':scope > svg, .r1-hand-toggle-chevron').count(), 0)
         const box = await button.boundingBox()
         assert.ok(box && box.width >= 44 && box.height >= 44)
         if (!(await core.locator('.sk-surfboard-actions').isVisible()) && !(await core.locator('.sk-surfboard-finish').count())) {
@@ -1537,7 +1540,9 @@ async function main() {
                     const cavities = await primary.locator('.sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))
                     assert.equal(cavities.length, 4)
                     assert.ok(cavities.every(v => v === (state === 'pressed' ? 1 : 0)), 'Only the depressed faces show the stationary cavity')
-                    const recoveryFaces = await recovery.locator('.r1-recovery-actions > button').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el, '::after').opacity)))
+                    await recovery.locator('.sk-surfboard-recovery-fill').first().waitFor({state: 'attached'})
+                    const recoveryFaces = await recovery.locator('.sk-surfboard-command-cap[data-command^="recovery-"] .sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))
+                    assert.equal(recoveryFaces.length, 2)
                     assert.ok(recoveryFaces.every(v => v === (state === 'pressed' ? 1 : 0)), 'Recovery shares the physical depression')
                     assert.ok(state !== 'pressed' || displacement >= 5, 'Attack cap has visible travel')
                     if (state === 'hover') assert.ok((await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter)).includes('1.09'))
@@ -1640,7 +1645,7 @@ async function main() {
                 await toggle.waitFor()
                 assert.equal(await toggle.isDisabled(), true)
                 assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-                assert.match(await toggle.locator('.r1-hand-count').innerText(), /^0(?:\/5)?$/)
+                assert.equal(await toggle.locator('.r1-hand-count').innerText(), '0')
                 assert.equal(await page.locator('.r1-hand, .sk-viewer-hand').count(), 0)
                 await assertSurfboardCore(dock)
             }, { edition, theme })
@@ -1704,6 +1709,18 @@ async function main() {
                 assert.equal(await lifeguard.getAttribute('data-card-variant'), 'compact')
                 assert.ok(await free.locator('img').evaluate(img => img.complete && img.naturalWidth > 0 && img.src.includes('recovery')))
                 assert.equal(await free.locator('.sk-recovery-energy').innerText(), '+1')
+                const integrated = await dock.locator('.sk-surfboard-core').getAttribute('data-integrated-commands') === 'true'
+                if (viewport.width >= 1200) assert.ok(integrated)
+                if (integrated) {
+                    const caps = dock.locator('.sk-surfboard-command-cap[data-command^="recovery-"]')
+                    assert.equal(await caps.count(), 2)
+                    for (const option of [free, lifeguard]) {
+                        const source = await option.getAttribute('data-recovery-source')
+                        const face = dock.locator(`.sk-surfboard-command-cap[data-command="recovery-${source}"] image.sk-surfboard-recovery-fill`)
+                        assert.equal(await face.getAttribute('href'), await option.locator('img').getAttribute('src'))
+                        assert.equal(await option.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+                    }
+                }
                 for (const option of [free, lifeguard]) {
                     const illustration = option.locator('.sk-recovery-art')
                     const footer = option.locator('.sk-compact-card-footer')
@@ -1732,7 +1749,7 @@ async function main() {
                     const style = getComputedStyle(node)
                     return [node.offsetWidth, node.offsetHeight, style.borderRadius]
                 }))
-                assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === 10 * deckScale(viewport)), JSON.stringify(geometry))
+                assert.ok(geometry.every(g => g[0] === 48 * deckScale(viewport) && g[1] === 48 * deckScale(viewport) && parseFloat(g[2]) === (integrated ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                 assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
                 await assertSurfboardCore(dock)
                 assert.ok(await dock.locator('.sk-surfboard-actions').getByRole('group', { name: 'Recovery options' }).count())

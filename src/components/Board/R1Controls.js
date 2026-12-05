@@ -604,7 +604,7 @@ export default function R1Controls({
                 <strong>Cards</strong>
             </span>}
             <span className="r1-hand-count" aria-hidden="true">
-                {hand.cards.length}/5
+                {hand.cards.length}{!surfboard && '/5'}
             </span>
             {cardRailState === 'used' && (
                 <span className="r1-card-used-check" aria-hidden="true">
@@ -615,7 +615,7 @@ export default function R1Controls({
                 {hand.cards.length} of 5 cards in hand
                 {showTurnSteps || cardRailState === 'used' ? '; card ' + CARD_RAIL_LABELS[cardRailState].toLowerCase() : ''}
             </span>
-            <Chevron className="r1-hand-toggle-chevron" direction={handVisible ? 'down' : 'up'} />
+            {!surfboard && <Chevron className="r1-hand-toggle-chevron" direction={handVisible ? 'down' : 'up'} />}
         </button>
     )
     const handCard = (
@@ -864,7 +864,7 @@ export default function R1Controls({
     const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
     const inventoryLocked = surfboard && (rollingDrop || !!swapChoice)
     const dockInventory = inventoryLocked && viewerHand.player?.cards.length ? null :
-        viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand} cap={5}/> :
+        viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand} cap={5} compact={surfboard}/> :
         !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
     const dockDetails = <>{(surfboard ? viewerHand.id != null : !humanActionsBlocked) && diceDetail}{!humanActionsBlocked && compactSwap && swapPanel}</>
 

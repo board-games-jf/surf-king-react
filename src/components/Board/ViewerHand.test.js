@@ -77,3 +77,16 @@ test('empty read-only hand cannot open and becomes available when a card arrives
     expect(screen.getByRole('button', { name: 'Show cards' })).toBeDisabled()
     expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
 })
+
+
+test('compact inventory shows only the count and retains disclosure semantics', () => {
+    const hand = { readOnly: true, player: { cards: [{ Name: 'Stone' }, { Name: 'Amulet' }] }, open: false, toggle: jest.fn() }
+    const { rerender } = render(<ViewerHandToggle hand={hand} cap={5} compact/>)
+    const toggle = screen.getByRole('button', { name: 'Show cards' })
+    expect(toggle.querySelector('.r1-hand-count')).toHaveTextContent(/^2$/)
+    expect(toggle.querySelector(':scope > svg')).toBeNull()
+    fireEvent.click(toggle)
+    expect(hand.toggle).toHaveBeenCalledTimes(1)
+    rerender(<ViewerHandToggle hand={{ ...hand, open: true }} cap={5} compact/>)
+    expect(screen.getByRole('button', { name: 'Hide cards' })).toHaveAttribute('aria-expanded', 'true')
+})
