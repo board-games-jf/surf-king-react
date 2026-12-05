@@ -6,10 +6,3 @@
 .sk-online-avatar svg { width:40px; height:40px; }
 .sk-online-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 .sk-online-entry .sk-setup-positions button:disabled { opacity:.6; cursor:not-allowed; }
-
-/* Shared live board keeps its own viewport and controls. */
-.sk-live-private-match { position: relative; }
-.sk-online-match-status, .sk-online-match-navigation { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:#0c303a; color:#f3f8ef; }
-.sk-online-match-status h1, .sk-online-match-status p { margin:0; font-size:14px; }
-.sk-online-match-navigation button { border:1px solid #8cddd9; border-radius:8px; padding:6px 10px; background:#215948; color:#fffdf1; cursor:pointer; }
-.sk-live-private-match .surf-match { height:calc(100dvh - 90px); min-height:320px; }

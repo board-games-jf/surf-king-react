@@ -511,5 +511,18 @@
     "ui.home.roomError.NOT_READY": "Todas as vagas humanas devem estar ocupadas e prontas para começar.",
     "ui.home.roomError.MATCH_UNAVAILABLE": "Esta ação da partida não está disponível nesta versão de teste.",
     "ui.home.roomError.INVALID_ACTION": "Esta ação está indisponível.",
-    "ui.home.roomError.COMMAND_CONFLICT": "Este comando já foi utilizado com uma escolha diferente."
+    "ui.home.roomError.COMMAND_CONFLICT": "Este comando já foi utilizado com uma escolha diferente.",
+    "ui.home.privateMatch": "Partida privada",
+    "ui.home.matchViewer": "Você é o jogador {number}",
+    "ui.home.matchYourTurn": "Sua vez",
+    "ui.home.matchWaitingTurn": "Aguardando o jogador {number}",
+    "ui.home.matchBotPaused": "O progresso do bot está pausado. O servidor não conseguiu concluir a próxima ação válida.",
+    "ui.home.matchBotPlaying": "{controller} está jogando.",
+    "ui.home.matchUnavailable": "Partida indisponível",
+    "ui.home.matchReconnectView": "Reconecte-se para receber a visualização autorizada da partida.",
+    "ui.home.abandonMatch": "Abandonar partida",
+    "ui.home.matchWaitingRematch": "Aguardando o anfitrião iniciar uma revanche.",
+    "ui.home.refreshMatch": "Atualizar partida",
+    "ui.home.abandonWithBot": "Abandonar esta partida definitivamente? Um bot de nível médio ocupará seu lugar. Você pode iniciar uma nova partida imediatamente.",
+    "ui.home.abandonLastHuman": "Abandonar esta partida definitivamente? A partida será encerrada. Você pode iniciar uma nova partida imediatamente."
 }

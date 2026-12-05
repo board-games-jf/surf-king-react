@@ -1,0 +1,13 @@
+/* Keep the board mounted and give it the remaining real space after wrapping chrome. */
+.sk-live-private-match { position:relative; display:grid; grid-template-rows:auto minmax(320px,1fr) auto; height:100dvh; min-width:0; overflow:auto; background:var(--sk-next-canvas); color:var(--sk-next-text); }
+.sk-online-match-status, .sk-online-match-navigation { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:var(--sk-next-surface); color:var(--sk-next-text); min-width:0; overflow-wrap:anywhere; }
+.sk-online-match-status { border-bottom:1px solid var(--sk-next-edge); }
+.sk-online-match-navigation { border-top:1px solid var(--sk-next-edge); }
+.sk-online-match-status h1, .sk-online-match-status p { margin:0; font-size:14px; }
+.sk-online-match-status .sk-next-notice { padding:6px 10px; font-size:14px; }
+.sk-online-match-navigation .sk-next-action { font-size:14px; padding:8px 12px; }
+.sk-online-match-navigation small { flex:1 1 200px; color:var(--sk-next-muted); }
+.sk-online-match-body { min-width:0; min-height:320px; position:relative; }
+.sk-online-match-body > .sk-online-history-board, .sk-online-match-body .surf-match, .sk-online-match-body > .sk-match-result-screen { height:100%; min-height:320px; }
+.sk-online-match-unavailable { box-sizing:border-box; width:min(100%,560px); margin:16px auto; }
+.sk-online-match-unavailable h2, .sk-online-match-unavailable p { margin:0; }

@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { startRoomPolling } from './roomPolling'
 import MatchSetup from '../LocalPage/MatchSetup'
-import HomePage from '../HomePage'
+import HomePage, { homeText } from '../HomePage'
 import OnlineMatchSetup from '../../components/CoastalHome/OnlineMatchSetup'
 import PrivateLobby from '../../components/CoastalHome/PrivateLobby'
 import { JoinForm } from '../../components/CoastalHome/CoastalProfile'
 import { Notice } from '../../components/Board/CoastalPrimitives'
 import RoomRecovery, { RoomErrorNotice } from '../../components/CoastalHome/RoomRecovery'
-import { BOT_LEVELS, botLabel, isBot } from '../../game/bots/controllers'
+import { BOT_LEVELS, isBot } from '../../game/bots/controllers'
 import { Fab } from '../../components/Fab'
 import { createOnlineSession } from '../../components/MatchSession/createOnlineSession'
 import SessionLiveBoard from '../../components/MatchSession/SessionLiveBoard'
 import { AppMatchSurface } from '../../components/Board/CoastalMatchSurface'
+import PrivateMatchFrame from '../../components/CoastalHome/PrivateMatchFrame'
 
 const errors = {
     ROOM_NOT_FOUND: 'This invitation or room is unavailable. Ask the host for a new invite.',
@@ -60,7 +61,7 @@ function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resu
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <AppMatchSurface embedded><SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabelKey={playAgainLabelKey} resultError={resultError}/></AppMatchSurface>
+    return <SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabelKey={playAgainLabelKey} resultError={resultError}/>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -177,24 +178,19 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         } : undefined
         const abandon = room.canAbandon ? async () => {
             const others = room.seats.some(seat => seat.id !== room.viewerSeat && seat.controller === 'human' && seat.occupied)
-            const consequence = others ? 'A Medium bot will take your place.' : 'This match will close.'
-            if (!window.confirm('Abandon this match permanently? ' + consequence + ' You can start a new match immediately.')) return
+            if (!window.confirm(homeText(others ? 'abandonWithBot' : 'abandonLastHuman'))) return
             if (await mutate('abandon', { confirmed: true, matchId: match.id, expectedRevision: match.revision })) onBack()
         } : undefined
         const playAgain = room.canRematch ? () => mutate('rematch', { matchId: match.id }) : undefined
         const playAgainLabelKey = room.hostSeat === room.viewerSeat && !room.rematchAvailable ? 'playAgain' : 'joinRematch'
-        return <div className="sk-live-private-match">
-            <header className="sk-online-match-status">
-                <h1>Private match</h1>
-                <p>You are Player {room.viewerSeat + 1} · {match.currentPlayer === room.viewerSeat ? 'Your turn' : 'Waiting for Player ' + (match.currentPlayer + 1)}</p>
-                {!connected && <p role="status">Reconnecting — actions are unavailable.</p>}
-                {error && <p role="alert">{error}</p>}
-                {match.botStatus === 'paused' && <p role="alert">Bot progression paused. The server could not complete its next legal action.</p>}
-                {match.botStatus === 'thinking' && <p role="status">{botLabel(room.seats[match.currentPlayer]?.controller)} is playing.</p>}
-            </header>
-            {match.state
-                ? <LivePrivateMatch key={subject + ':' + match.id} match={match} history={history} controllers={room.seats.map(s => s.controller)}
-                    connected={connected && !busy} onLeave={leaveFinished} onPlayAgain={playAgain} playAgainLabelKey={playAgainLabelKey} resultError={error} submit={async ({ expectedRevision, action }) => {
+        return <AppMatchSurface embedded>
+            <PrivateMatchFrame t={homeText} viewerSeat={room.viewerSeat} currentPlayer={match.currentPlayer}
+                botStatus={match.botStatus} controller={room.seats[match.currentPlayer]?.controller}
+                connected={connected} busy={busy} errorCode={errorCode}
+                waitingRematch={room.canLeave && !room.canRematch} onBack={onBack} onAbandon={abandon}
+                onLeave={leaveFinished} onRefresh={() => request('mine')}>
+                {match.state ? <LivePrivateMatch key={subject + ':' + match.id} match={match} history={history} controllers={room.seats.map(s => s.controller)}
+                    connected={connected && !busy} onLeave={leaveFinished} onPlayAgain={playAgain} playAgainLabelKey={playAgainLabelKey} resultError={errorCode ? homeText('roomError.' + errorCode) : ''} submit={async ({ expectedRevision, action }) => {
                         const key = JSON.stringify([match.id, expectedRevision, action])
                         const previous = pendingCommand.current
                         const commandId = previous?.key === key ? previous.commandId : window.crypto.randomUUID()
@@ -205,19 +201,9 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                         })
                         if (!accepted) throw new Error('Match command not confirmed')
                         pendingCommand.current = null
-                    }}/>
-                : <section className="sk-setup-panel" role="status">
-                    <h2>Match unavailable</h2>
-                    <p>Reconnect to receive the authorized match view.</p>
-                </section>}
-            <footer className="sk-online-match-navigation">
-                <button type="button" disabled={busy} onClick={onBack}>Back to online profile</button>
-                {abandon && <button type="button" disabled={busy || !connected} onClick={abandon}>Abandon match</button>}
-                {leaveFinished && <button type="button" disabled={busy || !connected} onClick={leaveFinished}>Leave room</button>}
-                {room.canLeave && !room.canRematch && <small>Waiting for the host to open a rematch.</small>}
-                <button type="button" disabled={busy} onClick={() => request('mine')}>Refresh match</button>
-            </footer>
-        </div>
+                    }}/> : null}
+            </PrivateMatchFrame>
+        </AppMatchSurface>
     }
 
     const showLobby = !resumeOnly || room?.rematchLobby

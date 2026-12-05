@@ -307,8 +307,7 @@
 }
 
 /* Online shares the local history utility rail but has room navigation chrome. */
-.r1-local-history-game.sk-online-history-board {height:calc(100dvh - 90px);min-height:320px;}
-.sk-online-history-board .r1-history-panel {max-height:min(55dvh,480px,max(80px,calc(100dvh - 90px - var(--sk-panel-floor) - 8px)));}
+.sk-online-history-board .r1-history-panel {max-height:min(55dvh,480px,max(80px,calc(100% - var(--sk-panel-floor) - 8px)));}
 .sk-online-history-panel p {margin:0;}
 .sk-online-history-item {padding:7px;border:1px solid #ffffff0b;border-radius:8px;background:#ffffff05;}
 .sk-online-history-older {min-height:36px;border:1px solid #88bab1;border-radius:7px;background:#225661;}
