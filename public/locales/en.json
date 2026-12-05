@@ -355,5 +355,22 @@
     "ui.home.refreshSession": "Refresh session",
     "ui.home.roomsUnavailable": "Private online rooms are not available in this environment.",
     "ui.home.checkingRooms": "Checking private rooms…",
-    "ui.home.backProfile": "Back to online profile"
+    "ui.home.backProfile": "Back to online profile",
+    "ui.result.presentation": "Match victory presentation",
+    "ui.result.player": "Player {number}",
+    "ui.result.wins": "{name} wins!",
+    "ui.result.dominion": "LAST SURFER STANDING",
+    "ui.result.beach": "BEACH CHAMPION",
+    "ui.result.emblem": "Surf King official crown and wave emblem",
+    "ui.result.loading": "Loading surfer model…",
+    "ui.result.backToBoard": "Back to board",
+    "ui.result.playAgain": "Play again",
+    "ui.result.joinRematch": "Join rematch",
+    "ui.result.leave": "Leave room",
+    "ui.result.skip": "Skip celebration",
+    "ui.result.continue": "Continue to result",
+    "ui.result.switchView": "Switch to {view} view",
+    "ui.result.fallback": "3D celebration unavailable. Showing the match result.",
+    "ui.result.fireworks": "Launch fireworks",
+    "ui.result.reopen": "View result"
 }

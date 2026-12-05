@@ -319,5 +319,22 @@
     "ui.home.refreshSession": "Atualizar sessão",
     "ui.home.roomsUnavailable": "As salas privadas online não estão disponíveis neste ambiente.",
     "ui.home.checkingRooms": "A verificar as salas privadas…",
-    "ui.home.backProfile": "Voltar ao perfil online"
+    "ui.home.backProfile": "Voltar ao perfil online",
+    "ui.result.presentation": "Celebração da vitória",
+    "ui.result.player": "Jogador {number}",
+    "ui.result.wins": "{name} vence!",
+    "ui.result.dominion": "ÚLTIMO SURFISTA EM JOGO",
+    "ui.result.beach": "CAMPEÃO DA PRAIA",
+    "ui.result.emblem": "Emblema oficial da coroa e onda do Surf King",
+    "ui.result.loading": "A carregar o modelo do surfista…",
+    "ui.result.backToBoard": "Voltar ao tabuleiro",
+    "ui.result.playAgain": "Jogar novamente",
+    "ui.result.joinRematch": "Entrar na desforra",
+    "ui.result.leave": "Sair da sala",
+    "ui.result.skip": "Saltar celebração",
+    "ui.result.continue": "Continuar para o resultado",
+    "ui.result.switchView": "Mudar para a vista {view}",
+    "ui.result.fallback": "Celebração 3D indisponível. A mostrar o resultado da partida.",
+    "ui.result.fireworks": "Lançar fogo de artifício",
+    "ui.result.reopen": "Ver resultado"
 }
