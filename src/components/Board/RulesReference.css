@@ -9,6 +9,8 @@
 .sk-rules-header .r1-close-button {margin-inline-start:auto;}
 .sk-rules-page-link {display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:650;color:var(--sk-next-action);text-decoration:underline;text-underline-offset:3px;max-width:100%;overflow-wrap:anywhere;}
 .sk-rules-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,24px);}
+/* The reference tab uses document scrolling, not the fixed-height match viewport. */
+.sk-next-match:has(> .sk-rules-page) {height:auto;overflow:visible;}
 .sk-rules-page {width:min(100%,1000px);margin-inline:auto;min-height:100dvh;}
 .sk-rules-page > .sk-match-rules {padding:clamp(16px,4vw,36px);}
 .sk-match-rules {min-width:0;font-size:14px;}
