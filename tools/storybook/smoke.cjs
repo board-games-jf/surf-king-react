@@ -66,6 +66,19 @@ function deckScale(viewport) {
         viewport.width >= 1200 && viewport.height >= 650 ? 1.25 : 1
 }
 
+async function assertMovementWood(indicator) {
+    assert.ok(await indicator.evaluate(async el => {
+        const style = getComputedStyle(el)
+        const match = style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)
+        if (!match || !match[1].includes('surfboard-wood-material')) return false
+        const image = new Image()
+        image.src = match[1]
+        await image.decode()
+        return image.naturalWidth === 300 && image.naturalHeight === 57 &&
+            style.backgroundSize === 'cover' && style.backgroundRepeat === 'no-repeat'
+    }), 'Movement uses the actual approved wood material without tiling or stretching')
+}
+
 async function assertSurfboardCore(dock) {
     const core = dock.locator('.sk-surfboard-core')
     const deck = core.locator('.sk-surfboard-deck-slot')
@@ -1307,6 +1320,7 @@ async function main() {
                     assert.equal(await guidance.locator('[data-icon="hex"]').count(), 1)
                     assert.equal(await guidance.locator('[data-icon="hex-range"]').count(), 0)
                     assert.equal(await guidance.locator('svg').evaluate(el => getComputedStyle(el).color), 'rgb(8, 113, 125)')
+                    await assertMovementWood(guidance)
                     const hintBox = await guidance.boundingBox()
                     assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
                         'rgb(255, 240, 204)', 'Guidance masks the decorative stringer')
@@ -1644,6 +1658,8 @@ async function main() {
                     assert.equal(await hint.innerText(), label)
                     assert.equal(await hint.getAttribute('data-required'), 'true')
                     assert.equal(await hint.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 218, 145)')
+                    await assertMovementWood(hint)
+                    assert.equal(await hint.evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(181, 122, 50)')
                     await assertThemeText(hint)
                     assert.equal(await hint.locator('svg').evaluate(el => getComputedStyle(el).color), 'rgb(133, 80, 22)')
                 }, { theme, edition })
