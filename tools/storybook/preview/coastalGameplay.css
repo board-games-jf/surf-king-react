@@ -126,13 +126,13 @@
 .sk-next-match .surf-match .sk-hand-card-information small {
     color: var(--sk-next-muted);
 }
-.sk-next-match .surf-match .sk-hand-card-information .r1-close-button {
+.sk-next-match .surf-match :is(.sk-hand-card-information, .sk-roster-utility-panel) .r1-close-button {
     color: var(--sk-next-text);
     border-color: var(--sk-next-edge);
     min-width: 44px;
     min-height: 44px;
 }
-.sk-next-match .surf-match :is(.sk-hand-card-information button, button.sk-classic-card-info):focus-visible {
+.sk-next-match .surf-match :is(.sk-hand-card-information button, button.sk-classic-card-info, .sk-roster-utility-panel .r1-close-button):focus-visible {
     outline: 2px solid var(--sk-next-focus);
     outline-offset: -2px;
 }

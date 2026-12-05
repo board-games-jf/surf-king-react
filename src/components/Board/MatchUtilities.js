@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useId, useRef, useState } from 'react'
 import intl from 'react-intl-universal'
+import CloseButton from './CloseButton'
 import { editionEnergyCap } from '../../game/editionPresentation'
 
 export const MatchPreferencesContext = createContext(null)
@@ -77,7 +78,7 @@ export default function MatchUtilities({ G, hidden = false }) {
             </button>)}
         </div>
         {open && <section id={panelId} className="sk-roster-utility-panel" aria-label={t(open)}>
-            <header><strong>{t(open)}</strong><button type="button" aria-label={t('close')} onClick={close}>×</button></header>
+            <header><strong>{t(open)}</strong><CloseButton label={t('close')} onClick={close}/></header>
             {open === 'settings' && <div className="sk-match-preferences">
                 {preferences?.setTheme && <div className="sk-match-preference-row">
                     <span>{t('appearance')}</span>

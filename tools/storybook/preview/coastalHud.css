@@ -1114,7 +1114,7 @@
 }
 .sk-roster-utility-panel header,.sk-roster-utility-options {display:flex;align-items:center;justify-content:space-between;gap:6px;}
 .sk-roster-utility-panel p {margin:6px 0 0;line-height:1.4;}
-.sk-roster-utility-panel button {min-height:32px;background:#075662;color:#fff4d8;border:1px solid #cda86a;border-radius:6px;padding:4px 8px;cursor:pointer;}
+.sk-roster-utility-panel button:not(.r1-close-button) {min-height:32px;background:#075662;color:#fff4d8;border:1px solid #cda86a;border-radius:6px;padding:4px 8px;cursor:pointer;}
 .sk-roster-utility-panel button[aria-pressed='true'] {background:#155c40;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr);gap:6px;align-items:start;min-height:0;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-panel {display:contents;}
@@ -1285,7 +1285,7 @@
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
     color:var(--sk-next-text);background:var(--sk-next-surface);border-color:var(--sk-next-edge);
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button {
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button:not(.r1-close-button) {
     background:var(--sk-next-raised);color:var(--sk-next-text);border-color:var(--sk-next-edge);
 }
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button[aria-pressed='true'] {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
@@ -1440,8 +1440,7 @@
 .sk-match-preferences {display:grid;gap:12px;margin-top:12px;}
 .sk-match-preference-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}
 .sk-match-preference-row .sk-roster-utility-options {flex-wrap:wrap;}
-.sk-next-match .surf-match .sk-match-preferences button,
-.sk-next-match .surf-match .sk-roster-utility-panel header button {min-height:44px;min-width:44px;}
+.sk-next-match .surf-match .sk-match-preferences button {min-height:44px;min-width:44px;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-match-preferences .sk-match-leave {
     color:var(--sk-next-danger);border-color:var(--sk-next-danger);background:var(--sk-next-danger-bg);
 }
