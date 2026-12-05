@@ -1,31 +1,23 @@
-import React from 'react'
+import React, { useContext } from 'react'
 import intl from 'react-intl-universal'
-import { Fab } from '../../components/Fab'
-import { Container } from '../../components/Grid/styles'
+import { useNavigate } from 'react-router-dom'
+import { AppPreferencesContext } from '../../appPreferences'
+import { Shell } from '../../components/CoastalHome/CoastalShell'
+import { Action, Notice, Panel } from '../../components/Board/CoastalPrimitives'
+import { homeText } from '../HomePage'
+import './ErrorPage.css'
 
-import { Face, Band, White, Red, Eyes, Dimples, Mouth, ErrorTitle, ErrorDescription } from './styles'
-
-const handleGoHome = () => window.open(`${process.env.PUBLIC_URL}/`, '_self')
-
-const Error = ({ children }) => (
-    <div>
-        <Face>
-            <Band>
-                <White />
-                <Red />
-            </Band>
-            <Eyes />
-            <Dimples />
-            <Mouth />
-        </Face>
-        <ErrorTitle>{intl.get('error.oops')}</ErrorTitle>
-        <ErrorDescription>{children}</ErrorDescription>
-        <Container center>
-            <Fab variant="extended" color="primary" onClick={handleGoHome}>
-                {intl.get('error.go_home')}
-            </Fab>
-        </Container>
-    </div>
-)
-
-export default Error
+export default function ErrorPage({ children }) {
+    const preferences = useContext(AppPreferencesContext)
+    const navigate = useNavigate()
+    return <Shell t={homeText} theme={preferences?.theme || 'light'} setTheme={preferences?.setTheme}
+        locale={preferences?.locale || 'en'} onLocaleChange={preferences?.changeLocale} changingLocale={preferences?.changing}>
+        <main className="sk-next-content sk-error-page">
+            <Panel>
+                <h1>{intl.get(children ? 'error.oops' : 'error.not_found')}</h1>
+                <Notice as="div">{children || intl.get('error.not_found_description')}</Notice>
+                <Action onClick={() => navigate('/', { replace: true })}>{homeText('back')}</Action>
+            </Panel>
+        </main>
+    </Shell>
+}

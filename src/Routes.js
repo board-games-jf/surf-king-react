@@ -26,7 +26,7 @@ const AppRoutes = () => (
             <Route path="/customize" element={<SurferStudioPage />} />
             <Route path="/art-review" element={<Navigate to="/customize" replace />} />
             <Route path="/online" element={<OnlineAuthRoute />} />
-            <Route path="*" element={ErrorPage} />
+            <Route path="*" element={<ErrorPage />} />
         </Routes>
     </Router>
 )
