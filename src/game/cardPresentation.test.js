@@ -53,3 +53,15 @@ test('R1 cue keeps actual data and rejects hidden or invalid fields', () => {
     expect(collectCardCue(G, { ...G, cardVisualEvent: { ...event, playerId: 99 } })).toBe(null)
     expect(collectCardCue(G, { ...G, cardVisualEvent: { ...event, to: 22 } }).to).toBe(null)
 })
+
+
+test.each([1, 0])('Hang Loose projects actual gain %i and retains its full clip', amount => {
+    const G = { ...fixture(), ruleset: 'R1' }
+    const event = { id: 1, name: 'Hang loose', playerId: 0, origin: 8, amount, discarded: false }
+    const current = { ...G, cardVisualEvent: event }
+    expect(collectCardCue(G, current)).toMatchObject({
+        name: 'Hang loose', playerId: 0, direction: 'gain', amount,
+        durationMs: amount > 0 ? 3000 : 2000, discarded: false,
+    })
+    expect(collectCardCue(current, current)).toBeNull()
+})
