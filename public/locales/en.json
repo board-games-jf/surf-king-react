@@ -146,6 +146,7 @@
     "ui.hud.moving": "Movement",
     "ui.hud.attacking": "Drop In",
     "ui.hud.diceResult": "Dice result",
+    "ui.hud.repeatAttack": "Attack again?",
     "ui.hud.chooseOpponent": "Choose an opponent",
     "ui.hud.closeDiceResult": "Close dice result",
     "ui.hud.endTurn": "End turn",

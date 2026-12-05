@@ -146,6 +146,7 @@
     "ui.hud.moving": "Movimento",
     "ui.hud.attacking": "Drop In",
     "ui.hud.diceResult": "Resultado dos dados",
+    "ui.hud.repeatAttack": "Atacar novamente?",
     "ui.hud.chooseOpponent": "Escolha um adversário",
     "ui.hud.closeDiceResult": "Fechar resultado dos dados",
     "ui.hud.endTurn": "Encerrar turno",
