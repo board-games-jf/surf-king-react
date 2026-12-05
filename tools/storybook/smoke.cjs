@@ -297,7 +297,10 @@ async function main() {
             // Wait for the existing keycap's transition to finish after closing the result.
             await page.waitForFunction(() => {
                 const cap = document.querySelector('.sk-surfboard-command-cap[data-command="dice"]')
-                return cap && getComputedStyle(cap.querySelector('.sk-surfboard-panel-keycap')).transform === 'none' &&
+                if (!cap) return false
+                const transform = getComputedStyle(cap.querySelector('.sk-surfboard-panel-keycap')).transform
+                const offset = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42
+                return Math.abs(offset) < .1 &&
                     Number(getComputedStyle(cap.querySelector('.sk-surfboard-command-recess')).opacity) === 0
             })
             const icon = reopen.locator('.sk-surfboard-die')
