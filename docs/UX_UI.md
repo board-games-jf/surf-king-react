@@ -42,7 +42,7 @@ The approved visual reference is Storybook **Screens / Home / Public home** and 
 - Legal footer: discreet centered Privacy Policy and Terms of Service links on the landscape, no duplicate branding, large footer panel or fictitious social links. Preserve real legal routes and notices. The current legal documents still require operator review.
 - Keep player-facing copy concise. Storybook explanations, fixture status, debug data and implementation notes belong in story documentation/Controls, not the player screen. Component/foundation reference stories may describe their examples. Actual safety, recovery, consent, error and legal information must remain visible when relevant.
 
-[BeachAmbient.jsx](../tools/storybook/preview/BeachAmbient.jsx) is the current decorative implementation. The scene uses SVG/CSS, not painted or video assets. The owner accepted the direction and the bird/landscape refinement; exact values and future screens still require review.
+[BeachAmbient.js](../src/components/CoastalHome/BeachAmbient.js) is the current decorative implementation. The scene uses SVG/CSS, not painted or video assets. The owner accepted the direction and the bird/landscape refinement; exact values and future screens still require review.
 
 ## 4. Player journey and environment
 
@@ -59,7 +59,7 @@ Avoid redundant screens, forced cosmetic editing and unnecessary choices. Show t
 | Existing session/match | Restore session and prioritize recovery/Resume without asking for sign-in again unnecessarily. |
 | Profile | Edit nickname/avatar on demand; keep saved preferences and Guest sign-out warning. |
 
-The Home stories currently simulate a successful identity and profile save; play choices are local selection states, not actual room/match entry. Before production enablement, reuse the real adapter and preserve verified subject, profile persistence, membership/invite authorization, private information, pending/error/reconnect states and hosted Guest-to-Google linking gate. See the online architecture. Do not remove essential validation to reduce clicks.
+The Home stories simulate identity and profile save; play choices are local selection states, not actual room/match entry. #204 shares the Home frame and signed-out entry with production, where the real Auth adapter provides verified identity. Signed-in play and profile adoption remain separate. Before production enablement, reuse the real adapter and preserve verified subject, profile persistence, membership/invite authorization, private information, pending/error/reconnect states and hosted Guest-to-Google linking gate. See the online architecture. Do not remove essential validation to reduce clicks.
 
 ### Unified online setup (SK-DEC-107)
 

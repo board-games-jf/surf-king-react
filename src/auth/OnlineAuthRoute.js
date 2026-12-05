@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import HomePage from '../pages/HomePage'
+import { Action, Notice } from '../components/Board/CoastalPrimitives'
 import { createConfiguredOnlineAuth, isOnlineAuthEnabled, takeOnlineCallback } from './onlineAuthPreview'
 import OnlineEntry from '../pages/OnlineEntry'
 
@@ -56,20 +57,9 @@ export default function OnlineAuthRoute() {
         return () => { active = false }
     }, [enabled, retry])
 
-    if (!enabled) return <main className="sk-match-setup">
-        <h1>Online play</h1>
-        <section className="sk-setup-panel">
-            <p>Online identity is not available in this environment.</p>
-            <Link to="/local">Play locally</Link>{' · '}<Link to="/">Back</Link>
-        </section>
-    </main>
-    if (error) return <main className="sk-match-setup">
-        <h1>Online identity</h1>
-        <section className="sk-setup-panel">
-            <p role="alert">Could not initialize authentication. Your local game remains available.</p>
-            <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button>{' · '}<Link to="/">Back</Link>
-        </section>
-    </main>
-    if (!adapter || entryCallback === null) return <main className="sk-match-setup"><p role="status">Loading online identity…</p></main>
+    if (!enabled) return <HomePage>{t => <Notice role="status">{t('authUnavailable')}</Notice>}</HomePage>
+    if (error) return <HomePage>{t => <><Notice role="alert">{t('authInitFailed')}</Notice>
+        <Action onClick={() => setRetry(value => value + 1)}>{t('retry')}</Action></>}</HomePage>
+    if (!adapter || entryCallback === null) return <HomePage>{t => <p role="status">{t('checkingSession')}</p>}</HomePage>
     return <OnlineEntry adapter={adapter} callback={entryCallback}/>
 }

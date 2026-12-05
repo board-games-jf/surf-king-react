@@ -305,5 +305,9 @@
     "ui.visual.available": "Disponible",
     "ui.visual.unavailable": "No disponible",
     "ui.match.openRulesPage": "Abrir reglas completas ↗",
-    "ui.match.rulesNewTab": "Abrir reglas completas en una pestaña nueva"
+    "ui.match.rulesNewTab": "Abrir reglas completas en una pestaña nueva",
+    "ui.home.authUnavailable": "La identidad en línea no está disponible en este entorno.",
+    "ui.home.authInitFailed": "No se pudo iniciar la autenticación. Vuelve a verificar la sesión.",
+    "ui.home.retry": "Reintentar",
+    "ui.home.checkingSession": "Comprobando tu sesión…"
 }

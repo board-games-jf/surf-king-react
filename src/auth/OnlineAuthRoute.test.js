@@ -3,6 +3,11 @@ import { MemoryRouter } from 'react-router-dom'
 import { render, screen, waitFor } from '@testing-library/react'
 import OnlineAuthRoute, { prepareOnlineAuthCallback } from './OnlineAuthRoute'
 import { createConfiguredOnlineAuth, isOnlineAuthEnabled, takeOnlineCallback } from './onlineAuthPreview'
+import intl from 'react-intl-universal'
+import en from "../../public/locales/en.json"
+
+jest.mock("../components/CoastalHome/BeachAmbient", () => () => null)
+beforeAll(() => intl.init({ currentLocale: 'en', locales: { en } }))
 
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn() }))
 jest.mock('./onlineAuthPreview', () => ({
@@ -13,12 +18,12 @@ jest.mock('./onlineAuthPreview', () => ({
 
 const showRoute = () => render(<MemoryRouter><OnlineAuthRoute/></MemoryRouter>)
 
-test('disabled configuration leaves local play available and never initializes Auth', () => {
+test('disabled production-like configuration hides local play and never initializes Auth', () => {
     isOnlineAuthEnabled.mockReturnValue(false)
     prepareOnlineAuthCallback()
     showRoute()
     expect(screen.getByText('Online identity is not available in this environment.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Play locally' })).toHaveAttribute('href', '/local')
+    expect(screen.queryByRole('button', { name: 'Play local' })).not.toBeInTheDocument()
     expect(takeOnlineCallback).not.toHaveBeenCalled()
     expect(createConfiguredOnlineAuth).not.toHaveBeenCalled()
 })
