@@ -10,6 +10,19 @@
     min-height: 100dvh; width: 100%; box-sizing: border-box;
     padding: 16px 8px; background: var(--sk-next-canvas);
 }
+/* A centered, intrinsically sized dock shifts its cards when hover adds a
+   panel. Match the live bottom-anchored layout while keeping the review
+   centered horizontally and allowing long information to scroll. */
+.sk-next-match .sk-isolated-surfboard-preview:has(> .surf-match-r1) {
+    --sk-isolated-bottom: clamp(16px, 18dvh, 150px);
+    align-items: end;
+    padding-bottom: var(--sk-isolated-bottom);
+}
+@media (max-height: 520px) {
+    .sk-next-match .sk-isolated-surfboard-preview:has(> .surf-match-r1) {
+        --sk-isolated-bottom: 16px;
+    }
+}
 .sk-next-match .sk-isolated-surfboard-preview > .surf-match {
     position: relative; display: block; height: auto; min-height: 0;
     width: 100%; min-width: 0; max-width: 1040px; overflow: visible;
@@ -21,6 +34,10 @@
 .sk-next-match .sk-isolated-surfboard-preview .surf-match-r1 .r1-hud-dock {
     position: relative; inset: auto; transform: none; margin-inline: auto;
     width: 100%; max-width: 100%; max-height: none; overflow: visible;
+}
+.sk-next-match .sk-isolated-surfboard-preview .surf-match-r1 .r1-hud-dock:has(> .r1-dock-scroll > .r1-hand) {
+    max-height: calc(100dvh - var(--sk-isolated-bottom) - 16px);
+    overflow-y: auto;
 }
 .sk-next-match .sk-isolated-surfboard-preview .sk-classic-controls {
     position: relative; inset: auto; width: 100%; box-sizing: border-box;
@@ -56,6 +73,10 @@
 }
 .sk-next-match .sk-command-state-gallery .sk-isolated-surfboard-preview {
     min-height: 0; padding: 4px 0;
+}
+.sk-next-match .sk-command-state-gallery .sk-isolated-surfboard-preview:has(> .surf-match-r1) {
+    align-items: center;
+    padding-bottom: 4px;
 }
 .sk-command-state-gallery [data-command-review-state] * {
     transition: none !important;
