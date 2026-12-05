@@ -98,7 +98,7 @@ test('enabled development entry creates a real room through the authenticated ad
     const identity = { ...initial, profile: { ...initial.profile, saved: true } }
     const room = {
         id: 'opaque-room', revision: 1, setup: { ruleset: 'adaptive', positions: 'random', numPlayers: 2 },
-        viewerSeat: 0, hostSeat: 0, inviteExpiresAt: Date.now() + 3600000, canStart: false,
+        viewerSeat: 0, hostSeat: 0, inviteExpiresAt: Date.now() + 3600000, canStart: false, canLeave: true, startSupported: true,
         seats: [
             { id: 0, controller: 'human', occupied: true, nickname: 'Google Name', ready: false },
             { id: 1, controller: 'human', occupied: false, nickname: null, ready: false },
@@ -125,10 +125,10 @@ test('enabled development entry creates a real room through the authenticated ad
     const submit = await screen.findByRole('button', { name: 'Create private room' })
     await waitFor(() => expect(submit).toBeEnabled())
     fireEvent.click(submit)
-    expect(await screen.findByRole('heading', { name: 'You are the host' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Private room' })).toBeInTheDocument()
     expect(roomRequest).toHaveBeenCalledWith(identity.subject, { action: 'create', setup: { numPlayers: 2, ruleset: 'adaptive', positions: 'random', controllers: ['human', 'human'] } })
     expect(screen.getByLabelText('Private invitation')).toHaveValue(window.location.origin + '/#/online?invite=' + invite)
-    expect(screen.getByRole('button', { name: 'Start match' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Start game' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Ready' }))
     await waitFor(() => expect(roomRequest).toHaveBeenCalledWith(identity.subject, { action: 'ready', roomId: room.id, revision: 1, ready: true }))
     expect(await screen.findByRole('button', { name: 'Not ready' })).toBeInTheDocument()
@@ -139,7 +139,7 @@ test('invited member cannot configure another player or start a match', async ()
     const identity = { ...initial, profile: { ...initial.profile, saved: true } }
     const room = {
         id: 'opaque-room', revision: 2, setup: { ruleset: 'adaptive', positions: 'random', numPlayers: 3 },
-        viewerSeat: 1, hostSeat: 0, inviteExpiresAt: Date.now() + 3600000, canStart: false,
+        viewerSeat: 1, hostSeat: 0, inviteExpiresAt: Date.now() + 3600000, canStart: false, canLeave: true, startSupported: true,
         seats: [
             { id: 0, controller: 'human', occupied: true, nickname: 'Host', ready: false },
             { id: 1, controller: 'human', occupied: true, nickname: 'Google Name', ready: false },
@@ -149,10 +149,11 @@ test('invited member cannot configure another player or start a match', async ()
     const roomRequest = jest.fn(async () => ({ room }))
     mount({ status: 'ready', identity }, { roomsAvailable: true, roomRequest })
     fireEvent.click(await screen.findByRole('button', { name: 'Join game' }))
-    expect(await screen.findByRole('heading', { name: 'Waiting for the host' })).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Private room' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Change controller:/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Private invitation')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Replace invite' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Start match' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start game' })).not.toBeInTheDocument()
 })
 
 

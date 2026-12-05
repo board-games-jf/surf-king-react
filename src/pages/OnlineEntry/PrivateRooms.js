@@ -3,6 +3,7 @@ import { startRoomPolling } from './roomPolling'
 import MatchSetup from '../LocalPage/MatchSetup'
 import HomePage from '../HomePage'
 import OnlineMatchSetup from '../../components/CoastalHome/OnlineMatchSetup'
+import PrivateLobby from '../../components/CoastalHome/PrivateLobby'
 import { JoinForm } from '../../components/CoastalHome/CoastalProfile'
 import { Notice } from '../../components/Board/CoastalPrimitives'
 import { BOT_LEVELS, botLabel, isBot } from '../../game/bots/controllers'
@@ -218,10 +219,43 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
     }
 
     const showLobby = !resumeOnly || room?.rematchLobby
-    const isHost = room && room.hostSeat === room.viewerSeat
-    const ownSeat = room?.seats.find(seat => seat.id === room.viewerSeat)
-    const allReady = room?.seats.every(seat => seat.occupied && seat.ready)
-    const inviteLink = invite && window.location.origin + '/#/online?invite=' + invite.code
+    if (showLobby && room) {
+        const inviteLink = room.hostSeat === room.viewerSeat && invite?.roomId === room.id && invite.expires > Date.now()
+            ? window.location.origin + '/#/online?invite=' + invite.code : null
+        return <HomePage>{t => <div className="sk-next-auth-inline">
+            {error && <Notice role="alert">{error}</Notice>}
+            <PrivateLobby key={room.id + ':' + room.viewerSeat} room={room} invite={inviteLink}
+                connected={connected} busy={busy} t={t} onBack={onBack}
+                onCommand={command => {
+                    if (command.action === 'mine') { if (!busy) request('mine'); return }
+                    if (busy || !connected || command.roomId !== room.id || command.revision !== room.revision) return
+                    const isHost = room.hostSeat === room.viewerSeat
+                    switch (command.action) {
+                        case 'rotateInvite':
+                            if (isHost) mutate('rotateInvite')
+                            break
+                        case 'setController': {
+                            const seat = room.seats.find(item => item.id === command.seat)
+                            if (isHost && seat && (isBot(seat.controller) || !seat.occupied) &&
+                                ['human', ...BOT_LEVELS].includes(command.controller) && seat.controller !== command.controller)
+                                mutate('setController', { seat: seat.id, controller: command.controller })
+                            break
+                        }
+                        case 'ready':
+                            if (typeof command.ready === 'boolean' && room.seats.some(seat => seat.id === room.viewerSeat && seat.controller === 'human' && seat.occupied))
+                                mutate('ready', { ready: command.ready })
+                            break
+                        case 'startMatch':
+                            if (isHost && room.canStart) mutate('startMatch')
+                            break
+                        case 'leave':
+                            if (room.canLeave) mutate('leave')
+                            break
+                        default: break
+                    }
+                }}/>
+        </div>}</HomePage>
+    }
     return <main className="sk-match-setup sk-online-entry">
         <header className="sk-setup-brand"><h1>Private room</h1></header>
         <div className="sk-setup-layout">
@@ -242,43 +276,6 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                             onChange={event => setJoinValue(event.target.value)} />
                         <Fab type="submit" size="medium" variant="extended" disabled={!connected || busy || !readInvite(joinValue)}>Join room</Fab>
                     </form>
-                </>}
-                {showLobby && room && <>
-                    <h2>{isHost ? 'You are the host' : 'Waiting for the host'}</h2>
-                    <p>Dynamic Board · {room.setup.numPlayers} players · Random</p>
-                    {room.rematchLobby && <p>Rematch lobby · Everyone must be ready again.</p>}
-                    <table className="sk-setup-resources">
-                        <thead><tr><th>Seat</th><th>Player</th><th>Controller</th><th>Status</th></tr></thead>
-                        <tbody>{room.seats.map(seat => <tr key={seat.id}>
-                            <th scope="row">Player {seat.id + 1}{seat.id === room.viewerSeat ? ' (you)' : ''}{seat.id === room.hostSeat ? ' · Host' : ''}</th>
-                            <td>{seat.nickname || 'Waiting for friend'}</td>
-                            <td>{isHost && (seat.controller !== 'human' || !seat.occupied)
-                                ? <select aria-label={'Player ' + (seat.id + 1) + ' controller'} value={seat.controller} disabled={busy || !connected}
-                                    onChange={event => mutate('setController', { seat: seat.id, controller: event.target.value })}>
-                                    <option value="human">Human</option>
-                                    {BOT_LEVELS.map(level => <option key={level} value={level}>{botLabel(level)}</option>)}
-                                </select>
-                                : botLabel(seat.controller)}</td>
-                            <td>{!seat.occupied ? 'Open' : seat.ready ? 'Ready' : 'Not ready'}</td>
-                        </tr>)}</tbody>
-                    </table>
-                    <Fab variant="extended" size="medium" disabled={busy || !connected}
-                        onClick={() => mutate('ready', { ready: !ownSeat?.ready })}>{ownSeat?.ready ? 'Not ready' : 'Ready'}</Fab>
-                    {isHost && <>
-                        <h3>Invite friends</h3>
-                        {inviteLink && <><label htmlFor="room-invite-link">Private invitation</label>
-                            <input id="room-invite-link" readOnly value={inviteLink} onFocus={event => event.target.select()}/>
-                            <small>Copy this invitation to an invited player. Sign in first, then open the link.</small></>}
-                        <Fab variant="extended" size="medium" disabled={busy || !connected} onClick={() => mutate('rotateInvite')}>
-                            {inviteLink ? 'Replace invite' : 'Create invite'}
-                        </Fab>
-                        <p>{allReady ? 'Everyone is ready. ' : 'Waiting for players. '}{room.startSupported
-                            ? 'The match starts when all humans are ready.'
-                            : 'Choose a supported Dynamic Random setup.'}</p>
-                        <button type="button" disabled={busy || !connected || !room.canStart}
-                            onClick={() => mutate('startMatch')}>Start match</button>
-                    </>}
-                    <button type="button" disabled={busy || !connected} onClick={() => mutate('leave')}>Leave room</button>
                 </>}
             </section>
             <section className="sk-setup-panel sk-setup-summary">
