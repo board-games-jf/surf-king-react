@@ -303,6 +303,38 @@ async function main() {
             await page.getByRole('button', {name:'Discard saved match'}).click()
             assert.deepEqual(JSON.parse(await page.getByTestId('local-setup-selection').textContent()), {discardRequested:true})
         }, {theme:'dark'})
+        // Draft is 2D before setup, independently of the selected gameplay renderer.
+        for (const [theme, view, viewport] of [
+            ['light','2d',{width:320,height:568}],
+            ['dark','3d',{width:780,height:320}],
+            ['dark','2d',{width:1440,height:900}],
+        ]) await open('Gameplay/Match','Playable match',viewport,async page => {
+            const draft = page.locator('.sk-draft-current')
+            await draft.waitFor()
+            await draft.locator('svg.surf-hex-grid').waitFor()
+            assert.equal(await draft.locator('canvas').count(),0)
+            assert.equal(await page.locator('.r1-hand').count(),0)
+            const targets = draft.getByRole('group',{name:'Available starting hexes'})
+            assert.equal(await targets.getByRole('button').count(),4)
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            const target = targets.getByRole('button').first()
+            await target.scrollIntoViewIfNeeded()
+            const bounds = await target.boundingBox()
+            assert.ok(bounds && bounds.height >= 44 && bounds.width >= 44)
+            await page.screenshot({path:path.join(output,'strategic-draft-'+theme+'-'+viewport.width+'x'+viewport.height+'.png')})
+            for (let i=0;i<3;i++) await targets.getByRole('button').first().click()
+            await draft.waitFor({state:'detached'})
+            await page.locator(view === '2d' ? '.surf-map-2d' : 'canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+        },{edition:'draft',theme,view})
+        for (const name of ['Historical inspection','Bot paused']) await open('Gameplay/Strategic draft',name,{width:390,height:844},async page => {
+            const draft = page.locator('.sk-draft-current')
+            await draft.waitFor()
+            const targets = draft.getByRole('group',{name:'Available starting hexes'})
+            assert.ok((await targets.getByRole('button').count()) >= 2)
+            for (const target of await targets.getByRole('button').all()) assert.equal(await target.isDisabled(),true)
+            if (name === 'Bot paused') await draft.getByRole('button',{name:'Resume bots'}).waitFor()
+            else await draft.getByText('Historical preview · Read only').waitFor()
+        },{edition:'draft',theme:'dark',view:'2d'})
         // Review the actual persistent result before the known card-inspection check.
         for (const [name, edition, theme, view, viewport] of [
             ['Beach result', 'classic', 'light', '2d', {width:1440,height:900}],

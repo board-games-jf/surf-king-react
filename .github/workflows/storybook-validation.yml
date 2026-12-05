@@ -2,7 +2,7 @@ name: Local Storybook validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/Routes.js', 'src/localDevelopment*', 'public/locales/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/pages/LocalPage/LocalSetupScreen*', 'src/pages/LocalPage/setupText.js', 'src/pages/LocalPage/index.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/Routes.js', 'src/localDevelopment*', 'public/locales/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/pages/LocalPage/DraftBoard*', 'src/components/HexGrid/**', 'src/pages/LocalPage/LocalSetupScreen*', 'src/pages/LocalPage/setupText.js', 'src/pages/LocalPage/index.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
 permissions:
   contents: read
 jobs:
@@ -33,7 +33,7 @@ jobs:
           path: tools/storybook/package-lock.json
           retention-days: 3
       - name: Test shared match setup and participant chooser
-        run: npm test -- --watchAll=false --runInBand src/pages/LocalPage/MatchSetup.test.js src/pages/LocalPage/ControllerCarousel.test.js src/pages/LocalPage/LocalSetupScreen.test.js
+        run: npm test -- --watchAll=false --runInBand src/pages/LocalPage/MatchSetup.test.js src/pages/LocalPage/ControllerCarousel.test.js src/pages/LocalPage/LocalSetupScreen.test.js src/pages/LocalPage/DraftBoard.test.js
       - name: Test shared hex inspection and target semantics
         run: npm test -- --watchAll=false --runInBand src/components/Board/HexInspector.test.js src/components/Board/editionHexInspection.test.js src/components/Board/r1HexActions.test.js src/map/contract/targetHighlight.test.js src/map/views/Board3D/createTargetHighlights.test.js
       - name: Test shared energy presentation

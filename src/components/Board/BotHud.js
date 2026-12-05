@@ -14,22 +14,22 @@ function RobotIcon() {
     </svg>
 }
 
-export function BotIdentity({ level }) {
-    return <small className="sk-bot-identity" title={botLabel(level)}><RobotIcon/>{botLabel(level).replace(' bot', '')}</small>
+export function BotIdentity({ level, text }) {
+    return <small className="sk-bot-identity" title={text ? text(level) : botLabel(level)}><RobotIcon/>{text ? text(level) : botLabel(level).replace(' bot', '')}</small>
 }
 
-export function BotControls() {
+export function BotControls({ text } = {}) {
     const hud = useBotHud()
     if (!hud) return null
-    const pauseLabel = hud.paused ? 'Resume bots' : 'Pause bots'
-    const speedLabel = hud.fast ? 'Normal speed' : 'Fast bots'
-    return <div className="sk-bot-controls" role="group" aria-label="Bot controls">
+    const pauseLabel = text ? text(hud.paused ? 'draftResumeBots' : 'draftPauseBots') : hud.paused ? 'Resume bots' : 'Pause bots'
+    const speedLabel = text ? text(hud.fast ? 'draftNormalSpeed' : 'draftFastBots') : hud.fast ? 'Normal speed' : 'Fast bots'
+    return <div className="sk-bot-controls" role="group" aria-label={text ? text("draftBotControls") : "Bot controls"}>
         <span className="sk-bot-controls-label"><RobotIcon/> AI</span>
         <button type="button" aria-label={pauseLabel} title={pauseLabel} aria-pressed={hud.paused} onClick={hud.togglePaused}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 {hud.paused ? <path d="M8 5l12 7-12 7Z"/> : <><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></>}
             </svg>
         </button>
-        <button type="button" aria-label={speedLabel} title={speedLabel} aria-pressed={hud.fast} onClick={hud.toggleFast}>{hud.fast ? 'Fast' : '1×'}</button>
+        <button type="button" aria-label={speedLabel} title={speedLabel} aria-pressed={hud.fast} onClick={hud.toggleFast}>{hud.fast ? text ? text('draftFast') : 'Fast' : '1×'}</button>
     </div>
 }
