@@ -318,5 +318,6 @@
     "ui.home.confirmLink": "¿Vincular tu perfil de invitado a una cuenta de Google que controlas?",
     "ui.home.refreshSession": "Actualizar sesión",
     "ui.home.roomsUnavailable": "Las salas privadas en línea no están disponibles en este entorno.",
-    "ui.home.checkingRooms": "Comprobando las salas privadas…"
+    "ui.home.checkingRooms": "Comprobando las salas privadas…",
+    "ui.home.backProfile": "Volver al perfil en línea"
 }

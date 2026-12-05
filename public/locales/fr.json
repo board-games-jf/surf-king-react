@@ -318,5 +318,6 @@
     "ui.home.confirmLink": "Associer votre profil invité à un compte Google que vous contrôlez ?",
     "ui.home.refreshSession": "Actualiser la session",
     "ui.home.roomsUnavailable": "Les salons privés en ligne ne sont pas disponibles dans cet environnement.",
-    "ui.home.checkingRooms": "Vérification des salons privés…"
+    "ui.home.checkingRooms": "Vérification des salons privés…",
+    "ui.home.backProfile": "Retour au profil en ligne"
 }
