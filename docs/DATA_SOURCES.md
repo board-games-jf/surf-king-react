@@ -143,3 +143,8 @@ Owner-approved generated concept e3fa2ed4, 2026-12-04, supplied again as `player
 - Source: owner-approved ChatGPT-generated artwork, generation `6faa53e3-8733-4c3b-84b8-5964f0cbb087`, 2026-12-05. Original 1536×1024 PNG, approved before integration.
 - Asset: `src/assets/cards/r1/surfboard-inventory-tail.webp`, direct Lanczos resize to 384×256, WebP quality 80; no redraw, recoloring, labels, icons or alterations to the illustration. Git blob `2e5fbc098ddd94081ea0447d93a4dded83a11bfa`; SHA-256 `f6063b2559dfd6401d9e4d59a303ffce7923cf148087037d2f2bafa720391470`.
 - Placement: preserve source ratio and focal notch; clip to the existing rail and measured inventory band. Extend wider bands using one non-repeating crop of the rightmost straight material. The wood boundary is a clip traced from the source pixels (warm red/blue separation); fixed artwork and its shading layer remain registered, with no new artwork or displacement. Rendered review pending.
+
+
+### Superseding inventory concept (PR #199)
+
+- Owner approved generated concept `fec4ba59-bfef-49d1-a85f-ba67e193868a` on 2026-12-05 (narrower keycap with contour-following shadow). This is the new visual target, not yet an integrated asset. Preserve dynamic icon/count separately; derived artwork and rendered evidence pending. The older `surfboard-inventory-tail.webp` remains the implemented asset until the replacement is validated.
