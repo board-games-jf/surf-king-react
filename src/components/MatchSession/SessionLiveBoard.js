@@ -1,7 +1,8 @@
-import React, { useEffect, useReducer, useRef, useState } from 'react'
+import React, { useContext, useEffect, useReducer, useRef, useState } from 'react'
 import SessionBoard from './SessionBoard'
 import OnlineMatchHistory from './OnlineMatchHistory'
 import MatchVictory, { ResultReopen } from '../Board/MatchVictory'
+import MatchUtilities, { MatchChromeContext } from '../Board/MatchUtilities'
 import { useVictoryInspection } from '../Board/useVictoryInspection'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { editionWinner } from '../../game/editionPresentation'
@@ -9,6 +10,7 @@ import { localVictoryResult } from '../../game/victoryPresentation'
 
 // For live sessions. Local history preview continues to use SessionBoard directly.
 export default function SessionLiveBoard({ session, history, ...presentation }) {
+    const chrome = useContext(MatchChromeContext)
     const [, refresh] = useReducer(value => value + 1, 0)
     useEffect(() => {
         const unsubscribe = session.subscribe(refresh)
@@ -58,6 +60,8 @@ export default function SessionLiveBoard({ session, history, ...presentation }) 
     const victory = !state.G.draft && localVictoryResult(state.G, playback, editionWinner, presentation.preview)
     const resultKey = victory ? view.id + ':' + victory.cue.key : null
     if (victory && !inspection.isInspecting(resultKey)) return <main className="sk-match-result-screen">
+        {chrome && <><div className="sk-online-result-utilities"><MatchUtilities G={state.G} settingsOnly/></div>
+            <div className="sk-online-result-feedback">{chrome.feedback}</div></>}
         <MatchVictory key={resultKey} cue={victory.cue} startedAt={victory.startedAt} settled={victory.settled}
             reduced={playback.reducedMotion} viewMode={viewMode} onSkip={playback.skipVictory}
             onBackToBoard={() => { playback.skipVictory(); inspection.inspect(resultKey) }}

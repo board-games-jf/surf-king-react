@@ -1,12 +1,13 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useContext, useEffect, useId, useRef, useState } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import PlayerHud from './PlayerHud'
 import MatchStatus from './MatchStatus'
-import MatchUtilities from './MatchUtilities'
+import MatchUtilities, { MatchChromeContext } from './MatchUtilities'
 
 // Composition only: coordinate disclosure and measure the complete HUD stack.
 // Individual components can be mounted without the other match widgets.
 export default function MatchHud({ G, ctx, round, players, feedback, event, viewSettings, section = 'all' }) {
+    const chrome = useContext(MatchChromeContext)
     const roster = useRef(null)
     const listId = useId()
     const compact = useMediaQuery('(max-width: 800px), (max-height: 520px) and (orientation: landscape)')
@@ -46,6 +47,6 @@ export default function MatchHud({ G, ctx, round, players, feedback, event, view
                 {show('players') && <PlayerHud players={players} expanded={expanded} listId={listId}/>}
             </div>
         </div>
-        <div className="sk-hud-feedback">{feedback}{event}</div>
+        <div className="sk-hud-feedback">{section === 'all' && chrome?.feedback}{feedback}{event}</div>
     </div>
 }
