@@ -1,3 +1,5 @@
+import intl from 'react-intl-universal'
+
 // Static summaries of the existing Classic card dispatch in SurfKingGame.js.
 // These descriptions do not determine availability or modify a move.
 const descriptions = {
@@ -23,3 +25,5 @@ const descriptions = {
 }
 
 export const describeClassicCard = name => descriptions[name]
+    ? intl.get('ui.card.effect.classic.' + name.toLowerCase().replace(/ /g,'_')).d(descriptions[name])
+    : undefined

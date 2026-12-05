@@ -38,6 +38,7 @@ const defaults = {
     "cardsCopy": "Open your hand to inspect each card’s effects and available targets.",
     "quick": "Quick reference",
     "noPrefs": "No match preferences available.",
+    "conquest": "When a rival falls after Drop In, you may be offered a position swap. Accepting uses your normal movement. Direct attack cards in R1 cannot reduce a rival below 1 energy.",
     "learn": "How to play",
     "catalog": "Card library",
     "intro": "You control one surfer. Move across the sea toward the beach while managing energy, avoiding hazards and competing with other surfers.",
@@ -114,7 +115,7 @@ function RulesReference({ G }) {
         {page === 'learn' ? <div className="sk-rules-guide">
             <section><h3>{t('goal')}</h3><p>{t('intro')}</p><p><strong>{t(r1 && G.format === 'Dominion' ? 'dominion' : 'beach')}</strong></p></section>
             <section><h3>{t('setup')}</h3><p>{t('setupCopy')}</p>{r1 && <p>{t('roundOne')}</p>}</section>
-            <section><h3>{t('turn')}</h3><ol>{steps.map(([title,copy],i) => <li key={title}><strong>{t(title)}</strong><p>{t(copy)}</p>{i===1 && r1 && <p className="sk-rules-example">{t('diceExample')}</p>}</li>)}</ol></section>
+            <section><h3>{t('turn')}</h3><ol>{steps.map(([title,copy],i) => <li key={title}><strong>{t(title)}</strong><p>{t(copy)}</p>{i===1 && r1 && <><p className="sk-rules-example">{t('diceExample')}</p><p>{t('conquest')}</p></>}</li>)}</ol></section>
             <section><h3>{t('energy')}</h3><p>{t('energyCap',{cap:editionEnergyCap(G||{})})} {t('fallen')}</p>{r1 && <p>{t('r1Recover')}</p>}</section>
         </div> : <div className="sk-rules-library">
             <p>{t('catalogIntro')}</p>

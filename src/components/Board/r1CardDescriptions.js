@@ -1,3 +1,5 @@
+import intl from 'react-intl-universal'
+
 // Shared edition-aware effect descriptions; no legality or command logic.
 const descriptions = {
     'Energy x2': 'Gain 2 energy (max 5).',
@@ -25,6 +27,10 @@ const adaptiveDescriptions = {
 const movementCardNote = 'Uses all normal movement. Unavailable after a conquest swap.'
 const movementCardNames = ['Jumping', 'Surf Current', 'Change']
 export const describeR1Card = (G, name) => {
-    const description = (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
-    return movementCardNames.includes(name) ? description + ' ' + movementCardNote : description
+    const dynamic = Boolean(G?.boardSize && adaptiveDescriptions[name])
+    const fallback = dynamic ? adaptiveDescriptions[name] : descriptions[name]
+    if (!fallback) return undefined
+    const key = 'ui.card.effect.' + (dynamic ? 'dynamic' : 'r1') + '.' + name.toLowerCase().replace(/ /g,'_')
+    const description = intl.get(key).d(fallback)
+    return movementCardNames.includes(name) ? description + ' ' + intl.get('ui.card.effect.movementNote').d(movementCardNote) : description
 }
