@@ -403,7 +403,12 @@ async function main() {
             const width = await avatar.evaluate(el => el.getBoundingClientRect().width)
             if (viewport.width === 2560) { largePortrait = width; assert.ok(width >= 85) }
             else assert.ok(width < largePortrait)
-            assert.equal(await roster.locator('.sk-roster-utility-row').evaluate(el => getComputedStyle(el).justifyContent),'flex-start')
+            const alignment = await roster.locator('.sk-roster-utility-row').evaluate(el => {
+                const row = el.getBoundingClientRect()
+                const first = el.querySelector('button').getBoundingClientRect()
+                return Math.abs(first.left - row.left)
+            })
+            assert.ok(alignment <= 2, 'Utility buttons start at the left edge: ' + alignment)
             await settings.click()
             assert.ok(await frame.getByRole('button',{name:'Refresh match'}).isEnabled())
             assert.ok(await frame.getByRole('button',{name:'Back to online profile'}).isEnabled())
