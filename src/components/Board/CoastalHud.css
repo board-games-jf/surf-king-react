@@ -1099,11 +1099,12 @@
 /* Approved portrait roster: fixed seat art, dynamic resources and state. */
 .sk-next-match .surf-match .sk-player-hud-roster {
     --sk-portrait-size:64px; --sk-strip-height:51px; --sk-strip-ink:#fff3d7;
-    width:min(176px,28vw);gap:7px;
+    --sk-roster-width:176px;
+    width:min(var(--sk-roster-width),28vw);gap:7px;
 }
 .sk-next-match .surf-match .sk-roster-utilities[hidden] {display:block;position:relative;pointer-events:auto;flex:0 0 auto;z-index:3;}
-.sk-next-match .surf-match .sk-roster-utility-row {display:flex;gap:8px;justify-content:center;}
-.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row {display:flex;gap:8px;justify-content:flex-start;}
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility {
     display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;padding:6px;border-radius:50%;
     background:linear-gradient(#19515b,#062a35);color:#fff1d2;border:3px solid #fff0cf;
     box-shadow:0 2px 3px #001c2e70,inset 0 1px 2px #70b1b2;cursor:pointer;
@@ -1211,13 +1212,13 @@
     .sk-next-match .surf-match .r1-player-badge .sk-player-number {width:19px;height:19px;font-size:12px;}
     .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy {left:16px;}
     .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .sk-roster-you {font-size:7px;padding:2px 4px;}
-    .sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {width:32px;height:32px;padding:5px;}
+    .sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility {width:32px;height:32px;padding:5px;}
 }
 @media (max-width:800px) and (orientation:portrait) {
     .sk-next-match .surf-match .sk-player-hud-roster {width:100%;}
     .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {grid-template-columns:repeat(2,minmax(0,85px)) 1fr;}
     .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {grid-column:1/-1;}
-    .sk-next-match .surf-match .sk-roster-utility-row {justify-content:flex-start;}
+    .sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row {justify-content:flex-start;}
     .sk-next-match .surf-match .sk-player-hud-roster .r1-round-order {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
@@ -1287,13 +1288,13 @@
     border-color:var(--sk-next-danger);box-shadow:0 0 0 1px var(--sk-next-danger),0 3px 5px var(--sk-strip-shadow);
 }
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible {outline-color:var(--sk-next-focus);}
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
+.sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-roster-utility-panel {
     color:var(--sk-next-text);background:var(--sk-next-surface);border-color:var(--sk-next-edge);
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button:not(.r1-close-button, .r1-card-view, .sk-card-compact) {
+.sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-roster-utility-panel button:not(.r1-close-button, .r1-card-view, .sk-card-compact) {
     background:var(--sk-next-raised);color:var(--sk-next-text);border-color:var(--sk-next-edge);
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button[aria-pressed='true']:not(.r1-card-view, .sk-card-compact) {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
+.sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-roster-utility-panel button[aria-pressed='true']:not(.r1-card-view, .sk-card-compact) {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
 @media (max-width:800px) and (orientation:portrait) {
     .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {grid-template-columns:repeat(2,minmax(0,85px));}
 }
@@ -1419,7 +1420,7 @@
 }
 
 /* Match utilities share the circular map rail material and semantic states. */
-.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility {
     width:44px;height:44px;min-width:44px;padding:9px;
     color:var(--sk-next-text);border:2px solid var(--sk-next-edge);
     background-color:var(--sk-next-raised);
@@ -1427,18 +1428,18 @@
     box-shadow:inset 0 1px 1px var(--sk-next-surface),0 3px 0 var(--sk-next-edge),0 4px 5px var(--sk-next-depth);
     transition:background-color 130ms ease-out,border-color 130ms ease-out,box-shadow 130ms ease-out;
 }
-.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:hover {
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility:hover {
     color:var(--sk-next-action);border-color:var(--sk-next-selected-edge);
 }
-.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility[aria-expanded='true'],
-.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:active {
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility[aria-expanded='true'],
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility:active {
     background:var(--sk-next-selection);color:var(--sk-next-action);border-color:var(--sk-next-selected-edge);
     box-shadow:inset 0 2px 3px var(--sk-next-depth);
 }
-.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:focus-visible {
+.sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility:focus-visible {
     outline:2px solid var(--sk-next-focus);outline-offset:3px;
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
+.sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-roster-utility-panel {
     width:min(320px,calc(100vw - 24px));max-height:min(65dvh,520px);overflow:auto;
     padding:12px;font-size:13px;
 }
@@ -1454,7 +1455,7 @@
 .sk-match-rules dd {margin:0 0 8px;line-height:1.45;overflow-wrap:anywhere;}
 .sk-match-rule-edition {color:var(--sk-next-muted);}
 @media (prefers-reduced-motion:reduce) {
-    .sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {transition:none;}
+    .sk-next-match :is(.surf-match,.sk-online-result-utilities) .sk-roster-utility-row .sk-roster-utility {transition:none;}
 }
 
 /* Recovery fills the measured rail band with the original thumbnail art.
@@ -1501,3 +1502,53 @@
 }
 
 
+
+/* Grow the existing HUD by its own proportions, constrained by both axes.
+   Small/short layouts keep the existing compact roster and disclosure. */
+@media (min-width:801px) and (min-height:521px) {
+    .sk-next-match .surf-match .sk-player-hud-roster {
+        --sk-portrait-size:clamp(64px,min(4.5vw,7.2dvh),96px);
+        --sk-strip-height:calc(var(--sk-portrait-size) * .8);
+        --sk-roster-width:clamp(176px,min(12.3vw,19.5dvh),264px);
+        gap:calc(var(--sk-portrait-size) * .11);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header,
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {gap:calc(var(--sk-portrait-size) * .094);}
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-round-order {gap:calc(var(--sk-portrait-size) * .08);}
+    .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+        --sk-avatar-marker-size:calc(var(--sk-portrait-size) * .297);
+        --sk-strip-end-padding:calc(var(--sk-portrait-size) * .219);
+        column-gap:calc(var(--sk-portrait-size) * .125);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.sk-energy-meter,.r1-sidebar-hand-count) {
+        font-size:calc(var(--sk-portrait-size) * .266);gap:calc(var(--sk-portrait-size) * .094);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.sk-energy-meter,.r1-sidebar-hand-count) > .r1-feedback-icon {
+        width:calc(var(--sk-portrait-size) * .266);height:calc(var(--sk-portrait-size) * .266);flex-basis:calc(var(--sk-portrait-size) * .266);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-player-number {
+        width:calc(var(--sk-portrait-size) * .375);height:calc(var(--sk-portrait-size) * .375);font-size:calc(var(--sk-portrait-size) * .25);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .sk-roster-you {
+        font-size:calc(var(--sk-portrait-size) * .141);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status :is(.r1-hud-brand,.sk-roster-toggle) {
+        min-height:calc(var(--sk-portrait-size) * .77);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .r1-round-heading > span:not(.r1-brand-wave),
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle strong > span:first-child {font-size:calc(var(--sk-portrait-size) * .156);}
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .r1-hud-brand .r1-round-heading > strong,
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle .sk-roster-count {font-size:calc(var(--sk-portrait-size) * .36);}
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle .sk-roster-players-icon {
+        width:calc(var(--sk-portrait-size) * .297);height:calc(var(--sk-portrait-size) * .297);flex-basis:calc(var(--sk-portrait-size) * .297);
+    }
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-row .sk-roster-utility {
+        width:clamp(44px,calc(var(--sk-portrait-size) * .6875),60px);
+        height:clamp(44px,calc(var(--sk-portrait-size) * .6875),60px);
+    }
+}
+.sk-next-match .sk-hud-feedback > .sk-next-notice {max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+.sk-next-match .sk-online-match-actions .sk-next-action:disabled {opacity:.55;cursor:not-allowed;}
+.sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-online-match-actions .sk-next-action--danger {
+    color:var(--sk-next-danger);border-color:var(--sk-next-danger);background:var(--sk-next-danger-bg);
+}
