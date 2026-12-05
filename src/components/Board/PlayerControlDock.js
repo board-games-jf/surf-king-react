@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailEnd } from './surfboardGeometry'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
@@ -191,8 +191,11 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
             })
             const hasContextActions = actionRow?.querySelector('.r1-turn-guidance:not(:empty)') ||
                 (!(aligned && clear) && actionRow?.querySelector('.r1-recovery-actions'))
-            const bend = Math.min(height * .36, 30) / 2
-            const tailEnd = tail ? tailRight + gap / 2 - (hasContextActions ? Math.max(0, bend - gap / 2) : 0) : 0
+            const firstCommandLeft = aligned && clear && visible.length
+                ? visible[0].getBoundingClientRect().left - left : null
+            const tailEnd = tail ? surfboardTailEnd({
+                tailRight, gap, height, firstCommandLeft, hasContextActions,
+            }) : 0
             const commands = aligned && clear ? visible.map(button => {
                 const rect = button.getBoundingClientRect()
                 return {

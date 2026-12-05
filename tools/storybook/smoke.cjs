@@ -1473,6 +1473,22 @@ async function main() {
                 ['light', { width: 390, height: 844 }], ['dark', { width: 390, height: 844 }],
                 ['light', { width: 1440, height: 900 }], ['dark', { width: 1440, height: 900 }],
             ]) {
+                await open('Components/Match/Surfboard HUD', 'Attack / before first roll (R1)', viewport, async page => {
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    await dock.getByRole('button', { name: 'Drop In', exact: true }).waitFor()
+                    assert.equal(await dock.getByRole('button', { name: 'Dice result', exact: true }).count(), 0)
+                    await dock.locator('.r1-select-hex').waitFor()
+                    const tail = dock.locator('.sk-surfboard-tail-cap')
+                    const attack = dock.locator('.sk-surfboard-command-cap[data-command="attack"]')
+                    // Narrow layouts may legitimately fall back to individual controls.
+                    if (viewport.width >= 600) await attack.waitFor({ state: 'attached' })
+                    if (await attack.count()) {
+                        assert.equal(await tail.getAttribute('data-band-end'), await attack.getAttribute('data-band-start'),
+                            'Cards and Attack must share a seam when no Dice result exists')
+                    }
+                    assert.equal(await dock.locator('.sk-surfboard-command-cap[data-command="dice"]').count(), 0)
+                    await dock.locator('.sk-surfboard-core').screenshot({ path: path.join(output, 'attack-before-dice-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled' })
+                }, { edition, theme })
                 await open('Components/Match/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
