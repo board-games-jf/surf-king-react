@@ -105,7 +105,7 @@ The official CC0 pack covers both male and female base characters. No additional
 For each external source or asset, record: provider, direct source URL, date accessed, license, redistribution restrictions, attribution, and verification method. Unverified sources must remain clearly labeled.
 
 ## R1 original card art (Issue #44)
-- 16 individual 304×304 WebP crops from the ChatGPT-generated original 4×4 tropical cartoon art sheet (2026-11-24, owner-approved). Exact bytes are preserved from the review package; `scripts/validate-r1-card-art.cjs` pins the Git blob hashes. Files live in `src/assets/cards/r1/`. No third-party reference image was imported into this generated sheet. Independent rights review remains pending before public distribution. Art carries no effect values or labels; legacy assets and 3D geometry are not replaced. Shark is used in R1 terrain inspection; the common back is reserved for future review.
+- 16 individual 304×304 WebP crops from the ChatGPT-generated original 4×4 tropical cartoon art sheet (2026-11-24, owner-approved). Exact bytes are preserved from the review package; `scripts/validate-r1-card-art.cjs` pins the Git blob hashes. Files live in `src/assets/cards/r1/`. No third-party reference image was imported into this generated sheet. Independent rights review remains pending before public distribution. Art carries no effect values or labels; legacy assets and 3D geometry are not replaced. Shark is used in R1 terrain inspection; the original square back remains the brand mark after the new reverse was approved (see below).
 
 ## Historical card artwork concepts (Issue #44)
 - ChatGPT-generated concept references from 2026-11-24: Shark / Hang loose / Big wave triptych (approved overall tropical cartoon direction) and the exploratory compact legacy-card mockup. They are not production assets, and the mockup's example effects/costs are not authoritative. Concept binaries are not archived in the repository. The native SVG trial was rejected for insufficient visual quality; the later owner-approved R1 WebP set is the integrated artwork documented above (SK-DEC-045).
@@ -113,3 +113,42 @@ For each external source or asset, record: provider, direct source URL, date acc
 ## Experimental derived finger preview (#121)
 
 The owner approved exploring finger articulation on the existing approved athlete assets without replacing their geometry or textures. The creator-only candidate derives bones and skin weights in memory from the loaded source mesh and original bind transforms; it does not alter the hash-pinned source GLBs or redistribute derivative binary files. Five-branch inference can reject fused or ambiguous fingers. No actual hand mesh/gesture acceptance has been recorded yet; the source assets retain their documented 24-joint rigs.
+
+## Recovery visual-only card (PR #199)
+
+- Source: owner-approved ChatGPT-generated female Recovery full-card concept, 2026-12-04, generation `9ba29324-9643-4d55-99a5-58205f1b82dd`. The 720×710 WebP `src/assets/cards/r1/recovery.webp` is cropped from that concept, with the baked corner removed by local sky-color restoration and the name/energy/footer omitted. No character regeneration. Git blob `7dc17cef061d2b91afd790df1a8a988b425665a2`. The face is presentation-only; the free recovery command is not a deck entry. Minor local retouching of sky may require rendered visual review.
+
+## Approved full-card reverse (PR #199)
+
+- Source: owner-approved ChatGPT-generated crown-and-wave reverse, 2026-12-04, generation `f44bee4b-02dd-4a73-aec8-3b5128ae0255`. Cropped the outer ivory rim and resized to 750×1050 WebP, `src/assets/cards/r1/cardback-full.webp`, Git blob `e8a07ccfea10a600cade0a8b941b178b246a3a3e`. Shared by full/compact backs, inventory, 2D deck/reshuffle and 3D deck texture. Original square `cardback.webp` retained as brand artwork. Both new assets are hash-pinned; no external reference images added.
+
+## Drop In command artwork (PR #199)
+
+- Source: owner-approved ChatGPT-generated Surf King HUD concept, 2026-12-04, generation `d191d1df-77b8-44d4-94c7-90ca6d12b43f` (2172×724). Direct interior crop of the red wave segment, source rectangle (1102, 232) to (1600, 564), converted to 498×332 WebP, 25,912 bytes; Git blob `a062b5be14336d35d9d3c577a62ac2e4f2987c01`. No regeneration, drawing, baked frame or geometric stretching. This replaces the earlier 139×144 owner-supplied screenshot crop. Used by the same existing Attack command and SVG rail; the right-aligned cover crop preserves the wave curl in the narrower real command. The semantic category SVG, other commands and surfboard geometry remain unchanged.
+
+
+### Surfboard command reference (PR #199)
+
+- Source: owner-approved generated concept a2aacf99-006a-41f2-a959-331838531561, 1672×941, 2026-12-04. The inventory depiction is explicitly excluded. Direct local extraction, no additional generated artwork: sample the red face row by row to exclude curved external frame and resize to 180×120 WebP; crop the actual die silhouette and mask the background, resize to 80×85 transparent WebP. Preserve the prior approved attack-command.webp and all existing card art. These optimized review assets are not full-resolution originals; verify quality at intended sizes before adoption. Git blobs: attack-command-reference.webp `5b5b3044cd103b8923610b7ffd283dbd6f71d846`; dice-command-reference.webp `38b836f679ff79a5ae9f9dd63c4acb75b78383dd`. Use only decorative command assets; actual card count, interactions and dice outcomes remain live.
+
+The painted die is retained; the shared SurfboardDiceIcon adds three semantic pip shapes over the source to correct the visible adjacent faces to 4/2/6. The underlying WebP and its pinned hash remain unchanged. The icon is decorative and never represents a rolled result.
+
+### Player HUD portrait reference
+
+Owner-approved generated concept e3fa2ed4, 2026-12-04, supplied again as `player-hud-referencia-aprovada.png` (357×833). Crop the four portrait interiors in seat order (1 yellow, 2 coral, 3 turquoise, 4 blue), resize each to 56×56, assemble 224×56 WebP. Pinned Git blob `989f003b72351605923e133f86fe4a93b808ad5d`. Illustrative seat art only; not a player identity or customized athlete representation. Numbers and resources are rendered dynamically. Additional seats retain numbered fallback; high-resolution and appearance mapping remain pending review.
+
+
+## Painted inventory-tail material (PR #199)
+
+- Source: owner-approved ChatGPT-generated artwork, generation `6faa53e3-8733-4c3b-84b8-5964f0cbb087`, 2026-12-05. Original 1536×1024 PNG, approved before integration.
+- Asset: `src/assets/cards/r1/surfboard-inventory-tail.webp`, direct Lanczos resize to 384×256, WebP quality 80; no redraw, recoloring, labels, icons or alterations to the illustration. Git blob `2e5fbc098ddd94081ea0447d93a4dded83a11bfa`; SHA-256 `f6063b2559dfd6401d9e4d59a303ffce7923cf148087037d2f2bafa720391470`.
+- Placement: preserve source ratio and focal notch; clip to the existing rail and measured inventory band. Extend wider bands using one non-repeating crop of the rightmost straight material. The wood boundary is a clip traced from the source pixels (warm red/blue separation); fixed artwork and its shading layer remain registered, with no new artwork or displacement. Rendered review pending.
+
+
+### Superseding inventory concept (PR #199)
+
+- Owner approved generated concept `fec4ba59-bfef-49d1-a85f-ba67e193868a` on 2026-12-05 (narrower keycap with contour-following shadow). This is the new visual target, not yet an integrated asset. Preserve dynamic icon/count separately; derived artwork and rendered evidence pending. The owner later restored the original inventory rail keycap from `92d014cf`; this concept and the older `surfboard-inventory-tail.webp` are historical references only, not active inventory assets.
+
+- Movement material: `src/assets/cards/r1/surfboard-wood-material.webp`, direct crop (505,265)-(940,348) of the approved 1447×1087 PNG from generation `fec4ba59-bfef-49d1-a85f-ba67e193868a`, resized to 300×57 WebP quality 84, verified blob `5ba5b62d8859e99d7c46bef16da6ab85d0053c7d`. No icon or count included. Shared movement guidance uses this crop without tiling or aspect distortion; the inventory-specific redesign was superseded by the restoration of `92d014cf`.
+
+- Inventory rollback: original shared ivory rail material restored from `92d014cf`; the historical painted-tail WebP is no longer imported by the HUD. Movement material remains active.

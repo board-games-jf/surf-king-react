@@ -54,3 +54,39 @@ test('hover, keyboard focus and reopening inspect without retaining stale detail
     fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
     expect(screen.queryByRole('status', { name: 'Card information' })).not.toBeInTheDocument()
 })
+
+
+test('empty read-only hand cannot open and becomes available when a card arrives', () => {
+    const state = { players: { 0: { cards: [{ Name: 'Stone' }] }, 1: { cards: [] } } }
+    function EmptyFrame() {
+        const hand = useViewerHand(state, { currentPlayer: '0' }, undefined, 1, false, false, true)
+        return <><ViewerHand hand={hand}/><ViewerHandToggle hand={hand} cap={5}/></>
+    }
+    const { rerender } = render(<EmptyFrame/>)
+    const toggle = screen.getByRole('button', { name: 'Show cards' })
+    expect(toggle).toBeDisabled()
+    expect(toggle).toHaveTextContent('0/5')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
+    state.players[1].cards = [{ Name: 'Amulet' }]
+    rerender(<EmptyFrame/>)
+    expect(screen.getByRole('button', { name: /^(Show|Hide) cards$/ })).toBeEnabled()
+    state.players[1].cards = []
+    rerender(<EmptyFrame/>)
+    expect(screen.getByRole('button', { name: 'Show cards' })).toBeDisabled()
+    expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
+})
+
+
+test('compact inventory shows only the count and retains disclosure semantics', () => {
+    const hand = { readOnly: true, player: { cards: [{ Name: 'Stone' }, { Name: 'Amulet' }] }, open: false, toggle: jest.fn() }
+    const { rerender } = render(<ViewerHandToggle hand={hand} cap={5} compact/>)
+    const toggle = screen.getByRole('button', { name: 'Show cards' })
+    expect(toggle.querySelector('.r1-hand-count')).toHaveTextContent(/^2$/)
+    expect(toggle.querySelector(':scope > svg')).toBeNull()
+    fireEvent.click(toggle)
+    expect(hand.toggle).toHaveBeenCalledTimes(1)
+    rerender(<ViewerHandToggle hand={{ ...hand, open: true }} cap={5} compact/>)
+    expect(screen.getByRole('button', { name: 'Hide cards' })).toHaveAttribute('aria-expanded', 'true')
+})

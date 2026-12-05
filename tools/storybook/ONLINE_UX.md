@@ -1,6 +1,8 @@
-# Online UX review (#140)
+# Legacy online UX review (#140)
 
-Open **Online / UX Preview** in the existing local Storybook (`npm run storybook` after installing the existing dependencies). This catalog is independent of the production route and the playable local match stories.
+Historical comparison only. The current UX/UI reference is [the current Storybook catalog](README.md), with unified Play, direct Google/Guest entry and the private room.
+
+Open **Legacy / Online** in the existing local Storybook (`npm run storybook` after installing the existing dependencies). This catalog is independent of the production route and the playable local match stories.
 
 The 16 stories cover Google/Guest entry, nickname and retained-browser warning, online menu with/without unfinished matches, private friends entry, shared Friends and solo match setup, host/member/host-changed lobby, resume (multiple/empty/Guest), reconnecting, reauthentication and unavailable guest session.
 

@@ -1,10 +1,12 @@
 import { hexNumber } from '../../map/layout/hexNumber'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
+import intl from 'react-intl-universal'
+import { surfboardDisclosure } from './surfboardPresentation'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
-import PlayerHud from './PlayerHud'
-import PlayerControlDock from './PlayerControlDock'
+import MatchHud from './MatchHud'
+import PlayerControlDock, { useSurfboardHud } from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
 import useNewCards from './useNewCards'
@@ -17,8 +19,9 @@ import {
     DROP_IN_RANGE,
     r1AttackUnavailableReason,
     r1MaxAttackDice,
+    MAX_ENERGY,
 } from '../../game/r1/SurfKingR1'
-import { HexBadge, CardEffects, FeedbackIcon } from './r1FeedbackVisuals'
+import { HexBadge, CardEffects, FeedbackIcon, VisualCardExplanation, VisualReason, visualText } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
 import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
@@ -27,69 +30,24 @@ import { getDropInAdvantage } from './r1DropInOdds'
 import RoundStatus from './RoundStatus'
 import HexInspectionBody from './HexInspectionBody'
 import EnergyMeter from './EnergyMeter'
+import HandInventoryIcon from './HandInventoryIcon'
 import { getCardRailState, CARD_RAIL_LABELS } from './r1HudState'
 import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
 import { getTargetHighlightStyle } from '../../map/contract/targetHighlight'
 import R1Card from './R1Card'
-import cardBack from '../../assets/cards/r1/cardback.webp'
+import R1CardBadges from './R1CardBadges'
+import { describeR1Card as describeCard } from './r1CardDescriptions'
+import cardBack from '../../assets/cards/r1/cardback-full.webp'
+import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
+import SurfboardDiceIcon from './SurfboardDiceIcon'
+import DiceFace from './DiceFace'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
-
-const descriptions = {
-    'Energy x2': 'Gain 2 energy (max 5).',
-    Coconut: 'Gain 1 energy before terrain on every movement this turn (max 5), including Cyclone redirects and conquests.',
-    'Lifeguard float': 'Recover with 3 energy.',
-    'Big wave': 'Opponent within 2 hexes loses up to 2 energy (minimum 1 remaining).',
-    Sunburn: 'Opponent within 3 hexes loses 1 energy (minimum 1 remaining).',
-    Stone: 'Place within 3 hexes; the surfer who first enters normally loses 1 energy and Stone is removed.',
-    Tsunami: 'Opponent within 1 hex loses up to 3 energy (minimum 1 remaining).',
-    Storm: 'Place within 2 hexes; entry costs 1 energy.',
-    Cyclone: 'Place within 2 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
-    Island: 'Place within 2 hexes; every ordinary entry restores 2 energy; Island stays in place.',
-    Jumping: 'Land on an adjacent hazard, stay there and ignore its effect.',
-    Amulet: 'Protect against opponent attacks and Change until your next turn.',
-    Change: 'Swap positions with an unprotected standing opponent within 2 hexes. Unlike a Drop In conquest, this card ends your turn.',
-    'Hang loose': 'Block Drop In until your next turn; attack cards and Change still apply.',
-    'Surf Current': 'Move two legal steps. Once played, only movement is allowed until both steps are complete. Stop early only on reaching the beach or falling; draw only once if upright.',
-}
-
-const adaptiveDescriptions = {
-    'Big wave': 'Opponent within 3 hexes loses up to 2 energy (minimum 1 remaining).',
-    Sunburn: 'Opponent within 4 hexes loses 1 energy (minimum 1 remaining).',
-    Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',
-    'Hang loose': 'Gain 1 energy (max 5) and block Drop In until your next turn; attack cards and Change still apply.',
-}
-const movementCardNote = 'Uses all normal movement. Unavailable after a conquest swap.'
-const movementCardNames = ['Jumping', 'Surf Current', 'Change']
-const describeCard = (G, name) => {
-    const description = (G?.boardSize && adaptiveDescriptions[name]) || descriptions[name]
-    return movementCardNames.includes(name) ? description + ' ' + movementCardNote : description
-}
 
 export { r1SelectionTargets } from './r1TargetHighlight'
 
 export { default as PlayerIcon } from './PlayerIcon'
 
-const DIE_PIPS = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8],
-}
-
-function DiceFace({ value, lost }) {
-    return (
-        <span className="r1-die" data-lost={lost} data-empty={value == null} aria-hidden="true">
-            {value == null
-                ? '–'
-                : Array.from({ length: 9 }, (_, index) => (
-                      <i key={index} className="r1-die-pip" data-visible={DIE_PIPS[value]?.includes(index) || false} />
-                  ))}
-        </span>
-    )
-}
 
 function getDropResultPresentation(result, players) {
     if (!result || !Number.isInteger(result.attackerLoss) || !Number.isInteger(result.defenderLoss))
@@ -193,7 +151,7 @@ function DropResultDice({ result, players, attackDice, defenseDice, revealFall }
                                     <span className="r1-dice-role" aria-hidden="true">
                                         {role}
                                     </span>
-                                    <EnergyMeter energy={energy} lost={loss} />
+                                    <EnergyMeter energy={energy} cap={MAX_ENERGY} lost={loss} />
                                 </div>
                             )}
                             {hasLoss && (
@@ -238,6 +196,7 @@ function DropResultDice({ result, players, attackDice, defenseDice, revealFall }
 
 // One card panel owns the effect, next action, and optional target shortcuts.
 function CardContextPanel({ G, card, feedback, selected, closable, nextAction, canConfirm, onConfirm, targetButtons, playerTargets, onClose }) {
+    const visual = useSurfboardHud()
     const compactPlacement = selected && feedback.kind === 'placement'
     const jumpEndsTurn = feedback.kind === 'jump'
     const placementNotes = {
@@ -247,7 +206,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
         Island: 'Stays in place; restores energy on ordinary entry.',
     }
     return (
-        <div className="r1-card-detail r1-glass" data-selected={selected} data-closable={closable} aria-label="Card information" aria-live="polite"
+        <div className="r1-card-detail r1-glass" data-selected={selected} data-closable={closable} data-visual-layout={visual || undefined} aria-label="Card information" aria-live="polite"
             onKeyDown={(event) => {
                 if (closable && event.key === 'Escape') {
                     event.stopPropagation()
@@ -259,20 +218,22 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 <div className="r1-inspection-heading">
                     <strong>{card.Name}</strong>
                     <span className="r1-card-availability" data-playable={feedback.playable}
-                        role="img" aria-label={feedback.playable ? 'Available' : 'Unavailable'}>
+                        role="img" aria-label={visual ? visualText(feedback.playable?'available':'unavailable') : feedback.playable ? 'Available' : 'Unavailable'}>
                         <FeedbackIcon kind={feedback.playable ? 'active' : 'lock'} />
                     </span>
                 </div>
-                {compactPlacement && <CardEffects name={card.Name} G={G} />}
-                <p className="r1-card-description">
-                    {compactPlacement ? placementNotes[card.Name] || describeCard(G, card.Name) : describeCard(G, card.Name)}
-                </p>
-                {jumpEndsTurn && (!selected || !feedback.playable) && (
+                {visual ? <VisualCardExplanation G={G} name={card.Name} description={describeCard(G,card.Name)} energyChange={feedback.energyChange}/> : <>
+                    {compactPlacement && <CardEffects name={card.Name} G={G} />}
+                    <p className="r1-card-description">
+                        {compactPlacement ? placementNotes[card.Name] || describeCard(G, card.Name) : describeCard(G, card.Name)}
+                    </p>
+                </>}
+                {!visual && jumpEndsTurn && (!selected || !feedback.playable) && (
                     <span className="r1-card-turn-ending">
                         <FeedbackIcon kind="clock" /> Playing this card ends your turn.
                     </span>
                 )}
-                {feedback.reason && (
+                {feedback.reason && (visual ? <VisualReason reason={feedback.reason}/> :
                     <span className="r1-blocked-reason">
                         <FeedbackIcon kind="blocked" />
                         {feedback.reason}
@@ -280,11 +241,11 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 )}
                 {feedback.playable && (
                     <div className="r1-card-guidance">
-                        {['Energy x2', 'Lifeguard float', 'Coconut'].includes(card.Name) && (
+                        {!visual && ['Energy x2', 'Lifeguard float'].includes(card.Name) && (
                             <span className="r1-card-target-count">Your energy: {feedback.action}</span>
                         )}
                         {canConfirm ? (
-                            <button type="button" className="r1-confirm-card" onClick={onConfirm}>Use card</button>
+                            <button type="button" className="r1-confirm-card" onClick={onConfirm}>{visual ? visualText('useCard') : 'Use card'}</button>
                         ) : (
                             <span className="r1-card-next-action" data-turn-ending={selected && jumpEndsTurn}>
                                 <FeedbackIcon kind={selected && jumpEndsTurn ? 'clock' : 'move'} />
@@ -296,7 +257,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 {targetButtons && (playerTargets ? targetButtons : (
                     <details className="r1-card-hex-picker">
                         <summary className="sk-chevron-summary" aria-label="Choose target hex by number">
-                            <FeedbackIcon kind="range" />
+                            <FeedbackIcon kind="hex" />
                             <span>Hex list</span>
                             <span className="r1-card-hex-count">{feedback.targets.length}</span>
                             <Chevron />
@@ -341,18 +302,29 @@ export default function R1Controls({
     controllers,
     mobileEventFeedback,
     viewerPlayerId,
+    initialHandOpen,
+    initialInspectionIndex,
+    initialDiceOpen,
+    showMatchChrome = true,
+    viewSettings,
 }) {
-    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked)
+    const surfboard = useSurfboardHud()
+    const dockDescriptionId = useId()
+    const viewerHand = useViewerHand(G, ctx, controllers, viewerPlayerId, botTurn, actionsLocked, initialHandOpen === true)
     const newCards = useNewCards(G.players)
     const humanActionsBlocked = !viewerHand.canAct
     const player = G.players[ctx.currentPlayer]
     const hand = player
     const targets = r1SelectionTargets(G, ctx, selection)
+    // Targeting changes the contextual panel, not the available dock slots.
+    const dropOverlay = surfboard && selection?.kind === 'drop'
+    const finishTargets = dropOverlay ? r1SelectionTargets(G, ctx, null) : targets
     const highlight = targetHighlight || getR1TargetHighlight(G, ctx, selection)
     const highlightStyle = getTargetHighlightStyle(highlight.kind)
     const playerTargets = r1SelectionPlayerTargets(G, ctx, selection)
     const dropTargets = r1DropPlayerTargets(G, ctx)
     const dropReason = r1AttackUnavailableReason(G, ctx, DROP_IN_RANGE, dropTargets)
+    const dropDisabled = !!dropReason || (!!selection && selection.kind !== 'drop')
     const maxAttackDice = r1MaxAttackDice(player.energy)
     const selectedDefender =
         selection?.kind === 'drop' && selection.targetPlayerId !== undefined
@@ -382,7 +354,7 @@ export default function R1Controls({
     const canPass =
         conquered ||
         G.currentMove === 'use_card' ||
-        (G.currentMove === 'maneuver' && targets.length === 0)
+        (G.currentMove === 'maneuver' && finishTargets.length === 0)
     const winner = G.winner !== null ? G.players[G.winner] : null
     const [dismissedMessage, setDismissedMessage] = useState(null)
     useEffect(() => {
@@ -391,7 +363,6 @@ export default function R1Controls({
         const timer = setTimeout(() => setDismissedMessage(G.message), 3500)
         return () => clearTimeout(timer)
     }, [G.message, G.turn])
-    const [dismissedDice, setDismissedDice] = useState(null)
     const [repeatDice, setRepeatDice] = useState(null)
     const repeatCount = Math.min(repeatDice ?? maxAttackDice, maxAttackDice)
     const diceKey =
@@ -399,11 +370,35 @@ export default function R1Controls({
             ? ['roll', G.turn, ctx.currentPlayer, G.dropResult.id, G.dropResult.attackerId, G.dropResult.defenderId,
                 G.atkDices.join(','), G.defDices.join(','), G.dropResult.attackerLoss, G.dropResult.defenderLoss].join(':')
             : ['legacy', G.turn, ctx.currentPlayer, G.atkDices.join(','), G.defDices.join(',')].join(':')
+    const [dismissedDice, setDismissedDice] = useState(initialDiceOpen === false ? diceKey : null)
     const hasDice = G.atkDices.length > 0
-    const showDice = hasDice && dismissedDice !== diceKey
+    const [handHidden, setHandHidden] = useState(initialHandOpen === false)
+    const panel = surfboard ? surfboardDisclosure({
+        rolling: rollingDrop, mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
+        result: hasDice && dismissedDice !== diceKey,
+        cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
+    }) : null
+    // Card selection belongs to the hand disclosure; only other selections
+    // (notably Drop In) replace it with a different contextual panel.
+    const cardSelectionPanel = surfboard && panel === 'selection' && !!selectedCard
+    const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
     const reopenAvailable = canReopenDice(
-        hasDice && !!G.dropResult, showDice, rollingDrop, selection, G.dropResult?.attackerId, ctx.currentPlayer
+        hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop, dropOverlay ? null : selection, G.dropResult?.attackerId, ctx.currentPlayer
     )
+    const closeViewerHand = viewerHand.close
+    useEffect(() => {
+        if (!surfboard || cardSelectionPanel || !['rolling', 'decision', 'selection', 'result'].includes(panel)) return
+        setHandHidden(true)
+        closeViewerHand()
+    }, [surfboard, panel, cardSelectionPanel, closeViewerHand])
+    const displayedViewerHand = surfboard ? {
+        ...viewerHand, open: panel === 'cards' && viewerHand.open,
+        toggle: () => {
+            if (rollingDrop || swapChoice) return
+            if (showDice) setDismissedDice(diceKey)
+            viewerHand.toggle()
+        },
+    } : viewerHand
     const [reopenedDice, setReopenedDice] = useState(null)
     const resultAttackerEnergy = G.players[G.dropResult?.attackerId]?.energy
     const resultDefenderEnergy = G.players[G.dropResult?.defenderId]?.energy
@@ -464,7 +459,6 @@ export default function R1Controls({
         receivedCard.playerId === Number(ctx.currentPlayer) &&
         receivedCard.rollId === G.dropResult?.id &&
         hand.cards.some((card) => card.id === receivedCard.id)
-    const [handHidden, setHandHidden] = useState(false)
     const [handOverrideKey, setHandOverrideKey] = useState(null)
     const handSuppressed = (rollingDrop || showDice || !!swapChoice) && handOverrideKey !== diceKey
     // Target selection temporarily hides the hand without changing the user's manual preference.
@@ -473,7 +467,9 @@ export default function R1Controls({
         : null
     const [cardHandOverrideKey, setCardHandOverrideKey] = useState(null)
     const cardHandSuppressed = targetedCardKey !== null && cardHandOverrideKey !== targetedCardKey
-    const handVisible = !handHidden && !handSuppressed && !cardHandSuppressed
+    const handVisible = surfboard
+        ? !humanActionsBlocked && !handHidden && (panel === 'cards' || cardSelectionPanel)
+        : !handHidden && !handSuppressed && !cardHandSuppressed
     useEffect(() => {
         if (targetedCardKey === null) setCardHandOverrideKey(null)
     }, [targetedCardKey])
@@ -502,7 +498,7 @@ export default function R1Controls({
         handVisible && inspection?.playerId === ctx.currentPlayer && inspection?.turn === G.turn
             ? hand.cards.find((card) => card.id === inspection.cardId)
             : null
-    const detailCard = inspected || selectedCard
+    const detailCard = surfboard && !['cards', 'selection'].includes(panel) ? null : inspected || selectedCard
     const detailIndex = detailCard ? hand.cards.indexOf(detailCard) : -1
     const feedback = getR1CardFeedback(G, ctx, detailIndex)
     const inspectingOther = !!selection && !!inspected && inspected.id !== selectedCard?.id
@@ -566,22 +562,36 @@ export default function R1Controls({
     const showFinishControl =
         !swapChoice &&
         (conquered ||
-            (G.currentMove === 'maneuver' && !targets.length) ||
+            (G.currentMove === 'maneuver' && !finishTargets.length) ||
             noMoveAvailable)
-    const finishButton = showFinishControl && (
+    const finishLabel = surfboard ? intl.get(moveLabel === 'End turn' ? 'ui.hud.endTurn' : 'ui.hud.continue').d(moveLabel) : moveLabel
+    const finishButton = showFinishControl && (!surfboard || (canPass && (!selection || dropOverlay) && !rollingDrop)) && (
         <button type="button" className="r1-move-button" disabled={!canPass || !!selection}
-            aria-label={moveLabel} onClick={() => { inspectCard(null); moves.pass() }}>
-            <span className="r1-board-action-icon"><FeedbackIcon kind="move"/></span>
-            <span className="r1-move-label">{moveLabel}</span>
+            aria-label={finishLabel} title={finishLabel} onClick={() => { inspectCard(null); moves.pass() }}>
+            <span className="r1-board-action-icon"><FeedbackIcon kind={surfboard && moveLabel === 'End turn' ? 'endTurn' : 'move'}/></span>
+            {!surfboard && <span className="r1-move-label">{finishLabel}</span>}
         </button>
     )
     const handToggle = (
         <button
             type="button"
             className="r1-hand-toggle"
+            disabled={surfboard && hand.cards.length === 0}
             data-card-state={cardRailState}
             onClick={() => {
                 inspectCard(null)
+                if (surfboard) {
+                    if (rollingDrop || swapChoice) return
+                    if (handVisible) {
+                        if (cardSelectionPanel) setSelection(null)
+                        setHandHidden(true)
+                    } else {
+                        if (selection) setSelection(null)
+                        setDismissedDice(diceKey)
+                        setHandHidden(false)
+                    }
+                    return
+                }
                 if (handSuppressed) {
                     setHandOverrideKey(diceKey)
                     setHandHidden(false)
@@ -593,28 +603,26 @@ export default function R1Controls({
             }}
             aria-expanded={handVisible}
             aria-label={handVisible ? 'Hide cards' : 'Show cards'}
-            aria-describedby="r1-hand-count-description"
+            aria-describedby={`r1-hand-count-description-${dockDescriptionId}`}
             title={handVisible ? 'Hide cards' : 'Show cards'}
         >
-            <span className="r1-hand-toggle-icon" aria-hidden="true">
-                <FeedbackIcon kind="cards" />
-            </span>
-            <span className="r1-rail-copy">
+            <HandInventoryIcon/>
+            {!surfboard && <span className="r1-rail-copy">
                 <strong>Cards</strong>
-            </span>
+            </span>}
             <span className="r1-hand-count" aria-hidden="true">
-                {hand.cards.length}/5
+                {hand.cards.length}{!surfboard && '/5'}
             </span>
             {cardRailState === 'used' && (
                 <span className="r1-card-used-check" aria-hidden="true">
                     <FeedbackIcon kind="check" />
                 </span>
             )}
-            <span id="r1-hand-count-description" className="r1-sr-only">
+            <span id={`r1-hand-count-description-${dockDescriptionId}`} className="r1-sr-only">
                 {hand.cards.length} of 5 cards in hand
                 {showTurnSteps || cardRailState === 'used' ? '; card ' + CARD_RAIL_LABELS[cardRailState].toLowerCase() : ''}
             </span>
-            <Chevron className="r1-hand-toggle-chevron" direction={handVisible ? 'down' : 'up'} />
+            {!surfboard && <Chevron className="r1-hand-toggle-chevron" direction={handVisible ? 'down' : 'up'} />}
         </button>
     )
     const handCard = (
@@ -642,22 +650,17 @@ export default function R1Controls({
                               key={id}
                               className="r1-drop-target-option"
                               aria-label={'Attack Player ' + (id + 1)}
-                              aria-describedby={'r1-drop-target-' + id}
+                              aria-describedby={'r1-drop-target-' + dockDescriptionId + '-' + id}
                               onClick={() => onTarget(G.players[id].cellPosition, id)}
                           >
                               <PlayerIcon playerId={id} variant="r1-hex-player-avatar" />
-                              <span className="r1-drop-target-energy" aria-hidden="true">
-                                  {Array.from({ length: 5 }, (_, i) => (
-                                      <span key={i} data-filled={i < G.players[id].energy}>
-                                          <FeedbackIcon kind="energy" />
-                                      </span>
-                                  ))}
-                              </span>
+                              <EnergyMeter energy={G.players[id].energy} cap={MAX_ENERGY} decorative
+                                  className="r1-drop-target-energy"/>
                               <DropInAdvantage
                                   odds={getDropInAdvantage(player.energy, G.players[id].energy, maxAttackDice)}
                               />
-                              <span id={'r1-drop-target-' + id} className="r1-sr-only">
-                                  Hex {hexNumber(G.players[id].cellPosition, G.activeCellIds)}; {G.players[id].energy} of 5 energy;{' '}
+                              <span id={'r1-drop-target-' + dockDescriptionId + '-' + id} className="r1-sr-only">
+                                  Hex {hexNumber(G.players[id].cellPosition, G.activeCellIds)}; {G.players[id].energy} of {MAX_ENERGY} energy;{' '}
                                   {getDropInAdvantage(player.energy, G.players[id].energy, maxAttackDice)?.tone} with{' '}
                                   {maxAttackDice} {maxAttackDice === 1 ? 'die' : 'dice'}
                               </span>
@@ -691,13 +694,22 @@ export default function R1Controls({
         </div>
     )
 
+    const diceResultLabel = surfboard ? intl.get('ui.hud.diceResult').d('Dice result') : 'Reopen dice result'
     const reopenDiceButton = reopenAvailable && (
-        <button type="button" className="r1-reopen-dice" aria-label="Reopen dice result" title="Reopen dice result"
+        <button type="button" className="r1-reopen-dice" aria-label={diceResultLabel} title={diceResultLabel}
+            aria-expanded={surfboard ? showDice : undefined}
+            disabled={dropOverlay}
             onClick={() => {
+                if (surfboard) {
+                    setHandHidden(true)
+                    closeViewerHand()
+                    inspectCard(null)
+                    if (showDice) return
+                }
                 setReopenedDice(diceKey)
                 setDismissedDice(null)
             }}>
-            <FeedbackIcon kind="dice" />
+            {surfboard ? <SurfboardDiceIcon/> : <FeedbackIcon kind="dice" />}
         </button>
     )
     const compactSwap = !!swapChoice && !showDice
@@ -709,7 +721,7 @@ export default function R1Controls({
                         <PlayerIcon playerId={G.pendingSwap.targetPlayerId} /> Knockdown!
                     </strong>
                     <div className="r1-compact-swap-tools">
-                        {handToggle}
+                        {!surfboard && handToggle}
                         {reopenDiceButton}
                     </div>
                 </div>
@@ -820,9 +832,53 @@ export default function R1Controls({
             </div>
         )
 
+    // Recovery choices share a presentation, but only real hand cards consume inventory.
+    const recoveryOptions = G.currentMove === 'recover' ? [
+        {
+            id: 'free', source: 'free', energy: 1, cardName: 'Recovery',
+            className: 'r1-recover-button', labelKey: 'ui.hud.recoverFree',
+            label: 'Recover free (1 energy)',
+            execute: () => moves.recover(),
+        },
+        ...(recoveryCardIndex >= 0 ? [{
+            id: 'lifeguard', source: 'card', energy: 3,
+            cardName: hand.cards[recoveryCardIndex].Name,
+            className: 'r1-lifeguard-button', labelKey: 'ui.hud.recoverLifeguard',
+            label: 'Use Lifeguard float (3 energy)',
+            canExecute: () => r1CardPlayable(G, ctx, recoveryCardIndex),
+            execute: () => moves.useCard(recoveryCardIndex),
+        }] : []),
+    ] : []
+    const recoveryActions = G.currentMove === 'recover' && (
+        <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
+            {!surfboard && handToggle}
+            {recoveryOptions.map(option => {
+                const label = surfboard ? intl.get(option.labelKey).d(option.label) : option.label
+                const execute = () => {
+                    if (option.canExecute && !option.canExecute()) return
+                    inspectCard(null)
+                    setSelection(null)
+                    option.execute()
+                }
+                return surfboard ? <R1Card key={option.id} name={option.cardName} variant="compact" interactive
+                    className={option.className + ' sk-recovery-option'} data-recovery-source={option.source}
+                    energy={option.energy} energyDisplay="bolts" aria-label={label} title={label} onClick={execute}/>
+                    : <button key={option.id} type="button" className={option.className} onClick={execute}>{label}</button>
+            })}
+            {reopenDiceButton}
+        </div>
+    )
+    const diceDetail = showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>
+    const inventoryLocked = surfboard && (rollingDrop || !!swapChoice)
+    const dockInventory = inventoryLocked && viewerHand.player?.cards.length ? null :
+        viewerHand.readOnly ? <ViewerHandToggle hand={displayedViewerHand} cap={5} compact={surfboard}/> :
+        !humanActionsBlocked ? (showTurnSteps ? handCard : handToggle) : null
+    const dockDetails = <>{(surfboard ? viewerHand.id != null : !humanActionsBlocked) && diceDetail}{!humanActionsBlocked && compactSwap && swapPanel}</>
+
+
     return (
         <section className="r1-floating-hud" aria-label="R1 match controls">
-            <div
+            {showMatchChrome && <div
                 className="r1-card-piles"
                 aria-label="Card piles"
                 data-reshuffling={reshuffling}
@@ -861,11 +917,11 @@ export default function R1Controls({
                     </span>
                 </button>
                 {reshuffling && <img className="r1-shuffle-card" src={cardBack} alt="" />}
-                {discardOpen && <DiscardPanel cards={G.discardedCards} describe={name => describeCard(G, name)}
+                {discardOpen && <DiscardPanel G={surfboard ? G : undefined} cards={G.discardedCards} describe={name => describeCard(G, name)}
                     onClose={() => setDiscardOpen(false)}/>}
-            </div>
-            <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx} />}
-                players={<PlayerSidebar G={G} ctx={ctx} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
+            </div>}
+            {showMatchChrome && <MatchHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx} />}
+                players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
                 feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (
                     <div
@@ -899,16 +955,16 @@ export default function R1Controls({
                     </div>
                 )}
             </div>}
-                event={mobileEventFeedback} />
-            {(!showDice || humanActionsBlocked) && resultPanel}
+                event={mobileEventFeedback} />}
+            {(!showDice || winner || viewerHand.id == null || (!surfboard && humanActionsBlocked)) && resultPanel}
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-live="polite" aria-label="Rolling dice"/>}
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
-                {viewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={viewerHand} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
-                {!humanActionsBlocked && <>
+                {displayedViewerHand.open && <div className="r1-dock-scroll"><ViewerHand G={surfboard ? G : undefined} hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
+                {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
                     <div className="r1-dock-scroll">
-                        {(keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
+                        {showMatchChrome && (keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (
                             <div className="r1-movement-access" aria-label="Keyboard board actions">
                                 {keyboardMoves.map((id) => (
                                     <button
@@ -960,13 +1016,14 @@ export default function R1Controls({
                                 }}
                             />
                         )}
-                        <div
+                        {(!surfboard || (!rollingDrop && !showDice && !swapChoice && !detailCard && (!handVisible || !!selection))) && <div
                             className="r1-hud-context r1-glass"
                             data-attack-open={selection?.kind === 'drop' || undefined}
                             data-attack-selected={!!selectedDefender || undefined}
                         >
                             {selection?.kind === 'drop' && !selectedDefender && (
-                                <CloseButton
+                                surfboard ? <PanelHeader title={intl.get('ui.hud.chooseOpponent').d('Choose an opponent')}
+                                    closeLabel="Close attack selection" onClose={() => setSelection(null)}/> : <CloseButton
                                     className="r1-attack-close"
                                     label="Close attack selection"
                                     onClick={() => {
@@ -992,7 +1049,7 @@ export default function R1Controls({
                                         closeLabel="Close attack selection"
                                         onBack={backFromAttack}
                                         onClose={() => {
-                                            inspectCard(null)
+                                            if (!surfboard) inspectCard(null)
                                             setSelection(null)
                                         }}
                                     />
@@ -1001,27 +1058,9 @@ export default function R1Controls({
                                             playerId={selection.targetPlayerId}
                                             variant="r1-legend-player-avatar"
                                         />
-                                        <span
-                                            className="r1-drop-target-energy"
-                                            role="img"
-                                            aria-label={
-                                                'Player ' +
-                                                (selection.targetPlayerId + 1) +
-                                                ', ' +
-                                                selectedDefender.energy +
-                                                ' of 5 energy'
-                                            }
-                                        >
-                                            {Array.from({ length: 5 }, (_, i) => (
-                                                <span
-                                                    key={i}
-                                                    data-filled={i < selectedDefender.energy}
-                                                    aria-hidden="true"
-                                                >
-                                                    <FeedbackIcon kind="energy" />
-                                                </span>
-                                            ))}
-                                        </span>
+                                        <EnergyMeter energy={selectedDefender.energy} cap={MAX_ENERGY}
+                                            label={'Player ' + (selection.targetPlayerId + 1)}
+                                            className="r1-drop-target-energy"/>
                                     </div>
                                     <DiceChoices
                                         attackerEnergy={player.energy}
@@ -1087,7 +1126,7 @@ export default function R1Controls({
                                 !selectedCard &&
                                 (selection || !['use_card', 'maneuver'].includes(G.currentMove)) &&
                                 targetButtons}
-                        </div>
+                        </div>}
                         {handVisible && (
                             <div
                                 ref={handRef}
@@ -1118,14 +1157,7 @@ export default function R1Controls({
                                             }}
                                             onClick={() => { newCards.acknowledge(ctx.currentPlayer, hand.cards, index); playCard(index) }}
                                         >
-                                            {newCards.isNew(ctx.currentPlayer, hand.cards, index) && (
-                                                <span className="r1-new-card-badge">New</span>
-                                            )}
-                                            {!playable && (
-                                                <span className="r1-card-unavailable-icon" aria-hidden="true">
-                                                    <FeedbackIcon kind="blocked" />
-                                                </span>
-                                            )}
+                                            <R1CardBadges isNew={newCards.isNew(ctx.currentPlayer, hand.cards, index)} blocked={!playable} />
                                         </R1Card>
                                     )
                                 })}
@@ -1134,65 +1166,39 @@ export default function R1Controls({
                         )}
                     </div>
                 </>}
+                {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
-                    showCardCount={false}>
-                    {viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
-                    {!showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
+                    showCardCount={surfboard} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null}
+                    finish={surfboard && !humanActionsBlocked && moveLabel === 'End turn' ? finishButton : null}
+                    details={surfboard ? dockDetails : null}>
+                    {!surfboard && viewerHand.readOnly && <ViewerHandToggle hand={viewerHand} cap={5}/>}
+                    {!surfboard && !showDice && showMatchMessage && <span className="sk-personal-dock-guidance" role="status">{G.message}</span>}
 
-                    {!humanActionsBlocked && <>
-                        {showDice && resultPanel && <div className="r1-dock-scroll sk-personal-dock-detail">{resultPanel}</div>}
-                        {G.currentMove === 'recover' && (
-                            <div className="r1-turn-summary r1-recovery-actions" role="group" aria-label="Recovery options">
-                                {handToggle}
-                                <button
-                                    type="button"
-                                    className="r1-recover-button"
-                                    onClick={() => {
-                                        inspectCard(null)
-                                        setSelection(null)
-                                        moves.recover()
-                                    }}
-                                >
-                                    Recover free (1 energy)
-                                </button>
-                                {recoveryCardIndex >= 0 && (
-                                    <button
-                                        type="button"
-                                        className="r1-lifeguard-button"
-                                        onClick={() => {
-                                            if (!r1CardPlayable(G, ctx, recoveryCardIndex)) return
-                                            inspectCard(null)
-                                            setSelection(null)
-                                            moves.useCard(recoveryCardIndex)
-                                        }}
-                                    >
-                                        Use Lifeguard float (3 energy)
-                                    </button>
-                                )}
-                                {reopenDiceButton}
-                            </div>
+                    {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
+                        {!surfboard && diceDetail}
+                        {recoveryActions}
+                        {!surfboard && conquered && !selection && (
+                            <span className="sk-personal-dock-guidance">{surfboard ? intl.get('ui.hud.movementUsed').d('Movement used') : <>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</>}</span>
                         )}
-                        {conquered && !selection && (
-                            <span className="sk-personal-dock-guidance">Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</span>
-                        )}
-                        {compactSwap && swapPanel}
-                        {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (
+                        {!surfboard && compactSwap && swapPanel}
+                        {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (!surfboard || reopenDiceButton) && (
                             <div className="r1-action-bar">
-                                {handToggle}
+                                {!surfboard && handToggle}
                                 {reopenDiceButton}
                             </div>
                         )}
                         {showTurnSteps && (
                             <div className="r1-turn-progress" aria-label="Turn progress">
                                 <div className="r1-turn-summary">
-                                    {handCard}
-                                    <button
+                                    {!surfboard && handCard}
+                                    {surfboard && reopenDiceButton}
+                                    {(!surfboard || dropOverlay || (!dropDisabled && !selection)) && <button
                                         type="button"
                                         className="r1-drop-shortcut"
-                                        aria-label="Drop In"
-                                        disabled={!!dropReason || (!!selection && selection.kind !== 'drop')}
+                                        aria-label={surfboard ? intl.get('ui.hud.attacking').d('Drop In') : 'Drop In'}
+                                        disabled={dropDisabled && !dropOverlay}
                                         aria-pressed={selection?.kind === 'drop'}
-                                        aria-describedby="r1-drop-status"
+                                        aria-describedby={`r1-drop-status-${dockDescriptionId}`}
                                         title={
                                             dropReason ||
                                             (selection && selection.kind !== 'drop'
@@ -1201,6 +1207,7 @@ export default function R1Controls({
                                         }
                                         onClick={() => {
                                             inspectCard(null)
+                                            if (surfboard && !dropOverlay) setDismissedDice(diceKey)
                                             setSelection(
                                                 selection?.kind === 'drop'
                                                     ? null
@@ -1208,33 +1215,34 @@ export default function R1Controls({
                                             )
                                         }}
                                     >
-                                        <FeedbackIcon kind="dropIn" />
-                                        <span className="sk-compact-control-label">Drop In</span>
-                                    </button>
-                                    {reopenDiceButton}
-                                    {finishButton}
+                                        {surfboard ? <img className="sk-attack-command-art" src={attackCommandArt} alt="" draggable={false}/> : <FeedbackIcon kind="dropIn" />}
+                                        {!surfboard && <span className="sk-compact-control-label">Drop In</span>}
+                                    </button>}
+                                    {!surfboard && reopenDiceButton}
+                                    {(!surfboard || moveLabel !== 'End turn') && finishButton}
                                 </div>
                                 <div className="r1-turn-guidance">
-                                    {((!selection && !conquered) ||
-                                        (selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
-                                        <span className="r1-select-hex">
-                                            {selection?.kind === 'drop'
+                                    {(((!selection || dropOverlay) && !conquered) ||
+                                        (!surfboard && selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
+                                        <span className="r1-select-hex" data-required={surfboard && ['current_first', 'current_second'].includes(G.currentMove) || undefined}>
+                                            {surfboard && <FeedbackIcon kind="hex"/>}
+                                            {!surfboard && selection?.kind === 'drop'
                                                 ? 'Choose an opponent'
                                                 : G.currentMove === 'current_second'
-                                                ? 'Step 2/2 · Required'
+                                                ? surfboard ? 'Choose final hex · 2/2' : 'Step 2/2 · Required'
                                                 : G.currentMove === 'current_first'
-                                                ? 'Step 1/2 · Select a hex (required)'
-                                                : 'Select a hex'}{' '}
-                                            <span aria-hidden="true">↗</span>
+                                                ? surfboard ? 'Choose first hex · 1/2' : 'Step 1/2 · Select a hex (required)'
+                                                : surfboard ? intl.get('ui.hud.selectHex').d('Select a hex') : 'Select a hex'}{' '}
+                                            {!surfboard && <span aria-hidden="true">↗</span>}
                                         </span>
                                     )}
-                                    {dropReason && !selection && (
+                                    {!surfboard && dropReason && !selection && (
                                         <span className="r1-drop-unavailable">{dropReason}</span>
                                     )}
                                 </div>
                             </div>
                         )}
-                        <span id="r1-drop-status" role="status" className="r1-sr-only">
+                        <span id={`r1-drop-status-${dockDescriptionId}`} role="status" className="r1-sr-only">
                             {dropReason ||
                                 dropTargets.length +
                                     ' opponent(s) in range · Free attack, maximum energy loss ' +

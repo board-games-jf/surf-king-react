@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react'
 import R1Controls from '../../../src/components/Board/R1Controls'
 import ClassicControls from '../../../src/components/Board/ClassicControls'
-import { initialState } from './fixtures'
+import { initialState } from '../fixtures/gameFixtures'
 
 const noop = () => {}
 const moves = { pass: noop, useCard: noop, quickManeuver: noop, recover: noop, resolveSwap: noop }
 
-function InspectionPreview({ edition, waiting }) {
+export default function InspectionPreview({ edition, waiting }) {
     const { G, ctx, viewer } = useMemo(() => {
         const { G, ctx } = initialState(edition, 4)
         const viewer = waiting ? (Number(ctx.currentPlayer) + 1) % 4 : Number(ctx.currentPlayer)
@@ -20,15 +20,3 @@ function InspectionPreview({ edition, waiting }) {
     </div></div>
 }
 
-export default {
-    title: 'Components/Card inspection',
-    render: args => <InspectionPreview key={args.edition + ':' + args.waiting} {...args}/>,
-    args: { edition: 'dynamic', waiting: true },
-    argTypes: { edition: { control: 'select', options: ['dynamic', 'fixed', 'classic'] }, waiting: { control: 'boolean' } },
-    parameters: { docs: { description: { component: 'Inspect the actual viewer hand and edition-specific card information. Open Cards when waiting. Board commands are inert in this isolated preview.' } } },
-}
-
-export const DynamicWaiting = { name: 'Dynamic / waiting' }
-export const FixedWaiting = { name: 'Fixed / waiting', args: { edition: 'fixed' } }
-export const ClassicWaiting = { name: 'Classic / waiting', args: { edition: 'classic' } }
-export const ClassicOpening = { name: 'Classic / opening phase', args: { edition: 'classic', waiting: false } }

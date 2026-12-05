@@ -1,6 +1,7 @@
 import React from 'react'
 import { editionRoundOrder } from '../../game/editionPresentation'
 import { getRoundHudProgress } from './r1HudState'
+import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 
 // Shared round progress: presentation uses the edition's actual initiative.
@@ -13,7 +14,7 @@ export default function RoundStatus({ G, ctx }) {
                 <span className="r1-brand-wave" aria-hidden="true">
                     <FeedbackIcon kind="wave" />
                 </span>
-                <span>{G.format ? G.format + ' · ROUND' : 'ROUND'}</span>
+                <span>{G.format && <span className="sk-round-format">{G.format} · </span>}ROUND</span>
                 <strong>{String(G.turn).padStart(2, '0')}</strong>
             </div>
             <div className="r1-round-progress-label">
@@ -29,7 +30,7 @@ export default function RoundStatus({ G, ctx }) {
                 aria-valuenow={roundProgress.completed}
             >
                 {roundOrder.map(({ id, status }) => (
-                    <span key={id} data-status={status} aria-hidden="true" />
+                    <span key={id} data-status={status} style={{ '--sk-round-player-color': PLAYER_BOARD_COLORS[Number(id) % PLAYER_BOARD_COLORS.length] }} aria-hidden="true" />
                 ))}
             </div>
         </header>

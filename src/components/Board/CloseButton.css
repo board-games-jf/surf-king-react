@@ -1,0 +1,79 @@
+/* Quiet dismiss control: one surface and one hit target on mouse and touch.
+   Container rules may position it, but must not repaint or resize it. */
+button.r1-close-button,
+.r1-floating-hud button.r1-close-button,
+.r1-board-action button.r1-close-button {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sk-next-text, #e3f2ed);
+    box-shadow: none;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 130ms ease-out, color 130ms ease-out, box-shadow 130ms ease-out;
+}
+.r1-close-button svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    transition: transform 130ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+    button.r1-close-button:not(:disabled):hover,
+    .r1-floating-hud button.r1-close-button:not(:disabled):hover,
+    .r1-board-action button.r1-close-button:not(:disabled):hover {
+        background-color: var(--sk-next-raised, #ffffff24);
+        color: var(--sk-next-action, #bff5e7);
+    }
+}
+button.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]),
+.r1-floating-hud button.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]),
+.r1-board-action button.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]) {
+    background-color: var(--sk-next-selection, #ffffff38);
+    color: var(--sk-next-action, #eafffa);
+    box-shadow: inset 0 2px 5px var(--sk-next-depth, #001c2e80);
+    transition-duration: 75ms;
+}
+.r1-close-button:not(:disabled):is(:active, [data-touch-pressed]) svg {
+    transform: translateY(2px) scale(.9);
+    transition-duration: 75ms;
+}
+button.r1-close-button:focus-visible,
+.r1-floating-hud button.r1-close-button:focus-visible,
+.r1-board-action button.r1-close-button:focus-visible {
+    outline: 2px solid var(--sk-next-focus, #ffe0a1);
+    outline-offset: -2px;
+}
+button.r1-close-button:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+    button.r1-close-button,
+    .r1-floating-hud button.r1-close-button,
+    .r1-board-action button.r1-close-button,
+    .r1-close-button svg {
+        transition: none;
+    }
+    .r1-close-button:not(:disabled):is(:active, [data-touch-pressed]) svg { transform: none; }
+}

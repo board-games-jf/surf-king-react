@@ -25,6 +25,7 @@ export const cardArt = {
     'Cyclone': cyclone,
     'Island': island,
     'Energy x2': energyx2,
+    Coconut: require('../../assets/cards/coconut.png'), // Temporary until the reviewed square asset is imported.
     'Lifeguard float': lifeguardfloat,
     'Jumping': jumping,
     'Surf Current': surfcurrent,
@@ -61,4 +62,12 @@ const classicOnlyArt = {
     'Energy x3': require('../../assets/cards/energyx3.png'),
     'Swimming fin': require('../../assets/cards/swimmingfin.png'),
 }
-export const resolveCardArt = name => cardArt[name] || classicOnlyArt[name]
+// Visual action cards are deliberately not part of the R1 deck art inventory.
+export const freeActionCard = 'Recovery'
+const freeActionArt = require('../../assets/cards/r1/recovery.webp')
+const classicOnlyTone = {
+    'Bottled water': 'move', Coconut: 'recovery', Energy: 'recovery',
+    'Energy x3': 'recovery', 'Swimming fin': 'recovery',
+}
+export const resolveCardTone = name => name === freeActionCard ? 'recovery' : cardTone[name] || classicOnlyTone[name]
+export const resolveCardArt = name => name === freeActionCard ? freeActionArt : cardArt[name] || classicOnlyArt[name]

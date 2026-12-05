@@ -1,13 +1,7 @@
 import React from 'react'
-import { FeedbackIcon } from './r1FeedbackVisuals'
+import EnergyMeter from './EnergyMeter'
 
-// Shared visual meter; the parent supplies the accessible resource label.
-export default function PlayerEnergy({ energy, cap }) {
-    return <span className="r1-player-compact-energy" aria-hidden="true">
-        <FeedbackIcon kind="energy"/>
-        <span className="r1-player-energy-segments">
-            {Array.from({ length: cap }, (_, i) => <span key={i} data-filled={i < energy}/>)}
-        </span>
-        {energy}/{cap}
-    </span>
+// Compatibility adapter: the parent already announces the resource value.
+export default function PlayerEnergy({ energy, cap, density = 'full' }) {
+    return <EnergyMeter energy={energy} cap={cap} density={density} decorative className="r1-player-compact-energy"/>
 }

@@ -1,8 +1,10 @@
 import React from 'react'
 import { render, screen, within, fireEvent, act } from '@testing-library/react'
 import R1Controls from './R1Controls'
+import { SurfboardHudContext } from './PlayerControlDock'
 import { getR1HexFeedback } from './r1HexFeedback'
-import { createR1Deck, setupR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
+import { getR1CardFeedback } from './r1CardFeedback'
+import { createR1Deck, setupR1, setupAdaptiveR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
 
 test('shows distinct illustrations and current R1 effects, including Surf Current', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
@@ -26,7 +28,7 @@ test('shows distinct illustrations and current R1 effects, including Surf Curren
     expect(within(hand).getByRole('button', { name: /^Change\b/ })).toHaveAttribute('data-card-tone', 'jump')
     expect(within(hand).getByRole('button', { name: /Surf Current/ })).toHaveTextContent('Move two legal steps')
     expect(within(hand).getByRole('button', { name: /Island/ })).toHaveTextContent(
-        'every ordinary entry restores 2 energy; Island stays in place'
+        'every ordinary entry restores 2 energy, up to 5; Island stays in place'
     )
     expect(screen.getByLabelText('Round play order').querySelector('[aria-current="step"]')).toHaveAccessibleName(
         /Player 1/
@@ -41,7 +43,7 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     const props = { G, ctx, moves: {}, selection: null, setSelection, onTarget }
     const { rerender } = render(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: /Attack · Drop In/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Attacks unlock in round 2.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Attacks unlock in round 2.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
     G.turn = 2
     delete G.cells[1].player
     G.players[1].cellPosition = 14
@@ -74,13 +76,13 @@ test('keyboard attack shortcut selects a legal opponent and explains blocked sta
     G.players[0].energy = 1
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
-    expect(screen.getByText('Drop In requires at least 2 energy.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Drop In requires at least 2 energy.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
     G.players[0].energy = 2
     G.currentMove = 'current_second'
     G.moved = true
     rerender(<R1Controls {...props} />)
     expect(screen.queryByRole('button', { name: 'Attack Player 2' })).not.toBeInTheDocument()
-    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
 })
 
 test('Drop In shortcut starts target selection without rolling and explains unavailability', () => {
@@ -1313,7 +1315,7 @@ test('Surf Current shows mandatory step progress and no voluntary finish control
     expect(screen.queryByText(G.message)).not.toBeInTheDocument()
     expect(screen.getByText('Step 1/2 · Select a hex', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Drop In', exact: true })).toBeDisabled()
-    expect(screen.getByText('Complete Surf Current movement first.', { selector: '#r1-drop-status' })).toBeInTheDocument()
+    expect(screen.getByText('Complete Surf Current movement first.', { selector: '[id^="r1-drop-status-"]' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finish movement' })).not.toBeInTheDocument()
     G.players[0].cellPosition = 7
@@ -1454,4 +1456,311 @@ test('one control dock survives normal, conquest, recovery and blocked action mo
     expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeInTheDocument()
     expect(within(dock).queryByRole('group', { name: 'Recovery options' })).not.toBeInTheDocument()
     expect(dock.querySelectorAll('.r1-glass')).toHaveLength(0)
+})
+
+
+test('surfboard core persists while recovery and post-movement actions change', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const moves = { recover: jest.fn(), useCard: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), initialHandOpen: false }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const core = dock.querySelector('.sk-surfboard-core')
+    const inventory = core.querySelector('.sk-surfboard-inventory')
+    const tray = dock.querySelector('.sk-surfboard-tray')
+    const identity = screen.getByRole('button', { name: /Focus camera on Player 1,/ })
+    expect(core.querySelector('.sk-personal-resources')).toBeNull()
+    expect(within(inventory).getByRole('button', { name: 'Show cards' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    expect(tray).toBeEmptyDOMElement()
+    G.currentMove = 'swap_attack'
+    G.turn = 2
+    G.moved = true
+    rerender(frame())
+    expect(core.querySelector('.sk-surfboard-finish')).toContainElement(screen.getByRole('button', { name: 'End turn' }))
+    G.currentMove = 'recover'
+    G.players[0].energy = 0
+    rerender(frame())
+    expect(dock.querySelector('.sk-surfboard-core')).toBe(core)
+    expect(core.querySelector('.sk-surfboard-finish')).toBeNull()
+    expect(screen.getByRole('button', { name: /Focus camera on Player 1,/ })).toBe(identity)
+    expect(core.querySelector('.sk-surfboard-actions')).toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
+    expect(tray).not.toContainElement(screen.getByRole('group', { name: 'Recovery options' }))
+    expect(within(inventory).getByRole('button', { name: /^(Show|Hide) cards$/ })).toBeInTheDocument()
+    expect(within(dock).getAllByRole('button', { name: /^(Show|Hide) cards$/ })).toHaveLength(1)
+    fireEvent.click(within(core.querySelector('.sk-surfboard-actions')).getByRole('button', { name: 'Recover free (1 energy)' }))
+    expect(moves.recover).toHaveBeenCalledTimes(1)
+})
+
+test('initial read-only inspection is private and can be closed normally', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Stone')]
+    G.players[1].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    const moves = { useCard: jest.fn() }
+    render(<SurfboardHudContext.Provider value={true}><R1Controls G={G} ctx={ctx} moves={moves} selection={null}
+        setSelection={jest.fn()} onTarget={jest.fn()} viewerPlayerId={1} initialHandOpen initialInspectionIndex={0}/></SurfboardHudContext.Provider>)
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const hand = screen.getByRole('group', { name: 'Player 2 hand' })
+    expect(dock.querySelector('.sk-surfboard-turn-context')).toBeNull()
+    expect(dock.querySelector('.sk-personal-resources')).toBeNull()
+    expect(dock.querySelector('.sk-surfboard-core')).toHaveAttribute('data-compact', 'true')
+    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Focus camera on Player 2,.*You/ })).toBeInTheDocument()
+    expect(hand).toHaveTextContent('Amulet')
+    expect(hand).not.toHaveTextContent('Stone')
+    expect(screen.getByRole('status', { name: 'Card information' })).toHaveTextContent('Amulet')
+    expect(moves.useCard).not.toHaveBeenCalled()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Hide cards' }))
+    expect(screen.queryByRole('group', { name: 'Player 2 hand' })).not.toBeInTheDocument()
+})
+
+
+test('current surfboard empty active hand is closed and disabled until a card is gained', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].cards = []
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const toggle = within(dock).getByRole('button', { name: 'Show cards' })
+    expect(toggle).toBeDisabled()
+    expect(toggle.querySelector('.r1-hand-count')).toHaveTextContent(/^0$/)
+    expect(toggle.querySelector('.r1-hand-toggle-chevron')).toBeNull()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    rerender(frame())
+    expect(within(dock).getByRole('button', { name: /^(Show|Hide) cards$/ })).toBeEnabled()
+    G.players[0].cards = []
+    rerender(frame())
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeDisabled()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+})
+
+
+test.each([['Fixed', setupR1, false], ['Dynamic', setupAdaptiveR1, true]])('current %s hand retains all cards when information is pinned or a target is selected', (_, setup, adaptive) => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setup(ctx)
+    const deck = createR1Deck(adaptive)
+    G.turn = 2
+    G.players[0].energy = 2
+    G.players[0].cards = ['Stone', 'Energy x2', 'Amulet'].map(name => deck.find(card => card.Name === name))
+    const moves = { useCard: jest.fn(), pass: jest.fn() }
+    const setSelection = jest.fn()
+    const onTarget = jest.fn()
+    const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls G={G} ctx={ctx} moves={moves} selection={selection}
+        setSelection={setSelection} onTarget={onTarget} viewerPlayerId={0}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame(null))
+    const hand = screen.getByLabelText('Player 1 hand')
+    const stone = within(hand).getByRole('button', { name: /Stone/ })
+    const energy = within(hand).getByRole('button', { name: /Energy x2/ })
+    expect(stone).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(stone)
+    expect(setSelection).toHaveBeenLastCalledWith({ kind: 'card', index: 0 })
+    rerender(frame({ kind: 'card', index: 0 }))
+    expect(screen.getByLabelText('Player 1 hand')).toBe(hand)
+    expect(within(hand).getAllByRole('button')).toHaveLength(3)
+    expect(stone).toBeInTheDocument()
+    expect(stone).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Card information')).toHaveAttribute('data-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Hide cards' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.mouseEnter(energy)
+    expect(screen.getByLabelText('Card information')).toHaveTextContent('Energy x2')
+    fireEvent.mouseLeave(energy)
+    expect(screen.getByLabelText('Card information')).toHaveTextContent('Stone')
+    fireEvent.click(energy)
+    expect(setSelection).toHaveBeenLastCalledWith({ kind: 'card', index: 1 })
+    rerender(frame({ kind: 'card', index: 1 }))
+    expect(energy).toHaveAttribute('aria-pressed', 'true')
+    expect(stone).toHaveAttribute('aria-pressed', 'false')
+    expect(within(hand).getAllByRole('button')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Deselect card' }))
+    expect(setSelection).toHaveBeenLastCalledWith(null)
+    rerender(frame(null))
+    expect(screen.queryByLabelText('Card information')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Player 1 hand')).toBe(hand)
+    fireEvent.click(stone)
+    rerender(frame({ kind: 'card', index: 0 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide cards' }))
+    expect(setSelection).toHaveBeenLastCalledWith(null)
+    rerender(frame(null))
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Card information')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }))
+    expect(within(screen.getByLabelText('Player 1 hand')).getAllByRole('button')).toHaveLength(3)
+    expect(G.players[0].cards).toHaveLength(3)
+    expect(moves.useCard).not.toHaveBeenCalled()
+    expect(moves.pass).not.toHaveBeenCalled()
+    expect(onTarget).not.toHaveBeenCalled()
+})
+
+test('current surfboard shows Drop In only while the real attack query permits it', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[1].cellPosition = 14
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+    const guidance = within(dock).getByText('Select a hex')
+    expect(guidance.querySelector('[data-icon="hex"]')).toBeInTheDocument()
+    expect(guidance.querySelector('[data-icon="hex-range"]')).toBeNull()
+    G.turn = 2
+    rerender(frame())
+    expect(within(dock).getByRole('button', { name: 'Drop In' })).toBeEnabled()
+    G.players[0].energy = 1
+    rerender(frame())
+    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+})
+
+
+test('current surfboard switches contextual panels without removing the attack, dice or finish commands', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.turn = 2
+    G.currentMove = 'swap_attack'
+    G.moved = true
+    G.players[0].energy = 4
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    G.players[1].cellPosition = 14
+    G.atkDices = [4]
+    G.defDices = [2]
+    G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
+    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls {...props} selection={selection}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame(null))
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const dice = () => within(dock).getByRole('button', { name: 'Dice result' })
+    expect(dice().querySelector('img')).toHaveAttribute('src', expect.stringContaining('dice-command-reference.webp'))
+    expect(dice()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Show cards' }))
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Player 1 hand')).toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(dock.querySelector('.sk-surfboard-finish')).toContainElement(within(dock).getByRole('button', { name: 'End turn' }))
+    expect(within(dock).getByRole('button', { name: 'End turn' })).toHaveTextContent('')
+    expect(dock.querySelector('.sk-surfboard-actions')).toContainElement(dice())
+    const attack = () => within(dock).getByRole('button', { name: 'Drop In' })
+    const finish = () => within(dock).getByRole('button', { name: 'End turn' })
+    const core = dock.querySelector('.sk-surfboard-core')
+    const slots = () => [...core.querySelectorAll('button')].map(button => button.className)
+    const previousSlots = slots()
+    expect(attack()).toBeEnabled()
+    fireEvent.click(attack())
+    rerender(frame({ kind: 'drop', diceCount: 1 }))
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(finish()).toBeDisabled()
+    expect(dice()).toBeDisabled()
+    expect(dice()).toHaveAttribute('aria-expanded', 'false')
+    expect(attack()).toHaveAttribute('aria-pressed', 'true')
+    expect(attack().querySelector('img')).toHaveAttribute('src', expect.stringContaining('attack-command-reference.webp'))
+    expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
+    expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(slots()).toEqual(previousSlots)
+    fireEvent.click(screen.getByRole('button', { name: 'Close attack selection' }))
+    rerender(frame(null))
+    expect(dice()).toBeEnabled()
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Show cards' }))
+    expect(screen.getByLabelText('Player 1 hand')).toBeInTheDocument()
+    fireEvent.click(attack())
+    rerender(frame({ kind: 'drop', diceCount: 1 }))
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
+    expect(slots()).toEqual(previousSlots)
+    rerender(frame({ kind: 'drop', diceCount: 1, targetPlayerId: 1, targetCell: 14 }))
+    expect(screen.getByRole('group', { name: 'Attack dice' })).toBeInTheDocument()
+    expect(screen.queryByText('Choose an opponent', { selector: 'strong' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(slots()).toEqual(previousSlots)
+    rerender(frame(null))
+    expect(screen.queryByRole('group', { name: 'Attack dice' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(finish()).toBeEnabled()
+})
+
+
+test('current Lifeguard shortcut uses the original card artwork and energy effect', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.players[0].energy = 0
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Lifeguard float')]
+    G.currentMove = 'recover'
+    const moves = { useCard: jest.fn(index => useR1Card(G, ctx, index)), recover: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const { rerender } = render(frame())
+    const button = screen.getByRole('button', { name: 'Use Lifeguard float (3 energy)' })
+    const free = screen.getByRole('button', { name: 'Recover free (1 energy)' })
+    expect(free).toHaveClass('sk-recovery-option')
+    expect(button).toHaveClass('sk-recovery-option')
+    expect(free).toHaveAttribute('data-recovery-source', 'free')
+    expect(button).toHaveAttribute('data-recovery-source', 'card')
+    expect(free).toHaveAttribute('data-card-variant', 'compact')
+    expect(free).toHaveAttribute('data-energy-placement', 'bottom')
+    expect(button).toHaveAttribute('data-energy-placement', 'bottom')
+    expect(free.querySelector(':scope > .sk-card-family')).toHaveAttribute('data-family', 'recovery')
+    expect(button.querySelector('.sk-compact-card-footer .sk-recovery-energy').textContent).toBe('')
+    expect(button.querySelectorAll('.sk-compact-card-footer .sk-recovery-energy svg')).toHaveLength(3)
+    expect(button.querySelector('.sk-compact-card-header')).not.toBeInTheDocument()
+    expect(button).toHaveAttribute('data-card-variant', 'compact')
+    expect(free.querySelector('img.r1-card-thumbnail')).toHaveAttribute('src', expect.stringContaining('recovery.webp'))
+    expect(free.querySelector('.sk-recovery-energy').textContent).toBe('')
+    expect(free.querySelectorAll('.sk-recovery-energy svg')).toHaveLength(1)
+    expect(createR1Deck().some(card => card.Name === 'Recovery')).toBe(false)
+    expect(createR1Deck(true).some(card => card.Name === 'Recovery')).toBe(false)
+    const art = button.querySelector('img.r1-card-thumbnail')
+    expect(art).toHaveAttribute('src', expect.stringContaining('lifeguardfloat.webp'))
+    expect(art).toHaveAttribute('alt', '')
+    expect(button.querySelector('.sk-recovery-energy').textContent).toBe('')
+    expect(button.querySelectorAll('.sk-recovery-energy svg')).toHaveLength(3)
+    fireEvent.click(button)
+    expect(moves.useCard).toHaveBeenCalledWith(0)
+    expect(G.players[0].energy).toBe(3)
+    expect(G.players[0].cards).toHaveLength(0)
+    rerender(frame())
+    expect(screen.queryByRole('button', { name: 'Use Lifeguard float (3 energy)' })).not.toBeInTheDocument()
+})
+
+test('current free recovery preserves real cards even when card-funded recovery is available', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    const card = createR1Deck().find(entry => entry.Name === 'Lifeguard float')
+    G.players[0].energy = 0
+    G.players[0].cards = [card]
+    G.currentMove = 'recover'
+    const moves = { recover: jest.fn(() => recoverR1(G, ctx)), useCard: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    render(<SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Recover free (1 energy)' }))
+    expect(moves.recover).toHaveBeenCalledTimes(1)
+    expect(moves.useCard).not.toHaveBeenCalled()
+    expect(G.players[0].energy).toBe(1)
+    expect(G.players[0].cards).toEqual([card])
+})
+
+test('current inspection can present one structured recovery outcome without changing the hand', () => {
+    const ctx = { numPlayers: 2, currentPlayer:'0', random:{Number:()=>0,Shuffle:xs=>xs.slice()} }
+    const G = setupR1(ctx)
+    G.players[0].cards = [createR1Deck().find(card=>card.Name==='Lifeguard float')]
+    G.players[0].energy = 0
+    G.currentMove = 'recover'
+    expect(getR1CardFeedback(G,ctx,0).energyChange).toEqual({from:0,to:3})
+    expect(G.players[0].energy).toBe(0)
+    expect(G.players[0].cards).toHaveLength(1)
 })

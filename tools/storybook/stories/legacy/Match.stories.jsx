@@ -1,18 +1,10 @@
 import React from 'react'
-import LocalHistoryGame from '../../../src/pages/LocalPage/LocalHistoryGame'
-import { SOLO_EXAMPLE } from '../../../src/game/bots/controllers'
-import { games } from './fixtures'
+import Match from '../../preview/PlayableMatch'
+import { games } from '../../fixtures/gameFixtures'
 
-function Match({ edition, numPlayers, view, bots }) {
-    const controllers = bots ? Array.from({ length: numPlayers }, (_, id) =>
-        id === 0 ? 'human' : SOLO_EXAMPLE[1 + ((id - 1) % 3)]) : undefined
-    return <LocalHistoryGame key={[edition, numPlayers, view, bots].join(':')}
-        gameDefinition={games[edition]} numPlayers={numPlayers}
-        initialViewMode={view} controllers={controllers}/>
-}
 
 export default {
-    title: 'Gameplay/Match',
+    title: 'Legacy/Gameplay/Match', id: 'gameplay-match',
     component: Match,
     args: { edition: 'dynamic', numPlayers: 2, view: '2d', bots: false },
     argTypes: {

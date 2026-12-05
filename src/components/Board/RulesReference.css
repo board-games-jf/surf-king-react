@@ -1,0 +1,37 @@
+/* Shared reference surface: native modal and standalone page use the same content. */
+.sk-rules-dialog {position:fixed;inset:0;margin:auto;padding:0;border:1px solid var(--sk-next-edge);border-radius:18px;width:min(760px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;background:var(--sk-next-surface);color:var(--sk-next-text);overflow:hidden;pointer-events:auto;font:450 14px/1.5 system-ui,sans-serif;box-shadow:0 12px 48px #082a3b55;}
+.sk-rules-dialog::backdrop {background:#061f30a6;pointer-events:auto;}
+.sk-rules-dialog .sk-rules-surface {display:flex;flex-direction:column;max-height:calc(100dvh - 26px);min-height:0;}
+.sk-rules-surface {color:var(--sk-next-text);background:var(--sk-next-surface);text-align:left;line-height:1.5;pointer-events:auto;}
+.sk-rules-surface * {box-sizing:border-box;}
+.sk-rules-header {display:flex;align-items:center;gap:12px;padding:12px clamp(12px,3vw,24px);border-bottom:1px solid var(--sk-next-edge);flex:0 0 auto;flex-wrap:wrap;}
+.sk-rules-header :is(h1,h2) {font-size:clamp(20px,3vw,28px);line-height:1.2;margin:0;margin-inline-end:auto;}
+.sk-rules-header .r1-close-button {margin-inline-start:auto;}
+.sk-rules-page-link {display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:650;color:var(--sk-next-action);text-decoration:underline;text-underline-offset:3px;max-width:100%;overflow-wrap:anywhere;}
+.sk-rules-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,24px);}
+.sk-rules-page {width:min(100%,1000px);margin-inline:auto;min-height:100dvh;}
+.sk-rules-page > .sk-match-rules {padding:clamp(16px,4vw,36px);}
+.sk-match-rules {min-width:0;font-size:14px;}
+.sk-match-rules p {margin:0;line-height:1.55;overflow-wrap:anywhere;}
+.sk-match-rule-edition {color:var(--sk-next-muted);font-weight:650;}
+.sk-rules-navigation {display:flex;gap:8px;margin:12px 0 20px;flex-wrap:wrap;}
+.sk-rules-navigation button {flex:1;min-width:0;}
+.sk-match-rules button:not(.r1-card-view,.r1-close-button,.sk-card-compact) {min-height:44px;padding:8px 12px;border:1px solid var(--sk-next-edge);border-radius:9px;background:var(--sk-next-raised);color:var(--sk-next-text);font:inherit;font-weight:650;cursor:pointer;white-space:normal;}
+.sk-match-rules button[aria-pressed='true']:not(.r1-card-view) {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
+.sk-rules-surface :is(button,a,summary):focus-visible {outline:2px solid var(--sk-next-focus);outline-offset:2px;}
+.sk-rule-section h3,.sk-rules-library h3 {font-size:16px;margin:0;}
+.sk-rules-family {margin-top:20px;display:grid;gap:10px;}
+.sk-rules-card-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:10px;}
+.sk-match-rules :is(.sk-rules-card-grid,.sk-rules-card-detail) > .r1-card-view {container-type:inline-size;--sk-card-title-size:clamp(8px,10.5cqi,12px);--sk-card-title-wrap:normal;width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:5/7;max-width:112px;transform:none;margin:0;align-self:start;box-sizing:border-box;}
+.sk-match-rules .sk-rules-card-grid button.r1-card-view:is([aria-pressed='true'],:focus-visible) {outline:2px solid var(--sk-next-selected-edge);outline-offset:2px;}
+.sk-rules-card-detail {display:grid;grid-template-columns:minmax(88px,112px) minmax(0,1fr);gap:14px;align-items:start;padding:14px;margin-top:16px;background:var(--sk-next-raised);border:1px solid var(--sk-next-edge);border-radius:12px;}
+.sk-rules-surface .r1-effect-chip {background:var(--sk-next-raised);color:var(--sk-next-text);}
+.sk-rules-surface .r1-effect-chip[data-tone='good'] {background:var(--sk-next-positive-bg);color:var(--sk-next-positive);}
+.sk-rules-surface .r1-effect-chip[data-tone='bad'] {background:var(--sk-next-danger-bg);color:var(--sk-next-danger);}
+@media(max-width:420px) {
+    .sk-rules-header {gap:6px;}
+    .sk-rules-header .sk-rules-page-link {order:3;flex:1 1 100%;min-height:44px;}
+    .sk-rules-card-detail {grid-template-columns:88px minmax(0,1fr);padding:10px;gap:8px;}
+    .sk-rules-card-info .sk-visual-card-explanation {gap:6px;}
+}
+@media(max-height:400px) {.sk-rules-header {padding-block:4px;} .sk-rules-scroll {padding-block:8px;}}

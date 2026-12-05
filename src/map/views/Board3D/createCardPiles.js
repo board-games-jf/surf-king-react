@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BOARD_LAYOUT } from '../../layout/boardLayout'
 import { cardArt, cardTone } from '../../../components/Board/r1CardArt'
-import cardBack from '../../../assets/cards/r1/cardback.webp'
+import cardBack from '../../../assets/cards/r1/cardback-full.webp'
 import { sampleOceanHeight } from './createCoastalScenery'
 
 // Presentation-only piles on a raft; card order and match actions stay outside the scene.
@@ -125,7 +125,11 @@ export function createCardPiles() {
     image.onload = () => {
       if (disposed || pile.faceKey !== key) return
       clipCard()
-      if (isDeck) c.drawImage(image, 0, 0, 256, 352)
+      if (isDeck) {
+        c.fillStyle = '#fff3dc'; c.fillRect(0, 0, 256, 352)
+        // The approved vertical reverse is 5:7; the inset preserves that ratio.
+        c.drawImage(image, 8, 8, 240, 336)
+      }
       else {
         c.fillStyle = colors[cardTone[name]] || '#387a8c'; c.fillRect(0, 0, 256, 352)
         c.fillStyle = '#f9f2e5'; c.fillRect(8, 8, 240, 336)
