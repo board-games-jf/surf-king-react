@@ -43,6 +43,21 @@ async function assertThemeText(locator, expectedSurface) {
     assert.ok(result.ratio >= 4.5, 'Text contrast: ' + JSON.stringify(result))
 }
 
+// Rules navigation shares a foreground with both semantic surfaces.
+async function assertRulesNavigationContrast(reference, theme) {
+    const buttons = reference.locator('.sk-rules-navigation button')
+    assert.equal(await buttons.count(), 2)
+    const foreground = theme === 'dark' ? 'rgb(242, 250, 249)' : 'rgb(18, 57, 74)'
+    for (const button of await buttons.all()) {
+        const selected = await button.getAttribute('aria-pressed') === 'true'
+        const surface = theme === 'dark'
+            ? (selected ? 'rgb(32, 91, 101)' : 'rgb(25, 63, 80)')
+            : (selected ? 'rgb(216, 243, 237)' : 'rgb(237, 246, 245)')
+        await assertThemeText(button, surface)
+        assert.equal(await button.evaluate(el => getComputedStyle(el).color), foreground)
+    }
+}
+
 async function assertCenteredHand(page, dock, selector) {
     const deck = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
     const hand = page.locator(selector)
@@ -823,6 +838,7 @@ async function main() {
                 await utility.getByRole('button',{name:'Rules',exact:true}).click()
                 const rules = shell.getByRole('region',{name:'Rules',exact:true})
                 await rules.waitFor()
+                await assertRulesNavigationContrast(rules, theme)
                 const dialog = shell.getByRole('dialog',{name:'Rules',exact:true})
                 assert.ok(await dialog.evaluate(el=>el.matches(':modal')))
                 const bounds = await dialog.boundingBox()
@@ -857,6 +873,7 @@ async function main() {
                 await rules.locator('.sk-visual-details summary').first().click()
                 assert.equal(await rules.locator('.sk-visual-details[open]').count(),1)
                 await rules.getByRole('button',{name:'Card library'}).click()
+                await assertRulesNavigationContrast(rules, theme)
                 const cards = rules.locator('.sk-rules-card-grid button.r1-card-view')
                 assert.equal(await cards.count(),edition === 'classic' ? 18 : edition === 'dynamic' ? 15 : 14)
                 const checkLibraryFaces = async locator => {
@@ -944,12 +961,17 @@ async function main() {
             ['light','classic',{width:320,height:568}],
             ['dark','dynamic',{width:1440,height:900}],
             ['light','fixed',{width:780,height:320}],
+            ['dark','classic',{width:390,height:844}],
+            ['light','dynamic',{width:390,height:844}],
+            ['dark','fixed',{width:320,height:568}],
         ]) {
             await open('Screens/Rules','Full page',viewport,async page => {
                 const reference = page.locator('.sk-rules-page')
                 await reference.getByRole('heading',{name:'Rules',level:1}).waitFor()
+                await assertRulesNavigationContrast(reference, theme)
                 assert.ok(await reference.getByText('Reach the beach to win.',{exact:true}).isVisible())
                 await reference.getByRole('button',{name:'Card library'}).click()
+                await assertRulesNavigationContrast(reference, theme)
                 assert.equal(await reference.locator('.sk-rules-card-grid button.r1-card-view').count(),edition==='classic'?18:edition==='dynamic'?15:14)
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
                 await reference.screenshot({path:path.join(output,'rules-page-'+theme+'-'+edition+'-'+viewport.width+'.png')})
