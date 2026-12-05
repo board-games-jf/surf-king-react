@@ -1114,8 +1114,8 @@
 }
 .sk-roster-utility-panel header,.sk-roster-utility-options {display:flex;align-items:center;justify-content:space-between;gap:6px;}
 .sk-roster-utility-panel p {margin:6px 0 0;line-height:1.4;}
-.sk-roster-utility-panel button:not(.r1-close-button) {min-height:32px;background:#075662;color:#fff4d8;border:1px solid #cda86a;border-radius:6px;padding:4px 8px;cursor:pointer;}
-.sk-roster-utility-panel button[aria-pressed='true'] {background:#155c40;}
+.sk-roster-utility-panel button:not(.r1-close-button, .r1-card-view, .sk-card-compact) {min-height:32px;background:#075662;color:#fff4d8;border:1px solid #cda86a;border-radius:6px;padding:4px 8px;cursor:pointer;}
+.sk-roster-utility-panel button[aria-pressed='true']:not(.r1-card-view, .sk-card-compact) {background:#155c40;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr);gap:6px;align-items:start;min-height:0;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-panel {display:contents;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {grid-column:1/-1;min-width:0;min-height:0;}
@@ -1285,10 +1285,10 @@
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
     color:var(--sk-next-text);background:var(--sk-next-surface);border-color:var(--sk-next-edge);
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button:not(.r1-close-button) {
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button:not(.r1-close-button, .r1-card-view, .sk-card-compact) {
     background:var(--sk-next-raised);color:var(--sk-next-text);border-color:var(--sk-next-edge);
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button[aria-pressed='true'] {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button[aria-pressed='true']:not(.r1-card-view, .sk-card-compact) {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
 @media (max-width:800px) and (orientation:portrait) {
     .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {grid-template-columns:repeat(2,minmax(0,85px));}
 }
@@ -1464,18 +1464,19 @@
 .sk-rules-guide ol {margin:8px 0 0;padding-inline-start:20px;}
 .sk-rules-guide li {margin-bottom:12px;padding-inline-start:3px;}
 .sk-rules-example {padding:8px;border-inline-start:2px solid var(--sk-next-action);background:var(--sk-next-raised);border-radius:5px;}
-.sk-rules-card-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;}
-.sk-next-match .surf-match .sk-player-hud-roster .sk-rules-card-grid button.r1-card-view,
-.sk-next-match .surf-match .sk-player-hud-roster .sk-rules-card-detail .r1-card-view {
-    width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:5/7;max-width:110px;
+/* Layout only: let R1Card own the colored face, ivory frame and ribbon.
+   Give full card faces sufficient width, and scale their shared title
+   typography from the actual inner card width rather than the viewport. */
+.sk-rules-card-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:10px;}
+.sk-next-match .surf-match .sk-player-hud-roster :is(.sk-rules-card-grid, .sk-rules-card-detail) > .r1-card-view {
+    container-type:inline-size;
+    --sk-card-title-size:clamp(8px,10.5cqi,12px);
+    --sk-card-title-wrap:normal;
+    width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:5/7;max-width:112px;
     transform:none;margin:0;align-self:start;box-sizing:border-box;
 }
-.sk-next-match .surf-match .sk-player-hud-roster .sk-rules-card-grid button.r1-card-view {
-    padding:0;background:var(--sk-next-surface);border-color:var(--sk-next-edge);
-}
-.sk-next-match .surf-match .sk-player-hud-roster .sk-rules-card-grid button.r1-card-view[aria-pressed='true'] {
+.sk-next-match .surf-match .sk-player-hud-roster .sk-rules-card-grid button.r1-card-view:is([aria-pressed='true'],:focus-visible) {
     outline:2px solid var(--sk-next-selected-edge);outline-offset:2px;
 }
-.sk-next-match .surf-match .sk-rules-card-grid .r1-card-view strong {font-size:9px;white-space:normal;}
-.sk-rules-card-detail {display:grid;grid-template-columns:minmax(65px,90px) minmax(0,1fr);gap:10px;align-items:start;padding:10px;margin-top:12px;background:var(--sk-next-raised);border:1px solid var(--sk-next-edge);border-radius:10px;}
+.sk-rules-card-detail {display:grid;grid-template-columns:minmax(88px,112px) minmax(0,1fr);gap:10px;align-items:start;padding:10px;margin-top:12px;background:var(--sk-next-raised);border:1px solid var(--sk-next-edge);border-radius:10px;}
 .sk-rules-card-detail button {margin-top:8px;}

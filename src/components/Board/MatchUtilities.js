@@ -87,7 +87,6 @@ export function rulesCardInventory(G) {
     for (const card of createDeck(() => .5)) counts.set(card.Name,(counts.get(card.Name) || 0) + 1)
     return Array.from(counts,([name,count]) => ({name,count}))
 }
-const classicTones = {'Bottled water':'move',Coconut:'recovery',Energy:'recovery','Energy x3':'recovery','Swimming fin':'recovery'}
 const families = ['attack','obstacle','protection','recovery','move','jump','other']
 function RulesReference({ G }) {
     const r1 = G?.ruleset === 'R1'
@@ -101,7 +100,7 @@ function RulesReference({ G }) {
     const select = (name,event) => {lastCard.current=event.currentTarget;setSelected(name)}
     React.useEffect(() => {if (selected) detail.current?.focus()},[selected])
     const back = () => {setSelected(null);requestAnimationFrame(() => lastCard.current?.focus())}
-    const tone = name => resolveCardTone(name) || classicTones[name] || 'other'
+    const tone = name => resolveCardTone(name) || 'other'
     const steps = [
         ['cardStep','cardStepCopy'],
         ['attackStep',r1 ? 'r1Attack' : 'classicAttack'],

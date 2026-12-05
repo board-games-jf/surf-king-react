@@ -698,8 +698,15 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }
-        for (const [theme, edition] of [['light','dynamic'],['dark','fixed'],['light','classic']]) {
-            await open('Components/Match Utilities', 'Interactive controls', {width:390,height:844}, async page => {
+        for (const [theme, edition, viewport] of [
+            ['light','dynamic',{width:390,height:844}],
+            ['dark','fixed',{width:320,height:568}],
+            ['light','classic',{width:1440,height:900}],
+            ['dark','dynamic',{width:1440,height:900}],
+            ['light','fixed',{width:780,height:320}],
+            ['dark','classic',{width:390,height:844}],
+        ]) {
+            await open('Components/Match Utilities', 'Interactive controls', viewport, async page => {
                 const shell = page.locator('.sk-next-match')
                 assert.equal(await shell.locator('.r1-player-badge, .sk-match-status').count(),0)
                 const utility = shell.getByRole('group',{name:'Match utilities'})
@@ -712,9 +719,45 @@ async function main() {
                 await rules.getByRole('button',{name:'Card library'}).click()
                 const cards = rules.locator('.sk-rules-card-grid button.r1-card-view')
                 assert.equal(await cards.count(),edition === 'classic' ? 18 : 14)
+                const checkLibraryFaces = async locator => {
+                    const invalid = await locator.evaluateAll(nodes => nodes.flatMap(card => {
+                        const style = getComputedStyle(card)
+                        const title = card.querySelector('strong')
+                        const box = title.getBoundingClientRect()
+                        const cardBox = card.getBoundingClientRect()
+                        const family = card.querySelector('.sk-card-family')
+                        const range = document.createRange()
+                        range.selectNodeContents(title)
+                        const lines = [...range.getClientRects()]
+                        const words = [...title.textContent.matchAll(/\S+/g)]
+                        const text = title.firstChild
+                        const intact = words.every(word => {
+                            range.setStart(text,word.index)
+                            range.setEnd(text,word.index+word[0].length)
+                            return range.getClientRects().length === 1
+                        })
+                        const fits = lines.length <= 2 && lines.every(line =>
+                            line.left >= box.left + box.width*.10-1 &&
+                            line.right <= box.right-box.width*.10+1 &&
+                            line.top >= box.top+box.height*.10-1 &&
+                            line.bottom <= box.bottom-box.height*.10+1)
+                        const valid = cardBox.width >= 87 && Math.abs(cardBox.width/cardBox.height-5/7)<.04 &&
+                            family && family.dataset.family===card.dataset.cardTone &&
+                            style.backgroundColor===getComputedStyle(family).backgroundColor &&
+                            style.backgroundImage.includes('linear-gradient') &&
+                            style.borderTopColor==='rgb(255, 243, 220)' &&
+                            getComputedStyle(title).backgroundImage.includes('data:image/svg+xml') &&
+                            intact && fits
+                        return valid ? [] : [{name:title.textContent,width:cardBox.width,background:style.backgroundColor,lines:lines.length,intact,fits}]
+                    }))
+                    assert.deepEqual(invalid, [], 'Rules uses the original card face and an intact title inside its ivory ribbon')
+                }
+                await checkLibraryFaces(cards)
                 await rules.getByRole('button',{name:'Tsunami',exact:true}).click()
                 const detail = rules.getByRole('region',{name:'Tsunami'})
                 await detail.waitFor()
+                await checkLibraryFaces(cards)
+                await checkLibraryFaces(detail.locator('.r1-card-view'))
                 assert.ok((await detail.innerText()).includes('Copies in the deck: ' + (edition === 'classic' ? 4 : edition === 'fixed' ? 3 : 2)))
                 assert.ok(await cards.first().evaluate(el => {const b=el.getBoundingClientRect();return Math.abs(b.width/b.height-5/7)<.04}))
                 await rules.screenshot({path:path.join(output,'rules-cards-'+theme+'-'+edition+'.png')})
