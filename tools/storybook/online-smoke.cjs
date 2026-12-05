@@ -10,7 +10,7 @@ async function main() {
     const response = await fetch(base + '/index.json')
     assert.ok(response.ok)
     const { entries } = await response.json()
-    const stories = Object.values(entries).filter(entry => entry.type === 'story' && entry.title === 'Online/UX Preview')
+    const stories = Object.values(entries).filter(entry => entry.type === 'story' && entry.title === 'Legacy/Online')
     const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] })
     const sizes = [{ width: 320, height: 568 }, { width: 780, height: 320 }, { width: 1440, height: 900 }]
     const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' })

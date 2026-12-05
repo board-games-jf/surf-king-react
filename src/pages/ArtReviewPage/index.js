@@ -33,9 +33,9 @@ export function AthleteCharacterControls({ character, onCharacter }) {
   </fieldset>
 }
 
-export function readAthleteStyle() {
+export function readAthleteStyle(storage) {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(ATHLETE_SAVE_KEY) || 'null')
+    const saved = JSON.parse((storage || window.localStorage).getItem(ATHLETE_SAVE_KEY) || 'null')
     return normalizeSurferStyle({ boardColor: 'turquoise', ...saved })
   } catch (_) { return normalizeSurferStyle({ character: 'female', boardColor: 'turquoise' }) }
 }
@@ -197,7 +197,7 @@ function disposeImported(root) {
   geometries.forEach(geometry => geometry.dispose())
 }
 
-export default function ArtReviewPage() {
+export default function ArtReviewPage({ previewStorage } = {}) {
   const holder = useRef(null)
   const active = useRef(null)
   const [status, setStatus] = useState('A carregar a surfista...')
@@ -205,8 +205,8 @@ export default function ArtReviewPage() {
   const [selectedPose, setSelectedPose] = useState('surf')
   const [freePose, setFreePose] = useState(null)
   const [fingerRig, setFingerRig] = useState(null)
-  const [style, setStyle] = useState(readAthleteStyle)
-  const [playerId, setPlayerId] = useState(readLastLocalSurferPlayer)
+  const [style, setStyle] = useState(() => readAthleteStyle(previewStorage))
+  const [playerId, setPlayerId] = useState(() => readLastLocalSurferPlayer(previewStorage))
   const characterType = style.character
   const initialStyle = useRef(style)
   initialStyle.current = style
@@ -223,7 +223,7 @@ export default function ArtReviewPage() {
     active.current?.endFreePose()
     setFreePose(null)
     setPlayerId(id)
-    const profile = readLocalSurferProfiles()[id]
+    const profile = readLocalSurferProfiles(previewStorage)[id]
     const preset = PRESET_SURFERS[Number(id) % PRESET_SURFERS.length]
     const next = normalizeSurferStyle({ ...preset, ...profile })
     active.current?.setBoardStyle(next.boardType, BOARD_COLORS[next.boardColor])
@@ -239,8 +239,9 @@ export default function ArtReviewPage() {
   }
   const save = () => {
     try {
-      window.localStorage.setItem(ATHLETE_SAVE_KEY, JSON.stringify(style))
-      saveLocalSurferProfile(playerId, style, window.localStorage)
+      const storage = previewStorage || window.localStorage
+      storage.setItem(ATHLETE_SAVE_KEY, JSON.stringify(style))
+      saveLocalSurferProfile(playerId, style, storage)
       setSaved(true)
     }
     catch (_) { setStatus('Não foi possível guardar neste navegador.') }
@@ -536,7 +537,7 @@ export default function ArtReviewPage() {
           {ready && <Link to="/catalog" state={{ athletePlayerId: playerId }}>Ver no tabuleiro</Link>}
           <Link to="/local">Jogo local</Link>
         </div>
-        {saved && <p role="status">Visual associado ao jogador {Number(playerId) + 1} neste navegador. Abre novamente o tabuleiro 3D para o veres.</p>}
+        {saved && <p role="status">{previewStorage ? 'Appearance saved in this review session only.' : <>Visual associado ao jogador {Number(playerId) + 1} neste navegador. Abre novamente o tabuleiro 3D para o veres.</>}</p>}
         <p>No jogo, a cor da prancha continua a identificar cada jogador. O modelo e o formato são pessoais após guardar. Cabelo, pele e roupa continuam na textura original. Arrasta para rodar.</p>
       </footer>
     </main>

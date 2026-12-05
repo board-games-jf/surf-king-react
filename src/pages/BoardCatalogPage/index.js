@@ -31,7 +31,7 @@ import { useReducedTerrainMotion } from '../../game/useTerrainPlayback'
 
 const SURFER_COLORS = ['Orange', 'Coral', 'Teal', 'Blue', 'Yellow', 'Purple', 'Green']
 
-export default function BoardCatalogPage({ animationStudio = false }) {
+export default function BoardCatalogPage({ animationStudio = false, previewStorage }) {
   const [studioItem, setStudioItem] = useState('surfer-idle')
   const [studioSearch, setStudioSearch] = useState('')
   const [sceneEpoch, setSceneEpoch] = useState(0)
@@ -52,8 +52,8 @@ export default function BoardCatalogPage({ animationStudio = false }) {
   const [surferId, setSurferId] = useState(selectedProfilePlayer ?? (location.state?.athleteCharacter === 'female' ? '1' : '0'))
   const requestedCharacter = location.state?.athleteCharacter
   const [studioProfiles, setStudioProfiles] = useState(() => {
-    if (!animationStudio) return null
-    const profiles = readLocalSurferProfiles()
+    if (!animationStudio) return previewStorage ? readLocalSurferProfiles(previewStorage) : null
+    const profiles = readLocalSurferProfiles(previewStorage)
     if (!athleteBoardType && !CHARACTER_TYPES.includes(requestedCharacter)) return profiles
     const style = resolveBoardSurferStyle(surferId, profiles[surferId])
     return { ...profiles, [surferId]: {
@@ -271,6 +271,7 @@ export default function BoardCatalogPage({ animationStudio = false }) {
           <Board3D
             previewFemaleAthlete
             athleteBoardType={athleteBoardType}
+            previewProfiles={studioProfiles}
             snapshot={snapshot}
             onCellSelect={onCellSelect}
             onUnavailable={setError}

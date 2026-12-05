@@ -49,5 +49,7 @@ export function getR1CardFeedback(G, ctx, index) {
         else if (name === 'Hang loose') action = G.boardSize ? 'Gain up to 1 energy; no Drop In until your next turn' : 'No Drop In until your next turn'
     }
     const blocked = attack ? r1AttackTargetBlocks(G, ctx, attack, targets, targetKind, playerIds) : []
-    return { playable, reason, kind, targets, playerIds, previewIds, action, blocked }
+    const energyChange = playable && name==='Energy x2' ? {from:player.energy,to:Math.min(MAX_ENERGY,player.energy+2)}
+        : playable && name==='Lifeguard float' ? {from:player.energy,to:3} : undefined
+    return { playable, reason, kind, targets, playerIds, previewIds, action, blocked, energyChange }
 }
