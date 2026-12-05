@@ -21,7 +21,7 @@ import {
     r1MaxAttackDice,
     MAX_ENERGY,
 } from '../../game/r1/SurfKingR1'
-import { HexBadge, CardEffects, FeedbackIcon } from './r1FeedbackVisuals'
+import { HexBadge, CardEffects, FeedbackIcon, VisualCardExplanation } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
 import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
@@ -215,6 +215,7 @@ function DropResultDice({ result, players, attackDice, defenseDice, revealFall }
 
 // One card panel owns the effect, next action, and optional target shortcuts.
 function CardContextPanel({ G, card, feedback, selected, closable, nextAction, canConfirm, onConfirm, targetButtons, playerTargets, onClose }) {
+    const visual = useSurfboardHud()
     const compactPlacement = selected && feedback.kind === 'placement'
     const jumpEndsTurn = feedback.kind === 'jump'
     const placementNotes = {
@@ -240,10 +241,12 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                         <FeedbackIcon kind={feedback.playable ? 'active' : 'lock'} />
                     </span>
                 </div>
-                {compactPlacement && <CardEffects name={card.Name} G={G} />}
-                <p className="r1-card-description">
-                    {compactPlacement ? placementNotes[card.Name] || describeCard(G, card.Name) : describeCard(G, card.Name)}
-                </p>
+                {visual ? <VisualCardExplanation G={G} name={card.Name} description={describeCard(G,card.Name)}/> : <>
+                    {compactPlacement && <CardEffects name={card.Name} G={G} />}
+                    <p className="r1-card-description">
+                        {compactPlacement ? placementNotes[card.Name] || describeCard(G, card.Name) : describeCard(G, card.Name)}
+                    </p>
+                </>}
                 {jumpEndsTurn && (!selected || !feedback.playable) && (
                     <span className="r1-card-turn-ending">
                         <FeedbackIcon kind="clock" /> Playing this card ends your turn.
@@ -926,7 +929,7 @@ export default function R1Controls({
                     </span>
                 </button>
                 {reshuffling && <img className="r1-shuffle-card" src={cardBack} alt="" />}
-                {discardOpen && <DiscardPanel cards={G.discardedCards} describe={name => describeCard(G, name)}
+                {discardOpen && <DiscardPanel G={surfboard ? G : undefined} cards={G.discardedCards} describe={name => describeCard(G, name)}
                     onClose={() => setDiscardOpen(false)}/>}
             </div>}
             {showMatchChrome && <MatchHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx} />}
@@ -970,7 +973,7 @@ export default function R1Controls({
             {winner && diceTray && <div className="sk-table-dice-terminal">{diceTray}</div>}
             {!winner && <div className="r1-hud-dock">
                 {diceTray}
-                {displayedViewerHand.open && <div className="r1-dock-scroll"><ViewerHand hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
+                {displayedViewerHand.open && <div className="r1-dock-scroll"><ViewerHand G={surfboard ? G : undefined} hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={name => describeCard(G, name)}/></div>}
                 {!humanActionsBlocked && (!surfboard || !rollingDrop) && <>
                     <div className="r1-dock-scroll">
                         {showMatchChrome && (keyboardMoves.length > 0 || (!selection && dropTargets.length > 0)) && (

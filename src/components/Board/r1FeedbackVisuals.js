@@ -1,5 +1,8 @@
 import { hexNumber } from '../../map/layout/hexNumber'
 import React from 'react'
+import intl from 'react-intl-universal'
+import { editionEnergyCap } from '../../game/editionPresentation'
+import './VisualGameLanguage.css'
 import CardCategoryIcon from './CardCategoryIcon'
 import { CHANGE_RANGE, r1AttackRange, r1PlacementRange } from '../../game/r1/SurfKingR1'
 export { terrainArt } from './r1CardArt'
@@ -59,7 +62,123 @@ const cardEffects = {
 }
 export const cardEffectKind = name => cardEffects[name]?.[0] || 'wave'
 
-export function CardEffects({ name, G = {} }) {
+// A compact presentation of documented effects. Never used for legality or dispatch.
+const visualLabels = {
+    "details": "Details",
+    "rival": "Rival",
+    "self": "Your surfer",
+    "hex": "Hex",
+    "range": "{n} hexes",
+    "place": "Place",
+    "energy": "Energy",
+    "upTo": "Up to {n}",
+    "min": "Min. 1 left",
+    "cap": "Max. {n}",
+    "recover": "Recover to {n}",
+    "fallen": "After falling",
+    "entry": "On entry",
+    "once": "Once",
+    "redirect": "Random redirect",
+    "ignore": "Ignore hazard",
+    "swap": "Swap positions",
+    "end": "Ends turn",
+    "next": "Until next turn",
+    "active": "While active",
+    "blockDrop": "Blocks Drop In",
+    "protect": "Protection",
+    "steps": "2 moves",
+    "movementUsed": "Uses movement",
+    "block": "Blocks entry",
+    "remove": "Remove hazard",
+    "back": "Push back",
+    "column": "Wave column",
+    "freeMove": "Next move: no base cost",
+    "full": "Full energy",
+    "optional": "Optional",
+    "round2": "Round 2+",
+    "standing": "Standing rival",
+    "unprotected": "Unprotected",
+    "move": "Move",
+    "beach": "Beach",
+    "win": "Win",
+    "diceExample": "Dice example",
+    "attacker": "Attacker",
+    "defender": "Defender",
+    "tie": "Ties: defender wins",
+    "draw": "Draw a card",
+    "hand": "Hand",
+    "round": "Round order",
+    "last": "Last standing",
+    "fall": "Fall",
+    "recovery": "Recovery"
+}
+export function visualText(key, values = {}) {
+    const fallback = Object.entries(values).reduce((s,[k,v]) => s.replace('{'+k+'}',v),visualLabels[key])
+    return intl.get('ui.visual.'+key, values).d(fallback)
+}
+export function VisualFact({ kind, label, values, tone, children }) {
+    return <EffectChip kind={kind} tone={tone}>{label ? visualText(label,values) : children}</EffectChip>
+}
+export function VisualDetails({ children }) {
+    return <details className="sk-visual-details"><summary>{visualText('details')}</summary><div>{children}</div></details>
+}
+// Keep edition-specific ranges in the authoritative engine queries. The other
+// facts summarize the existing edition-aware descriptions, not a second engine.
+export function visualCardFacts(G, name) {
+    if (!G) return []
+    const r1 = G.ruleset === 'R1'
+    const cap = editionEnergyCap(G)
+    const f = (kind,label,values,tone) => ({kind,label,values,tone})
+    const amount = (n,tone) => ({kind:'energy',value:n,tone})
+    const good = n => amount('+'+n,'good')
+    const bad = n => amount('−'+n,'bad')
+    const range = r1 ? (name === 'Change' ? CHANGE_RANGE : r1AttackRange(G,name) || r1PlacementRange(G,name) || (name === 'Jumping' ? 1 : 0)) : 0
+    const reach = range ? [f('range','range',{n:range})] : []
+    const self = f('target','self'), rival = f('target','rival')
+    const max = f('energy','cap',{n:cap})
+    const place = f('range','place'), entry = f('move','entry')
+    const target = r1 && r1PlacementRange(G,name) ? [place,...reach] : [place]
+    if (['Big wave','Sunburn','Tsunami'].includes(name)) {
+        if (!r1 && name === 'Tsunami') return [f('range','column'),f('move','back',{},'bad')]
+        const n = {'Big wave':2,Sunburn:1,Tsunami:3}[name]
+        return [rival,...reach,r1 && n>1 ? f('energy','upTo',{n:'−'+n},'bad') : bad(n),...(r1 ? [f('shield','min')] : [])]
+    }
+    switch(name) {
+        case 'Energy': case 'Energy x2': case 'Energy x3':
+            return [self,good(name==='Energy'?1:name==='Energy x2'?2:3),max]
+        case 'Coconut': return [self,f('energy','full',{},'good'),max]
+        case 'Lifeguard float': case 'Swimming fin':
+            return [f('warning','fallen'),f('energy','recover',{n:name==='Swimming fin'?1:r1?3:2},'good')]
+        case 'Bottled water': return [self,f('move','freeMove',{},'good')]
+        case 'Stone': return [...target,...(r1 ? [entry,bad(1),f('clock','once')] : [f('blocked','block',{},'bad')])]
+        case 'Storm': return [...target,entry,bad(1)]
+        case 'Shark': return [...target,entry,bad(2)]
+        case 'Island': return [...target,entry,good(2)]
+        case 'Cyclone': return [...target,entry,f('swirl','redirect')]
+        case 'Jumping': return r1 ? [...reach,f('shield','ignore',{},'good'),f('move','movementUsed'),f('endTurn','end')] : [f('blocked','remove')]
+        case 'Change': return [rival,...reach,f('move','swap'),...(r1?[f('shield','unprotected'),f('endTurn','end')]:[])]
+        case 'Amulet': return [self,f('shield','protect',{},'good'),f('clock',r1?'next':'active')]
+        case 'Hang loose': return [self,...(r1&&G.boardSize?[good(1),max]:[]),f('dropInShield','blockDrop',{},'good'),f('clock',r1?'next':'active')]
+        case 'Surf Current': return [self,f('move','steps',{},'good'),f('move','movementUsed')]
+        default: return []
+    }
+}
+export function VisualCardExplanation({ G, name, description }) {
+    const facts = visualCardFacts(G,name)
+    if (!facts.length) return <p>{description}</p>
+    return <div className="sk-visual-card-explanation">
+        <CardEffects name={name} G={G} visual/>
+        {description && <VisualDetails><p>{description}</p></VisualDetails>}
+    </div>
+}
+
+
+export function CardEffects({ name, G = {}, visual = false }) {
+    if (visual) return <div className="r1-effect-row sk-visual-facts" data-card-effects={name}>
+        {visualCardFacts(G,name).map((fact,i) => <VisualFact key={i} {...fact}>
+            {fact.value != null && <>{fact.value}<span className="r1-sr-only"> {visualText('energy')}</span></>}
+        </VisualFact>)}
+    </div>
     const effect = cardEffects[name]
     const range = (name === 'Change' ? CHANGE_RANGE : r1AttackRange(G, name)) || r1PlacementRange(G, name) || (name === 'Jumping' ? 1 : 0)
     return <div className="r1-effect-row">

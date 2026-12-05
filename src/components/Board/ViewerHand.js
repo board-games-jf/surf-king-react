@@ -45,16 +45,16 @@ export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = fal
     </button>
 }
 
-export function ViewerHand({ hand, describe, newCards, initialInspectionIndex }) {
+export function ViewerHand({ G, hand, describe, newCards, initialInspectionIndex }) {
     if (!hand.open) return null
-    return <InspectableViewerHand key={hand.id} hand={hand} describe={describe} newCards={newCards} initialInspectionIndex={initialInspectionIndex}/>
+    return <InspectableViewerHand G={G} key={hand.id} hand={hand} describe={describe} newCards={newCards} initialInspectionIndex={initialInspectionIndex}/>
 }
 
-function InspectableViewerHand({ hand, describe, newCards, initialInspectionIndex }) {
+function InspectableViewerHand({ G, hand, describe, newCards, initialInspectionIndex }) {
     const inspection = useHandCardInspection(hand.player.cards, hand.id, initialInspectionIndex)
     return <div className="sk-viewer-hand" role="group" aria-label={'Player ' + (hand.id + 1) + ' hand'}
         onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
-        <HandCardInformation card={inspection.card} describe={describe} onClose={inspection.clear} readOnly/>
+        <HandCardInformation G={G} card={inspection.card} describe={describe} onClose={inspection.clear} readOnly/>
         <div className="sk-viewer-hand-cards">
             {hand.player.cards.map((card, index) => <R1Card key={card.id ?? index} name={card.Name} interactive
                 className="sk-readonly-card" aria-label={'Inspect ' + card.Name} aria-pressed={inspection.isSelected(card, index)}

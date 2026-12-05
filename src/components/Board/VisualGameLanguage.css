@@ -1,0 +1,22 @@
+/* Shared visual explanation, independent of the surrounding panel or card art. */
+.sk-visual-facts,.sk-rule-flow {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;}
+.sk-visual-card-explanation {min-width:0;display:grid;gap:6px;}
+.sk-visual-facts .r1-effect-chip,.sk-rule-flow .r1-effect-chip,.sk-rule-dice-example .r1-effect-chip {
+    min-width:0;max-width:100%;padding:5px 7px;font-size:12px;line-height:1.25;
+    overflow-wrap:anywhere;white-space:normal;
+}
+.sk-visual-facts .r1-feedback-icon,.sk-rule-flow .r1-feedback-icon,.sk-rule-dice-example .r1-feedback-icon {flex:0 0 16px;width:16px;height:16px;}
+.sk-visual-details {font-size:12px;line-height:1.45;min-width:0;color:var(--sk-next-muted,var(--hud-mute,inherit));}
+.sk-visual-details summary {cursor:pointer;min-height:44px;align-content:center;color:var(--sk-next-text,inherit);}
+.sk-visual-details summary:focus-visible {outline:2px solid var(--sk-next-focus,#ffe0a1);outline-offset:1px;}
+.sk-visual-details p {margin:4px 0 6px;overflow-wrap:anywhere;}
+.sk-rules-guide .sk-rule-steps {list-style:none;padding:0;display:grid;gap:10px;}
+.sk-rules-guide .sk-rule-steps > li {display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;margin:0;padding:0;align-items:start;}
+.sk-rule-step-icon {display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--sk-next-raised);color:var(--sk-next-action);}
+.sk-rule-step-icon .r1-feedback-icon {width:23px;height:23px;}
+.sk-rule-step-body {display:grid;gap:6px;min-width:0;}
+.sk-rule-dice-example {display:grid;gap:6px;background:var(--sk-next-raised);padding:8px;border-radius:10px;}
+.sk-rule-dice-example > div {display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.sk-rule-dice-example small {flex:1;min-width:65px;}
+.sk-example-dice {display:flex;gap:4px;}
+.sk-example-dice b {display:grid;place-items:center;width:25px;height:25px;border:1px solid #d5c9ad;border-radius:5px;background:#fff3dc;color:#093e53;font-size:15px;box-shadow:0 2px 0 #b9a98b;}

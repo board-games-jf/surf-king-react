@@ -73,9 +73,9 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
             {diceTray}
-            {winner == null && <ViewerHand hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={describeClassicCard}/>}
+            {winner == null && <ViewerHand G={surfboard ? G : undefined} hand={displayedViewerHand} initialInspectionIndex={initialInspectionIndex} newCards={newCards} describe={describeClassicCard}/>}
             {viewerHand.canAct && winner == null && !selection && (!surfboard || activeHandOpen) && <>
-                <HandCardInformation card={inspection.card} describe={describeClassicCard} onClose={inspection.clear}/>
+                <HandCardInformation G={surfboard ? G : undefined} card={inspection.card} describe={describeClassicCard} onClose={inspection.clear}/>
                 <div className="sk-classic-hand" aria-label="Current player's hand"
                     onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); inspection.clear() } }}>
                 {player.cards.map((card, index) => {
@@ -95,7 +95,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                     </div>
                 })}
             </div></>}
-            {discardOpen && <DiscardPanel cards={G.discardedCards} describe={describeClassicCard}
+            {discardOpen && <DiscardPanel G={surfboard ? G : undefined} cards={G.discardedCards} describe={describeClassicCard}
                 onClose={() => setDiscardOpen(false)}/>}
             {surfboard && showMatchChrome && <div className="sk-classic-public-controls">{piles}</div>}
             <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}

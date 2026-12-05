@@ -8,6 +8,8 @@ import { describeR1Card } from './r1CardDescriptions'
 import { describeClassicCard } from './classicCardDescriptions'
 import { resolveCardTone } from './r1CardArt'
 import R1Card from './R1Card'
+import { FeedbackIcon, VisualFact, VisualDetails, VisualCardExplanation, visualText } from './r1FeedbackVisuals'
+import { DROP_IN_RANGE, DROP_IN_MIN_ENERGY, DROP_IN_MAX_DICE, MAX_HAND } from '../../game/r1/SurfKingR1'
 
 export const MatchPreferencesContext = createContext(null)
 export const MatchLeaveContext = createContext(null)
@@ -102,9 +104,9 @@ function RulesReference({ G }) {
     const back = () => {setSelected(null);requestAnimationFrame(() => lastCard.current?.focus())}
     const tone = name => resolveCardTone(name) || 'other'
     const steps = [
-        ['cardStep','cardStepCopy'],
-        ['attackStep',r1 ? 'r1Attack' : 'classicAttack'],
-        ['moveStep',r1 ? 'r1Move' : 'classicMove']
+        ['cards','cardStep','cardStepCopy'],
+        ['dropIn','attackStep',r1 ? 'r1Attack' : 'classicAttack'],
+        ['move','moveStep',r1 ? 'r1Move' : 'classicMove']
     ]
     return <div className="sk-match-rules">
         <p className="sk-match-rule-edition">{t(edition)}</p>
@@ -112,15 +114,36 @@ function RulesReference({ G }) {
             {['learn','catalog'].map(key => <button key={key} type="button" aria-pressed={page===key} onClick={() => {setPage(key);setSelected(null)}}>{t(key)}</button>)}
         </div>
         {page === 'learn' ? <div className="sk-rules-guide">
-            <section><h3>{t('goal')}</h3><p>{t('intro')}</p><p><strong>{t(r1 && G.format === 'Dominion' ? 'dominion' : 'beach')}</strong></p></section>
-            <section><h3>{t('setup')}</h3><p>{t('setupCopy')}</p>{r1 && <p>{t('roundOne')}</p>}</section>
-            <section><h3>{t('turn')}</h3><ol>{steps.map(([title,copy],i) => <li key={title}><strong>{t(title)}</strong><p>{t(copy)}</p>{i===1 && r1 && <><p className="sk-rules-example">{t('diceExample')}</p><p>{t('conquest')}</p></>}</li>)}</ol></section>
-            <section><h3>{t('energy')}</h3><p>{t('energyCap',{cap:editionEnergyCap(G||{})})} {t('fallen')}</p>{r1 && <p>{t('r1Recover')}</p>}</section>
+            <section><h3>{t('goal')}</h3>
+                <div className="sk-rule-flow"><VisualFact kind="wave" label="self"/><FeedbackIcon kind="move"/><VisualFact kind="flag" label="beach"/><FeedbackIcon kind="move"/><VisualFact kind="crown" label="win" tone="good"/></div>
+                {r1 && G.format==='Dominion' && <div className="sk-visual-facts"><VisualFact kind="crown" label="last" tone="good"/></div>}
+                <VisualDetails><p>{t('intro')}</p><p>{t(r1 && G.format === 'Dominion' ? 'dominion' : 'beach')}</p></VisualDetails>
+            </section>
+            <section><h3>{t('setup')}</h3><div className="sk-rule-flow"><VisualFact kind="energy" label="energy"/><VisualFact kind="cards" label="hand"/><VisualFact kind="clock" label="round"/></div>
+                {r1 && <div className="sk-visual-facts"><VisualFact kind="clock" label="round2"/><VisualFact kind="cards" label="draw"/><VisualFact kind="cards" label="cap" values={{n:MAX_HAND}}/></div>}
+                <VisualDetails><p>{t('setupCopy')}</p>{r1 && <p>{t('roundOne')}</p>}</VisualDetails>
+            </section>
+            <section><h3>{t('turn')}</h3><ol className="sk-rule-steps">{steps.map(([icon,title,copy],i) => <li key={title}>
+                <span className="sk-rule-step-icon"><FeedbackIcon kind={icon}/></span><div className="sk-rule-step-body"><strong>{t(title)}</strong>
+                {i===0 && <div className="sk-visual-facts"><VisualFact kind="cards" label="optional"/></div>}
+                {i===1 && r1 && <><div className="sk-visual-facts"><VisualFact kind="clock" label="round2"/><VisualFact kind="energy">{DROP_IN_MIN_ENERGY}+</VisualFact><VisualFact kind="range" label="range" values={{n:DROP_IN_RANGE}}/><VisualFact kind="target" label="standing"/><VisualFact kind="shield" label="unprotected"/><VisualFact kind="dice">1–{DROP_IN_MAX_DICE}</VisualFact></div>
+                    <div className="sk-rule-dice-example" aria-label={visualText('diceExample')}>
+                        <div><small>{visualText('attacker')}</small><span className="sk-example-dice"><b>6</b><b>2</b></span><VisualFact kind="energy" tone="bad">−1</VisualFact></div>
+                        <div><small>{visualText('defender')}</small><span className="sk-example-dice"><b>4</b><b>3</b></span><VisualFact kind="energy" tone="bad">−1</VisualFact></div>
+                        <VisualFact kind="shield" label="tie"/>
+                    </div></>}
+                {i===2 && <div className="sk-rule-flow"><VisualFact kind="range" label="hex"/><FeedbackIcon kind="move"/><VisualFact kind="flag" label="beach"/></div>}
+                <VisualDetails><p>{t(copy)}</p>{i===1 && r1 && <><p>{t('diceExample')}</p><p>{t('conquest')}</p></>}</VisualDetails>
+                </div></li>)}</ol></section>
+            <section><h3>{t('energy')}</h3><div className="sk-rule-flow"><VisualFact kind="energy" label="cap" values={{n:editionEnergyCap(G||{})}}/><VisualFact kind="energy">0</VisualFact><FeedbackIcon kind="move"/><VisualFact kind="warning" label="fall" tone="bad"/></div>
+                {r1 && <div className="sk-rule-flow"><VisualFact kind="warning" label="fallen"/><FeedbackIcon kind="move"/><VisualFact kind="energy" tone="good">+1</VisualFact><VisualFact kind="cards" tone="good">+3</VisualFact></div>}
+                <VisualDetails><p>{t('energyCap',{cap:editionEnergyCap(G||{})})} {t('fallen')}</p>{r1 && <p>{t('r1Recover')}</p>}</VisualDetails>
+            </section>
         </div> : <div className="sk-rules-library">
             <p>{t('catalogIntro')}</p>
             {card && <section className="sk-rules-card-detail" tabIndex={-1} ref={detail} aria-label={card.name}>
                 <R1Card name={card.name}/>
-                <div><h3>{card.name}</h3><p>{r1 ? describeR1Card(G,card.name) : describeClassicCard(card.name)}</p><p>{t('copies',{count:card.count})}</p><button type="button" onClick={back}>{t('backCards')}</button></div>
+                <div><h3>{card.name}</h3><VisualCardExplanation G={G} name={card.name} description={r1 ? describeR1Card(G,card.name) : describeClassicCard(card.name)}/><p>{t('copies',{count:card.count})}</p><button type="button" onClick={back}>{t('backCards')}</button></div>
             </section>}
             {families.map(family => {
                 const entries=inventory.filter(entry => tone(entry.name)===family)
