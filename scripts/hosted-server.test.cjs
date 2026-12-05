@@ -84,6 +84,8 @@ test('exact public legal URLs serve readable standalone HTML and keep the allowl
             assert.ok(response.body.includes('<h1>' + title + '</h1>'))
             assert.ok(response.body.includes('href="/"'))
             assert.ok(response.body.includes('href="/legal.css"'))
+            assert.ok(response.body.includes('href="' + route + '" aria-current="page"'))
+            assert.ok(response.body.includes('Draft for operator review.'))
             assert.doesNotMatch(response.body, /<script\b|<iframe\b/i)
         }
         const head = await request(route, { method: 'HEAD' })
