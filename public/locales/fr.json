@@ -312,5 +312,11 @@
     "ui.home.checkingSession": "Vérification de votre session…",
     "ui.card.effect.dynamic.coconut": "Gagnez 1 énergie avant l’effet du terrain à chaque déplacement de ce tour (max. 5), y compris les déviations de Cyclone et les conquêtes.",
     "ui.visual.movementEnergy": "+1 énergie par déplacement",
-    "ui.visual.thisTurn": "Ce tour"
+    "ui.visual.thisTurn": "Ce tour",
+    "ui.home.profileAvatar": "Votre avatar de profil",
+    "ui.home.linkGoogle": "Associer Google",
+    "ui.home.confirmLink": "Associer votre profil invité à un compte Google que vous contrôlez ?",
+    "ui.home.refreshSession": "Actualiser la session",
+    "ui.home.roomsUnavailable": "Les salons privés en ligne ne sont pas disponibles dans cet environnement.",
+    "ui.home.checkingRooms": "Vérification des salons privés…"
 }

@@ -348,5 +348,11 @@
     "ui.home.checkingSession": "Checking your session…",
     "ui.card.effect.dynamic.coconut": "Gain 1 energy before terrain on every movement this turn (max 5), including Cyclone redirects and conquests.",
     "ui.visual.movementEnergy": "+1 energy per move",
-    "ui.visual.thisTurn": "This turn"
+    "ui.visual.thisTurn": "This turn",
+    "ui.home.profileAvatar": "Your profile avatar",
+    "ui.home.linkGoogle": "Link Google",
+    "ui.home.confirmLink": "Link your Guest profile to a Google account you control?",
+    "ui.home.refreshSession": "Refresh session",
+    "ui.home.roomsUnavailable": "Private online rooms are not available in this environment.",
+    "ui.home.checkingRooms": "Checking private rooms…"
 }
