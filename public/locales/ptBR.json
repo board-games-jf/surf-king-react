@@ -348,5 +348,12 @@
     "ui.home.checkingSession": "Verificando sua sessão…",
     "ui.card.effect.dynamic.coconut": "Ganhe 1 de energia antes do efeito do terreno a cada movimento deste turno (máx. 5), incluindo desvios por Cyclone e conquistas.",
     "ui.visual.movementEnergy": "+1 de energia por movimento",
-    "ui.visual.thisTurn": "Neste turno"
+    "ui.visual.thisTurn": "Neste turno",
+    "ui.home.profileAvatar": "Seu avatar de perfil",
+    "ui.home.linkGoogle": "Vincular Google",
+    "ui.home.confirmLink": "Vincular seu perfil de convidado a uma conta Google que você controla?",
+    "ui.home.refreshSession": "Atualizar sessão",
+    "ui.home.roomsUnavailable": "As salas privadas online não estão disponíveis neste ambiente.",
+    "ui.home.checkingRooms": "Verificando as salas privadas…",
+    "ui.home.backProfile": "Voltar ao perfil online"
 }
