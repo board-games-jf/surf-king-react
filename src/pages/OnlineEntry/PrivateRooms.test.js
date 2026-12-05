@@ -35,9 +35,11 @@ test('ready host starts Dynamic Random directly on the shared game board', async
     expect(await screen.findByRole('group', { name: 'Player control dock' })).toBeInTheDocument()
     // The live frame no longer renders a redundant match heading above the board.
     expect(screen.queryByRole('heading', { name: 'Private match' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    expect(screen.getByRole('region', { name: 'Private match' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Close match utility' }))
+    // CoastalHud.css exposes the legacy-hidden utilities in the real browser.
+    // Jest does not load that stylesheet; locate the real labeled controls by markup.
+    fireEvent.click(screen.getByLabelText('Settings', { selector: 'button' }))
+    expect(screen.getByLabelText('Private match', { selector: 'section' })).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Close match utility', { selector: 'button' }))
     expect(screen.queryByRole('heading', { name: 'Strategic Draft' })).not.toBeInTheDocument()
     const hostView = service.handle(host, { action: 'mine' }).room.match
     const friendView = service.handle(friend, { action: 'mine' }).room.match
