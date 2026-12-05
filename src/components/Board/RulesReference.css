@@ -9,6 +9,8 @@
 .sk-rules-header .r1-close-button {margin-inline-start:auto;}
 .sk-rules-page-link {display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:650;color:var(--sk-next-action);text-decoration:underline;text-underline-offset:3px;max-width:100%;overflow-wrap:anywhere;}
 .sk-rules-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,24px);}
+/* The reference tab uses document scrolling, not the fixed-height match viewport. */
+.sk-next-match:has(> .sk-rules-page) {height:auto;overflow:visible;}
 .sk-rules-page {width:min(100%,1000px);margin-inline:auto;min-height:100dvh;}
 .sk-rules-page > .sk-match-rules {padding:clamp(16px,4vw,36px);}
 .sk-match-rules {min-width:0;font-size:14px;}
@@ -16,8 +18,8 @@
 .sk-match-rule-edition {color:var(--sk-next-muted);font-weight:650;}
 .sk-rules-navigation {display:flex;gap:8px;margin:12px 0 20px;flex-wrap:wrap;}
 .sk-rules-navigation button {flex:1;min-width:0;}
-.sk-match-rules button:not(.r1-card-view,.r1-close-button,.sk-card-compact) {min-height:44px;padding:8px 12px;border:1px solid var(--sk-next-edge);border-radius:9px;background:var(--sk-next-raised);color:var(--sk-next-text);font:inherit;font-weight:650;cursor:pointer;white-space:normal;}
-.sk-match-rules button[aria-pressed='true']:not(.r1-card-view) {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
+.sk-rules-surface .sk-match-rules button:not(.r1-card-view,.r1-close-button,.sk-card-compact) {min-height:44px;padding:8px 12px;border:1px solid var(--sk-next-edge);border-radius:9px;background:var(--sk-next-raised);color:var(--sk-next-text);font:inherit;font-weight:650;cursor:pointer;white-space:normal;}
+.sk-rules-surface .sk-match-rules button[aria-pressed='true']:not(.r1-card-view) {background:var(--sk-next-selection);color:var(--sk-next-text);border-color:var(--sk-next-selected-edge);}
 .sk-rules-surface :is(button,a,summary):focus-visible {outline:2px solid var(--sk-next-focus);outline-offset:2px;}
 .sk-rule-section h3,.sk-rules-library h3 {font-size:16px;margin:0;}
 .sk-rules-family {margin-top:20px;display:grid;gap:10px;}
