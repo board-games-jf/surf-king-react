@@ -42,7 +42,7 @@ function Review({ status, busy = false, roomState }) {
     </AppPreferencesContext.Provider>
 }
 export default { title: 'Screens/Recovery', component: Review,
-    parameters: { layout: 'fullscreen', docs: { description: { component: 'The production unmatched-route screen and identity recovery content within the actual Home frame. Review actions are inert callbacks; no authentication provider or session is contacted.' } } } }
+    parameters: { layout: 'fullscreen', docs: { description: { component: 'The production unmatched-route screen, identity and private-room recovery content within the actual Home frame. Review actions are inert callbacks; no authentication provider, room service or session is contacted.' } } } }
 export const NotFound = { name: 'Page not found' }
 export const Blocked = { name: 'Identity blocked', args: { status: 'blocked' } }
 export const Failed = { name: 'Verification failed', args: { status: 'error' } }

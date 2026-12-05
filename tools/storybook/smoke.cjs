@@ -300,6 +300,28 @@ async function main() {
                 assert.equal(await page.getByTestId('recovery-action').textContent(),'check')
             }
         },{theme:'dark'})
+        // Exercise the same recovery controls as the authorized Resume route.
+        for (const [name, message, busy, theme, viewport] of [
+            ['Checking private rooms','Checking private rooms…',true,'light',{width:320,height:568}],
+            ['Room connection unavailable','Reconnecting — actions are unavailable.',false,'dark',{width:780,height:320}],
+            ['No active private match','No active private match for this account.',false,'dark',{width:1440,height:900}],
+        ]) await open('Screens/Recovery',name,viewport,async page => {
+            const recovery = page.getByRole('region',{name:'Private room',exact:true})
+            await recovery.waitFor()
+            assert.equal(await recovery.getByRole('status').textContent(),message)
+            const refresh = recovery.getByRole('button',{name:'Refresh room'})
+            const back = recovery.getByRole('button',{name:'Back to online profile'})
+            assert.equal(await refresh.isDisabled(),busy)
+            assert.equal(await back.isDisabled(),busy)
+            assert.equal(await recovery.getByRole('alert').count(),name === 'Room connection unavailable' ? 1 : 0)
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            if (!busy) {
+                await refresh.click()
+                assert.equal(await page.getByTestId('recovery-action').textContent(),'refresh')
+                await back.click()
+                assert.equal(await page.getByTestId('recovery-action').textContent(),'back')
+            }
+        },{theme})
         // Verify current local configuration before the known card-inspection timeout.
         for (const [edition, theme, viewport, ruleset, positions] of [
             ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
