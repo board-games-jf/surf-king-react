@@ -698,13 +698,13 @@ export default function R1Controls({
     const reopenDiceButton = reopenAvailable && (
         <button type="button" className="r1-reopen-dice" aria-label={diceResultLabel} title={diceResultLabel}
             aria-expanded={surfboard ? showDice : undefined}
-            disabled={dropOverlay}
             onClick={() => {
                 if (surfboard) {
                     setHandHidden(true)
                     closeViewerHand()
                     inspectCard(null)
                     if (showDice) return
+                    if (dropOverlay) setSelection(null)
                 }
                 setReopenedDice(diceKey)
                 setDismissedDice(null)

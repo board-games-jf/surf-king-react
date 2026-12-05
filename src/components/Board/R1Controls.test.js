@@ -1663,9 +1663,9 @@ test('current surfboard shows Drop In only while the real attack query permits i
 })
 
 
-test('current surfboard switches contextual panels without removing the attack, dice or finish commands', () => {
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s surfboard switches contextual panels without removing the attack, dice or finish commands', (_, setup) => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
-    const G = setupR1(ctx)
+    const G = setup(ctx)
     G.turn = 2
     G.currentMove = 'swap_attack'
     G.moved = true
@@ -1705,13 +1705,21 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     expect(finish()).toBeDisabled()
-    expect(dice()).toBeDisabled()
+    expect(dice()).toBeEnabled()
     expect(dice()).toHaveAttribute('aria-expanded', 'false')
     expect(attack()).toHaveAttribute('aria-pressed', 'true')
     expect(attack().querySelector('img')).toHaveAttribute('src', expect.stringContaining('attack-command-reference.webp'))
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
+    props.setSelection.mockClear()
+    fireEvent.click(dice())
+    expect(props.setSelection.mock.calls).toEqual([[null]])
+    rerender(frame(null))
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    fireEvent.click(attack())
+    rerender(frame({ kind: 'drop', diceCount: 1 }))
     fireEvent.click(screen.getByRole('button', { name: 'Close attack selection' }))
     rerender(frame(null))
     expect(dice()).toBeEnabled()
@@ -1731,10 +1739,18 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
+    expect(dice()).toBeEnabled()
+    props.setSelection.mockClear()
+    fireEvent.click(dice())
+    expect(props.setSelection.mock.calls).toEqual([[null]])
     rerender(frame(null))
     expect(screen.queryByRole('group', { name: 'Attack dice' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(dice()).toHaveAttribute('aria-expanded', 'true')
+    expect(attack()).toHaveAttribute('aria-pressed', 'false')
     expect(finish()).toBeEnabled()
+    expect(slots()).toEqual(previousSlots)
 })
 
 
