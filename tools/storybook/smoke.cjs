@@ -541,7 +541,7 @@ async function main() {
                 await players.selectOption('1')
                 await players.selectOption('0')
                 assert.equal(await page.getByRole('button', { name: 'fish', exact: true }).getAttribute('aria-pressed'), 'true')
-                assert.equal(await page.getByRole('link', { name: 'Ver no tabuleiro' }).count(), 1)
+                await page.getByRole('link', { name: 'Ver no tabuleiro' }).waitFor()
             })
         }
         // Reuse the standalone geometry and motion assertions against the real Storybook tools.
@@ -588,6 +588,8 @@ async function main() {
                     await button.click()
                     assert.equal(await button.getAttribute('aria-pressed'), 'true')
                 }
+                // Match the already validated standalone rig baseline before checking geometry.
+                await page.getByRole('button', { name: 'Em pé', exact: true }).click()
                 await page.getByRole('button', { name: 'Editar pose livre' }).click()
                 for (const hand of ['Esquerda', 'Direita']) {
                     const button = page.getByRole('button', { name: hand, exact: true })
