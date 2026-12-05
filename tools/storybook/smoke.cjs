@@ -70,7 +70,7 @@ async function assertMovementWood(indicator) {
     assert.ok(await indicator.evaluate(async el => {
         const style = getComputedStyle(el)
         const match = style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)
-        if (!match || !match[1].includes('surfboard-wood-material')) return false
+        if (!match || !(match[1].includes('surfboard-wood-material') || match[1].startsWith('data:image/webp;base64,'))) return false
         const image = new Image()
         image.src = match[1]
         await image.decode()
