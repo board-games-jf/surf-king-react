@@ -19,10 +19,10 @@ export default {
     args: { onBackToBoard: () => {}, onPlayAgain: () => {}, onLeave: () => {} },
     parameters: { docs: { description: { component: 'The existing persistent match result with shared coastal controls; no replacement celebration or real rematch. Global theme/view select presentation only. Visual review pending.' } } },
 }
-export const BeachResult = { args: { reason: 'beach' } }
-export const DominionResult = { args: { reason: 'dominion' } }
-export const OnlineMember = { args: { member: true } }
-export const Reconnecting = { args: { disabled: true } }
-export const InspectionOnly = { args: { inspectionOnly: true } }
+export const BeachResult = { name: 'Beach result', args: { reason: 'beach' } }
+export const DominionResult = { name: 'Dominion result', args: { reason: 'dominion' } }
+export const OnlineMember = { name: 'Online member', args: { member: true } }
+export const Reconnecting = { name: 'Reconnecting', args: { disabled: true } }
+export const InspectionOnly = { name: 'Inspection only', args: { inspectionOnly: true } }
 
-export const ReducedMotion = { args: { reduced: true } }
+export const ReducedMotion = { name: 'Reduced motion', args: { reduced: true } }
