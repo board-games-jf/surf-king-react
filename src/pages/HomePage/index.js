@@ -16,6 +16,6 @@ export default function HomePage({ children, development = isLocalDevelopment() 
         onLocaleChange={preferences?.changeLocale} changingLocale={preferences?.changing}
         privacyHref="/privacy" termsHref="/terms"
         onDestination={target => { if (development && destinations[target]) navigate(destinations[target]) }}>
-        {children}
+        {typeof children === 'function' ? children(homeText) : children}
     </HomeFrame>
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import HomePage, { homeText } from '../pages/HomePage'
+import HomePage from '../pages/HomePage'
 import { Action, Notice } from '../components/Board/CoastalPrimitives'
 import { createConfiguredOnlineAuth, isOnlineAuthEnabled, takeOnlineCallback } from './onlineAuthPreview'
 import OnlineEntry from '../pages/OnlineEntry'
@@ -43,9 +43,9 @@ export default function OnlineAuthRoute() {
     const [entryCallback, setEntryCallback] = useState(null)
 
     useEffect(() => {
-        if (!enabled) return <HomePage><Notice role="status">{homeText('authUnavailable')}</Notice></HomePage>
-    if (error) return <HomePage><Notice role="alert">{homeText('authInitFailed')}</Notice>
-        <Action onClick={() => setRetry(value => value + 1)}>{homeText('retry')}</Action></HomePage>
-    if (!adapter || entryCallback === null) return <HomePage><p role="status">{homeText('checkingSession')}</p></HomePage>
+        if (!enabled) return <HomePage>{t => <Notice role="status">{t('authUnavailable')}</Notice>}</HomePage>
+    if (error) return <HomePage>{t => <><Notice role="alert">{t('authInitFailed')}</Notice>
+        <Action onClick={() => setRetry(value => value + 1)}>{t('retry')}</Action></>}</HomePage>
+    if (!adapter || entryCallback === null) return <HomePage>{t => <p role="status">{t('checkingSession')}</p>}</HomePage>
     return <OnlineEntry adapter={adapter} callback={entryCallback}/>
 }

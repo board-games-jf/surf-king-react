@@ -1224,7 +1224,7 @@ export default function R1Controls({
                                 <div className="r1-turn-guidance">
                                     {(((!selection || dropOverlay) && !conquered) ||
                                         (!surfboard && selection?.kind === 'drop' && selection.targetPlayerId === undefined)) && (
-                                        <span className="r1-select-hex" data-required={surfboard && ['current_first', 'current_second'].includes(G.currentMove) || undefined}>
+                                        <span className="r1-select-hex" data-required={(surfboard && ['current_first', 'current_second'].includes(G.currentMove)) || undefined}>
                                             {surfboard && <FeedbackIcon kind="hex"/>}
                                             {!surfboard && selection?.kind === 'drop'
                                                 ? 'Choose an opponent'

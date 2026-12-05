@@ -9,7 +9,7 @@ import cardBack from '../../assets/cards/r1/cardback.webp'
 import '../LocalPage/MatchSetup.css'
 import './OnlineEntry.css'
 import PrivateRooms from './PrivateRooms'
-import HomePage, { homeText } from '../HomePage'
+import HomePage from '../HomePage'
 import CoastalSignIn from '../../components/CoastalHome/CoastalSignIn'
 
 const guestLimit = 'A Guest can only resume while this browser retains its session. A nickname cannot recover a lost session.'
@@ -151,14 +151,14 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     if (profileSaved && roomsAvailable && (roomMode || initialInvite)) return <PrivateRooms key={identity.subject}
         adapter={adapter} subject={identity.subject} initialInvite={initialInvite} solo={!initialInvite && roomMode === 'bots'} resumeOnly={!initialInvite && roomMode === 'resume'}
         onBack={() => { selectRoomMode(false); navigate('/online', { replace: true }) }}/>
-    if (view.status === 'signed-out' || view.status === 'loading') return <HomePage>
+    if (view.status === 'signed-out' || view.status === 'loading') return <HomePage>{t => <>
         {error && <p role="alert">{error}</p>}
         {view.message && <p role="status">{view.message}</p>}
-        {view.status === 'loading' ? <p role="status">{homeText('checkingSession')}</p> :
-            <CoastalSignIn t={homeText} guestEntry={guestEntry} setGuestEntry={setGuestEntry}
+        {view.status === 'loading' ? <p role="status">{t('checkingSession')}</p> :
+            <CoastalSignIn t={t} guestEntry={guestEntry} setGuestEntry={setGuestEntry}
                 nickname={nickname} setNickname={setNickname} busy={busy}
                 onGoogle={() => run(() => adapter.google())} onGuest={name => run(() => adapter.guest(name))}/>}
-    </HomePage>
+    </>}</HomePage>
     return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
