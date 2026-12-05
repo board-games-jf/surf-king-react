@@ -72,7 +72,6 @@ test('painted inventory tail keeps its exact aspect ratio and focal placement as
         expect(a.width / a.height).toBeCloseTo(384 / 256)
         expect(a.y).toBeCloseTo(height * 8 / 128)
         expect(a.y + a.height).toBeCloseTo(height * 120 / 128)
-        expect(a.repeatWidth / a.height).toBeCloseTo(128 / 256)
         const narrow = surfboardTailArtwork(100, height)
         expect(narrow.x).toBeLessThanOrEqual(a.x)
         expect(narrow.width / narrow.height).toBeCloseTo(1.5)

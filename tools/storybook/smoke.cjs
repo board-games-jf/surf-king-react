@@ -99,7 +99,7 @@ async function assertSurfboardCore(dock) {
         const art = cap.querySelector('.sk-surfboard-panel-keycap image.sk-surfboard-tail-art')
         const fixed = el.querySelector('.sk-surfboard-tail-stationary')
         if (!fixed || cap.contains(fixed) || fixed.querySelector('image')?.getAttribute('href') !== art?.getAttribute('href')) return false
-        if (!fixed.querySelector('g[mask]') || !art?.parentElement.hasAttribute('clip-path')) return false
+        if (fixed.querySelector('g[mask]') || !art?.parentElement.hasAttribute('clip-path')) return false
         if (!art || !art.getAttribute('href')?.includes('surfboard-inventory-tail')) return false
         const src = new Image()
         src.src = art.getAttribute('href')
@@ -144,15 +144,14 @@ async function assertSurfboardCore(dock) {
             assert.ok(outline.width <= 251 * scale, 'Idle deck is compact at its responsive density')
             assert.ok(box.x + box.width / 2 < outline.x + outline.width / 2,
                 'Compact inventory stays on the left of the independent tip')
-            const tip = core.locator('.sk-surfboard-idle-tip')
-            assert.equal(await tip.count(), 1)
-            assert.equal(await tip.locator('xpath=ancestor::*[@data-command]').count(), 0)
+            assert.equal(await core.locator('.sk-surfboard-idle-tip, .sk-surfboard-recovery-tip').count(), 0,
+                'Inventory-only deck has no special right-tip decoration')
             const separation = await core.evaluate(el => {
                 const svg = el.querySelector('.sk-surfboard-deck')
                 const tail = el.querySelector('.sk-surfboard-tail-cap')
                 return svg.viewBox.baseVal.width - Number(tail.dataset.bandEnd) - Math.min(svg.viewBox.baseVal.height * .36, 30) / 2
             })
-            assert.ok(separation >= 15 * scale, 'Unused right tip has its own stationary surface')
+            assert.ok(separation >= 15 * scale, 'Plain unused right tip remains outside the inventory band')
         }
     }
     // Test the actual SVG silhouette, not merely the rectangular viewport.
@@ -1535,7 +1534,13 @@ async function main() {
                         const inventory = dock.getByRole('button', { name: 'Show cards', exact: true })
                         const waitForPanel = (kind, pressed) => page.waitForFunction(({ kind, pressed }) => {
                             const panel = document.querySelector('[data-command="' + kind + '"] .sk-surfboard-panel-keycap')
-                            return panel && (pressed ? new DOMMatrix(getComputedStyle(panel).transform).m42 > 1 : Math.abs(new DOMMatrix(getComputedStyle(panel).transform).m42) < .1)
+                            if (!panel) return false
+                            const travel = new DOMMatrix(getComputedStyle(panel).transform).m42
+                            if (kind === 'tail') {
+                                const shade = Number(getComputedStyle(panel.parentElement.querySelector('.sk-surfboard-command-recess')).opacity)
+                                return Math.abs(travel) < .1 && Math.abs(shade - (pressed ? .38 : 0)) < .01
+                            }
+                            return pressed ? travel > 1 : Math.abs(travel) < .1
                         }, { kind, pressed })
                         // Real disclosure controls, no duplicate visual fixture.
                         await inventory.click()
@@ -1603,11 +1608,15 @@ async function main() {
                     assert.ok(await controls.evaluateAll((nodes, disabled) => nodes.every(n => n.matches(':disabled') === disabled), state === 'disabled'))
                     const displacement = await primary.locator('.sk-surfboard-attack-cap').evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42)
                     assert.ok(state === 'pressed' ? displacement > 2 : Math.abs(displacement) < .1)
-                    const panels = await primary.locator('.sk-surfboard-panel-keycap').evaluateAll(nodes => nodes.map(el => new DOMMatrix(getComputedStyle(el).transform).m42))
-                    assert.ok(panels.length === 3 && panels.every(v => state === 'pressed' ? v >= 5 : Math.abs(v) < .1))
-                    const cavities = await primary.locator('.sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))
+                    const panels = await primary.locator('.sk-surfboard-panel-keycap').evaluateAll(nodes => nodes.map(el => ({
+                        kind: el.closest('[data-command]').dataset.command, travel: new DOMMatrix(getComputedStyle(el).transform).m42
+                    })))
+                    assert.ok(panels.length === 3 && panels.every(({kind, travel}) => state === 'pressed' && kind !== 'tail' ? travel >= 5 : Math.abs(travel) < .1))
+                    const cavities = await primary.locator('.sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => ({
+                        tail: !!el.closest('.sk-surfboard-tail-cap'), opacity: Number(getComputedStyle(el).opacity)
+                    })))
                     assert.equal(cavities.length, 4)
-                    assert.ok(cavities.every(v => v === (state === 'pressed' ? 1 : 0)), 'Only the depressed faces show the stationary cavity')
+                    assert.ok(cavities.every(({tail, opacity}) => Math.abs(opacity - (state === 'pressed' ? tail ? .38 : 1 : 0)) < .01), 'Inventory shading is subtle and stationary; other controls retain physical travel')
                     await recovery.locator('.sk-surfboard-recovery-fill').first().waitFor({state: 'attached'})
                     const recoveryFaces = await recovery.locator('.sk-surfboard-command-cap[data-command^="recovery-"] .sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))
                     assert.equal(recoveryFaces.length, 2)
@@ -1670,13 +1679,13 @@ async function main() {
                 assert.ok(cardBounds && cardBounds.height >= 44)
                 await assertSurfboardCore(dock)
                 const core = dock.locator('.sk-surfboard-core')
-                const snapshotFixed = () => core.locator('.sk-surfboard-idle-tip, .sk-surfboard-tail-stationary').evaluateAll(nodes =>
-                    nodes.map(node => ({ matrix: Array.from([node.getCTM().a, node.getCTM().d, node.getCTM().e, node.getCTM().f]), filter: getComputedStyle(node).filter })))
+                const snapshotFixed = () => core.locator('.sk-surfboard-rail, .sk-surfboard-tail-stationary, .sk-surfboard-tail-cap .sk-surfboard-panel-keycap').evaluateAll(nodes =>
+                    nodes.map(node => ({ matrix: Array.from([node.getCTM().a, node.getCTM().d, node.getCTM().e, node.getCTM().f]), filter: node.classList.contains('sk-surfboard-panel-keycap') ? null : getComputedStyle(node).filter })))
                 const fixedBefore = await snapshotFixed()
                 await core.screenshot({path: path.join(output, 'inventory-independent-tip-idle-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
                 await card.click()
-                await page.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector('.sk-surfboard-tail-cap .sk-surfboard-panel-keycap')).transform).m42 > 1)
-                assert.deepEqual(await snapshotFixed(), fixedBefore, 'The inlay and right tip never move with the inventory')
+                await page.waitForFunction(() => Math.abs(Number(getComputedStyle(document.querySelector('.sk-surfboard-tail-cap .sk-surfboard-command-recess')).opacity) - .38) < .01)
+                assert.deepEqual(await snapshotFixed(), fixedBefore, 'Artwork, inlay and rail stay registered when inventory opens')
                 await core.screenshot({path: path.join(output, 'inventory-independent-tip-open-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
                 const hand = page.getByRole('group', { name: /Player \d+ hand/ })
                 await hand.waitFor()

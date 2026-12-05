@@ -11,7 +11,7 @@ export const SurfboardHudContext = createContext(false)
 export const useSurfboardHud = () => useContext(SurfboardHudContext)
 
 // The deck is a decorative, noninteractive layer, never a content mask.
-function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [], inventoryOnly = false }) {
+function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const { width: w, height: h, outline, rail, stringer } = surfboardGeometry(width, height)
     const railClip = 'surfboard-rail-' + useId().replace(/:/g, '')
     const tail = Math.min(w, Math.max(0, tailEnd))
@@ -28,14 +28,18 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [], inven
     const tailArt = tail > 0 ? surfboardTailArtwork(w, h) : null
     const lastCommand = commands[commands.length - 1]
     const tailWood = tailArt && surfboardTailWoodMask(tailArt, tail, h)
-    const tipStart = inventoryOnly ? tail : lastCommand?.kind.startsWith('recovery-') ? lastCommand.end : null
+    const tipStart = lastCommand?.kind.startsWith('recovery-') ? lastCommand.end : null
     const recoveryTip = nose === w && tipStart != null && tipStart > 0 && tipStart < w
         ? surfboardBand(w, h, tipStart, w) : null
-    // Identical pixels in both layers; only the wood mask travels with the button.
+    // The full artwork is stationary. A registered wood layer supplies feedback
+    // without moving the pixels or opening gaps in the painted inlay.
     const tailMaterial = tailArt && <>
-        {tail + Math.min(h * .36, 30) / 2 > tailArt.x + tailArt.width && <rect x={tailArt.x + tailArt.width} y={tailArt.y}
-            width={tail + Math.min(h * .36, 30) / 2 - tailArt.x - tailArt.width} height={tailArt.height}
-            fill={`url(#${id('tail-material')})`}/>}
+        {tail + Math.min(h * .36, 30) / 2 > tailArt.x + tailArt.width && <svg className="sk-surfboard-tail-extension"
+            x={tailArt.x + tailArt.width - .5} y={tailArt.y}
+            width={tail + Math.min(h * .36, 30) / 2 - tailArt.x - tailArt.width + .5} height={tailArt.height}
+            viewBox="320 0 64 256" preserveAspectRatio="none" overflow="hidden">
+            <image href={inventoryTailArt} width="384" height="256"/>
+        </svg>}
         <image className="sk-surfboard-tail-art" href={inventoryTailArt}
             x={tailArt.x} y={tailArt.y} width={tailArt.width} height={tailArt.height}
             preserveAspectRatio="xMinYMid meet"/>
@@ -96,24 +100,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [], inven
                     <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
                 </pattern>
                 {recoveryTip && <clipPath id={id('recovery-tip')}><path d={recoveryTip.path}/></clipPath>}
-                {tailWood && <>
-                    <clipPath id={id('tail-wood')}><path d={tailWood.path} transform={tailWood.transform}/></clipPath>
-                    <mask id={id('tail-fixed')} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
-                        <rect width={w} height={h} fill="white"/>
-                        <path d={tailWood.path} transform={tailWood.transform} fill="black"/>
-                    </mask>
-                </>}
-                {tailArt && <pattern id={id('tail-material')} patternUnits="userSpaceOnUse"
-                    x={tailArt.x + tailArt.width} y={tailArt.y}
-                    width={tailArt.repeatWidth} height={tailArt.height} viewBox="0 0 128 256">
-                    {/* Mirror only the straight rightmost 64 pixels, never the carved tail. */}
-                    <svg width="64" height="256" viewBox="320 0 64 256" overflow="hidden" transform="translate(64 0) scale(-1 1)">
-                        <image href={inventoryTailArt} width="384" height="256"/>
-                    </svg>
-                    <svg x="64" width="64" height="256" viewBox="320 0 64 256" overflow="hidden">
-                        <image href={inventoryTailArt} width="384" height="256"/>
-                    </svg>
-                </pattern>}
+                {tailWood && <clipPath id={id('tail-wood')}><path d={tailWood.path} transform={tailWood.transform}/></clipPath>}
                 {face && <clipPath id={id('attack-face')}><path d={face.path}/></clipPath>}
                 {bands.map(band => <clipPath key={band.kind} id={id(band.kind)}><path d={band.path}/></clipPath>)}
             </defs>
@@ -121,12 +108,12 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [], inven
             <path className="sk-surfboard-outline" d={outline} fill={`url(#${id('rim')})`}/>
             <g clipPath={`url(#${railClip})`}>
                 <path d={rail} fill={`url(#${id('ocean')})`}/>
-                {recoveryTip && <g className={inventoryOnly ? 'sk-surfboard-idle-tip' : 'sk-surfboard-recovery-tip'} clipPath={`url(#${id('recovery-tip')})`}>
+                {recoveryTip && <g className="sk-surfboard-recovery-tip" clipPath={`url(#${id('recovery-tip')})`}>
                     <path d={rail} fill={`url(#${id('recovery-tip-depth')})`}/>
                     <path d={rail} fill="none" stroke="#034650" strokeWidth={h * .07} opacity=".55"/>
                 </g>}
                 {tailArt && <g className="sk-surfboard-tail-stationary" clipPath={`url(#${id('tail')})`}>
-                    <g mask={`url(#${id('tail-fixed')})`}>{tailMaterial}</g>
+                    {tailMaterial}
                 </g>}
                 {bands.map(band => {
                     const { kind, start, end, seam } = band
@@ -196,7 +183,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [], inven
 // The roster owns personal resources. The deck owns commands and inventory.
 function SurfboardHudCore({ inventory, actions, finish, compact }) {
     const core = useRef(null)
-    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null, commands: [], inventoryOnly: false })
+    const [size, setSize] = useState({ width: 360, height: 72, tailEnd: 0, noseStart: null, commands: [] })
     const hasInventory = !!inventory, hasFinish = !!finish
     useLayoutEffect(() => {
         const node = core.current
@@ -243,10 +230,9 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
                     end: Math.min(noseStart ?? width, rect.right - left + gap / 2),
                 }
             }).filter(command => command.end > command.start) : []
-            const inventoryOnly = !!tail && !nose && visible.length === 0 && otherContent.length === 0
             setSize(previous => previous.width === width && previous.height === height &&
-                previous.tailEnd === tailEnd && previous.noseStart === noseStart && previous.inventoryOnly === inventoryOnly &&
-                JSON.stringify(previous.commands) === JSON.stringify(commands) ? previous : { width, height, tailEnd, noseStart, commands, inventoryOnly })
+                previous.tailEnd === tailEnd && previous.noseStart === noseStart &&
+                JSON.stringify(previous.commands) === JSON.stringify(commands) ? previous : { width, height, tailEnd, noseStart, commands })
         }
         measure()
         if (typeof ResizeObserver === 'undefined') return undefined

@@ -37,13 +37,12 @@ export function surfboardTailArtwork(width, height) {
     return {
         x: 8 * sx, y: height * 8 / 128,
         width: imageHeight * 1.5, height: imageHeight,
-        repeatWidth: imageHeight / 2,
     }
 }
 
 // Pixel-derived boundary of the warm wood on the approved 384 x 256 WebP.
-// This mask separates the painted wood from the stationary turquoise pixels;
-// it is not replacement artwork. Its open right edge follows the material.
+// This clip limits state shading to the painted wood; it is not replacement
+// artwork. Its open right edge follows the material.
 export function surfboardTailWoodMask(art, bandEnd, deckHeight) {
     const scale = art.height / 256
     const right = Math.max(384, (bandEnd + Math.min(deckHeight * .36, 30) / 2 - art.x) / scale + 2)

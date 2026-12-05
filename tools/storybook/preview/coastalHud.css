@@ -760,12 +760,10 @@
     transition: transform 130ms ease-out, filter 130ms ease-out;
     filter: drop-shadow(0 3px 1px #253c3599);
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
     filter: brightness(1.055) drop-shadow(0 1px 1px #253c3555);
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
     transform: translateY(calc(5px * var(--sk-deck-scale)));
@@ -818,7 +816,6 @@
     opacity: 0; pointer-events: none; stroke-linejoin: round;
     transition: opacity 130ms ease-out;
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-command-recess,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-recess,
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap .sk-surfboard-command-recess,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face .sk-surfboard-command-recess {
@@ -838,7 +835,6 @@
 .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']),
 .sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']),
 .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) { transform: none; }
-.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > *,
 .sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > *,
 .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) > * {
     translate: 0 calc(3px * var(--sk-deck-scale));
@@ -1493,3 +1489,13 @@
     width: calc(7px * var(--sk-deck-scale)); height: calc(9px * var(--sk-deck-scale));
     flex: 0 1 calc(7px * var(--sk-deck-scale)); min-width: 0;
 }
+
+/* Inventory artwork is registered to the fixed painted inlay: never slide it
+   or its icon/count. Depth feedback changes only the wood lighting. */
+.sk-next-match .surf-match .sk-surfboard-tail-cap .sk-surfboard-panel-keycap {
+    filter: none; transform: none;
+}
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap { filter: brightness(1.035); }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap { transform: none; filter: brightness(.97); }
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-command-recess { opacity: .38; transition-duration: 75ms; }
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > * { translate: none; }
