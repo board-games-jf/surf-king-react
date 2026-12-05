@@ -347,3 +347,38 @@ test('host lobby uses the current revision for direct controller edits and Back 
     expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument()
     expect(roomRequest.mock.calls.some(([, command]) => command.action === 'leave')).toBe(false)
 })
+
+test.each([
+    ['login-pending', 'Cancel sign-in', 'cancelGoogle'],
+    ['link-pending', 'Check cancelled linking', 'cancelLink'],
+])('pending %s requires explicit consent closure before cancelling', async (status, label, method) => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+        const cancel = jest.fn().mockResolvedValue({ status: 'signed-out' })
+        const adapter = mount({ status, message: 'Complete Google consent.' }, { [method]: cancel })
+        const button = await screen.findByRole('button', { name: label })
+        expect(button).toHaveClass('sk-next-action')
+        expect(screen.queryByRole('button', { name: /Sign in with Google/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Continue as Guest/ })).not.toBeInTheDocument()
+        fireEvent.click(button)
+        expect(confirm).toHaveBeenCalledWith('Confirm the earlier consent page is closed before cancelling.')
+        expect(cancel).not.toHaveBeenCalled()
+        confirm.mockReturnValue(true)
+        fireEvent.click(button)
+        await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1))
+        expect(await screen.findByRole('button', { name: /Sign in with Google/ })).toBeInTheDocument()
+        expect(adapter.google).not.toHaveBeenCalled()
+        expect(adapter.guest).not.toHaveBeenCalled()
+    } finally { confirm.mockRestore() }
+})
+test('session restore rejection exposes the shared retry control without creating another identity', async () => {
+    const restore = jest.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue({ status: 'signed-out' })
+    const adapter = mount(null, { restore })
+    const check = await screen.findByRole('button', { name: 'Check session' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Authentication could not be verified.')
+    fireEvent.click(check)
+    expect(await screen.findByRole('button', { name: /Sign in with Google/ })).toBeInTheDocument()
+    expect(restore).toHaveBeenCalledTimes(2)
+    expect(adapter.google).not.toHaveBeenCalled()
+    expect(adapter.guest).not.toHaveBeenCalled()
+})

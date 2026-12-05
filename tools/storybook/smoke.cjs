@@ -265,6 +265,41 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Review the actual route and identity recovery screens before the known card-inspection timeout.
+        for (const [theme,viewport] of [
+            ['light',{width:320,height:568}],['dark',{width:780,height:320}],['dark',{width:1440,height:900}],
+        ]) await open('Screens/Recovery','Page not found',viewport,async page => {
+            await page.getByRole('heading',{name:'Page not found'}).waitFor()
+            assert.equal(await page.locator('.sk-next').getAttribute('data-theme'),theme)
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            if (theme === 'dark') {
+                await page.getByRole('combobox',{name:'Language'}).selectOption('fr')
+                await page.getByRole('heading',{name:'Page introuvable'}).waitFor()
+                await page.locator('.sk-error-page button').click()
+            } else await page.getByRole('button',{name:'Back home'}).click()
+            await page.locator('.sk-next-home').waitFor()
+        },{theme})
+        for (const [name,cancel,busy] of [
+            ['Identity blocked',null,false],['Verification failed',null,false],
+            ['Sign-in pending','Cancel sign-in',false],['Linking pending','Check cancelled linking',false],
+            ['Checking session',null,true],
+        ]) await open('Screens/Recovery',name,{width:320,height:568},async page => {
+            const recovery = page.getByRole('region',{name:'Online identity'})
+            await recovery.waitFor()
+            const check = recovery.getByRole('button',{name:'Check session'})
+            assert.equal(await check.isDisabled(),busy)
+            assert.equal(await page.getByRole('button',{name:/Sign in with Google/}).count(),0)
+            assert.equal(await page.getByRole('button',{name:/Continue as Guest/}).count(),0)
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            if (cancel) {
+                await recovery.getByRole('button',{name:cancel}).click()
+                assert.equal(await page.getByTestId('recovery-action').textContent(),'cancel')
+            }
+            if (!busy) {
+                await check.click()
+                assert.equal(await page.getByTestId('recovery-action').textContent(),'check')
+            }
+        },{theme:'dark'})
         // Verify current local configuration before the known card-inspection timeout.
         for (const [edition, theme, viewport, ruleset, positions] of [
             ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
