@@ -1552,7 +1552,9 @@ test('current surfboard shows Drop In only while the real attack query permits i
     const { rerender } = render(frame())
     const dock = screen.getByRole('group', { name: 'Player control dock' })
     expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
-    expect(within(dock).getByText('Select a hex')).toBeInTheDocument()
+    const guidance = within(dock).getByText('Select a hex')
+    expect(guidance.querySelector('[data-icon="hex"]')).toBeInTheDocument()
+    expect(guidance.querySelector('[data-icon="hex-range"]')).toBeNull()
     G.turn = 2
     rerender(frame())
     expect(within(dock).getByRole('button', { name: 'Drop In' })).toBeEnabled()
