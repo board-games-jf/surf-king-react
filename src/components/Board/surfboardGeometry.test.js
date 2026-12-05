@@ -1,4 +1,4 @@
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailEnd } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -61,4 +61,21 @@ test('attack face follows the actual curved seams at every height', () => {
         expect(y(3)).toBeGreaterThan(0)
         expect(y(125)).toBeLessThan(height)
     }
+})
+
+
+test.each([60, 72, 90, 108])('adjacent commands share the inventory seam even with guidance at height %s', height => {
+    const tailRight = 104, gap = 6, firstCommandLeft = 110
+    const tailEnd = surfboardTailEnd({ tailRight, gap, height, firstCommandLeft, hasContextActions: true })
+    expect(tailEnd).toBe(firstCommandLeft - gap / 2)
+    expect(surfboardBand(360, height, 0, tailEnd).seam).toBe(
+        'M107 0 Q' + (107 + Math.min(height * .36, 30)) + ' ' + height / 2 + ' 107 ' + height)
+})
+
+test('guidance-only and wrapped commands retain clearance; ordinary slots retain their seam', () => {
+    const input = { tailRight: 104, gap: 6, height: 72 }
+    expect(surfboardTailEnd({ ...input, firstCommandLeft: null, hasContextActions: true })).toBeCloseTo(97.04)
+    expect(surfboardTailEnd({ ...input, firstCommandLeft: 170, hasContextActions: true })).toBeCloseTo(97.04)
+    expect(surfboardTailEnd({ ...input, firstCommandLeft: 110, hasContextActions: false })).toBe(107)
+    expect(surfboardTailEnd({ ...input, firstCommandLeft: null, hasContextActions: false })).toBe(107)
 })
