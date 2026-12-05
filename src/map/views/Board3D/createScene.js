@@ -346,7 +346,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   energyEffect.visible = false
   scene.add(energyEffect)
   let energyPreview = null
-  function playEnergy(playerId, amount = 2, delay = 0) {
+  function playEnergy(playerId, amount = 2, delay = 0, labelLift = 0) {
     energyContext.clearRect(0, 0, 256, 128)
     energyContext.strokeStyle = '#87500c'; energyContext.strokeText('+' + amount, 128, 64)
     energyContext.fillStyle = '#fff4a3'; energyContext.fillText('+' + amount, 128, 64)
@@ -354,7 +354,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
     const actor = actors.get(String(playerId))
     if (!actor || !actor.g.visible) return
     energyEffect.visible = false
-    energyPreview = { playerId: String(playerId), started: effectStart(), delay }
+    energyPreview = { playerId: String(playerId), started: effectStart(), delay, labelLift }
   }
   const lossCanvas = document.createElement('canvas')
   lossCanvas.width = 256
@@ -496,12 +496,14 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
   hangLooseSymbol.renderOrder = 1000
   scene.add(hangLooseSymbol)
   let hangLoosePreview = null
-  function playHangLoose(playerId) {
+  function playHangLoose(playerId, amount = 0) {
     const actor = actors.get(String(playerId))
     if (!actor?.g.visible) return
     const started = effectStart()
     actor.protectionVisibleAfter = started + 2000
     hangLoosePreview = { playerId: String(playerId), started }
+    // Keep the gain label above the protection symbol while both clips run.
+    if (amount > 0) playEnergy(playerId, amount, 0, 1.2)
   }
   function playChange(playerId, targetId, targetCell) {
     const first = actors.get(String(playerId)), second = actors.get(String(targetId))
@@ -1144,7 +1146,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
       else if (['Energy', 'Energy x2', 'Energy x3', 'Coconut', 'Swimming fin'].includes(name) && amount > 0) playEnergy(playerId, amount)
       else if (name === 'Lifeguard float') playLifeguard(playerId, amount)
       else if (name === 'Amulet') playAmulet(playerId)
-      else if (name === 'Hang loose') playHangLoose(playerId)
+      else if (name === 'Hang loose') playHangLoose(playerId, amount)
       else if (name === 'Stone') playStone(to)
       else if (name === 'Storm') playStorm(to)
       else if (name === 'Cyclone') playCyclone(to)
@@ -1562,7 +1564,7 @@ export function createScene(container,onCellSelect,onError, { previewFemaleAthle
         energyEffect.position.copy(target.g.position)
         const fade = Math.min(1, t / .3, (3 - t) / .55)
         energyHex.material.opacity = fade * (reduce ? .3 : .25 + .08 * Math.sin(t * 3))
-        energyText.position.y = reduce ? 2.3 : 1.8 + Math.min(1, t / 1.4) * .8
+        energyText.position.y = (reduce ? 2.3 : 1.8 + Math.min(1, t / 1.4) * .8) + energyPreview.labelLift
         energyText.material.opacity = fade
         energyBolts.forEach((bolt, i) => {
           const phase = reduce ? .5 : (t * .38 + i / energyBolts.length) % 1

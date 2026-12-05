@@ -3,6 +3,7 @@ import { Client } from 'boardgame.io/client'
 import {
     SurfKingR1,
     setupR1,
+    setupAdaptiveR1,
     beginR1Turn,
     createR1Deck,
     r1Neighbors,
@@ -1097,4 +1098,19 @@ describe('Chained conquest', () => {
         expect(ctx.events.endTurn).toHaveBeenCalledTimes(1)
         assertConserved(G)
     })
+})
+
+
+test.each([
+    ['Dynamic below cap', setupAdaptiveR1, 3, 4, 1],
+    ['Dynamic at cap', setupAdaptiveR1, 5, 5, 0],
+    ['Fixed below cap', setupR1, 3, 3, 0],
+])('Hang Loose public energy outcome: %s', (_name, setup, before, after, amount) => {
+    const { ctx } = fixture()
+    const G = setup(ctx)
+    G.players[0].energy = before
+    expect(useR1Card(G, ctx, grant(G, 0, 'Hang loose'))).toBeUndefined()
+    expect(G.players[0].energy).toBe(after)
+    expect(G.players[0].activeCard.map(card => card.Name)).toContain('Hang loose')
+    expect(G.cardVisualEvent).toMatchObject({ name: 'Hang loose', playerId: 0, amount, discarded: false })
 })

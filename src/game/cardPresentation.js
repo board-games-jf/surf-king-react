@@ -53,7 +53,8 @@ export function collectCardCue(previous, current) {
         gains.includes(name) ? 'gain' : null
     const affected = classic && name === 'Tsunami' && Array.isArray(e.affected)
         ? [...new Set(e.affected.filter(id => validPlayer(id, current)))] : []
-    const durationMs = classic && ['Tsunami', 'Jumping'].includes(name) ? 1200 : durations[name]
+    const durationMs = name === 'Hang loose' && amount > 0 ? durations['Energy x2'] :
+        classic && ['Tsunami', 'Jumping'].includes(name) ? 1200 : durations[name]
     return { key: 'card:' + e.id, kind: 'card', id: e.id, name, playerId: e.playerId,
         origin: validHex(e.origin, current) ? e.origin : null, to, targetId,
         targetOrigin: validHex(e.targetOrigin, current) ? e.targetOrigin : null,
