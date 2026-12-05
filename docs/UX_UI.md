@@ -59,7 +59,7 @@ Avoid redundant screens, forced cosmetic editing and unnecessary choices. Show t
 | Existing session/match | Restore session and prioritize recovery/Resume without asking for sign-in again unnecessarily. |
 | Profile | Edit nickname/avatar on demand; keep saved preferences and Guest sign-out warning. |
 
-The Home stories simulate identity and profile save; play choices are local selection states, not actual room/match entry. #204 shares the Home frame and signed-out entry with production, where the real Auth adapter provides verified identity. Signed-in play and profile adoption remain separate. Before production enablement, reuse the real adapter and preserve verified subject, profile persistence, membership/invite authorization, private information, pending/error/reconnect states and hosted Guest-to-Google linking gate. See the online architecture. Do not remove essential validation to reduce clicks.
+The Home stories simulate identity and profile save; play choices are local selection states, not actual room/match entry. #204 shares the Home frame and signed-out entry with production, where the real Auth adapter provides verified identity. #206 adopts the shared signed-in profile, Play/Join/Resume menu and participant setup with the real adapter; lobby presentation and provider error localization remain separate. Before production enablement, reuse the real adapter and preserve verified subject, profile persistence, membership/invite authorization, private information, pending/error/reconnect states and hosted Guest-to-Google linking gate. See the online architecture. Do not remove essential validation to reduce clicks.
 
 ### Unified online setup (SK-DEC-107)
 
