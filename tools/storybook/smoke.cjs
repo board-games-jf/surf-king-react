@@ -528,6 +528,58 @@ async function main() {
         }
         // Isolated shared HUD: real seeded state, independent viewer identity,
         // round progress, responsive disclosure and both coastal surfaces.
+        // Verify Match Status independently before the portrait roster checks.
+        for (const [theme, edition, viewport] of [
+            ['light', 'dynamic', {width:390,height:844}],
+            ['dark', 'dynamic', {width:390,height:844}],
+            ['light', 'fixed', {width:1440,height:900}],
+            ['dark', 'fixed', {width:780,height:320}],
+            ['light', 'classic', {width:320,height:568}],
+            ['dark', 'classic', {width:1440,height:900}],
+        ]) {
+            await open('Components/Match Status', 'Round and players', viewport, async page => {
+                const shell = page.locator('.sk-next-match')
+                const round = shell.getByRole('progressbar', {name:'Completed turns this round'})
+                assert.equal(await round.getAttribute('aria-valuemax'),'4')
+                assert.equal(await round.locator('[data-status]').count(),4)
+                assert.ok(await shell.locator('.sk-roster-players-icon').isVisible())
+                assert.equal(await shell.locator('.r1-player-badge, .sk-roster-utilities').count(),0)
+                const status = shell.locator('.sk-match-status')
+                const toggle = status.locator('.sk-roster-toggle')
+                const textColor = theme === 'dark' ? 'rgb(242, 250, 249)' : 'rgb(18, 57, 74)'
+                const mutedColor = theme === 'dark' ? 'rgb(184, 210, 216)' : 'rgb(72, 101, 113)'
+                const surface = theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(237, 246, 245)'
+                for (const tile of [status.locator('.r1-hud-brand'), toggle]) {
+                    assert.equal(await tile.evaluate(el => getComputedStyle(el).backgroundColor), surface)
+                    assert.equal(await tile.evaluate(el => getComputedStyle(el).color), textColor)
+                    assert.equal(await tile.evaluate(el => getComputedStyle(el).borderTopColor), theme === 'dark' ? 'rgb(52, 89, 106)' : 'rgb(214, 229, 229)')
+                }
+                for (const label of [status.locator('.r1-round-heading > span:not(.r1-brand-wave)'), toggle.locator('strong > span:first-child')]) {
+                    assert.equal(await label.evaluate(el => getComputedStyle(el).color), mutedColor)
+                    await assertThemeText(label, surface)
+                }
+                for (const value of [status.locator('.r1-round-heading > strong'), toggle.locator('.sk-roster-count')]) {
+                    assert.equal(await value.evaluate(el => getComputedStyle(el).color), textColor)
+                    await assertThemeText(value, surface)
+                }
+                assert.equal(await toggle.locator('.sk-roster-players-icon').evaluate(el => getComputedStyle(el).color), theme === 'dark' ? 'rgb(117, 223, 212)' : 'rgb(0, 119, 141)')
+                const segments = await round.locator('[data-status]').evaluateAll(nodes => nodes.map(el => {
+                    const style = getComputedStyle(el)
+                    const probe = document.createElement('span')
+                    probe.style.color = el.style.getPropertyValue('--sk-round-player-color')
+                    el.appendChild(probe)
+                    const seatColor = getComputedStyle(probe).color
+                    probe.remove()
+                    return {state:el.dataset.status, color:style.backgroundColor, seatColor}
+                }))
+                for (const segment of segments) assert.equal(segment.color, segment.state === 'next' ? mutedColor : segment.seatColor)
+                const expanded = await toggle.getAttribute('aria-expanded')
+                await status.screenshot({path: path.join(output, 'match-status-' + theme + '-' + edition + '-' + viewport.width + '.png')})
+                await toggle.click()
+                assert.notEqual(await toggle.getAttribute('aria-expanded'),expanded)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+            }, {theme,edition})
+        }
         for (const [name, viewport, count, waiting, theme, edition] of [
             ['Active viewer', { width: 1440, height: 900 }, 4, false, 'light', 'dynamic'],
             ['Waiting viewer', { width: 320, height: 568 }, 4, true, 'dark', 'dynamic'],
@@ -592,18 +644,6 @@ async function main() {
             }, { edition, theme })
         }
         for (const theme of ['light','dark']) {
-            await open('Components/Match Status', 'Round and players', {width:390,height:844}, async page => {
-                const shell = page.locator('.sk-next-match')
-                const round = shell.getByRole('progressbar', {name:'Completed turns this round'})
-                assert.equal(await round.getAttribute('aria-valuemax'),'4')
-                assert.equal(await round.locator('[data-status]').count(),4)
-                assert.ok(await shell.locator('.sk-roster-players-icon').isVisible())
-                assert.equal(await shell.locator('.r1-player-badge, .sk-roster-utilities').count(),0)
-                const toggle = shell.locator('.sk-roster-toggle')
-                const expanded = await toggle.getAttribute('aria-expanded')
-                await toggle.click()
-                assert.notEqual(await toggle.getAttribute('aria-expanded'),expanded)
-            }, {theme,edition:'dynamic'})
             await open('Components/Match Utilities', 'Interactive controls', {width:390,height:844}, async page => {
                 const shell = page.locator('.sk-next-match')
                 assert.equal(await shell.locator('.r1-player-badge, .sk-match-status').count(),0)

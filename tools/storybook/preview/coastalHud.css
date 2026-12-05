@@ -922,9 +922,9 @@
     color: var(--sk-roster-cream);
 }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-progress-label { border-color: #9abfc0; }
-.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='next'] { background: #d3e2d9; }
+.sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='next'] { background: var(--sk-next-muted); opacity: .45; }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-segments > span[data-status='now'] {
-    box-shadow: 0 0 0 1px #fff5d8, 0 0 0 2px #d5ab68;
+    box-shadow: 0 0 0 1px var(--sk-next-selected-edge);
 }
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
     --hud-ink: var(--sk-roster-ink);
@@ -1121,15 +1121,16 @@
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {grid-column:1/-1;min-width:0;min-height:0;}
 .sk-next-match .surf-match .sk-player-hud-roster :is(.r1-hud-brand,.sk-roster-toggle) {
     position:static;width:100%;min-width:0;min-height:49px;padding:4px;box-sizing:border-box;
-    color:#06434b;--hud-ink:#06434b;background:linear-gradient(#fff5dc,#f7e6bf 68%,#e1c79a);
-    border:1px solid #e8c996;border-radius:12px;box-shadow:inset 0 1px 0 #fffef2,0 3px 4px #002b3650;align-items:center;justify-content:center;
+    color:var(--sk-next-text);--hud-ink:var(--sk-next-text);--hud-mute:var(--sk-next-muted);
+    background-color:var(--sk-strip-bottom);background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-bottom));
+    border:1px solid var(--sk-next-edge);border-radius:12px;box-shadow:inset 0 1px 1px var(--sk-next-edge),0 3px 4px var(--sk-next-depth);align-items:center;justify-content:center;
 }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand {flex-direction:column;}
 .sk-next-match .surf-match .sk-player-hud-roster .r1-hud-brand .r1-round-heading {display:flex;flex-direction:column;align-items:center;gap:1px;}
 .sk-next-match .surf-match .sk-player-hud-roster .r1-round-heading > span:not(.r1-brand-wave),
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle strong > span:first-child {color:#06434b;font-size:10px;letter-spacing:0;font-weight:850;text-transform:uppercase;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle strong > span:first-child {color:var(--sk-next-muted);font-size:10px;letter-spacing:0;font-weight:850;text-transform:uppercase;}
 .sk-next-match .surf-match .sk-player-hud-roster .r1-round-heading > strong,
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-count {color:#06434b;font-size:23px;font-weight:900;line-height:1;font-style:normal;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-count {color:var(--sk-next-text);font-size:23px;font-weight:900;line-height:1;font-style:normal;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-roster-toggle strong {display:flex;flex-direction:column;align-items:center;gap:1px;}
 .sk-next-match .surf-match .sk-player-hud-roster :is(.r1-brand-wave,.sk-roster-toggle > svg,.sk-roster-toggle > .r1-player-avatar,.sk-roster-separator) {display:none;}
 .sk-next-match .surf-match .sk-player-hud-roster .r1-round-segments {height:3px;width:90%;padding:0;gap:2px;}
@@ -1386,5 +1387,25 @@
 }
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible,
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']:focus-visible {
+    outline: 2px solid var(--sk-next-focus); outline-offset: 2px;
+}
+
+/* Match Status shares the same theme surfaces as the portrait roster.
+   Seat colors encode initiative; only the track and emphasis follow theme. */
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .r1-round-progress-label {
+    color: var(--sk-next-muted);
+    border-color: var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle .sk-roster-players-icon {
+    color: var(--sk-next-action);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:hover {
+    filter: none; border-color: var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:active {
+    filter: none; background-color: var(--sk-next-selection);
+    background-image: none; box-shadow: inset 0 2px 3px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:focus-visible {
     outline: 2px solid var(--sk-next-focus); outline-offset: 2px;
 }
