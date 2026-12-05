@@ -1215,6 +1215,10 @@ async function main() {
                     assert.equal(await attack.getAttribute('aria-pressed'), String(selected))
                     assert.equal(await dice.isDisabled(), selected)
                     assert.equal(await finish.isDisabled(), selected)
+                    for (const kind of ['dice', 'nose', 'attack', 'tail']) {
+                        const filter = await dock.locator('[data-command="' + kind + '"]').evaluate(el => getComputedStyle(el).filter)
+                        assert.equal(filter.includes('grayscale(1)'), selected && ['dice', 'nose'].includes(kind), 'Gray only unavailable commands: ' + kind)
+                    }
                     assert.equal(await dock.locator('.sk-surfboard-die-pips ellipse').count(), 3)
                     await assertSurfboardCore(dock)
                     const cap = dock.locator('.sk-surfboard-attack-cap')
@@ -1315,7 +1319,12 @@ async function main() {
                     assert.ok(state !== 'pressed' || displacement >= 5, 'Attack cap has visible travel')
                     if (state === 'hover') assert.ok((await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter)).includes('1.09'))
                     if (state === 'focus') assert.equal(await primary.locator('.sk-surfboard-attack-focus').evaluate(el => getComputedStyle(el).stroke), 'rgb(255, 243, 204)')
-                    if (state === 'disabled') assert.match(await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter), /grayscale/)
+                    const bandFilters = await primary.locator('.sk-surfboard-tail-cap, .sk-surfboard-command-cap, .sk-surfboard-nose-cap').evaluateAll(nodes => nodes.map(el => getComputedStyle(el).filter))
+                    assert.equal(bandFilters.length, 4)
+                    assert.ok(bandFilters.every(filter => filter.includes('grayscale(1)') === (state === 'disabled')), 'Only disabled command bands become neutral gray')
+                    const recoveryFilters = await recovery.locator('.r1-recovery-actions > button').evaluateAll(nodes => nodes.map(el => getComputedStyle(el).filter))
+                    assert.ok(recoveryFilters.every(filter => filter.includes('grayscale(1)') === (state === 'disabled')), 'Recovery follows the same disabled treatment')
+                    if (state === 'disabled') assert.match(await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter), /grayscale\(1\)/)
                     assert.equal(await primary.locator('.sk-surfboard-finish > button').evaluate(el => getComputedStyle(el).color), state === 'disabled' ? 'rgb(104, 113, 110)' : 'rgb(21, 92, 64)')
                 }
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
