@@ -1,9 +1,9 @@
 import React from 'react'
-import { useReviewMode } from '../../preview/ReviewTheme'
-import ReviewApplicability from '../../preview/ReviewApplicability'
-import TurnDockPreview from '../../preview/TurnDockPreview'
-import CoastalGameSurface from '../../preview/CoastalGameSurface'
-import SurfboardCommandStates from '../../preview/SurfboardCommandStates'
+import { useReviewMode } from '../../../preview/ReviewTheme'
+import ReviewApplicability from '../../../preview/ReviewApplicability'
+import TurnDockPreview from '../../../preview/TurnDockPreview'
+import CoastalGameSurface from '../../../preview/CoastalGameSurface'
+import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
@@ -13,7 +13,7 @@ function TurnDockReview(args) {
 }
 
 export default {
-    title: 'Components/Surfboard HUD', id: 'current-turn-dock',
+    title: 'Components/Match/Surfboard HUD', id: 'current-turn-dock',
     component: TurnDockReview,
     args: { energy: 3, cardCount: 2, waiting: false, postMovement: false, recovery: false },
     argTypes: {

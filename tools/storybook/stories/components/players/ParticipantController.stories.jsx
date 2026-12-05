@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { Panel, Shell } from '../../preview/CoastalComponents'
-import { ControllerCarousel } from '../../../../src/pages/LocalPage/PlayerControllerPicker'
+import { Panel, Shell } from '../../../preview/CoastalComponents'
+import { ControllerCarousel } from '../../../../../src/pages/LocalPage/PlayerControllerPicker'
 function ControllerCarouselDemo() {
     const [value, setValue] = useState('hard')
     return <Shell><main className="sk-next-content"><Panel>
@@ -10,5 +10,5 @@ function ControllerCarouselDemo() {
     </Panel></main></Shell>
 }
 
-export default { title: 'Components/Participant controller' }
+export default { title: 'Components/Players/Participant controller', id: 'components-participant-controller' }
 export const ParticipantController = { name: 'Responsive chooser', render: () => <ControllerCarouselDemo/> }

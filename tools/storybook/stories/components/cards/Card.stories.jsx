@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import R1Card from '../../../../src/components/Board/R1Card'
-import R1CardBadges from '../../../../src/components/Board/R1CardBadges'
-import { cardArt, cardTone, freeActionCard } from '../../../../src/components/Board/r1CardArt'
-import { Shell, Panel } from '../../preview/CoastalComponents'
+import R1Card from '../../../../../src/components/Board/R1Card'
+import R1CardBadges from '../../../../../src/components/Board/R1CardBadges'
+import { cardArt, cardTone, freeActionCard } from '../../../../../src/components/Board/r1CardArt'
+import { Shell, Panel } from '../../../preview/CoastalComponents'
 
 const names = Object.keys(cardArt)
 const categories = [
@@ -35,7 +35,7 @@ function SingleCard(args) {
 }
 
 export default {
-    title: 'Components/Cards',
+    title: 'Components/Cards/Faces', id: 'components-cards',
     component: R1Card,
     args: { name: 'Island', blocked: false, isNew: false, initiallySelected: false },
     argTypes: {
@@ -45,10 +45,6 @@ export default {
 }
 
 export const Interactive = { name: 'Interactive face', render: args => <SingleCard {...args}/> }
-export const Selected = { name: 'Selected face', args: { initiallySelected: true }, render: Interactive.render }
-export const Blocked = { name: 'Blocked face', args: { name: 'Tsunami', blocked: true }, render: Interactive.render }
-export const New = { name: 'New card', args: { name: 'Energy x2', isNew: true }, render: Interactive.render }
-export const NewBlocked = { name: 'New and blocked', args: { name: 'Tsunami', blocked: true, isNew: true }, render: Interactive.render }
 export const States = {
     name: 'State comparison',
     parameters: { controls: { disable: true } },
@@ -126,28 +122,6 @@ export const RecoveryArtwork = {
         <Panel><h2>Compact with and without contextual energy</h2><div className="sk-next-row" data-recovery-compact-variants>
             <R1Card name={freeActionCard} variant="compact"/>
             <R1Card name={freeActionCard} variant="compact" energy={1}/>
-        </div></Panel>
-    </main></Shell>,
-}
-
-// Both candidates render the production component at actual command dimensions.
-// The historical top variant is retained only for visual comparison.
-export const EnergyPlacement = {
-    name: 'Energy placement comparison',
-    parameters: { controls: { disable: true } },
-    render: () => <Shell><main className="sk-next-content">
-        <h1>Compact energy placement</h1>
-        <p>Actual shared cards at 48px. Bottom is the approved gameplay layout; top is historical.</p>
-        <Panel><div data-card-visual-review>
-            {['top', 'bottom'].map(placement => <section key={placement} data-review-placement={placement}>
-                <h2>{placement === 'top' ? 'Top · previous' : 'Bottom · approved'}</h2>
-                <div className="sk-next-row">
-                    <R1Card name={freeActionCard} variant="compact"/>
-                    <R1Card name={freeActionCard} variant="compact" energy={1} energyPlacement={placement}/>
-                    <R1Card name="Lifeguard float" variant="compact" energy={3} energyPlacement={placement}/>
-                    <R1Card side="back" variant="compact"/>
-                </div>
-            </section>)}
         </div></Panel>
     </main></Shell>,
 }

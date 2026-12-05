@@ -28,7 +28,7 @@ test('shows distinct illustrations and current R1 effects, including Surf Curren
     expect(within(hand).getByRole('button', { name: /^Change\b/ })).toHaveAttribute('data-card-tone', 'jump')
     expect(within(hand).getByRole('button', { name: /Surf Current/ })).toHaveTextContent('Move two legal steps')
     expect(within(hand).getByRole('button', { name: /Island/ })).toHaveTextContent(
-        'every ordinary entry restores 2 energy; Island stays in place'
+        'every ordinary entry restores 2 energy, up to 5; Island stays in place'
     )
     expect(screen.getByLabelText('Round play order').querySelector('[aria-current="step"]')).toHaveAccessibleName(
         /Player 1/

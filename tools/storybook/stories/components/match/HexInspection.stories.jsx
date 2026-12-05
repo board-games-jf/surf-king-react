@@ -1,7 +1,7 @@
 import React from 'react'
-import { useReviewMode } from '../../preview/ReviewTheme'
-import ReviewApplicability from '../../preview/ReviewApplicability'
-import HexInspectorPreview from '../../preview/HexInspectorPreview'
+import { useReviewMode } from '../../../preview/ReviewTheme'
+import ReviewApplicability from '../../../preview/ReviewApplicability'
+import HexInspectorPreview from '../../../preview/HexInspectorPreview'
 
 const supported = {
     move: ['dynamic', 'fixed', 'classic'],
@@ -21,7 +21,7 @@ function HexInspectionReview({ scenario }) {
 }
 
 export default {
-    title: 'Components/Hex inspection', id: 'current-hex-inspection',
+    title: 'Components/Match/Hex inspection', id: 'current-hex-inspection',
     component: HexInspectionReview,
     args: { scenario: 'move' },
     argTypes: {

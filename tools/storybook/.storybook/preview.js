@@ -64,8 +64,10 @@ export default {
         options: { storySort: { order: [
             'Foundations',
             'Components', [
-                'Interface toolkit', 'Participant controller', 'Energy',
-                'Cards', 'Card inspection', 'Player HUD', 'Surfboard HUD', 'Hex inspection',
+                'Interface toolkit',
+                'Players', ['Participant controller', 'Energy', 'Player HUD'],
+                'Cards', ['Faces', 'Inspection'],
+                'Match', ['Status', 'Surfboard HUD', 'Hex inspection', 'Utilities'],
             ],
             'Screens', ['Home', 'Online', ['Match setup', 'Private room']],
             'Journeys', 'Gameplay', 'Assets & Studio', 'Legacy',

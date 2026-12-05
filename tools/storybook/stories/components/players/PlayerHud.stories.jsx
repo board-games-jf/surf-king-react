@@ -1,8 +1,8 @@
 import React from 'react'
-import { useReviewMode } from '../../preview/ReviewTheme'
-import HudPreview from '../../preview/HudPreview'
-import CoastalGameSurface from '../../preview/CoastalGameSurface'
-import ReviewApplicability from '../../preview/ReviewApplicability'
+import { useReviewMode } from '../../../preview/ReviewTheme'
+import HudPreview from '../../../preview/HudPreview'
+import CoastalGameSurface from '../../../preview/CoastalGameSurface'
+import ReviewApplicability from '../../../preview/ReviewApplicability'
 
 function PlayerHudReview(args) {
     const { edition } = useReviewMode()
@@ -10,7 +10,7 @@ function PlayerHudReview(args) {
 }
 
 export default {
-    title: 'Components/Player HUD', id: 'current-player-hud',
+    title: 'Components/Players/Player HUD', id: 'current-player-hud',
     component: PlayerHudReview,
     args: { numPlayers: 4, waiting: false, roster: true },
     argTypes: {

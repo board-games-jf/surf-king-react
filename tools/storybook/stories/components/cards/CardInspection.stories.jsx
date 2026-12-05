@@ -1,8 +1,8 @@
 import React from 'react'
-import { useReviewMode } from '../../preview/ReviewTheme'
-import ReviewApplicability from '../../preview/ReviewApplicability'
-import InspectionPreview from '../../preview/InspectionPreview'
-import CoastalGameSurface from '../../preview/CoastalGameSurface'
+import { useReviewMode } from '../../../preview/ReviewTheme'
+import ReviewApplicability from '../../../preview/ReviewApplicability'
+import InspectionPreview from '../../../preview/InspectionPreview'
+import CoastalGameSurface from '../../../preview/CoastalGameSurface'
 
 function CardInspectionReview({ waiting }) {
     const { edition } = useReviewMode()
@@ -12,7 +12,7 @@ function CardInspectionReview({ waiting }) {
 }
 
 export default {
-    title: 'Components/Card inspection', id: 'current-card-inspection',
+    title: 'Components/Cards/Inspection', id: 'current-card-inspection',
     component: CardInspectionReview,
     args: { waiting: true },
     argTypes: { waiting: { control: false } },

@@ -189,16 +189,20 @@ async function main() {
     // Keep independently reviewable components in one place, without breaking
     // bookmarked story IDs or retaining duplicate current/Patterns entries.
     const expectedComponents = [
-        'Interface toolkit', 'Participant controller', 'Energy', 'Cards',
-        'Card inspection', 'Player HUD', 'Match Status', 'Match Utilities', 'Surfboard HUD', 'Hex inspection',
+        'Interface toolkit', 'Players/Participant controller', 'Players/Energy', 'Players/Player HUD',
+        'Cards/Faces', 'Cards/Inspection', 'Match/Status', 'Match/Utilities', 'Match/Surfboard HUD', 'Match/Hex inspection',
     ].map(name => 'Components/' + name)
     const actualComponents = [...new Set(stories.map(entry => entry.title).filter(title => title.startsWith('Components/')))]
     assert.deepEqual(actualComponents.sort(), expectedComponents.sort())
     assert.ok(stories.every(entry => !entry.title.startsWith('Patterns/')))
+    assert.ok(!stories.some(entry => entry.title === 'Journeys/Online entry' && entry.name === 'New player'), 'Public Home owns the new-player entry')
+    assert.ok(!stories.some(entry => entry.title === 'Components/Cards/Faces' && ['Selected face', 'Blocked face', 'New card', 'New and blocked', 'Energy placement comparison'].includes(entry.name)), 'Current card states use the interactive face and comparison; historical designs stay in Legacy')
+    assert.equal(entries['components-cards--interactive']?.title, 'Components/Cards/Faces')
+    assert.equal(entries['components-participant-controller--participant-controller']?.title, 'Components/Players/Participant controller')
     for (const [id, title] of [
-        ['current-turn-dock--round-one', 'Components/Surfboard HUD'],
-        ['current-card-inspection--waiting', 'Components/Card inspection'],
-        ['current-hex-inspection--free-movement', 'Components/Hex inspection'],
+        ['current-turn-dock--round-one', 'Components/Match/Surfboard HUD'],
+        ['current-card-inspection--waiting', 'Components/Cards/Inspection'],
+        ['current-hex-inspection--free-movement', 'Components/Match/Hex inspection'],
     ]) assert.equal(entries[id]?.title, title, 'Preserve stable story ID ' + id)
     const find = (title, name) => {
         const entry = stories.find(item => item.title === title && item.name === name)
@@ -217,7 +221,7 @@ async function main() {
             try {
                 console.log('Checking ' + id + ' at ' + viewport.width + 'x' + viewport.height)
                 await page.goto(base + '/iframe.html?id=' + encodeURIComponent(id) + '&viewMode=story&globals=surfKingTheme:' + theme + ';surfKingMode:' + edition + ';surfKingView:' + view)
-                if (title === 'Components/Surfboard HUD') {
+                if (title === 'Components/Match/Surfboard HUD') {
                     if (name === 'Commands / state gallery (R1)') {
                         await page.locator('.sk-command-state-gallery').waitFor()
                     } else {
@@ -341,11 +345,7 @@ async function main() {
                 assert.equal(await page.getByRole('button', { name: 'Bots', exact: true }).getAttribute('aria-pressed'), 'true')
                 await page.getByRole('textbox', { name: 'Nickname' }).fill('Test surfer')
                 await page.getByText('Selected: Bots · Test surfer', { exact: true }).waitFor()
-                const card = page.locator('.sk-next-cards button').first()
-                await card.click()
-                assert.equal(await card.getAttribute('aria-pressed'), 'true')
-                await card.locator('img').evaluate(img => img.decode())
-                await assertUniformCards(page.locator('.sk-next-cards .r1-card-view'), 4)
+                assert.equal(await page.locator('.r1-card-view').count(), 0, 'Cards have one dedicated review location')
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
             await open('Screens/Home', 'Public home', viewport, async page => {
@@ -438,7 +438,7 @@ async function main() {
             await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
             await page.getByRole('button', { name: 'Play local' }).waitFor()
         })
-        await open('Journeys/Online entry', 'New player', { width: 390, height: 844 }, async page => {
+        await open('Screens/Home', 'Public home', { width: 390, height: 844 }, async page => {
             await page.getByRole('button', { name: 'Continue as Guest' }).click()
             assert.equal(await page.getByRole('button', { name: 'Play as Guest' }).isDisabled(), true)
             await page.getByRole('textbox', { name: 'Nickname' }).fill('  Wave Rider  ')
@@ -582,7 +582,7 @@ async function main() {
                 ['Responsive', { width: 320, height: 568 }, false],
                 ['Responsive', { width: 1440, height: 900 }, true],
             ]) {
-                await open('Components/Energy', name, viewport, async page => {
+                await open('Components/Players/Energy', name, viewport, async page => {
                     const meters = page.getByRole('meter')
                     await meters.first().waitFor()
                     assert.equal(await meters.count(), cap + 4)
@@ -609,7 +609,7 @@ async function main() {
             ['light', 'classic', {width:320,height:568}],
             ['dark', 'classic', {width:1440,height:900}],
         ]) {
-            await open('Components/Match Status', 'Round and players', viewport, async page => {
+            await open('Components/Match/Status', 'Round and players', viewport, async page => {
                 const shell = page.locator('.sk-next-match')
                 const round = shell.getByRole('progressbar', {name:'Completed turns this round'})
                 assert.equal(await round.getAttribute('aria-valuemax'),'4')
@@ -668,7 +668,7 @@ async function main() {
             ['Waiting viewer', { width: 390, height: 844 }, 4, true, 'dark', 'classic'],
             ['Seven players / compact roster', { width: 320, height: 568 }, 7, false, 'light', 'dynamic'],
         ]) {
-            await open('Components/Player HUD', name, viewport, async page => {
+            await open('Components/Players/Player HUD', name, viewport, async page => {
                 const shell = page.locator('.sk-next-match')
                 const resources = shell.locator('.r1-player-badge[data-viewer="true"]')
                 await resources.waitFor()
@@ -730,7 +730,7 @@ async function main() {
             ['light','fixed',{width:780,height:320}],
             ['dark','classic',{width:390,height:844}],
         ]) {
-            await open('Components/Match Utilities', 'Interactive controls', viewport, async page => {
+            await open('Components/Match/Utilities', 'Interactive controls', viewport, async page => {
                 const shell = page.locator('.sk-next-match')
                 assert.equal(await shell.locator('.r1-player-badge, .sk-match-status').count(),0)
                 const utility = shell.getByRole('group',{name:'Match utilities'})
@@ -871,7 +871,7 @@ async function main() {
             },{theme,edition})
         }
         for (const [theme, edition, view] of [['light', 'dynamic', '3d'], ['dark', 'fixed', '2d'], ['dark', 'classic', '3d']]) {
-            await open('Components/Player HUD', 'Roster / mixed states', {width: 1440, height: 900}, async page => {
+            await open('Components/Players/Player HUD', 'Roster / mixed states', {width: 1440, height: 900}, async page => {
                 const roster = page.locator('.sk-player-hud-roster')
                 await roster.locator('.r1-player-badge[data-turn-status="upNext"]').waitFor()
                 for (const status of ['played', 'now', 'upNext', 'next']) {
@@ -903,7 +903,7 @@ async function main() {
                 assert.equal(await active.getAttribute('aria-current'), 'step')
             }, {theme, edition, view})
         }
-        await open('Components/Player HUD', 'Roster / attack target (R1)', {width: 1440, height: 900}, async page => {
+        await open('Components/Players/Player HUD', 'Roster / attack target (R1)', {width: 1440, height: 900}, async page => {
             const target = page.locator('.r1-player-badge[data-attack-target="true"]')
             await target.waitFor()
             assert.equal(await target.count(), 1)
@@ -911,7 +911,7 @@ async function main() {
             assert.equal(await target.evaluate(el => getComputedStyle(el, '::before').borderTopColor), 'rgb(255, 183, 164)')
             assert.equal(await page.locator('.sk-surfboard-core').count(), 0)
         }, {theme: 'dark', edition: 'dynamic'})
-        await open('Components/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
+        await open('Components/Players/Participant controller', 'Responsive chooser', { width: 1440, height: 900 }, async page => {
             const wrapper = page.locator('.sk-controller-review-width')
             const control = wrapper.locator('.sk-controller-carousel')
             for (const [width, density, columns] of [[500,'full',4],[324,'compact',4],[204,'compact',4],[180,'compact',2],[100,'compact',2],[500,'full',4]]) {
@@ -961,7 +961,7 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             })
         }
-        await open('Components/Cards', 'Interactive face', { width: 390, height: 844 }, async page => {
+        await open('Components/Cards/Faces', 'Interactive face', { width: 390, height: 844 }, async page => {
             const card = page.getByRole('button', { name: 'Island', exact: true })
             await card.click()
             assert.equal(await card.getAttribute('aria-pressed'), 'true')
@@ -974,7 +974,7 @@ async function main() {
         })
         // Capture the real DOM at native 48 CSS pixels, with high-DPI output.
         for (const theme of ['light', 'dark']) {
-            await open('Components/Cards', 'Energy placement comparison', { width: 390, height: 844 }, async page => {
+            await open('Legacy/Design comparisons/Card energy placement', 'Energy placement comparison', { width: 390, height: 844 }, async page => {
                 const review = page.locator('[data-card-visual-review]')
                 await review.waitFor()
                 await review.locator('img').evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())))
@@ -1002,7 +1002,7 @@ async function main() {
                 await review.screenshot({path: path.join(output, 'cards-energy-comparison-' + theme + '-48px@3x.png'), animations: 'disabled', scale: 'device'})
             }, {theme, deviceScaleFactor: 3})
         }
-        await open('Components/Cards', 'Compact action cards', { width: 320, height: 568 }, async page => {
+        await open('Components/Cards/Faces', 'Compact action cards', { width: 320, height: 568 }, async page => {
             const choices = page.locator('[data-compact-recovery] [data-card-variant="compact"]')
             await choices.first().waitFor()
             assert.equal(await choices.count(), 2)
@@ -1036,7 +1036,7 @@ async function main() {
                 }
             }
         })
-        await open('Components/Cards', 'Card backs', { width: 390, height: 844 }, async page => {
+        await open('Components/Cards/Faces', 'Card backs', { width: 390, height: 844 }, async page => {
             const backs = page.locator('[data-card-side="back"]')
             await backs.first().waitFor()
             assert.equal(await backs.count(), 2)
@@ -1061,7 +1061,7 @@ async function main() {
             }
         })
         for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
-            await open('Components/Cards', 'Recovery artwork', viewport, async page => {
+            await open('Components/Cards/Faces', 'Recovery artwork', viewport, async page => {
                 const variants = page.locator('[data-recovery-variants] img, [data-recovery-compact-variants] img')
                 await variants.first().waitFor()
                 assert.equal(await variants.count(), 4)
@@ -1082,7 +1082,7 @@ async function main() {
             })
         }
         for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 780, height: 320 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
-            await open('Components/Cards', 'All R1 artwork', viewport, async page => {
+            await open('Components/Cards/Faces', 'All R1 artwork', viewport, async page => {
                 const cards = page.locator('[data-card-category] .r1-card-view')
                 await cards.first().waitFor()
                 for (const theme of ['Light', 'Dark']) {
@@ -1128,7 +1128,7 @@ async function main() {
                     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
                 }
             })
-            await open('Components/Cards', 'State comparison', viewport, async page => {
+            await open('Components/Cards/Faces', 'State comparison', viewport, async page => {
                 const cards = page.locator('.sk-next-cards .r1-card-view')
                 await cards.first().waitFor()
                 await assertUniformCards(cards, 6)
@@ -1249,7 +1249,7 @@ async function main() {
             ['Waiting for turn', 'classic', 'light', true],
             ['Opening phase (Classic)', 'classic', 'dark', false],
         ]) {
-            await open('Components/Card inspection', name, { width: 390, height: 844 }, async page => {
+            await open('Components/Cards/Inspection', name, { width: 390, height: 844 }, async page => {
                 if (waiting) {
                     await page.getByRole('button', { name: 'Show cards', exact: true }).click()
                 }
@@ -1287,7 +1287,7 @@ async function main() {
                 { width: 320, height: 460 }, { width: 780, height: 320 },
                 { width: 1024, height: 500 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 },
             ]) {
-                await open('Components/Surfboard HUD', 'Opening turn', viewport, async page => {
+                await open('Components/Match/Surfboard HUD', 'Opening turn', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     await dock.waitFor()
                     await assertSurfboardCore(dock)
@@ -1337,7 +1337,7 @@ async function main() {
                 ['light', { width: 390, height: 844 }], ['dark', { width: 390, height: 844 }],
                 ['light', { width: 1440, height: 900 }], ['dark', { width: 1440, height: 900 }],
             ]) {
-                await open('Components/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
+                await open('Components/Match/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
                     assert.equal(await result.locator('[data-role="attacker"] .r1-dice-role').innerText(), 'Attacker')
@@ -1496,7 +1496,7 @@ async function main() {
         }
         for (const theme of ['light', 'dark']) {
             for (const [name, selected] of [['Commands / interactive states (R1)', false], ['Commands / attack selected (R1)', true]]) {
-                await open('Components/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
+                await open('Components/Match/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const attack = dock.getByRole('button', { name: 'Drop In', exact: true })
                     const dice = dock.getByRole('button', { name: 'Dice result', exact: true })
@@ -1581,7 +1581,7 @@ async function main() {
             ['light', 'dynamic', {width: 1440, height: 900}],
             ['dark', 'fixed', {width: 1440, height: 900}],
         ]) {
-            await open('Components/Surfboard HUD', 'Commands / state gallery (R1)', viewport, async page => {
+            await open('Components/Match/Surfboard HUD', 'Commands / state gallery (R1)', viewport, async page => {
                 const gallery = page.locator('.sk-command-state-gallery')
                 const rows = gallery.locator('.sk-command-state-row')
                 assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(n => n.dataset.galleryState)), ['normal', 'hover', 'pressed', 'disabled', 'focus'])
@@ -1625,7 +1625,7 @@ async function main() {
         }
         for (const [theme, edition] of [['light', 'dynamic'], ['dark', 'fixed']]) {
             for (const [name, label] of [['Current / first step (R1)', 'Choose first hex · 1/2'], ['Current / second step (R1)', 'Choose final hex · 2/2']]) {
-                await open('Components/Surfboard HUD', name, { width: 390, height: 844 }, async page => {
+                await open('Components/Match/Surfboard HUD', name, { width: 390, height: 844 }, async page => {
                     const hint = page.locator('.r1-select-hex')
                     await hint.waitFor()
                     assert.equal(await hint.innerText(), label)
@@ -1638,7 +1638,7 @@ async function main() {
                 }, { theme, edition })
             }
         }
-        await open('Components/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
+        await open('Components/Match/Surfboard HUD', 'Waiting viewer', { width: 390, height: 844 }, async page => {
             const dock = page.getByRole('group', { name: 'Player control dock' })
             await dock.waitFor()
             assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
@@ -1654,7 +1654,7 @@ async function main() {
             ['classic', 'light', { width: 390, height: 844 }],
             ['dynamic', 'dark', { width: 780, height: 320 }],
         ]) {
-            await open('Components/Surfboard HUD', 'Waiting viewer', viewport, async page => {
+            await open('Components/Match/Surfboard HUD', 'Waiting viewer', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 await dock.waitFor()
                 assert.equal(await dock.locator('.sk-surfboard-core').getAttribute('data-compact'), 'true')
@@ -1694,7 +1694,7 @@ async function main() {
             ['Waiting / card detail', 'classic', 'dark', { width: 390, height: 844 }],
             ['Active / hand collapsed (R1)', 'fixed', 'dark', { width: 1440, height: 900 }],
         ]) {
-            await open('Components/Surfboard HUD', name, viewport, async page => {
+            await open('Components/Match/Surfboard HUD', name, viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 if (name.startsWith('Waiting')) {
                     await dock.getByRole('button', { name: 'Hide cards', exact: true }).waitFor()
@@ -1712,7 +1712,7 @@ async function main() {
             ['dynamic', 'light', 'Empty hand'], ['fixed', 'dark', 'Empty hand'],
             ['dynamic', 'dark', 'Waiting / empty hand'], ['classic', 'light', 'Waiting / empty hand'],
         ]) {
-            await open('Components/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
+            await open('Components/Match/Surfboard HUD', name, { width: 1440, height: 900 }, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 const toggle = dock.getByRole('button', { name: 'Show cards', exact: true })
                 await toggle.waitFor()
@@ -1726,7 +1726,7 @@ async function main() {
         // A five-card fan must not scroll merely because its outer cards rotate.
         for (const edition of ['dynamic', 'fixed']) {
             for (const viewport of [{ width: 320, height: 844 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
-                await open('Components/Surfboard HUD', 'Full hand', viewport, async page => {
+                await open('Components/Match/Surfboard HUD', 'Full hand', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     const hand = page.locator('.r1-hand')
                     await hand.waitFor()
@@ -1761,7 +1761,7 @@ async function main() {
             ['fixed', 'dark', { width: 320, height: 460 }],
             ['fixed', 'dark', { width: 1920, height: 1080 }],
         ]) {
-            await open('Components/Surfboard HUD', 'Recovery (R1)', viewport, async page => {
+            await open('Components/Match/Surfboard HUD', 'Recovery (R1)', viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 const recovery = dock.getByRole('group', { name: 'Recovery options' })
                 await recovery.getByRole('button', { name: 'Recover free (1 energy)' }).waitFor()
@@ -1859,7 +1859,7 @@ async function main() {
             ['Blocking Stone (Classic)', { width: 320, height: 460 }, 'light', 0, null, null, 'classic'],
             ['Fixed dice (Classic)', { width: 1440, height: 900 }, 'dark', 1, /Drop In.*Player/, 'Confirm Drop In', 'classic'],
         ]) {
-            await open('Components/Hex inspection', name, viewport, async page => {
+            await open('Components/Match/Hex inspection', name, viewport, async page => {
                 const panel = page.locator('.r1-hex-inspector')
                 await panel.waitFor()
                 const review = page.locator('.sk-hex-review')
@@ -2013,8 +2013,8 @@ async function main() {
         const manager = await browser.newPage({ viewport: { width: 1440, height: 900 } })
         manager.setDefaultTimeout(60000)
         try {
-            const first = find('Components/Card inspection', 'Waiting for turn')
-            const second = find('Components/Player HUD', 'Waiting viewer')
+            const first = find('Components/Cards/Inspection', 'Waiting for turn')
+            const second = find('Components/Players/Player HUD', 'Waiting viewer')
             await manager.goto(base + '/?path=/story/' + encodeURIComponent(first) + '&globals=surfKingTheme:light;surfKingMode:dynamic')
             const frame = manager.frameLocator('#storybook-preview-iframe')
             await frame.locator('.sk-next-match[data-theme="light"]').waitFor()

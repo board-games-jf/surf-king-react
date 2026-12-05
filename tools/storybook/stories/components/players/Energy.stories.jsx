@@ -1,10 +1,10 @@
 import React from 'react'
-import EnergyMeter from '../../../../src/components/Board/EnergyMeter'
-import { MAX_ENERGY as CLASSIC_CAP } from '../../../../src/game/SurfKingGame'
-import { MAX_ENERGY as R1_CAP } from '../../../../src/game/r1/SurfKingR1'
-import { useReviewMode } from '../../preview/ReviewTheme'
-import { Shell, Panel } from '../../preview/CoastalComponents'
-import '../../preview/coastalGameplay.css'
+import EnergyMeter from '../../../../../src/components/Board/EnergyMeter'
+import { MAX_ENERGY as CLASSIC_CAP } from '../../../../../src/game/SurfKingGame'
+import { MAX_ENERGY as R1_CAP } from '../../../../../src/game/r1/SurfKingR1'
+import { useReviewMode } from '../../../preview/ReviewTheme'
+import { Shell, Panel } from '../../../preview/CoastalComponents'
+import '../../../preview/coastalGameplay.css'
 
 function EnergyReview({ density, energy, change }) {
     const { edition } = useReviewMode()
@@ -31,7 +31,7 @@ function EnergyReview({ density, energy, change }) {
 }
 
 export default {
-    title: 'Components/Energy', id: 'current-energy', component: EnergyReview,
+    title: 'Components/Players/Energy', id: 'current-energy', component: EnergyReview,
     args: { density: 'full', energy: 3, change: 'none' },
     argTypes: {
         density: { control: 'inline-radio', options: ['full', 'compact', 'auto'] },
