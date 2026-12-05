@@ -266,6 +266,53 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Reproduce the compact conquest icon overflow before unrelated browser checks.
+        for (const [edition, theme, viewport] of [
+            ['dynamic', 'light', {width:390,height:844}],
+            ['dynamic', 'dark', {width:780,height:320}],
+            ['fixed', 'light', {width:1440,height:900}],
+            ['fixed', 'dark', {width:1920,height:1080}],
+        ]) await open('Components/Match/Surfboard HUD', 'Conquest / Swap or Stay (R1)', viewport, async page => {
+            const result = page.getByLabel('Drop In dice results')
+            const decision = page.getByRole('group', {name:'Position conquest'})
+            const close = page.getByRole('button', {name:'Close dice result'})
+            await result.waitFor()
+            await close.click()
+            await result.waitFor({state:'detached'})
+            await decision.waitFor()
+            assert.equal(await decision.getAttribute('data-compact'), 'true')
+            const reopen = decision.getByRole('button', {name:'Dice result',exact:true})
+            const icon = reopen.locator('.sk-surfboard-die')
+            await icon.locator('img').evaluate(img => img.decode())
+            const geometry = await icon.evaluate(el => {
+                const box = node => node.getBoundingClientRect()
+                const contains = (outer, inner) => inner.width > 0 && inner.height > 0 &&
+                    inner.left >= outer.left - 1 && inner.top >= outer.top - 1 &&
+                    inner.right <= outer.right + 1 && inner.bottom <= outer.bottom + 1
+                const bounds = box(el)
+                return {
+                    positioned: getComputedStyle(el).position === 'relative',
+                    insideButton: contains(box(el.closest('button')), bounds),
+                    layers: [...el.children].map(layer => contains(bounds, box(layer))),
+                    width: bounds.width, height: bounds.height,
+                }
+            })
+            assert.equal(geometry.positioned, true)
+            assert.equal(geometry.insideButton, true)
+            assert.deepEqual(geometry.layers, [true, true], 'Both artwork and pips remain inside the icon')
+            assert.ok(geometry.width <= 40 && geometry.height <= 40, JSON.stringify(geometry))
+            for (const name of ['Swap positions', 'Stay']) {
+                await decision.getByRole('button', {name,exact:true}).click({trial:true})
+            }
+            await reopen.click()
+            await result.waitFor()
+            await decision.waitFor()
+            assert.equal(await decision.getAttribute('data-compact'), 'false')
+            await close.click()
+            await result.waitFor({state:'detached'})
+            assert.equal(await decision.getAttribute('data-compact'), 'true')
+            await decision.getByRole('button', {name:'Stay',exact:true}).click({trial:true})
+        }, {edition, theme})
         // Standalone documents must follow the actual browser preference without a review override.
         for (const theme of ['light', 'dark']) {
             const page = await browser.newPage({ colorScheme: theme })

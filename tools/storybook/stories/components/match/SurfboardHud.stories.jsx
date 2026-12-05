@@ -7,8 +7,8 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
-    return <ReviewApplicability editions={args.postMovement || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -21,6 +21,7 @@ export default { tags: ['autodocs'],
         cardCount: { control: { type: 'range', min: 0, max: 5, step: 1 } },
         waiting: { control: 'boolean' },
         postMovement: { control: 'boolean' },
+        conquest: { control: false },
         recovery: { control: false },
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
@@ -38,6 +39,11 @@ export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
 export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
 export const AttackBeforeDice = { name: 'Attack / before first roll (R1)', args: { movePhase: 'use_card', energy: 4, cardCount: 3, initialHandOpen: false } }
 export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }
+export const ConquestDecision = {
+    name: 'Conquest / Swap or Stay (R1)',
+    args: { conquest: true, energy: 3, cardCount: 3, initialHandOpen: false },
+    parameters: { docs: { description: { story: 'Close the dice result to inspect the mandatory compact conquest decision. Reopen the result using the same painted die icon; Swap and Stay remain reachable. Uses the real shared HUD and a deterministic R1 presentation fixture; game commands are inert.' } } },
+}
 
 // Entry states use the real controls' initial presentation state. No
 // DOM polling or simulated click is needed to display the correct story.
