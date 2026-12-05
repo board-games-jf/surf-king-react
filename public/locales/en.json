@@ -341,5 +341,8 @@
     "ui.visual.available": "Available",
     "ui.visual.unavailable": "Unavailable",
     "ui.match.openRulesPage": "Open full rules ↗",
-    "ui.match.rulesNewTab": "Open full rules in a new tab"
+    "ui.match.rulesNewTab": "Open full rules in a new tab",
+    "ui.card.effect.dynamic.coconut": "Gain 1 energy before terrain on every movement this turn (max 5), including Cyclone redirects and conquests.",
+    "ui.visual.movementEnergy": "+1 energy per move",
+    "ui.visual.thisTurn": "This turn"
 }

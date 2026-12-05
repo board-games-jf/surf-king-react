@@ -305,5 +305,8 @@
     "ui.visual.available": "Disponible",
     "ui.visual.unavailable": "No disponible",
     "ui.match.openRulesPage": "Abrir reglas completas ↗",
-    "ui.match.rulesNewTab": "Abrir reglas completas en una pestaña nueva"
+    "ui.match.rulesNewTab": "Abrir reglas completas en una pestaña nueva",
+    "ui.card.effect.dynamic.coconut": "Gana 1 de energía antes del efecto del terreno con cada movimiento de este turno (máx. 5), incluidos los desvíos de Cyclone y las conquistas.",
+    "ui.visual.movementEnergy": "+1 de energía por movimiento",
+    "ui.visual.thisTurn": "Este turno"
 }
