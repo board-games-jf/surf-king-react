@@ -16,7 +16,10 @@ export default function IllustratedBeach({ theme = 'light', paused = false }) {
     useEffect(() => {
         const media = window.matchMedia?.(reducedMotionQuery)
         if (!media) return undefined
-        const update = () => setReducedMotion(media.matches)
+        const update = () => {
+            setReducedMotion(media.matches)
+            if (media.matches) setVideoReady(false)
+        }
         update()
         if (media.addEventListener) {
             media.addEventListener('change', update)
