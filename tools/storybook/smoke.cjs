@@ -452,6 +452,113 @@ async function main() {
                 assert.ok(geometry.every(rect => rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.width + 1 && rect.bottom <= viewport.height + 1), 'Result actions stay reachable')
             }, {edition,theme,view})
         }
+        // Validate the real development tools before the unrelated Full hand failure.
+        for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+            await open('Assets & Studio/3D library', 'Obstacles', viewport, async page => {
+                await page.getByLabel('Interactive 3D obstacle model').waitFor()
+                for (const model of ['Shark', 'Stone', 'Island', 'Storm', 'Cyclone']) {
+                    const tab = page.getByRole('button', { name: model, exact: true })
+                    await tab.click()
+                    assert.equal(await tab.getAttribute('aria-pressed'), 'true')
+                    await page.getByText(model + ' · Real 3D geometry, not a generated image', { exact: true }).waitFor()
+                }
+                await page.getByRole('link', { name: 'View on full board' }).click()
+                await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
+                await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+            })
+        }
+        await open('Assets & Studio/3D library', 'Surfers, boards, poses and hands', { width: 1440, height: 900 }, async page => {
+            const save = page.getByRole('button', { name: 'Guardar visual', exact: true })
+            const ready = async () => {
+                await page.getByLabel('Rotating imported GLB asset review').waitFor()
+                await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Guardar visual' && !el.disabled))
+            }
+            const stored = () => page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')])
+            const before = await stored()
+            await page.getByRole('combobox', { name: 'Jogador local' }).selectOption('0')
+            for (const character of ['Feminina', 'Masculino']) {
+                const choice = page.getByRole('button', { name: character, exact: true })
+                await choice.click()
+                await ready()
+                assert.equal(await choice.getAttribute('aria-pressed'), 'true')
+                for (const shape of ['shortboard', 'fish', 'longboard']) {
+                    const button = page.getByRole('button', { name: shape, exact: true })
+                    await button.click()
+                    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+                }
+                for (const pose of ['Em pé', 'Relaxada', 'A surfar']) {
+                    const button = page.getByRole('button', { name: pose, exact: true })
+                    await button.click()
+                    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+                }
+                await page.getByRole('button', { name: 'Editar pose livre' }).click()
+                for (const hand of ['Esquerda', 'Direita']) {
+                    const button = page.getByRole('button', { name: hand, exact: true })
+                    await button.click()
+                    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+                }
+                await page.getByRole('button', { name: 'Repor pose', exact: true }).click()
+                await page.getByRole('button', { name: 'Sair da pose livre' }).click()
+                await save.click()
+                await page.getByText('Appearance saved in this review session only.', { exact: true }).waitFor()
+                assert.deepEqual(await stored(), before)
+            }
+            await page.getByRole('link', { name: 'Ver no tabuleiro' }).click()
+            await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
+            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+            await page.getByText('Hex 2 · Surfer 1', { exact: true }).waitFor()
+            assert.deepEqual(await stored(), before)
+        })
+        await open('Assets & Studio/3D library', 'Board catalog', { width: 1440, height: 900 }, async page => {
+            await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
+            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+            const panel = page.getByRole('complementary', { name: 'Catalog controls' })
+            await panel.getByRole('button', { name: 'Focus on the selected male surfer' }).click()
+            await panel.getByText('Hex 2 · Surfer 1', { exact: true }).waitFor()
+            const fall = panel.getByRole('button', { name: 'Fall off board' })
+            const recover = panel.getByRole('button', { name: 'Get back on board' })
+            await fall.click()
+            assert.equal(await fall.isDisabled(), true)
+            await recover.click()
+            assert.equal(await recover.isDisabled(), true)
+            await panel.getByRole('button', { name: 'Glide to nearby hex' }).click()
+            await panel.getByRole('button', { name: 'Clear board' }).click()
+            assert.equal(await panel.getByText('Not placed', { exact: true }).count(), 5)
+            await panel.getByRole('button', { name: 'Reset showcase' }).click()
+            assert.equal(await panel.getByText('Not placed', { exact: true }).count(), 0)
+            await panel.getByRole('button', { name: 'Focus on the selected female surfer' }).click()
+            await panel.getByText('Hex 52 · Surfer 2', { exact: true }).waitFor()
+        })
+        await open('Assets & Studio/3D library', 'Animation studio and effects', { width: 1440, height: 900 }, async page => {
+            const library = page.getByRole('complementary', { name: 'Animation library' })
+            await library.waitFor()
+            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+            const search = library.getByRole('searchbox', { name: 'Find animation' })
+            await search.fill('not-an-effect')
+            await library.getByText('No matching animations.').waitFor()
+            await search.fill('Sunburn')
+            await library.getByRole('button', { name: 'Sunburn', exact: true }).click()
+            const inspector = page.getByRole('complementary', { name: 'Animation inspector' })
+            const play = inspector.getByRole('button', { name: /Play Sunburn/ })
+            await play.click()
+            await inspector.getByRole('button', { name: 'Stop preview' }).click()
+            await play.click()
+            await inspector.getByRole('button', { name: 'Stop preview' }).click()
+            await search.fill('Shark')
+            await library.getByRole('button', { name: 'Shark', exact: true }).click()
+            await inspector.getByText('Ambient shark motion runs continuously.', { exact: false }).waitFor()
+            await search.fill('Full sequence')
+            await library.getByRole('button', { name: 'Full sequence', exact: true }).click()
+            const transport = page.getByRole('region', { name: 'Playback controls' })
+            await transport.waitFor()
+            await inspector.getByRole('textbox', { name: 'Winner name' }).fill('Studio review')
+            await transport.getByRole('button', { name: 'Skip to result' }).click()
+            await transport.getByText('Victory', { exact: true }).waitFor()
+            await transport.getByRole('button', { name: 'Reset scene' }).click()
+            await transport.getByText('Ready for the final wave', { exact: true }).waitFor()
+            await page.getByRole('button', { name: 'Animation Studio', exact: true }).click()
+            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
+        })
         // Card information must coexist with the original hand in current R1.
         // Run before unrelated match chrome checks so regressions are reported independently.
         for (const [edition, theme, viewport] of [
@@ -2285,27 +2392,6 @@ async function main() {
                 assert.equal(await review.getAttribute('data-review-closed'), 'true')
             }, { edition, theme })
         }
-        await open('Assets & Studio/3D library', 'Obstacles', { width: 1440, height: 900 }, async page => {
-            await page.getByLabel('Interactive 3D obstacle model').waitFor()
-            await page.getByRole('button', { name: 'Cyclone', exact: true }).click()
-            assert.equal(await page.getByRole('button', { name: 'Cyclone', exact: true }).getAttribute('aria-pressed'), 'true')
-        })
-        await open('Assets & Studio/3D library', 'Surfers, boards, poses and hands', { width: 1440, height: 900 }, async page => {
-            await page.getByLabel('Rotating imported GLB asset review').waitFor()
-            const save = page.getByRole('button', { name: 'Guardar visual', exact: true })
-            await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Guardar visual' && !el.disabled))
-            const before = await page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')])
-            await save.click()
-            assert.deepEqual(await page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')]), before)
-        })
-        await open('Assets & Studio/3D library', 'Board catalog', { width: 1440, height: 900 }, async page => {
-            await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
-            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
-        })
-        await open('Assets & Studio/3D library', 'Animation studio and effects', { width: 1440, height: 900 }, async page => {
-            await page.getByRole('complementary', { name: 'Animation library' }).waitFor()
-            await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
-        })
         for (const edition of ['Classic', 'Fixed', 'Dynamic Random', 'Dynamic Draft']) {
             for (const view of ['2D', '3D']) {
                 const name = edition + ' / ' + view + (edition === 'Dynamic Draft' ? ' after setup' : '')
