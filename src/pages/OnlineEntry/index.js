@@ -9,6 +9,8 @@ import cardBack from '../../assets/cards/r1/cardback.webp'
 import '../LocalPage/MatchSetup.css'
 import './OnlineEntry.css'
 import PrivateRooms from './PrivateRooms'
+import HomePage, { homeText } from '../HomePage'
+import CoastalSignIn from '../../components/CoastalHome/CoastalSignIn'
 
 const guestLimit = 'A Guest can only resume while this browser retains its session. A nickname cannot recover a lost session.'
 
@@ -149,6 +151,14 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     if (profileSaved && roomsAvailable && (roomMode || initialInvite)) return <PrivateRooms key={identity.subject}
         adapter={adapter} subject={identity.subject} initialInvite={initialInvite} solo={!initialInvite && roomMode === 'bots'} resumeOnly={!initialInvite && roomMode === 'resume'}
         onBack={() => { selectRoomMode(false); navigate('/online', { replace: true }) }}/>
+    if (view.status === 'signed-out' || view.status === 'loading') return <HomePage>
+        {error && <p role="alert">{error}</p>}
+        {view.message && <p role="status">{view.message}</p>}
+        {view.status === 'loading' ? <p role="status">{homeText('checkingSession')}</p> :
+            <CoastalSignIn t={homeText} guestEntry={guestEntry} setGuestEntry={setGuestEntry}
+                nickname={nickname} setNickname={setNickname} busy={busy}
+                onGoogle={() => run(() => adapter.google())} onGuest={name => run(() => adapter.guest(name))}/>}
+    </HomePage>
     return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
@@ -157,21 +167,6 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                 {error && <p role="alert">{error}</p>}
                 {view.message && <p role="status">{view.message}</p>}
                 {view.status === 'loading' && <p role="status">Checking your session…</p>}
-                {view.status === 'signed-out' && <>
-                    <h2>{guestEntry ? 'Choose your nickname' : 'Choose how to sign in'}</h2>
-                    {guestEntry
-                        ? <form className="sk-online-profile" onSubmit={event => { event.preventDefault(); run(() => adapter.guest(nickname)) }}>
-                            <TextField fullWidth label="Nickname" size="small" value={nickname}
-                                disabled={busy} inputProps={{ maxLength: 40 }} onChange={event => setNickname(event.target.value)}/>
-                            <p>{guestLimit}</p>
-                            <Fab type="submit" variant="extended" size="medium" disabled={busy || !nickname.trim()}>Play as Guest</Fab>
-                            <button type="button" disabled={busy} onClick={() => setGuestEntry(false)}>Back to sign-in options</button>
-                        </form>
-                        : <div className="sk-setup-positions" role="group" aria-label="Sign-in options">
-                            <Choice title="Sign in with Google" detail="Use your Google name and photo to start." disabled={busy} onClick={() => run(() => adapter.google())}/>
-                            <Choice title="Continue as Guest" detail="Choose a nickname and use this browser." disabled={busy} onClick={() => setGuestEntry(true)}/>
-                        </div>}
-                </>}
                 {ready && <>
                     <h2>{identity.isGuest ? 'Guest profile' : 'Your profile'}</h2>
                     <ProfileEditor key={identity.subject + ':' + identity.profile.nickname + ':' + identity.profile.avatar + ':' + identity.profile.saved}

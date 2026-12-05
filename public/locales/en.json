@@ -341,5 +341,9 @@
     "ui.visual.available": "Available",
     "ui.visual.unavailable": "Unavailable",
     "ui.match.openRulesPage": "Open full rules ↗",
-    "ui.match.rulesNewTab": "Open full rules in a new tab"
+    "ui.match.rulesNewTab": "Open full rules in a new tab",
+    "ui.home.authUnavailable": "Online identity is not available in this environment.",
+    "ui.home.authInitFailed": "Could not initialize authentication. Retry the session check.",
+    "ui.home.retry": "Retry",
+    "ui.home.checkingSession": "Checking your session…"
 }
