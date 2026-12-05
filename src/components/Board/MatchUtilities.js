@@ -15,6 +15,8 @@ import { DROP_IN_RANGE, DROP_IN_MIN_ENERGY, DROP_IN_MAX_DICE, MAX_HAND } from '.
 
 export const MatchPreferencesContext = createContext(null)
 export const MatchLeaveContext = createContext(null)
+// Optional session-owned presentation, never a command or authority boundary.
+export const MatchChromeContext = createContext(null)
 
 const defaults = {
     "settings": "Settings",
@@ -213,9 +215,10 @@ export function rulesReferenceState(edition,format) {
     return edition==='classic' ? {} : {ruleset:'R1', ...(edition==='fixed'?{}:{boardSize:34,dynamicDeckVersion:2}), format:format==='Dominion'?'Dominion':'Race'}
 }
 
-export default function MatchUtilities({ G, hidden = false }) {
+export default function MatchUtilities({ G, hidden = false, settingsOnly = false }) {
     const preferences = useContext(MatchPreferencesContext)
     const onLeave = useContext(MatchLeaveContext)
+    const chrome = useContext(MatchChromeContext)
     const [open, setOpen] = useState(null)
     const panelId = useId()
     const active = useRef(null)
@@ -224,7 +227,7 @@ export default function MatchUtilities({ G, hidden = false }) {
         if (event.key === 'Escape' && open) { event.stopPropagation(); close() }
     }}>
         <div className="sk-roster-utility-row" role="group" aria-label={t('utilities')}>
-            {tools.map(kind => <button key={kind} type="button" className="sk-roster-utility" title={t(kind)}
+            {(settingsOnly ? ['settings'] : tools).map(kind => <button key={kind} type="button" className="sk-roster-utility" title={t(kind)}
                 aria-label={t(kind)} aria-haspopup={kind==='rules'?'dialog':undefined} aria-expanded={open === kind} aria-controls={open === kind ? panelId : undefined}
                 onClick={event => { active.current = event.currentTarget; setOpen(value => value === kind ? null : kind) }}>
                 <UtilityIcon kind={kind}/>
@@ -242,7 +245,8 @@ export default function MatchUtilities({ G, hidden = false }) {
                 </div>}
                 {preferences?.languagePicker && <div className="sk-match-preference-row"><span>{t('language')}</span>{preferences.languagePicker(t('language'))}</div>}
                 {onLeave && <button className="sk-match-leave" type="button" onClick={onLeave}>{t('leave')}</button>}
-                {!preferences && !onLeave && <p>{t('noPrefs')}</p>}
+                {chrome?.settings}
+                {!preferences && !onLeave && !chrome?.settings && <p>{t('noPrefs')}</p>}
             </div>}
         </section>}
     </div>
