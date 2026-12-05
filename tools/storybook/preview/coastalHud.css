@@ -1294,8 +1294,12 @@
    of introducing a status column. Keep waiting and next in the tooltip. */
 .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
     --sk-avatar-marker-size: 19px;
-    grid-template-columns: var(--sk-portrait-size) minmax(0, 1fr);
+    --sk-strip-end-padding: 14px;
+    grid-template-columns: var(--sk-portrait-size) minmax(0, max-content);
     column-gap: 8px;
+    width: max-content; max-width: 100%; min-width: 0;
+    align-self: flex-start; justify-self: start;
+    padding-inline: 0 var(--sk-strip-end-padding);
 }
 .sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-rank {
     display: none;
@@ -1352,6 +1356,35 @@
 }
 @media (max-width: 800px), (max-height: 520px) {
     .sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
-        --sk-avatar-marker-size: 15px; column-gap: 6px;
+        --sk-avatar-marker-size: 15px; --sk-strip-end-padding: 10px; column-gap: 6px;
     }
+}
+
+/* The portrait and real resource values determine the badge width. Keep
+   the pill as the only strip surface, not a second outer active outline. */
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true'] {
+    width: max-content; max-width: 100%; min-width: 0;
+    padding-inline: 0 var(--sk-strip-end-padding);
+    border: 0; border-radius: 999px; background: transparent; box-shadow: none;
+    outline: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::before {
+    border-width: 2px;
+    box-shadow: inset 0 1px 1px var(--sk-next-edge), 0 2px 4px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true'] {
+    box-shadow: none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true']::before {
+    box-shadow: 0 2px 4px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy {
+    grid-area: auto; right: auto; left: calc(var(--sk-portrait-size) * .55);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-sidebar-player-copy:has(.sk-bot-identity) {
+    left: calc(var(--sk-portrait-size) - var(--sk-avatar-marker-size));
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible,
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']:focus-visible {
+    outline: 2px solid var(--sk-next-focus); outline-offset: 2px;
 }

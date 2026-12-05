@@ -166,7 +166,7 @@ async function main() {
     // bookmarked story IDs or retaining duplicate current/Patterns entries.
     const expectedComponents = [
         'Interface toolkit', 'Participant controller', 'Energy', 'Cards',
-        'Card inspection', 'Player HUD', 'Surfboard HUD', 'Hex inspection',
+        'Card inspection', 'Player HUD', 'Match Status', 'Match Utilities', 'Surfboard HUD', 'Hex inspection',
     ].map(name => 'Components/' + name)
     const actualComponents = [...new Set(stories.map(entry => entry.title).filter(title => title.startsWith('Components/')))]
     assert.deepEqual(actualComponents.sort(), expectedComponents.sort())
@@ -553,6 +553,8 @@ async function main() {
                 assert.match(await resources.locator('.r1-sidebar-player-copy strong').innerText(), /You/i)
                 assert.equal(await shell.locator('.sk-personal-dock, .sk-surfboard-core, .surf-map, .surf-scene').count(), 0, 'Player HUD review excludes operational dock and board')
                 assert.equal(await active.evaluate(el => getComputedStyle(el, '::before').borderTopColor), theme === 'dark' ? 'rgb(117, 223, 212)' : 'rgb(20, 126, 124)')
+                assert.equal(await active.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'No duplicate active outline before keyboard focus')
+                assert.equal(await active.evaluate(el => getComputedStyle(el).boxShadow), 'none', 'Only the strip paints the active surface')
                 for (const badge of await shell.locator('.r1-player-badge').all()) {
                     assert.ok(await badge.locator('.sk-player-portrait').isVisible())
                     assert.ok(await badge.locator('.sk-player-number').isVisible())
@@ -566,6 +568,12 @@ async function main() {
                     assert.ok(await badge.locator('.r1-sidebar-hand-count').isVisible())
                     const geometry = await badge.boundingBox()
                     assert.ok(geometry.height >= 44 && geometry.height <= 76, 'Compact badge height: ' + geometry.height)
+                    const endGap = await badge.evaluate(el => {
+                        const right = el.getBoundingClientRect().right
+                        const values = ['.sk-energy-value', '.r1-sidebar-hand-count'].map(s => el.querySelector(s).getBoundingClientRect().right)
+                        return right - Math.max(...values)
+                    })
+                    assert.ok(endGap >= 6 && endGap <= 18, 'Resource strip ends after content: ' + endGap)
                     assert.ok(await badge.locator('.sk-energy-value').evaluate(el => {
                         const b = el.closest('button').getBoundingClientRect(), a = el.getBoundingClientRect()
                         return a.right <= b.right + 1
