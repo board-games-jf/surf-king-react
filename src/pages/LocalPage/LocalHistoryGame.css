@@ -319,7 +319,7 @@
 .r1-local-history-game {
     --sk-history-floor:min(var(--sk-panel-floor),max(var(--sk-rail-panel-floor),calc(100dvh - 260px)));
 }
-.r1-history-panel { margin:0; inset:auto; text-align:left; overflow:auto; overscroll-behavior:contain; }
+.r1-history-panel { margin:0; inset:auto; color:inherit; text-align:left; overflow:auto; overscroll-behavior:contain; }
 .r1-history-panel header { gap:8px; flex:0 0 auto; }
 .r1-history-panel header strong { min-width:0; overflow-wrap:anywhere; }
 .sk-history-header-actions { display:flex; align-items:center; gap:4px; flex:0 0 auto; }

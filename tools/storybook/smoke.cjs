@@ -424,7 +424,31 @@ async function main() {
             ['classic', 'light', {width:1440,height:900}, 'legacy', 'random'],
             ['draft', 'dark', {width:1440,height:900}, 'adaptive', 'draft'],
         ]) {
-            await open('Screens/Local/Match setup', 'Configure local match', viewport, async page => {
+            for (const [theme, viewport] of [['light', {width: 390, height: 500}], ['dark', {width: 1440, height: 900}]]) {
+            await open('Gameplay/History', 'Online / read-only history', viewport, async page => {
+                const panel = page.getByRole('dialog', {name:'Match history'})
+                await panel.getByRole('listitem').first().waitFor()
+                await panel.getByRole('button', {name:'Load older actions'}).click()
+                await panel.getByRole('listitem').nth(23).waitFor()
+                await panel.getByRole('button', {name:'Expand history'}).click()
+                assert.equal(await panel.evaluate(el => el.matches(':modal')), true)
+                const bounds = await panel.boundingBox()
+                assert.ok(Math.abs(bounds.x + bounds.width/2 - viewport.width/2) < 3)
+                assert.ok(Math.abs(bounds.y + bounds.height/2 - viewport.height/2) < 3)
+                assert.equal(await panel.getByRole('listitem').count(),24)
+                assert.equal(await panel.getByRole('button', {name:'Play from here'}).count(),0)
+                await page.screenshot({path:path.join(output,'history-modal-'+theme+'-'+viewport.width+'.png')})
+                await page.keyboard.press('Escape')
+                assert.equal(await panel.evaluate(el => el.matches(':modal')),false)
+                assert.equal(await panel.getByRole('listitem').count(),24)
+                await panel.getByRole('button', {name:'Minimize history'}).click()
+                await panel.waitFor({state:'detached'})
+                await page.getByRole('button',{name:'History',exact:true}).click()
+                await panel.getByRole('listitem').first().waitFor()
+            }, {theme})
+        }
+
+        await open('Screens/Local/Match setup', 'Configure local match', viewport, async page => {
                 await page.getByRole('group', {name:'Game Edition'}).waitFor()
                 const play = page.getByRole('button', {name:'Play',exact:true})
                 await play.waitFor()
@@ -2583,29 +2607,6 @@ async function main() {
                     }
                 }
             }, { edition, theme, view: view.toLowerCase() })
-        }
-        for (const [theme, viewport] of [['light', {width: 390, height: 500}], ['dark', {width: 1440, height: 900}]]) {
-            await open('Gameplay/History', 'Online / read-only history', viewport, async page => {
-                const panel = page.getByRole('dialog', {name:'Match history'})
-                await panel.getByRole('listitem').first().waitFor()
-                await panel.getByRole('button', {name:'Load older actions'}).click()
-                await panel.getByRole('listitem').nth(23).waitFor()
-                await panel.getByRole('button', {name:'Expand history'}).click()
-                assert.equal(await panel.evaluate(el => el.matches(':modal')), true)
-                const bounds = await panel.boundingBox()
-                assert.ok(Math.abs(bounds.x + bounds.width/2 - viewport.width/2) < 3)
-                assert.ok(Math.abs(bounds.y + bounds.height/2 - viewport.height/2) < 3)
-                assert.equal(await panel.getByRole('listitem').count(),24)
-                assert.equal(await panel.getByRole('button', {name:'Play from here'}).count(),0)
-                await page.screenshot({path:path.join(output,'history-modal-'+theme+'-'+viewport.width+'.png')})
-                await page.keyboard.press('Escape')
-                assert.equal(await panel.evaluate(el => el.matches(':modal')),false)
-                assert.equal(await panel.getByRole('listitem').count(),24)
-                await panel.getByRole('button', {name:'Minimize history'}).click()
-                await panel.waitFor({state:'detached'})
-                await page.getByRole('button',{name:'History',exact:true}).click()
-                await panel.getByRole('listitem').first().waitFor()
-            }, {theme})
         }
         // Exercise the actual manager toolbar, not just iframe URL globals.
         const manager = await browser.newPage({ viewport: { width: 1440, height: 900 } })

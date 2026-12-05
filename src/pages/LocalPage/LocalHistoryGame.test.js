@@ -578,7 +578,7 @@ test('a stale mounted session cannot overwrite a newer saved generation', () => 
 test('expanded local history preserves selected state and can fork without losing the original timeline', () => {
     render(<LocalHistoryGame numPlayers={2}/>)
     const initial = screen.getByTestId('state').textContent
-    fireEvent.click(screen.getAllByRole('button', { name: /^Move \\d/ })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Move \d/ })[0])
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
     fireEvent.click(screen.getByRole('button', { name: 'Expand history' }))
     const modal = screen.getByRole('dialog', { name: 'Match history' })
