@@ -21,9 +21,11 @@ export function CoastalSurface({ theme, locale, heroBrand = false, paused = fals
     return <div className="sk-next" lang={locale || "en"} data-theme={theme} data-beach={heroBrand ? '' : undefined} data-motion={paused ? 'paused' : 'running'} data-review-canvas={review || undefined}>{children}</div>
 }
 
-export function Shell({ children, onHome, heroBrand = false, t, locale, onLocaleChange, changingLocale = false, theme = 'light', setTheme }) {
+export function Shell({ children, onHome, heroBrand = false, t, locale, onLocaleChange, changingLocale = false, theme = 'light', setTheme, illustratedScenery = false }) {
     const [paused, setPaused] = useState(false)
-    return <CoastalSurface theme={theme} locale={locale} heroBrand={heroBrand} paused={paused}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
+    // Explicit local review opt-in; the approved scenery stays the default.
+    const illustrated = illustratedScenery || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scenery') === 'illustrated')
+    return <CoastalSurface theme={theme} locale={locale} heroBrand={heroBrand} paused={paused}>{heroBrand && <BeachAmbient illustrated={illustrated} theme={theme} paused={paused}/>}<header className="sk-next-top">
         <Brand compact={heroBrand}/>
         <div className="sk-next-row sk-next-theme" role="group" aria-label={t("theme")}>
             <HeaderAction icon={SunIcon} label={t("light")} aria-pressed={theme === 'light'} disabled={!setTheme} onClick={() => setTheme?.('light')}/>

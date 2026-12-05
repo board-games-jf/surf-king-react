@@ -5,7 +5,7 @@ import { useReviewTheme } from './ReviewTheme'
 import { englishHomeText, homeText, initializeHomeLocale } from './homeLocale'
 import OnlineJourney from './OnlineJourney'
 
-export default function Home({ development = false, initialIdentity = null, initialLobby, onGameAction }) {
+export default function Home({ development = false, initialIdentity = null, initialLobby, onGameAction, illustratedScenery = false }) {
     const [destination, setDestination] = useState('')
     const [theme, setTheme] = useReviewTheme()
     const [locale, setLocale] = useState('en')
@@ -30,7 +30,7 @@ export default function Home({ development = false, initialIdentity = null, init
         <h1>{t(destination)}</h1>
         
     </main></Shell>
-    return <HomeFrame {...languageProps} theme={theme} setTheme={setTheme} development={development} onDestination={setDestination}>
+    return <HomeFrame {...languageProps} illustratedScenery={illustratedScenery} theme={theme} setTheme={setTheme} development={development} onDestination={setDestination}>
         <OnlineJourney initialIdentity={initialIdentity} initialLobby={initialLobby} t={t} onGameAction={onGameAction}/>
     </HomeFrame>
 }
