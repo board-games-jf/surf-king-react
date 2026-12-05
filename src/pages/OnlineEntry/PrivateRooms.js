@@ -41,7 +41,7 @@ function readInvite(value) {
 }
 
 // The existing shared session consumes only the server's scoped match view.
-function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError, history, onPlayAgain, playAgainLabel }) {
+function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resultError, history, onPlayAgain, playAgainLabelKey }) {
     const current = useMemo(() => ({ ...match, connected }), [match, connected])
     const viewRef = useRef(current)
     const submitRef = useRef(submit)
@@ -59,7 +59,7 @@ function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resu
         viewRef.current = current
         listeners.current.forEach(listener => listener(current))
     }, [current])
-    return <AppMatchSurface embedded><SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabel={playAgainLabel} resultError={resultError}/></AppMatchSurface>
+    return <AppMatchSurface embedded><SessionLiveBoard session={session} history={history} controllers={controllers} botTurn={BOT_LEVELS.includes(controllers[match.currentPlayer])} locked={!connected} preview={false} onLeave={onLeave} onPlayAgain={onPlayAgain} playAgainLabelKey={playAgainLabelKey} resultError={resultError}/></AppMatchSurface>
 }
 
 // Actual room UI; the server supplies all membership and revision state.
@@ -180,7 +180,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             if (await mutate('abandon', { confirmed: true, matchId: match.id, expectedRevision: match.revision })) onBack()
         } : undefined
         const playAgain = room.canRematch ? () => mutate('rematch', { matchId: match.id }) : undefined
-        const playAgainLabel = room.hostSeat === room.viewerSeat && !room.rematchAvailable ? 'Play again' : 'Join rematch'
+        const playAgainLabelKey = room.hostSeat === room.viewerSeat && !room.rematchAvailable ? 'playAgain' : 'joinRematch'
         return <div className="sk-live-private-match">
             <header className="sk-online-match-status">
                 <h1>Private match</h1>
@@ -192,7 +192,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
             </header>
             {match.state
                 ? <LivePrivateMatch key={subject + ':' + match.id} match={match} history={history} controllers={room.seats.map(s => s.controller)}
-                    connected={connected && !busy} onLeave={leaveFinished} onPlayAgain={playAgain} playAgainLabel={playAgainLabel} resultError={error} submit={async ({ expectedRevision, action }) => {
+                    connected={connected && !busy} onLeave={leaveFinished} onPlayAgain={playAgain} playAgainLabelKey={playAgainLabelKey} resultError={error} submit={async ({ expectedRevision, action }) => {
                         const key = JSON.stringify([match.id, expectedRevision, action])
                         const previous = pendingCommand.current
                         const commandId = previous?.key === key ? previous.commandId : window.crypto.randomUUID()

@@ -500,3 +500,20 @@
 @media (prefers-reduced-motion: reduce) {
     .sk-next-match .r1-local-history-game :is(.r1-history-toggle, .sk-map-tool-host .surf-camera-toggle), .sk-next-match .r1-local-history-game :is(.r1-history-toggle, .sk-map-tool-host .surf-camera-toggle) > svg:first-child { transition: none; }
 }
+
+/* Existing victory art stays independent of the current action palette. */
+.sk-next-match .sk-match-victory-actions { gap:8px; }
+.sk-next-match .sk-match-victory-actions .sk-next-action,
+.sk-next-match .sk-reopen-victory.sk-next-action { min-height:44px; padding:10px 16px; border-radius:12px; font:650 15px/1.35 system-ui,sans-serif; }
+.sk-next-match .sk-match-victory-actions .sk-next-action--primary { background:var(--sk-next-action); color:var(--sk-next-action-text); border-color:var(--sk-next-action); }
+.sk-next-match .sk-match-victory-actions .sk-next-action--secondary,
+.sk-next-match .sk-reopen-victory.sk-next-action { background:var(--sk-next-surface); color:var(--sk-next-text); border-color:var(--sk-next-edge); }
+.sk-next-match .sk-match-victory-actions .sk-next-action:disabled { background:var(--sk-next-raised); color:var(--sk-next-muted); border-color:var(--sk-next-edge); }
+.sk-next-match .sk-match-result-screen .sk-firework-launch { top:max(12px,env(safe-area-inset-top)); bottom:auto; background:var(--sk-next-surface); color:var(--sk-next-text); border-color:var(--sk-next-edge); }
+.sk-next-match .sk-match-victory-fallback { top:max(12px,env(safe-area-inset-top)); bottom:auto; right:80px; width:fit-content; max-width:calc(100% - 92px); background:var(--sk-next-raised); color:var(--sk-next-text); border-radius:8px; overflow-wrap:anywhere; }
+.sk-next-match .sk-match-result-screen .sk-match-result-actions { padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); }
+@media (max-height:520px), (max-width:420px) {
+    .sk-next-match .sk-match-result-screen .victory-scene-compact.victory-scene-static .victory-result { top:40%; }
+    .sk-next-match .sk-match-result-screen .victory-scene-compact.victory-scene-static .victory-result img { max-height:28vh; }
+    .sk-next-match .sk-match-result-screen .sk-match-result-actions .sk-next-action { padding:8px 12px; font-size:14px; }
+}

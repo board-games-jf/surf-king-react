@@ -12,7 +12,7 @@ import { SurfKingR1 } from '../../game/r1/SurfKingR1'
 import SessionBoard from '../../components/MatchSession/SessionBoard'
 import { MatchLeaveContext } from '../../components/Board/MatchUtilities'
 import { useSurfboardHud } from '../../components/Board/PlayerControlDock'
-import MatchVictory from '../../components/Board/MatchVictory'
+import MatchVictory, { ResultReopen } from '../../components/Board/MatchVictory'
 import { useVictoryInspection } from '../../components/Board/useVictoryInspection'
 import { localVictoryResult } from '../../game/victoryPresentation'
 import { FeedbackIcon } from '../../components/Board/r1FeedbackVisuals'
@@ -184,7 +184,7 @@ export default function LocalHistoryGame({ numPlayers, gameDefinition = SurfKing
                     onViewModeChange={changeViewMode} mapTools={mapTools} fastBots={fastBots} />
                 </MatchLeaveContext.Provider>
             </div>
-            {victory && <button type="button" className="sk-reopen-victory" onClick={victoryInspection.reopen}>View result</button>}
+            {victory && <ResultReopen onClick={victoryInspection.reopen}/>}
             <aside className="r1-history" aria-label="Match history">
                 {open && (
                     <section className="r1-history-panel">

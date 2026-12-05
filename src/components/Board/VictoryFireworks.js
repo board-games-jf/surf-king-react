@@ -4,7 +4,7 @@ import { appendFireworkBurst, createFireworkBurst, FIREWORK_LIFETIME_MS } from '
 import './VictoryFireworks.css'
 
 // Shared result fireworks. CSS owns finite visual playback.
-export default function VictoryFireworks({ playerId, reduced = false, automatic = false, claimAutomatic }) {
+export default function VictoryFireworks({ playerId, reduced = false, automatic = false, claimAutomatic, label = 'Launch fireworks' }) {
     const [bursts, setBursts] = useState([])
     const nextId = useRef(0)
     const launched = useRef(false)
@@ -29,7 +29,7 @@ export default function VictoryFireworks({ playerId, reduced = false, automatic 
                         '--spark-angle': particle.angle + 'deg', '--spark-color': particle.color }}/>)}
             </div>)}
         </div>
-        <button type="button" className="sk-firework-launch" aria-label="Launch fireworks" title="Launch fireworks" onClick={launch}>
+        <button type="button" className="sk-firework-launch" aria-label={label} title={label} onClick={launch}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
                 <path d="M12 20c0-7 3-10 7-13M12 20c0-7-3-10-7-13M12 20V6M4 3v4M2 5h4M20 2v4M18 4h4M12 1v3M10.5 2.5h3M3 12l2 1M21 12l-2 1"/>
             </svg>

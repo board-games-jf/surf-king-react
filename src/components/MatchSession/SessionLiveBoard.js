@@ -1,7 +1,7 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react'
 import SessionBoard from './SessionBoard'
 import OnlineMatchHistory from './OnlineMatchHistory'
-import MatchVictory from '../Board/MatchVictory'
+import MatchVictory, { ResultReopen } from '../Board/MatchVictory'
 import { useVictoryInspection } from '../Board/useVictoryInspection'
 import { useTerrainPlayback } from '../../game/useTerrainPlayback'
 import { editionWinner } from '../../game/editionPresentation'
@@ -63,14 +63,14 @@ export default function SessionLiveBoard({ session, history, ...presentation }) 
             onBackToBoard={() => { playback.skipVictory(); inspection.inspect(resultKey) }}
             claimFireworks={() => inspection.claimFireworks(resultKey)}
             onLeave={presentation.onLeave} leaveDisabled={presentation.locked} resultError={presentation.resultError}
-            onPlayAgain={presentation.onPlayAgain} playAgainLabel={presentation.playAgainLabel} playAgainDisabled={presentation.locked}/>
+            onPlayAgain={presentation.onPlayAgain} playAgainLabel={presentation.playAgainLabel} playAgainLabelKey={presentation.playAgainLabelKey} playAgainDisabled={presentation.locked}/>
     </main>
     const board = <>
         <SessionBoard {...presentation} session={session} state={state} terrainPlayback={playback}
             viewMode={viewMode} onViewModeChange={changeViewMode} mapTools={mapTools}
             locked={presentation.locked || Boolean(catchingUp) || (!state.G.draft && (editionWinner(state.G) != null || Boolean(state.ctx.gameover)))}
             expected={view} viewerState={state} />
-        {victory && <button type="button" className="sk-reopen-victory" onClick={inspection.reopen}>View result</button>}
+        {victory && <ResultReopen onClick={inspection.reopen}/>}
     </>
     return history ? <div ref={rootRef} className="r1-local-history-game sk-online-history-board" data-edition="r1">
         {board}
