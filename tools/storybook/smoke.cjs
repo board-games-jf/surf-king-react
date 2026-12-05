@@ -265,6 +265,42 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Standalone documents must follow the actual browser preference without a review override.
+        for (const theme of ['light', 'dark']) {
+            const page = await browser.newPage({ colorScheme: theme })
+            try {
+                for (const route of ['privacy', 'terms']) {
+                    await page.goto(base + '/' + route + '/index.html')
+                    assert.equal(await page.locator('html').getAttribute('data-review-theme'), null)
+                    await assertThemeText(page.locator('main'), theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                }
+            } finally { await page.close() }
+        }
+        // The legal stories embed the real no-script public documents.
+        for (const [name,title,route,theme,viewport] of [
+            ['Privacy policy','Privacy Policy','/privacy','light',{width:320,height:568}],
+            ['Privacy policy','Privacy Policy','/privacy','dark',{width:780,height:320}],
+            ['Terms of service','Terms of Service','/terms','dark',{width:1440,height:900}],
+            ['Terms of service','Terms of Service','/terms','light',{width:768,height:1024}],
+        ]) await open('Screens/Legal',name,viewport,async page => {
+            // Deliberately oppose the OS preference to verify the Storybook global wins.
+            await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' })
+            const frame = page.frameLocator('iframe[title="' + title + '"]')
+            await frame.locator('html[data-review-theme="' + theme + '"]').waitFor()
+            await frame.getByRole('heading',{name:title,exact:true}).waitFor()
+            await frame.getByText('Draft for operator review.',{exact:true}).waitFor()
+            assert.equal(await frame.locator('script').count(),0)
+            assert.ok(await frame.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+            await assertThemeText(frame.locator('main'),theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+            await assertThemeText(frame.locator('.notice'))
+            const nav = frame.getByRole('navigation',{name:'Legal navigation'})
+            assert.equal(await nav.locator('[aria-current="page"]').getAttribute('href'),route)
+            const home = nav.getByRole('link',{name:'Home',exact:true})
+            assert.equal(await home.getAttribute('href'),'/')
+            await home.scrollIntoViewIfNeeded()
+            assert.ok(await home.isVisible())
+            await frame.locator('html').evaluate(el => { el.scrollTop = 0 })
+        },{theme})
         // Review the actual route and identity recovery screens before the known card-inspection timeout.
         for (const [theme,viewport] of [
             ['light',{width:320,height:568}],['dark',{width:780,height:320}],['dark',{width:1440,height:900}],
