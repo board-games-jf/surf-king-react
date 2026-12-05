@@ -650,21 +650,33 @@ async function main() {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
             }, { edition, theme })
         }
-        for (const theme of ['light','dark']) {
+        for (const [theme, edition] of [['light','dynamic'],['dark','fixed'],['light','classic']]) {
             await open('Components/Match Utilities', 'Interactive controls', {width:390,height:844}, async page => {
                 const shell = page.locator('.sk-next-match')
                 assert.equal(await shell.locator('.r1-player-badge, .sk-match-status').count(),0)
                 const utility = shell.getByRole('group',{name:'Match utilities'})
-                await utility.getByRole('button',{name:'Help',exact:true}).click()
-                await shell.getByRole('region',{name:'Help',exact:true}).waitFor()
+                assert.equal(await utility.getByRole('button').count(),2)
+                await utility.getByRole('button',{name:'Rules',exact:true}).click()
+                const rules = shell.getByRole('region',{name:'Rules',exact:true})
+                await rules.waitFor()
+                assert.ok((await rules.innerText()).includes('Maximum energy: ' + (edition === 'classic' ? 4 : 5)))
+                assert.ok((await rules.innerText()).includes(edition === 'classic' ? 'Classic' : edition === 'fixed' ? 'Fixed Board' : 'Dynamic Board'))
                 await shell.getByRole('button',{name:'Close match utility'}).click()
-                await utility.getByRole('button',{name:'Last dice result',exact:true}).click()
-                await shell.getByRole('region',{name:'Last dice result',exact:true}).waitFor()
-                await page.keyboard.press('Escape')
                 await utility.getByRole('button',{name:'Settings',exact:true}).click()
-                await shell.getByRole('button',{name:'2D',exact:true}).click()
-                assert.equal(await shell.getByRole('button',{name:'2D',exact:true}).getAttribute('aria-pressed'),'true')
-            }, {theme,edition:'dynamic'})
+                const settings = shell.getByRole('region',{name:'Settings',exact:true})
+                assert.equal(await settings.getByRole('button',{name:'2D',exact:true}).count(),0)
+                const next = theme === 'light' ? 'Dark' : 'Light'
+                await settings.getByRole('button',{name:next,exact:true}).click()
+                await page.waitForFunction(value => document.querySelector('.sk-next-match').dataset.theme === value,next.toLowerCase())
+                await settings.getByRole('combobox',{name:'Language'}).selectOption('pt-PT')
+                await shell.getByRole('region',{name:'Definições',exact:true}).waitFor()
+                await shell.getByRole('combobox',{name:'Idioma'}).selectOption('en')
+                await settings.waitFor()
+                await settings.screenshot({path:path.join(output,'match-settings-'+theme+'-'+edition+'.png')})
+                await settings.getByRole('button',{name:next,exact:true}).focus()
+                await page.keyboard.press('Escape')
+                assert.equal(await settings.count(),0)
+            }, {theme,edition})
         }
         for (const [theme, edition, view] of [['light', 'dynamic', '3d'], ['dark', 'fixed', '2d'], ['dark', 'classic', '3d']]) {
             await open('Components/Player HUD', 'Roster / mixed states', {width: 1440, height: 900}, async page => {

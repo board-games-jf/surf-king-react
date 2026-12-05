@@ -1412,3 +1412,43 @@
 .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .sk-roster-toggle:focus-visible {
     outline: 2px solid var(--sk-next-focus); outline-offset: 2px;
 }
+
+/* Match utilities share the circular map rail material and semantic states. */
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {
+    width:44px;height:44px;min-width:44px;padding:9px;
+    color:var(--sk-next-text);border:2px solid var(--sk-next-edge);
+    background-color:var(--sk-next-raised);
+    background-image:linear-gradient(180deg,var(--sk-next-surface),var(--sk-next-raised));
+    box-shadow:inset 0 1px 1px var(--sk-next-surface),0 3px 0 var(--sk-next-edge),0 4px 5px var(--sk-next-depth);
+    transition:background-color 130ms ease-out,border-color 130ms ease-out,box-shadow 130ms ease-out;
+}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:hover {
+    color:var(--sk-next-action);border-color:var(--sk-next-selected-edge);
+}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility[aria-expanded='true'],
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:active {
+    background:var(--sk-next-selection);color:var(--sk-next-action);border-color:var(--sk-next-selected-edge);
+    box-shadow:inset 0 2px 3px var(--sk-next-depth);
+}
+.sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility:focus-visible {
+    outline:2px solid var(--sk-next-focus);outline-offset:3px;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
+    width:min(320px,calc(100vw - 24px));max-height:min(65dvh,520px);overflow:auto;
+    padding:12px;font-size:13px;
+}
+.sk-match-preferences {display:grid;gap:12px;margin-top:12px;}
+.sk-match-preference-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}
+.sk-match-preference-row .sk-roster-utility-options {flex-wrap:wrap;}
+.sk-next-match .surf-match .sk-match-preferences button,
+.sk-next-match .surf-match .sk-roster-utility-panel header button {min-height:44px;min-width:44px;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-preferences .sk-match-leave {
+    color:var(--sk-next-danger);border-color:var(--sk-next-danger);background:var(--sk-next-danger-bg);
+}
+.sk-match-rules dl {display:grid;gap:5px;margin:12px 0 0;}
+.sk-match-rules dt {font-weight:750;}
+.sk-match-rules dd {margin:0 0 8px;line-height:1.45;overflow-wrap:anywhere;}
+.sk-match-rule-edition {color:var(--sk-next-muted);}
+@media (prefers-reduced-motion:reduce) {
+    .sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {transition:none;}
+}

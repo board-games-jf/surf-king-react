@@ -40,7 +40,7 @@ export default function MatchHud({ G, ctx, round, players, feedback, event, view
 
     return <div className="sk-player-hud" data-expanded={expanded}>
         <div className="sk-player-hud-roster" ref={roster} data-match-hud-section={section}>
-            {show('utilities') && <MatchUtilities G={G} viewSettings={viewSettings} expanded={expanded} onTogglePlayers={onToggle} hidden={section === 'all'}/>}
+            {show('utilities') && <MatchUtilities G={G} hidden={section === 'all'}/>}
             <div className="sk-player-hud-header" data-has-round={Boolean(round && show('status'))}>
                 {show('status') && <MatchStatus G={G} ctx={ctx} round={round} expanded={expanded} onToggle={onToggle} listId={show('players') ? listId : undefined}/>}
                 {show('players') && <PlayerHud players={players} expanded={expanded} listId={listId}/>}

@@ -1,6 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import MatchHud from './MatchHud'
+import { MatchPreferencesContext, MatchLeaveContext } from './MatchUtilities'
 import PlayerSidebar from './PlayerSidebar'
 import { BotHudContext } from './BotHud'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -130,20 +131,28 @@ test('expanded bot controls remain outside the scrolling player list', () => {
     expect(screen.getByRole('group', { name: 'Bot controls' })).toBeInTheDocument()
 })
 
-test('utility panels read existing dice results and change only presentation', () => {
-    const onChange = jest.fn()
-    const G = { players: {0:{position:0}}, atkDices:[6,3], defDices:[4] }
-    const { container } = render(<MatchHud G={G} ctx={{currentPlayer:'0'}} viewSettings={{mode:'2d',onChange}}/>)
-    const utilities = container.querySelector('.sk-roster-utilities')
-    expect(utilities).toHaveAttribute('hidden')
-    utilities.removeAttribute('hidden')
-    fireEvent.click(screen.getByRole('button',{name:'Last dice result'}))
-    expect(screen.getByRole('region',{name:'Last dice result'})).toHaveTextContent('Attacker: 6 · 3')
+test('match utilities expose only settings and edition rules without changing match state', () => {
+    const setTheme = jest.fn(), onLeave = jest.fn()
+    const G = { ruleset:'R1', players: {0:{position:0}}, atkDices:[6,3], defDices:[4] }
+    const { container } = render(<MatchPreferencesContext.Provider value={{theme:'light',setTheme}}>
+        <MatchLeaveContext.Provider value={onLeave}>
+            <MatchHud section="utilities" G={G} ctx={{currentPlayer:'0'}}/>
+        </MatchLeaveContext.Provider>
+    </MatchPreferencesContext.Provider>)
+    expect(screen.getByRole('group',{name:'Match utilities'}).querySelectorAll('button')).toHaveLength(2)
+    expect(screen.queryByRole('button',{name:'Last dice result'})).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Rules'}))
+    expect(screen.getByRole('region',{name:'Rules'})).toHaveTextContent('Maximum energy: 5.')
     fireEvent.click(screen.getByRole('button',{name:'Settings'}))
-    fireEvent.click(screen.getByRole('button',{name:'3D'}))
-    expect(onChange).toHaveBeenCalledWith('3d')
-    fireEvent.keyDown(screen.getByRole('button',{name:'3D'}),{key:'Escape'})
+    expect(screen.queryByRole('region',{name:'Rules'})).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Dark'}))
+    expect(setTheme).toHaveBeenCalledWith('dark')
+    expect(screen.queryByRole('button',{name:'3D'})).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Leave match'}))
+    expect(onLeave).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(screen.getByRole('button',{name:'Dark'}),{key:'Escape'})
     expect(screen.queryByRole('region',{name:'Settings'})).not.toBeInTheDocument()
+    expect(screen.getByRole('button',{name:'Settings'})).toHaveFocus()
     expect(G.atkDices).toEqual([6,3])
 })
 
