@@ -1,4 +1,4 @@
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailFace } from './surfboardGeometry'
 
 test('original surfboard template is retained at its reference dimensions', () => {
     expect(surfboardGeometry(360, 128)).toEqual({
@@ -60,5 +60,19 @@ test('attack face follows the actual curved seams at every height', () => {
         expect(y(64)).toBeCloseTo(height / 2)
         expect(y(3)).toBeGreaterThan(0)
         expect(y(125)).toBeLessThan(height)
+    }
+})
+
+
+test('the inventory swallow-tail is a curved inset, independent of straight deck length', () => {
+    for (const height of [60, 72, 90, 108]) {
+        const a = surfboardTailFace(360, height, 110)
+        const b = surfboardTailFace(540, height, 110)
+        expect(a.edge).toBe(b.edge)
+        expect(a.tipX).toBeGreaterThan(a.shoulderX)
+        expect(a.centerY).toBe(height / 2)
+        expect(a.edge).toMatch(/^M.*C.*Q.*Q.*Q.*C/)
+        expect(a.path).toBe(a.edge + ' H360 V0Z')
+        expect(surfboardTailFace(100, height, 82).tipX).toBeLessThan(41)
     }
 })

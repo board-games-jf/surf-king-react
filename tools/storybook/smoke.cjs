@@ -93,7 +93,17 @@ async function assertSurfboardCore(dock) {
     assert.equal(capGeometry.sameRail, true)
     assert.equal(capGeometry.count, capGeometry.expected)
     assert.equal(capGeometry.transparent, true)
-    assert.equal(await core.locator('.sk-surfboard-tail-notch').count(), await core.locator('.sk-surfboard-tail-cap').count())
+    const tailProfile = await core.evaluate(el => {
+        const profile = el.querySelector('.sk-surfboard-tail-profile')
+        const cap = el.querySelector('.sk-surfboard-tail-cap')
+        if (!cap) return !profile
+        const edge = cap.querySelector('.sk-surfboard-tail-edge')
+        const face = cap.querySelector('g[clip-path]')
+        return !!profile && !!edge && !!face && profile.getAttribute('d').startsWith(edge.getAttribute('d')) &&
+            face.getAttribute('clip-path') === 'url(#' + profile.parentElement.id + ')' &&
+            !!el.querySelector('.sk-surfboard-tail-inlay') && !el.querySelector('.sk-surfboard-tail-notch')
+    })
+    assert.equal(tailProfile, true, 'Inventory wood is clipped to its curved swallow-tail edge, not overpainted')
     const middleCaps = await core.evaluate(el => {
         const rail = el.querySelector('.sk-surfboard-rail')
         return [...el.querySelectorAll('.sk-surfboard-command-cap')].map(cap => {
