@@ -1452,35 +1452,6 @@
     .sk-next-match .surf-match .sk-roster-utility-row .sk-roster-utility {transition:none;}
 }
 
-/* Learn and browse actual card faces; no generic preference button paint on art. */
-.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel[data-utility='rules'] {
-    width:min(440px,calc(100vw - 24px));max-height:min(75dvh,660px);
-}
-.sk-rules-navigation {display:flex;gap:6px;margin:10px 0;flex-wrap:wrap;}
-.sk-rules-navigation button {flex:1;min-height:44px;}
-.sk-rules-guide section,.sk-rules-family {margin-top:14px;}
-.sk-rules-guide h3,.sk-rules-library h3 {font-size:14px;margin:0 0 6px;}
-.sk-rules-guide p,.sk-rules-library p {line-height:1.55;overflow-wrap:anywhere;}
-.sk-rules-guide ol {margin:8px 0 0;padding-inline-start:20px;}
-.sk-rules-guide li {margin-bottom:12px;padding-inline-start:3px;}
-.sk-rules-example {padding:8px;border-inline-start:2px solid var(--sk-next-action);background:var(--sk-next-raised);border-radius:5px;}
-/* Layout only: let R1Card own the colored face, ivory frame and ribbon.
-   Give full card faces sufficient width, and scale their shared title
-   typography from the actual inner card width rather than the viewport. */
-.sk-rules-card-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:10px;}
-.sk-next-match .surf-match .sk-player-hud-roster :is(.sk-rules-card-grid, .sk-rules-card-detail) > .r1-card-view {
-    container-type:inline-size;
-    --sk-card-title-size:clamp(8px,10.5cqi,12px);
-    --sk-card-title-wrap:normal;
-    width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:5/7;max-width:112px;
-    transform:none;margin:0;align-self:start;box-sizing:border-box;
-}
-.sk-next-match .surf-match .sk-player-hud-roster .sk-rules-card-grid button.r1-card-view:is([aria-pressed='true'],:focus-visible) {
-    outline:2px solid var(--sk-next-selected-edge);outline-offset:2px;
-}
-.sk-rules-card-detail {display:grid;grid-template-columns:minmax(88px,112px) minmax(0,1fr);gap:10px;align-items:start;padding:10px;margin-top:12px;background:var(--sk-next-raised);border:1px solid var(--sk-next-edge);border-radius:10px;}
-.sk-rules-card-detail button {margin-top:8px;}
-
 /* Recovery uses the same measured rail keycaps as Dice, with the original
    thumbnail art painted inside the rail and the real compact card as input.
    Wrapped commands retain their existing self-contained face. */

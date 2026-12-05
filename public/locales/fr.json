@@ -303,5 +303,7 @@
     "ui.visual.ifInHand": "Si vous avez la carte",
     "ui.visual.useCard": "Jouer la carte",
     "ui.visual.available": "Disponible",
-    "ui.visual.unavailable": "Indisponible"
+    "ui.visual.unavailable": "Indisponible",
+    "ui.match.openRulesPage": "Ouvrir les règles complètes ↗",
+    "ui.match.rulesNewTab": "Ouvrir les règles complètes dans un nouvel onglet"
 }

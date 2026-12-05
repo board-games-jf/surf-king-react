@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useId, useRef, useState } from 'react'
+import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import intl from 'react-intl-universal'
 import CloseButton from './CloseButton'
 import { editionEnergyCap } from '../../game/editionPresentation'
@@ -9,6 +9,7 @@ import { describeClassicCard } from './classicCardDescriptions'
 import { resolveCardTone } from './r1CardArt'
 import R1Card from './R1Card'
 import DiceFace from './DiceFace'
+import './RulesReference.css'
 import { FeedbackIcon, VisualFact, VisualDetails, VisualCardExplanation, visualText } from './r1FeedbackVisuals'
 import { DROP_IN_RANGE, DROP_IN_MIN_ENERGY, DROP_IN_MAX_DICE, MAX_HAND } from '../../game/r1/SurfKingR1'
 
@@ -17,6 +18,8 @@ export const MatchLeaveContext = createContext(null)
 
 const defaults = {
     "settings": "Settings",
+    "openRulesPage": "Open full rules ↗",
+    "rulesNewTab": "Open full rules in a new tab",
     "rules": "Rules",
     "utilities": "Match utilities",
     "close": "Close match utility",
@@ -91,7 +94,7 @@ export function rulesCardInventory(G) {
     return Array.from(counts,([name,count]) => ({name,count}))
 }
 const families = ['attack','obstacle','protection','recovery','move','jump','other']
-function RulesReference({ G }) {
+export function RulesReference({ G }) {
     const r1 = G?.ruleset === 'R1'
     const edition = !r1 ? 'classic' : G.boardSize ? 'dynamic' : 'fixed'
     const [page,setPage] = useState('learn')
@@ -167,6 +170,49 @@ function RulesReference({ G }) {
     </div>
 }
 
+// Only public edition/format preferences travel to the reference page.
+export function rulesPageHref(G, preferences) {
+    const edition = G?.ruleset !== 'R1' ? 'classic' : G.boardSize ? 'dynamic' : 'fixed'
+    const params = {edition, format:G?.format==='Dominion'?'Dominion':'Race', theme:preferences?.theme==='dark'?'dark':'light', lang:preferences?.locale || 'en'}
+    return preferences?.rulesPageHref?.(params) || (process.env.PUBLIC_URL || '') + '/#/rules?' + new URLSearchParams(params)
+}
+
+function RulesDialog({ G, id, onClose, preferences }) {
+    const dialog = useRef(null)
+    useEffect(() => {
+        const node = dialog.current
+        if (typeof node.showModal === 'function') node.showModal()
+        else node.setAttribute('open','')
+        return () => { if (node.open && typeof node.close==='function') node.close() }
+    }, [])
+    const close = () => {
+        if (typeof dialog.current?.close === 'function') dialog.current.close()
+        else dialog.current?.removeAttribute('open')
+        onClose()
+    }
+    return <dialog ref={dialog} id={id} className="sk-rules-dialog" aria-label={t('rules')}
+        onCancel={event => {event.preventDefault();event.stopPropagation();close()}}
+        onKeyDown={event => {if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close()}}}>
+        <section className="sk-rules-surface" aria-label={t('rules')}>
+            <header className="sk-rules-header"><h2>{t('rules')}</h2>
+                <a className="sk-rules-page-link" href={rulesPageHref(G,preferences)} target="_blank" rel="noopener noreferrer" aria-label={t('rulesNewTab')}>{t('openRulesPage')}</a>
+                <CloseButton label={t('close')} onClick={close}/>
+            </header>
+            <div className="sk-rules-scroll"><RulesReference G={G}/></div>
+        </section>
+    </dialog>
+}
+
+export function RulesPageContent({ G }) {
+    return <main className="sk-rules-page sk-rules-surface">
+        <header className="sk-rules-header"><h1>{t('rules')}</h1></header>
+        <RulesReference G={G}/>
+    </main>
+}
+export function rulesReferenceState(edition,format) {
+    return edition==='classic' ? {} : {ruleset:'R1', ...(edition==='fixed'?{}:{boardSize:34}), format:format==='Dominion'?'Dominion':'Race'}
+}
+
 export default function MatchUtilities({ G, hidden = false }) {
     const preferences = useContext(MatchPreferencesContext)
     const onLeave = useContext(MatchLeaveContext)
@@ -179,12 +225,13 @@ export default function MatchUtilities({ G, hidden = false }) {
     }}>
         <div className="sk-roster-utility-row" role="group" aria-label={t('utilities')}>
             {tools.map(kind => <button key={kind} type="button" className="sk-roster-utility" title={t(kind)}
-                aria-label={t(kind)} aria-expanded={open === kind} aria-controls={open === kind ? panelId : undefined}
+                aria-label={t(kind)} aria-haspopup={kind==='rules'?'dialog':undefined} aria-expanded={open === kind} aria-controls={open === kind ? panelId : undefined}
                 onClick={event => { active.current = event.currentTarget; setOpen(value => value === kind ? null : kind) }}>
                 <UtilityIcon kind={kind}/>
             </button>)}
         </div>
-        {open && <section id={panelId} className="sk-roster-utility-panel" data-utility={open} aria-label={t(open)}>
+        {open === 'rules' && <RulesDialog G={G} id={panelId} onClose={close} preferences={preferences}/>}
+        {open === 'settings' && <section id={panelId} className="sk-roster-utility-panel" data-utility={open} aria-label={t(open)}>
             <header><strong>{t(open)}</strong><CloseButton label={t('close')} onClick={close}/></header>
             {open === 'settings' && <div className="sk-match-preferences">
                 {preferences?.setTheme && <div className="sk-match-preference-row">
@@ -197,7 +244,6 @@ export default function MatchUtilities({ G, hidden = false }) {
                 {onLeave && <button className="sk-match-leave" type="button" onClick={onLeave}>{t('leave')}</button>}
                 {!preferences && !onLeave && <p>{t('noPrefs')}</p>}
             </div>}
-            {open === 'rules' && <RulesReference G={G}/>}
         </section>}
     </div>
 }

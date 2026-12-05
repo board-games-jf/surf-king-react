@@ -20,7 +20,9 @@ export default function CoastalGameSurface({ children }) {
             setLocale(next)
         } finally { setChanging(false) }
     }
-    const preferences = { theme, setTheme, languagePicker: label =>
+    const preferences = { theme, setTheme, locale,
+        rulesPageHref: ({edition,theme,lang,format}) => './?path=/story/current-rules-page--full-page&globals=surfKingMode:'+edition+';surfKingTheme:'+theme+'&args=locale:'+lang+';format:'+format,
+        languagePicker: label =>
         <LanguagePicker locale={locale} onChange={changeLocale} disabled={changing} label={label}/> }
     return <MatchPreferencesContext.Provider value={preferences}>
         <SurfboardHudContext.Provider value={true}><div className="sk-next-match" lang={locale} data-theme={theme}>{children}</div></SurfboardHudContext.Provider>

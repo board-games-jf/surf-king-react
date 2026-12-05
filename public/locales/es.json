@@ -303,5 +303,7 @@
     "ui.visual.ifInHand": "Si tienes la carta",
     "ui.visual.useCard": "Usar carta",
     "ui.visual.available": "Disponible",
-    "ui.visual.unavailable": "No disponible"
+    "ui.visual.unavailable": "No disponible",
+    "ui.match.openRulesPage": "Abrir reglas completas ↗",
+    "ui.match.rulesNewTab": "Abrir reglas completas en una pestaña nueva"
 }

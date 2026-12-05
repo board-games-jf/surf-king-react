@@ -1,35 +1,5 @@
-/* Surf King proposal: calm coastal surfaces, vivid accents, original artwork.
-   Storybook-only scope; no production styling or asset modification. */
-.sk-next, .sk-next-match {
-    --sk-next-canvas:#f7fbfa; --sk-next-surface:#ffffff; --sk-next-raised:#edf6f5;
-    --sk-next-text:#12394a; --sk-next-muted:#486571; --sk-next-action:#00778d;
-    --sk-next-action-text:#ffffff; --sk-next-focus:#087c91; --sk-next-danger:#a52d2d; --sk-next-edge:#d6e5e5;
-    --sk-next-sun:#ffcf55; --sk-next-coral:#ed826c; --sk-next-sky:#c4eff2; --sk-next-sky-end:#f4faf9;
-    --sk-next-depth:#103c5210; --sk-next-panel-shadow:#103c520b;
-    --sk-next-selection:#d8f3ed; --sk-next-selected-edge:#147e7c;
-    --sk-next-radius:18px; --sk-next-gap:16px;
-    --sk-next-positive:#176348; --sk-next-positive-bg:#e1f3ea;
-    --sk-next-warning:#795318; --sk-next-warning-bg:#fff2d6;
-    --sk-next-danger-bg:#fbe9e6; --sk-next-danger-text:#ffffff;
-    --sk-next-accent-ink:#006477;
-    color-scheme:light;
-    background:var(--sk-next-canvas); color:var(--sk-next-text);
-    min-height:100vh; min-height:100dvh; text-align:left;
-    font:450 16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-}
-.sk-next[data-theme="dark"], .sk-next-match[data-theme="dark"] {
-    --sk-next-canvas:#0b2637; --sk-next-surface:#113345; --sk-next-raised:#193f50;
-    --sk-next-text:#f2faf9; --sk-next-muted:#b8d2d8; --sk-next-action:#75dfd4;
-    --sk-next-action-text:#0b2936; --sk-next-focus:#f7d876; --sk-next-danger:#ffb7a4; --sk-next-edge:#34596a;
-    --sk-next-sun:#ffcf55; --sk-next-coral:#ff947e; --sk-next-sky:#16485d; --sk-next-sky-end:#102e41;
-    --sk-next-depth:#00000018; --sk-next-panel-shadow:#00000012;
-    --sk-next-selection:#205b65; --sk-next-selected-edge:#75dfd4;
-    --sk-next-positive:#a5e9be; --sk-next-positive-bg:#214c45;
-    --sk-next-warning:#ffdf91; --sk-next-warning-bg:#4b4030;
-    --sk-next-danger-bg:#4d3137; --sk-next-danger-text:#321b20;
-    --sk-next-accent-ink:#a0efe5;
-    color-scheme:dark;
-}
+/* Shared palette is also used by the standalone rules page. */
+@import "../../../src/components/Board/CoastalTheme.css";
 .sk-next *, .sk-next *::before, .sk-next *::after { box-sizing:border-box; }
 .sk-next button,.sk-next input { font:inherit; }
 .sk-next h1,.sk-next h2,.sk-next p { margin:0; }
