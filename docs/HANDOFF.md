@@ -1,5 +1,8 @@
 # Project Handoff
 
+- PR #199: owner requested a beginner-friendly Rules guide and all card types as inspectable miniatures. Replaced the terse summary with goal, HUD/setup, ordered turn steps, a dice example, movement/terrain and recovery; Classic and R1 use distinct text. Card library uses public original inventory definitions (R1 inventory / deterministic Classic deck constructor), grouped by family; one shared 5:7 R1Card per distinct name, selected effect and original copy count, no live deck/hand access or command dispatch. Extracted the existing R1 descriptions to a shared module, reused Classic descriptions. New guide/navigation labels localized in five catalogs; existing English card-effect descriptions remain an explicit localization follow-up. Expanded panel with bounded scrolling; added unit/browser checks. Smoke syntax and new catalog keys checked; exact-head browser/rendered validation pending. No engine change, merge or deploy.
+
+
 - PR #199: owner rejected the oversized filled close button in Settings/Rules. Reuse the existing shared `CloseButton` from card/hex inspection, exclude it from the generic utility preference button styling and share the existing card-information accessible 44px target and focus treatment. Preserve the transparent face, 18px SVG cross, translated label, close action and focus restoration. Added structural and computed-style browser checks. Smoke syntax checked; integrated/rendered verification pending. No new close primitive, rule change, merge or deployment.
 
 
