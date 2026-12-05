@@ -1,5 +1,8 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render as renderView, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import intl from 'react-intl-universal'
+import en from '../../../public/locales/en.json'
 import PrivateRooms from './PrivateRooms'
 import { createOnlineMatch, supportsOnlineMatch, restoreOnlineMatch } from '../../server/createOnlineMatch'
 // The real 2D board and controls are exercised; WebGL is not available in Jest.
@@ -9,6 +12,9 @@ jest.mock('../../map/views/Board3D/Board3D', () => function MockBoard3D({ onUnav
     return null
 })
 const { createPrivateRooms } = require('../../server/privateRooms.cjs')
+jest.mock('../../components/CoastalHome/BeachAmbient', () => () => null)
+beforeAll(() => intl.init({ currentLocale: 'en', locales: { en } }))
+const render = element => renderView(<MemoryRouter>{element}</MemoryRouter>)
 
 test('ready host starts Dynamic Random directly on the shared game board', async () => {
     const service = createPrivateRooms({ authority: { createOnlineMatch, supportsOnlineMatch } })
@@ -25,9 +31,11 @@ test('ready host starts Dynamic Random directly on the shared game board', async
     })
     const hostAdapter = adapterFor(host)
     const mounted = render(<PrivateRooms adapter={hostAdapter} subject={host.subject} onBack={() => {}}/>)
-    fireEvent.click(await screen.findByRole('button', { name: 'Start match' }))
-    expect(await screen.findByRole('heading', { name: 'Private match' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Start game' }))
     expect(await screen.findByRole('group', { name: 'Player control dock' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByRole('region', { name: 'Private match' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close match utility' }))
     expect(screen.queryByRole('heading', { name: 'Strategic Draft' })).not.toBeInTheDocument()
     const hostView = service.handle(host, { action: 'mine' }).room.match
     const friendView = service.handle(friend, { action: 'mine' }).room.match
@@ -75,8 +83,8 @@ test('host and friend explicitly enter a fresh rematch lobby from recovered term
     const hostAdapter = adapterFor(host)
     const hostMount = render(<PrivateRooms adapter={hostAdapter} subject={host.subject} resumeOnly onBack={() => {}}/>)
     fireEvent.click(await screen.findByRole('button', { name: 'Play again' }))
-    expect(await screen.findByText('Rematch lobby · Everyone must be ready again.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Start match' })).toBeDisabled()
+    expect(await screen.findByText('Rematch · Everyone must be ready again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start game' })).toBeDisabled()
     expect(hostAdapter.roomRequest).toHaveBeenCalledWith(host.subject, {
         action: 'rematch', roomId: joined.id, revision: finished.revision, matchId: finished.match.id,
     })
@@ -86,10 +94,10 @@ test('host and friend explicitly enter a fresh rematch lobby from recovered term
     hostMount.unmount()
     const friendMount = render(<PrivateRooms adapter={adapterFor(friend)} subject={friend.subject} resumeOnly onBack={() => {}}/>)
     fireEvent.click(await screen.findByRole('button', { name: 'Join rematch' }))
-    expect(await screen.findByText('Rematch lobby · Everyone must be ready again.')).toBeInTheDocument()
+    expect(await screen.findByText('Rematch · Everyone must be ready again.')).toBeInTheDocument()
     expect(service.handle(friend, { action: 'mine' }).room.id).toBe(newRoom.id)
     expect(screen.getByRole('button', { name: 'Ready' })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Start match' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start game' })).not.toBeInTheDocument()
     friendMount.unmount()
     service.stop()
 })
