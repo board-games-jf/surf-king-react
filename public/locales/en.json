@@ -496,5 +496,20 @@
     "ui.home.authUnexpectedCallback": "Unexpected OAuth callback. Restart sign-in only after reviewing the session.",
     "ui.home.authConsent": "Complete Google consent.",
     "ui.home.authSignedInAs": "Signed in as {account}.",
-    "ui.home.identityUnavailable": "Session verification required"
+    "ui.home.identityUnavailable": "Session verification required",
+    "ui.home.noActiveMatch": "No active private match for this account.",
+    "ui.home.roomError.ROOM_NOT_FOUND": "This invitation or room is unavailable. Ask the host for a new invite.",
+    "ui.home.roomError.ROOM_FULL": "All human seats are occupied.",
+    "ui.home.roomError.ALREADY_IN_ROOM": "Leave your current room before joining another.",
+    "ui.home.roomError.NICKNAME_IN_USE": "This nickname is already used in the room. Edit your profile and try again.",
+    "ui.home.roomError.INVALID_NICKNAME": "Save a valid nickname in your profile first.",
+    "ui.home.roomError.STALE_REVISION": "The room changed. Refresh its state and try again.",
+    "ui.home.roomError.FORBIDDEN": "This action is not available to your account.",
+    "ui.home.roomError.UNAUTHENTICATED": "Your identity could not be verified. Return to your profile.",
+    "ui.home.roomError.RATE_LIMITED": "Too many requests. Try again shortly.",
+    "ui.home.roomError.TEMPORARY_UNAVAILABLE": "Connection to the private room is unavailable.",
+    "ui.home.roomError.NOT_READY": "Every human seat must be occupied and ready before starting.",
+    "ui.home.roomError.MATCH_UNAVAILABLE": "This match action is not available in the current preview.",
+    "ui.home.roomError.INVALID_ACTION": "This action is unavailable.",
+    "ui.home.roomError.COMMAND_CONFLICT": "This command has already been used with a different choice."
 }

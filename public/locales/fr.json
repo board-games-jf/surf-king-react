@@ -460,5 +460,20 @@
     "ui.home.authUnexpectedCallback": "Retour OAuth inattendu. Relancez la connexion uniquement après avoir vérifié la session.",
     "ui.home.authConsent": "Terminez le consentement Google.",
     "ui.home.authSignedInAs": "Connecté en tant que {account}.",
-    "ui.home.identityUnavailable": "Vérification de la session requise"
+    "ui.home.identityUnavailable": "Vérification de la session requise",
+    "ui.home.noActiveMatch": "Aucune partie privée active pour ce compte.",
+    "ui.home.roomError.ROOM_NOT_FOUND": "Cette invitation ou cette salle est indisponible. Demandez une nouvelle invitation à l’hôte.",
+    "ui.home.roomError.ROOM_FULL": "Toutes les places réservées aux joueurs humains sont occupées.",
+    "ui.home.roomError.ALREADY_IN_ROOM": "Quittez votre salle actuelle avant d’en rejoindre une autre.",
+    "ui.home.roomError.NICKNAME_IN_USE": "Ce pseudonyme est déjà utilisé dans la salle. Modifiez votre profil et réessayez.",
+    "ui.home.roomError.INVALID_NICKNAME": "Enregistrez d’abord un pseudonyme valide dans votre profil.",
+    "ui.home.roomError.STALE_REVISION": "La salle a changé. Actualisez son état et réessayez.",
+    "ui.home.roomError.FORBIDDEN": "Cette action n’est pas disponible pour votre compte.",
+    "ui.home.roomError.UNAUTHENTICATED": "Votre identité n’a pas pu être vérifiée. Retournez à votre profil.",
+    "ui.home.roomError.RATE_LIMITED": "Trop de requêtes. Réessayez dans quelques instants.",
+    "ui.home.roomError.TEMPORARY_UNAVAILABLE": "La connexion à la salle privée est indisponible.",
+    "ui.home.roomError.NOT_READY": "Toutes les places humaines doivent être occupées et les joueurs prêts avant de commencer.",
+    "ui.home.roomError.MATCH_UNAVAILABLE": "Cette action de jeu n’est pas disponible dans cette version d’essai.",
+    "ui.home.roomError.INVALID_ACTION": "Cette action est indisponible.",
+    "ui.home.roomError.COMMAND_CONFLICT": "Cette commande a déjà été utilisée avec un autre choix."
 }

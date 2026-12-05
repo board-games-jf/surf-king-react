@@ -43,7 +43,7 @@ jobs:
       - name: Test application match adoption and preferences
         run: npm test -- --watchAll=false --runInBand src/components/Board/CoastalMatchSurface.test.js src/initLocale.test.js src/pages/LocalPage/index.test.js src/components/MatchSession/SessionLiveBoard.test.js
       - name: Test Home and verified sign-in
-        run: npm test -- --watchAll=false --runInBand src/pages/HomePage/index.test.js src/pages/Error/index.test.js src/Routes.test.js src/components/CoastalHome/IdentityRecovery.test.js src/pages/OnlineEntry/OnlineEntry.test.js src/auth/OnlineAuthRoute.test.js src/localDevelopment.test.js src/components/CoastalHome/PrivateLobby.test.js
+        run: npm test -- --watchAll=false --runInBand src/pages/HomePage/index.test.js src/pages/Error/index.test.js src/Routes.test.js src/components/CoastalHome/IdentityRecovery.test.js src/components/CoastalHome/RoomRecovery.test.js src/pages/OnlineEntry/OnlineEntry.test.js src/auth/OnlineAuthRoute.test.js src/localDevelopment.test.js src/components/CoastalHome/PrivateLobby.test.js
       - name: Test persistent match results and inspection
         run: npm test -- --watchAll=false --runInBand src/components/Board/MatchVictory.test.js src/game/victoryPresentation.test.js src/pages/LocalPage/LocalHistoryGame.test.js
       - name: Build application
