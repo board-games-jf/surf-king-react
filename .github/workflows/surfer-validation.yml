@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    if: github.head_ref == 'feat/33-rigged-asset-review' || github.head_ref == 'feat/37-board-surfer-motion' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/121-finger-rig-preview' || github.head_ref == 'feat/121-hand-pose-controls' || github.head_ref == 'fix/121-anatomical-hand-gestures' || github.head_ref == 'fix/121-contact-fist' || github.head_ref == 'fix/121-gesture-contact-targets' || github.head_ref == 'fix/121-straight-gesture-fingers' || github.head_ref == 'fix/121-all-gesture-quality'
+    if: github.head_ref == 'feat/33-rigged-asset-review' || github.head_ref == 'feat/37-board-surfer-motion' || github.head_ref == 'feat/40-local-player-appearance' || github.head_ref == 'fix/48-first-arrival-board-feedback' || github.head_ref == 'feat/121-finger-rig-preview' || github.head_ref == 'feat/121-hand-pose-controls' || github.head_ref == 'fix/121-anatomical-hand-gestures' || github.head_ref == 'fix/121-contact-fist' || github.head_ref == 'fix/121-gesture-contact-targets' || github.head_ref == 'fix/121-straight-gesture-fingers' || github.head_ref == 'fix/121-all-gesture-quality' || github.head_ref == 'chore/235-retire-technical-routes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -34,6 +34,15 @@ jobs:
         env:
           CI: 'false'
         run: npm run build
+      - name: Build development Storybook for technical review
+        if: (success() || failure()) && hashFiles('build/index.html') != ''
+        run: |
+          if test -f tools/storybook/package-lock.json; then
+            npm --prefix tools/storybook ci --no-audit --no-fund
+          else
+            npm run storybook:install
+          fi
+          npm run build:storybook
       - name: Capture real WebGL review
         if: (success() || failure()) && hashFiles('build/index.html') != ''
         run: |
@@ -41,7 +50,10 @@ jobs:
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory build &
           server_pid=$!
-          trap 'kill "$server_pid"' EXIT
+          python3 -m http.server 6006 --bind 127.0.0.1 --directory tools/storybook/storybook-static &
+          storybook_pid=$!
+          trap 'kill "$server_pid" "$storybook_pid"' EXIT
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:6006/index.json >/dev/null && break; sleep 1; done
           for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/validate-surfer-webgl.cjs
       - name: Verify approved male selection and board
@@ -55,7 +67,10 @@ jobs:
           export SURFER_CANDIDATE_GLB="$PWD/artifacts/male-review/man-base-character-rigged.glb"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory build &
           server_pid=$!
-          trap 'kill "$server_pid"' EXIT
+          python3 -m http.server 6006 --bind 127.0.0.1 --directory tools/storybook/storybook-static &
+          storybook_pid=$!
+          trap 'kill "$server_pid" "$storybook_pid"' EXIT
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:6006/index.json >/dev/null && break; sleep 1; done
           for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/validate-surfer-webgl.cjs
       - name: Male candidate review artifacts
