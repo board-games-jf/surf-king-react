@@ -265,6 +265,40 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Review the actual persistent result before the known card-inspection check.
+        for (const [name, edition, theme, view, viewport] of [
+            ['Beach result', 'classic', 'light', '2d', {width:1440,height:900}],
+            ['Beach result', 'fixed', 'dark', '2d', {width:320,height:568}],
+            ['Dominion result', 'dynamic', 'light', '3d', {width:780,height:320}],
+            ['Online member', 'dynamic', 'dark', '2d', {width:390,height:844}],
+            ['Reconnecting', 'dynamic', 'light', '2d', {width:390,height:844}],
+            ['Inspection only', 'draft', 'dark', '2d', {width:1440,height:900}],
+            ['Reduced motion', 'dynamic', 'dark', '3d', {width:780,height:320}],
+        ]) {
+            await open('Gameplay/Result', name, viewport, async page => {
+                const result = page.locator('.sk-match-victory')
+                await result.waitFor()
+                await result.getByText('Player 3 wins!', {exact:true}).waitFor()
+                assert.equal(await page.locator('.sk-next-match').getAttribute('data-theme'), theme)
+                assert.equal(await result.locator('canvas').count(), 0, 'Static and reduced-motion results do not mount WebGL')
+                const back = result.getByRole('button', {name:'Back to board'})
+                assert.equal(await back.isEnabled(), true)
+                const rematch = result.getByRole('button', {name:name === 'Online member' ? 'Join rematch' : 'Play again'})
+                const leave = result.getByRole('button', {name:'Leave room'})
+                if (name === 'Inspection only') {
+                    assert.equal(await rematch.count(), 0)
+                    assert.equal(await leave.count(), 0)
+                } else {
+                    assert.equal(await rematch.isDisabled(), name === 'Reconnecting')
+                    assert.equal(await leave.isDisabled(), name === 'Reconnecting')
+                }
+                const geometry = await result.locator('.sk-match-result-actions .sk-next-action').evaluateAll(nodes => nodes.map(node => {
+                    const rect = node.getBoundingClientRect()
+                    return {width:rect.width,height:rect.height,left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom}
+                }))
+                assert.ok(geometry.every(rect => rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.width + 1 && rect.bottom <= viewport.height + 1), 'Result actions stay reachable')
+            }, {edition,theme,view})
+        }
         // Card information must coexist with the original hand in current R1.
         // Run before unrelated match chrome checks so regressions are reported independently.
         for (const [edition, theme, viewport] of [
