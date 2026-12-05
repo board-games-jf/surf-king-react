@@ -265,6 +265,44 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Verify current local configuration before the known card-inspection timeout.
+        for (const [edition, theme, viewport, ruleset, positions] of [
+            ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
+            ['fixed', 'dark', {width:780,height:320}, 'R1', 'random'],
+            ['classic', 'light', {width:1440,height:900}, 'legacy', 'random'],
+            ['draft', 'dark', {width:1440,height:900}, 'adaptive', 'draft'],
+        ]) {
+            await open('Screens/Local/Match setup', 'Configure local match', viewport, async page => {
+                await page.getByRole('group', {name:'Game Edition'}).waitFor()
+                const play = page.getByRole('button', {name:'Play',exact:true})
+                await play.waitFor()
+                const bounds = await play.boundingBox()
+                assert.ok(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= viewport.width + 1 && bounds.y + bounds.height <= viewport.height + 1, 'Local Play stays reachable')
+                assert.equal(await page.locator('.sk-local-setup-frame > .sk-next').getAttribute('data-theme'), theme)
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+                await play.click()
+                const selection = page.getByTestId('local-setup-selection')
+                await selection.waitFor({state:'attached'})
+                assert.deepEqual(JSON.parse(await selection.textContent()), {numPlayers:2,ruleset,positions})
+                if (edition === 'draft') {
+                    await page.getByRole('combobox', {name:'Language'}).selectOption('fr')
+                    await page.getByRole('heading', {name:'Démarrer une partie'}).waitFor()
+                    await page.getByRole('button', {name:'Jouer',exact:true}).click()
+                    assert.deepEqual(JSON.parse(await selection.textContent()), {numPlayers:2,ruleset,positions})
+                }
+            }, {edition,theme,view:'2d'})
+        }
+        for (const [name, message] of [
+            ['Unreadable save', 'The saved match could not be read.'],
+            ['Incompatible save', 'The saved match uses an incompatible version.'],
+        ]) await open('Screens/Local/Match setup', name, {width:320,height:568}, async page => {
+            const alert = page.getByRole('alert')
+            await alert.waitFor()
+            assert.ok((await alert.innerText()).includes(message))
+            assert.ok((await alert.innerText()).includes('Your save has not been deleted.'))
+            await page.getByRole('button', {name:'Discard saved match'}).click()
+            assert.deepEqual(JSON.parse(await page.getByTestId('local-setup-selection').textContent()), {discardRequested:true})
+        }, {theme:'dark'})
         // Review the actual persistent result before the known card-inspection check.
         for (const [name, edition, theme, view, viewport] of [
             ['Beach result', 'classic', 'light', '2d', {width:1440,height:900}],
