@@ -858,7 +858,7 @@ async function main() {
                 assert.equal(await rules.locator('.sk-visual-details[open]').count(),1)
                 await rules.getByRole('button',{name:'Card library'}).click()
                 const cards = rules.locator('.sk-rules-card-grid button.r1-card-view')
-                assert.equal(await cards.count(),edition === 'classic' ? 18 : 14)
+                assert.equal(await cards.count(),edition === 'classic' ? 18 : edition === 'dynamic' ? 15 : 14)
                 const checkLibraryFaces = async locator => {
                     const invalid = await locator.evaluateAll(nodes => nodes.flatMap(card => {
                         const style = getComputedStyle(card)
@@ -950,7 +950,7 @@ async function main() {
                 await reference.getByRole('heading',{name:'Rules',level:1}).waitFor()
                 assert.ok(await reference.getByText('Reach the beach to win.',{exact:true}).isVisible())
                 await reference.getByRole('button',{name:'Card library'}).click()
-                assert.equal(await reference.locator('.sk-rules-card-grid button.r1-card-view').count(),edition==='classic'?18:14)
+                assert.equal(await reference.locator('.sk-rules-card-grid button.r1-card-view').count(),edition==='classic'?18:edition==='dynamic'?15:14)
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
                 await reference.screenshot({path:path.join(output,'rules-page-'+theme+'-'+edition+'-'+viewport.width+'.png')})
             },{theme,edition})
@@ -1092,7 +1092,7 @@ async function main() {
             await choices.first().waitFor()
             assert.equal(await choices.count(), 2)
             assert.deepEqual(await choices.locator('.sk-recovery-energy').allInnerTexts(), ['+1', '+3'])
-            assert.equal(await page.locator('[data-compact-catalog] [data-card-variant="compact"]').count(), 15)
+            assert.equal(await page.locator('[data-compact-catalog] [data-card-variant="compact"]').count(), 16)
             assert.ok(await choices.evaluateAll(nodes => nodes.every(node => node.offsetWidth === 48 && node.offsetHeight === 48)))
             const compactFaces = page.locator('[data-compact-catalog] [data-card-variant="compact"]')
             assert.equal(new Set(await compactFaces.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor))).size, 6)
@@ -1173,13 +1173,16 @@ async function main() {
                 for (const theme of ['Light', 'Dark']) {
                     await page.getByRole('button', { name: theme, exact: true }).click()
                     await page.locator('.sk-next[data-theme="' + theme.toLowerCase() + '"]').waitFor()
-                    await assertUniformCards(cards, 14)
+                    await assertUniformCards(cards, 15)
                     const groups = await page.locator('[data-card-category]').evaluateAll(nodes => nodes.map(el => ({
                         tone: el.dataset.cardCategory, cards: [...el.children].map(card => card.dataset.cardTone),
                     })))
                     assert.equal(groups.length, 6)
-                    assert.deepEqual(groups.map(g => g.cards.length), [3, 4, 2, 2, 1, 2])
+                    assert.deepEqual(groups.map(g => g.cards.length), [3, 4, 2, 3, 1, 2])
                     assert.ok(groups.every(g => g.cards.every(tone => tone === g.tone)))
+                    const coconut = cards.filter({hasText:'Coconut'})
+                    assert.equal(await coconut.count(), 1)
+                    assert.equal(await coconut.getAttribute('data-card-tone'), 'recovery')
                     const faces = await cards.evaluateAll(nodes => nodes.map(card => ({
                         family: card.querySelector('.sk-card-family')?.dataset.family,
                         tone: card.dataset.cardTone,
