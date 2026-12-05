@@ -19,9 +19,13 @@ jest.mock('../../components/Board/Board', () => {
     const { r1MoveTargets } = require('../../game/r1/SurfKingR1')
     const { editionMoveTargets } = require('../../game/editionPresentation')
     const PlayerSidebar = require('../../components/Board/PlayerSidebar').default
+    const MatchUtilities = require('../../components/Board/MatchUtilities').default
+    const { useSurfboardHud } = require('../../components/Board/PlayerControlDock')
     const MapCameraControls = require('../../map/views/Board3D/MapCameraControls').default
-    return ({ G, ctx, moves, viewMode, onViewModeChange, controllers, mapTools }) => (
-        <div>
+    return function MockBoard({ G, ctx, moves, viewMode, onViewModeChange, controllers, mapTools }) {
+        const currentHud = useSurfboardHud()
+        return <div>
+            {currentHud && <MatchUtilities G={G}/>}
             <span data-testid="view-mode">{viewMode}</span>
             <MapCameraControls mapTools={mapTools} viewToggle={<button>Map view</button>}/>
             <PlayerSidebar G={G} ctx={ctx} controllers={controllers} onFocusPlayer={() => {}} />
@@ -41,7 +45,7 @@ jest.mock('../../components/Board/Board', () => {
                 </button>
             ))}
         </div>
-    )
+    }
 })
 
 test('previews and forks an earlier state without losing the original timeline', () => {
@@ -428,10 +432,15 @@ test('local page restores the live branch and renderer, not the historical previ
         expect(screen.getByTestId('state')).toHaveTextContent(initial)
         fireEvent.click(screen.getByRole('button', { name: /History/ }))
         expect(screen.getByLabelText('Timeline')).toHaveValue('1')
-        fireEvent.click(screen.getByRole('button', { name: 'Leave room' }))
+        expect(screen.queryByRole('button', { name: 'Leave room' })).not.toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+        const leave = screen.getByRole('button', { name: 'Leave match' })
+        fireEvent.click(leave)
+        expect(confirm).toHaveBeenCalledTimes(1)
         expect(loadLocalMatch(localStorage).status).toBe('ok')
         confirm.mockReturnValue(true)
-        fireEvent.click(screen.getByRole('button', { name: 'Leave room' }))
+        fireEvent.click(leave)
+        expect(confirm).toHaveBeenCalledTimes(2)
         expect(loadLocalMatch(localStorage).status).toBe('empty')
         expect(screen.getByText('Choose saved match')).toBeInTheDocument()
     } finally {

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailEnd } from './surfboardGeometry'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
@@ -98,6 +98,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                 {bands.map(band => {
                     const { kind, start, end, seam } = band
                     const cap = kind === 'tail' || kind === 'nose' ? kind : 'command'
+                    const recovery = kind.startsWith('recovery-')
                     const fill = kind === 'attack' ? '#c72e23' : `url(#${id(cap === 'command' ? 'ocean' : 'ivory')})`
                     return <g key={kind} className={`sk-surfboard-${cap}-cap`} data-command={kind}
                         data-band-start={start} data-band-end={end} clipPath={`url(#${id(kind)})`}>
@@ -105,13 +106,15 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                         {kind !== 'attack' && <>
                             <path className="sk-surfboard-panel-socket" d={rail} fill={`url(#${id('panel-depth')})`}/>
                             <g className="sk-surfboard-panel-keycap">
-                                <g transform={`translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .91)`}>
+                                {/* Recovery artwork fills the stationary rail band; an inset rail
+                                   would create a second lower edge across the illustration. */}
+                                <g transform={recovery ? undefined : `translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .91)`}>
                                     <path d={rail} fill={fill}/>
                                     {cap !== 'command' && <path d={rail} fill={`url(#${id('grain')})`}/>}
                                     {band.art && <image className="sk-surfboard-recovery-fill" href={band.art}
                                         x={start} y={0} width={end - start + Math.min(h * .36, 30) / 2} height={h}
                                         preserveAspectRatio={kind === 'recovery-free' ? 'xMidYMin slice' : 'xMidYMid slice'}/>}
-                                    <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .065}/>
+                                    {!recovery && <path className="sk-surfboard-panel-lip" d={rail} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .065}/>}
                                     {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id(cap === 'command' ? 'dice-bevel' : 'ivory-bevel')})`} strokeWidth={h * .075}/>}
                                 </g>
                             </g>
@@ -191,8 +194,11 @@ function SurfboardHudCore({ inventory, actions, finish, compact }) {
             })
             const hasContextActions = actionRow?.querySelector('.r1-turn-guidance:not(:empty)') ||
                 (!(aligned && clear) && actionRow?.querySelector('.r1-recovery-actions'))
-            const bend = Math.min(height * .36, 30) / 2
-            const tailEnd = tail ? tailRight + gap / 2 - (hasContextActions ? Math.max(0, bend - gap / 2) : 0) : 0
+            const firstCommandLeft = aligned && clear && visible.length
+                ? visible[0].getBoundingClientRect().left - left : null
+            const tailEnd = tail ? surfboardTailEnd({
+                tailRight, gap, height, firstCommandLeft, hasContextActions,
+            }) : 0
             const commands = aligned && clear ? visible.map(button => {
                 const rect = button.getBoundingClientRect()
                 return {

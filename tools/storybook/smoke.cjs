@@ -1507,6 +1507,22 @@ async function main() {
                 ['light', { width: 390, height: 844 }], ['dark', { width: 390, height: 844 }],
                 ['light', { width: 1440, height: 900 }], ['dark', { width: 1440, height: 900 }],
             ]) {
+                await open('Components/Match/Surfboard HUD', 'Attack / before first roll (R1)', viewport, async page => {
+                    const dock = page.getByRole('group', { name: 'Player control dock' })
+                    await dock.getByRole('button', { name: 'Drop In', exact: true }).waitFor()
+                    assert.equal(await dock.getByRole('button', { name: 'Dice result', exact: true }).count(), 0)
+                    await dock.locator('.r1-select-hex').waitFor()
+                    const tail = dock.locator('.sk-surfboard-tail-cap')
+                    const attack = dock.locator('.sk-surfboard-command-cap[data-command="attack"]')
+                    // Narrow layouts may legitimately fall back to individual controls.
+                    if (viewport.width >= 600) await attack.waitFor({ state: 'attached' })
+                    if (await attack.count()) {
+                        assert.equal(await tail.getAttribute('data-band-end'), await attack.getAttribute('data-band-start'),
+                            'Cards and Attack must share a seam when no Dice result exists')
+                    }
+                    assert.equal(await dock.locator('.sk-surfboard-command-cap[data-command="dice"]').count(), 0)
+                    await dock.locator('.sk-surfboard-core').screenshot({ path: path.join(output, 'attack-before-dice-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled' })
+                }, { edition, theme })
                 await open('Components/Match/Surfboard HUD', 'Post-movement decision (R1)', viewport, async page => {
                     const result = page.getByLabel('Drop In dice results')
                     await result.waitFor()
@@ -1777,7 +1793,22 @@ async function main() {
                     await recovery.locator('.sk-surfboard-recovery-fill').first().waitFor({state: 'attached'})
                     const recoveryFaces = await recovery.locator('.sk-surfboard-command-cap[data-command^="recovery-"] .sk-surfboard-command-recess').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))
                     assert.equal(recoveryFaces.length, 2)
-                    assert.ok(recoveryFaces.every(v => v === (state === 'pressed' ? 1 : 0)), 'Recovery shares the physical depression')
+                    assert.ok(recoveryFaces.every(v => v === (state === 'pressed' ? 1 : 0)), 'Recovery keeps visible cavity shading')
+                    assert.ok(await recovery.locator('.sk-surfboard-command-cap[data-command^="recovery-"] .sk-surfboard-panel-keycap').evaluateAll(nodes => nodes.every(node =>
+                        new DOMMatrix(getComputedStyle(node).transform).m42 === 0 &&
+                        !node.firstElementChild.hasAttribute('transform') &&
+                        node.querySelectorAll('.sk-surfboard-panel-lip').length === 1)),
+                    'Recovery has no inset horizontal lip or translating artwork')
+                    assert.ok(await recovery.locator('.r1-recovery-actions > button').evaluateAll(nodes => nodes.every(node => {
+                        const bounds = node.getBoundingClientRect()
+                        const footer = node.querySelector('.sk-compact-card-footer')
+                        const children = [footer, ...footer.querySelectorAll('svg')]
+                        return children.every(child => {
+                            const box = child.getBoundingClientRect()
+                            return box.width > 0 && box.height > 0 && box.top >= bounds.top &&
+                                box.bottom <= bounds.bottom && box.left >= bounds.left && box.right <= bounds.right
+                        }) && getComputedStyle(footer).translate === 'none'
+                    })), 'Energy stays inside both recovery buttons in every review state')
                     assert.ok(state !== 'pressed' || displacement >= 5, 'Attack cap has visible travel')
                     if (state === 'hover') assert.ok((await primary.locator('.sk-surfboard-attack-face').evaluate(el => getComputedStyle(el).filter)).includes('1.09'))
                     if (state === 'focus') assert.equal(await primary.locator('.sk-surfboard-attack-focus').evaluate(el => getComputedStyle(el).stroke), 'rgb(255, 243, 204)')
@@ -1995,6 +2026,39 @@ async function main() {
                     assert.ok(bolts.every((bolt, i) => bolt.width > 0 && bolt.left >= footerBox.x && bolt.right <= footerBox.x + footerBox.width && (!i || bolt.left > bolts[i-1].right)), 'Energy bolts are separated and contained')
                     assert.ok(Math.abs((imageBox.y + footerBox.y + footerBox.height) / 2 - (bounds.y + bounds.height / 2)) <= 2,
                         'The complete recovery stack is vertically centered')
+                }
+                // Exercise native pointer states as well as the forced review gallery.
+                // Release outside the button so no recovery action is dispatched.
+                for (const option of [free, lifeguard]) {
+                    const snapshot = () => option.evaluate(node => {
+                        const frame = node.getBoundingClientRect()
+                        const footer = node.querySelector('.sk-compact-card-footer')
+                        return [node, footer, ...footer.querySelectorAll('svg')].map(child => {
+                            const box = child.getBoundingClientRect()
+                            return [box.x - frame.x, box.y - frame.y, box.width, box.height]
+                        })
+                    })
+                    const initial = await snapshot()
+                    await option.hover()
+                    assert.deepEqual(await snapshot(), initial, 'Recovery hover does not move energy')
+                    await page.mouse.down()
+                    try {
+                        assert.ok(await option.evaluate(node => node.matches(':active')))
+                        const source = await option.getAttribute('data-recovery-source')
+                        if (integrated) {
+                            const recess = dock.locator(`.sk-surfboard-command-cap[data-command="recovery-${source}"] .sk-surfboard-command-recess`)
+                            await page.waitForFunction(source => Number(getComputedStyle(document.querySelector(`.sk-surfboard-command-cap[data-command="recovery-${source}"] .sk-surfboard-command-recess`)).opacity) === 1, source)
+                            assert.equal(await recess.evaluate(el => getComputedStyle(el).opacity), '1')
+                        } else {
+                            await page.waitForFunction(source => Number(getComputedStyle(document.querySelector(`button[data-recovery-source="${source}"]`), '::after').opacity) === 1, source)
+                        }
+                        assert.deepEqual(await snapshot(), initial, 'Press leaves all recovery energy geometry unchanged')
+                        await dock.screenshot({path: path.join(output, 'recovery-pressed-' + source + '-' + edition + '-' + theme + '-' + viewport.width + '.png')})
+                    } finally {
+                        await page.mouse.move(0, 0)
+                        await page.mouse.up()
+                    }
+                    assert.deepEqual(await snapshot(), initial, 'Release restores the same geometry')
                 }
                 const freeFooter = await free.locator('.sk-compact-card-footer').boundingBox()
                 const cardFooter = await lifeguard.locator('.sk-compact-card-footer').boundingBox()
