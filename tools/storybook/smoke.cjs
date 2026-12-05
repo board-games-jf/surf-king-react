@@ -348,6 +348,34 @@ async function main() {
             if (name === 'Bot thinking') await frame.getByText('Bot · Hard is playing.').waitFor()
             await frame.evaluate(el => { el.scrollTop = 0 })
         },{theme})
+        // Shared live HUD: no external bars, actions in Settings, both-axis density.
+        let largePortrait
+        for (const [name,theme,viewport] of [
+            ['Live HUD / settings','light',{width:2560,height:1440}],
+            ['Live HUD / settings','dark',{width:780,height:320}],
+            ['Live HUD / reconnecting','dark',{width:390,height:844}],
+        ]) await open('Gameplay/Private match status',name,viewport,async page => {
+            const frame = page.locator('.sk-live-private-match')
+            const settings = frame.getByRole('button',{name:'Settings',exact:true})
+            await settings.waitFor()
+            assert.equal(await frame.locator('.sk-online-match-status,.sk-online-match-navigation').count(),0)
+            assert.equal(await frame.getByRole('button',{name:'Refresh match'}).count(),0)
+            assert.equal(await frame.locator('.sk-online-match-body').evaluate(el => el.clientHeight),await frame.evaluate(el => el.clientHeight))
+            const roster = frame.locator('.sk-player-hud-roster')
+            const avatar = roster.locator('.r1-player-badge[data-viewer="true"] .r1-player-avatar')
+            await avatar.waitFor()
+            const width = await avatar.evaluate(el => el.getBoundingClientRect().width)
+            if (viewport.width === 2560) { largePortrait = width; assert.ok(width >= 85) }
+            else assert.ok(width < largePortrait)
+            assert.equal(await roster.locator('.sk-roster-utility-row').evaluate(el => getComputedStyle(el).justifyContent),'flex-start')
+            await settings.click()
+            assert.ok(await frame.getByRole('button',{name:'Refresh match'}).isEnabled())
+            assert.ok(await frame.getByRole('button',{name:'Back to online profile'}).isEnabled())
+            assert.equal(await frame.getByRole('button',{name:'Abandon match'}).isDisabled(),name.includes('reconnecting'))
+            assert.ok(await frame.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+            if (name.includes('reconnecting')) await frame.locator('.sk-hud-feedback').getByRole('alert').waitFor()
+            await settings.click()
+        },{theme})
         // Verify current local configuration before the known card-inspection timeout.
         for (const [edition, theme, viewport, ruleset, positions] of [
             ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
