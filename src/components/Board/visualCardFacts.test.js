@@ -30,3 +30,9 @@ test.each([[fixed,5],[dynamic,5],[classic,4]])('Island explains the entry gain a
     expect(facts.find(f=>f.label==='entryEnergy').values.n).toBe('+2')
     expect(facts.find(f=>f.label==='cap').values.n).toBe(cap)
 })
+
+
+test('Coconut keeps Dynamic movement recovery distinct from Classic immediate recovery', () => {
+    expect(visualCardFacts(dynamic,'Coconut').map(f=>f.label)).toEqual(['self','movementEnergy','thisTurn','cap'])
+    expect(visualCardFacts(classic,'Coconut').map(f=>f.label)).toEqual(['self','full','cap'])
+})

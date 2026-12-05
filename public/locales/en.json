@@ -345,5 +345,8 @@
     "ui.home.authUnavailable": "Online identity is not available in this environment.",
     "ui.home.authInitFailed": "Could not initialize authentication. Retry the session check.",
     "ui.home.retry": "Retry",
-    "ui.home.checkingSession": "Checking your session…"
+    "ui.home.checkingSession": "Checking your session…",
+    "ui.card.effect.dynamic.coconut": "Gain 1 energy before terrain on every movement this turn (max 5), including Cyclone redirects and conquests.",
+    "ui.visual.movementEnergy": "+1 energy per move",
+    "ui.visual.thisTurn": "This turn"
 }

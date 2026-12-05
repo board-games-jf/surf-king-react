@@ -309,5 +309,8 @@
     "ui.home.authUnavailable": "L’identité en ligne n’est pas disponible dans cet environnement.",
     "ui.home.authInitFailed": "Impossible d’initialiser l’authentification. Vérifiez à nouveau la session.",
     "ui.home.retry": "Réessayer",
-    "ui.home.checkingSession": "Vérification de votre session…"
+    "ui.home.checkingSession": "Vérification de votre session…",
+    "ui.card.effect.dynamic.coconut": "Gagnez 1 énergie avant l’effet du terrain à chaque déplacement de ce tour (max. 5), y compris les déviations de Cyclone et les conquêtes.",
+    "ui.visual.movementEnergy": "+1 énergie par déplacement",
+    "ui.visual.thisTurn": "Ce tour"
 }

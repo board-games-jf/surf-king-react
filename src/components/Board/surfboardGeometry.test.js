@@ -12,7 +12,7 @@ test('original surfboard template is retained at its reference dimensions', () =
 test('expansion changes the middle span, not the height or curvature of the ends', () => {
     const small = surfboardGeometry(180, 72)
     const large = surfboardGeometry(340, 72)
-    const numbers = path => path.match(/-?\\d+(?:\\.\\d+)?/g).map(Number)
+    const numbers = path => path.match(/-?\d+(?:\.\d+)?/g).map(Number)
     const a = numbers(small.outline), b = numbers(large.outline)
     expect(a.slice(0,6)).toEqual(b.slice(0,6))
     expect(b[6] - a[6]).toBe(160)

@@ -210,7 +210,7 @@ export function RulesPageContent({ G }) {
     </main>
 }
 export function rulesReferenceState(edition,format) {
-    return edition==='classic' ? {} : {ruleset:'R1', ...(edition==='fixed'?{}:{boardSize:34}), format:format==='Dominion'?'Dominion':'Race'}
+    return edition==='classic' ? {} : {ruleset:'R1', ...(edition==='fixed'?{}:{boardSize:34,dynamicDeckVersion:2}), format:format==='Dominion'?'Dominion':'Race'}
 }
 
 export default function MatchUtilities({ G, hidden = false }) {

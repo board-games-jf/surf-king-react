@@ -20,6 +20,7 @@ const descriptions = {
 }
 
 const adaptiveDescriptions = {
+    Coconut: 'Gain 1 energy before terrain on every movement this turn (max 5), including Cyclone redirects and conquests.',
     'Big wave': 'Opponent within 3 hexes loses up to 2 energy (minimum 1 remaining).',
     Sunburn: 'Opponent within 4 hexes loses 1 energy (minimum 1 remaining).',
     Cyclone: 'Place within 3 hexes; entry redirects to a random free neighboring hex. Triggers further Cyclones, without revisiting one.',

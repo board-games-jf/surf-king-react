@@ -31,10 +31,10 @@ test.each([2, 3, 4, 5, 6, 7])('adaptive setup for %i players', n => {
         expect(G.players[id].cards).toHaveLength(2 + ((n === 3 ? slot >= 1 : n === 4 ? false : n >= 6 ? slot >= 4 : slot === n - 1) ? 1 : 0))
     })
     const deck = [...G.deck, ...Object.values(G.players).flatMap(p => p.cards)]
-    expect(deck).toHaveLength(64)
-    expect(new Set(deck.map(c => c.id)).size).toBe(64)
+    expect(deck).toHaveLength(68)
+    expect(new Set(deck.map(c => c.id)).size).toBe(68)
     expect(r1Inventory(G).map(([card, count]) => deck.filter(c => c.Name === card.Name).length === count)).not.toContain(false)
-    expect(r1Inventory(G).map(([, count]) => count)).toEqual([9,8,6,6,2,4,5,4,4,3,1,4,4,4])
+    expect(r1Inventory(G).map(([, count]) => count)).toEqual([8,8,6,7,2,4,5,4,4,3,2,4,4,4,3])
 })
 test('inactive targets and atomic invalid quick movement', () => {
     const { G, ctx } = fixture(2)
@@ -223,4 +223,58 @@ test('Fixed Board retains the original full finish topology', () => {
     const { G } = fixture(2, false)
     expect(G.boardSize).toBeUndefined()
     expect(r1Neighbors(50, G)).toEqual([43, 46, 47])
+})
+
+
+function grantCoconut(G) {
+    const p = G.players[0]
+    const existing = p.cards.findIndex(c => c.Name === 'Coconut')
+    if (existing >= 0) return existing
+    const index = G.deck.findIndex(c => c.Name === 'Coconut')
+    if (index >= 0) return grant(G, 'Coconut')
+    const owner = Object.values(G.players).find(q => q.cards.some(c => c.Name === 'Coconut'))
+    p.cards.push(...owner.cards.splice(owner.cards.findIndex(c => c.Name === 'Coconut'), 1))
+    return p.cards.length - 1
+}
+
+test('Coconut is active only during the current Dynamic turn and gains energy before terrain', () => {
+    const { G, ctx } = fixture(2)
+    const p = G.players[0]
+    p.cellPosition = 8
+    p.energy = 1
+    const to = r1Neighbors(8, G).find(id => !G.cells[id].obstacle && id !== G.players[1].cellPosition)
+    G.cells[to].obstacle = G.deck.splice(G.deck.findIndex(c => c.Name === 'Storm'), 1)[0]
+    const i = grantCoconut(G)
+    useR1Card(G, ctx, i)
+    expect(p.energy).toBe(1)
+    expect(p.activeCard.some(c => c.Name === 'Coconut')).toBe(true)
+    r1Maneuver(G, ctx, to)
+    expect(p.energy).toBe(1)
+    expect(p.activeCard.some(c => c.Name === 'Coconut')).toBe(false)
+    expect(G.discardedCards.some(c => c.Name === 'Coconut')).toBe(true)
+})
+
+test('Coconut counts a Cyclone redirect separately and caps energy', () => {
+    for (const energy of [1, 4, 5]) {
+        const { G, ctx } = fixture(2)
+        const p = G.players[0]
+        p.cellPosition = 8
+        p.energy = energy
+        const to = r1Neighbors(8, G).find(id => !G.cells[id].obstacle && id !== G.players[1].cellPosition && r1Neighbors(id, G).some(exit => exit !== 8 && !G.cells[exit].obstacle && exit !== G.players[1].cellPosition))
+        G.cells[to].obstacle = G.deck.splice(G.deck.findIndex(c => c.Name === 'Cyclone'), 1)[0]
+        const exits = r1Neighbors(to, G).filter(id => id !== 8 && Object.values(G.players).filter(q => q.cellPosition === id).length < 2)
+        const exit = exits.findIndex(id => !G.cells[id].obstacle)
+        ctx.random.Number = () => (exit + 0.1) / exits.length
+        useR1Card(G, ctx, grantCoconut(G))
+        r1Maneuver(G, ctx, to)
+        expect(p.cellPosition).not.toBe(to)
+        expect(p.energy).toBe(Math.min(5, energy + 2))
+    }
+})
+
+test('legacy Dynamic inventory remains 64 and Fixed never includes Coconut', () => {
+    const { G } = fixture(2)
+    delete G.dynamicDeckVersion
+    expect(r1Inventory(G).reduce((sum, [, count]) => sum + count, 0)).toBe(64)
+    expect(r1Inventory(fixture(2, false).G).some(([card]) => card.Name === 'Coconut')).toBe(false)
 })

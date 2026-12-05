@@ -67,11 +67,13 @@ export function chooseR1BotAction(G, ctx, level) {
         if (isBeach(to)) return 1000
         if (hard && phase === 'current_first' && !safe && canFinishNextStep(to)) return 950
         const terrain = safe ? null : board.cells[to]?.obstacle?.Name
+        const gain = p.activeCard.some(card => card.Name === 'Coconut') ? Math.min(1, MAX_ENERGY - p.energy) : 0
         const loss = terrainRisk[terrain] || 0
         let value = (hard ? 5.5 : 4) * (dist(p.cellPosition) - dist(to))
         if (terrain === 'Island') value += Math.min(2, MAX_ENERGY - p.energy) * 1.8
+        value += gain * (advanced ? 1.8 : 1.2)
         if (!advanced) return value - loss * .6
-        value -= loss * 2.5 + (loss >= p.energy ? 14 : 0)
+        value -= loss * 2.5 + (loss >= p.energy + gain ? 14 : 0)
         if (terrain === 'Cyclone') value -= 3
         if (hard) {
             const exits = neighbors(to).filter(id => id === p.cellPosition || r1Occupants(G, id).length < HEX_CAPACITY)
@@ -160,7 +162,15 @@ export function chooseR1BotAction(G, ctx, level) {
                         return duelValue(energy, q, r1MaxAttackDice(energy)) -
                             Math.max(0, duelValue(p.energy, q, r1MaxAttackDice(p.energy)))
                     })) : 0
-                    const bonus = name === 'Energy x2' ? extraEnergy * 2 - 1 + bestCombo * .6 :
+                    const best = targets.map(to => ({ to, score: landing(to) })).sort((a, b) => b.score - a.score)[0]
+                    const viableSwap = r1DropPlayerTargets(G, ctx).some(id => {
+                        const q = G.players[id]
+                        return q.energy <= 2 && landing(q.cellPosition) > 0 && duelValue(p.energy, q, r1MaxAttackDice(p.energy)) > 0
+                    })
+                    const coconutBonus = p.energy >= MAX_ENERGY || (!best && !viableSwap) ? -10 :
+                        1 + (best && G.cells[best.to]?.obstacle?.Name === 'Cyclone' ? 1 : 0) + (viableSwap ? 1 : 0) +
+                        (best && (terrainRisk[G.cells[best.to]?.obstacle?.Name] || 0) === p.energy ? 3 : 0)
+                    const bonus = name === 'Coconut' ? coconutBonus : name === 'Energy x2' ? extraEnergy * 2 - 1 + bestCombo * .6 :
                         name === 'Surf Current' ? currentBonus() : name === 'Amulet' ? (nearbyThreat ? (hard ? 2.5 : 1.1) : -1) :
                         name === 'Hang loose' ? ((G.boardSize && p.energy < MAX_ENERGY ? 1.5 : 0) + (nearbyThreat ? 1 : 0) - .5) : -10
                     offer([i], base + bonus)

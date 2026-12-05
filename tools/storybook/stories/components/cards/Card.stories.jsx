@@ -68,7 +68,7 @@ export const Gallery = {
     parameters: { controls: { disable: true } },
     render: () => <ReviewCanvas>
         <h1>R1 card catalog</h1>
-        <p>Maritime family symbols and original artwork. Effects and reach are shown only in contextual inspection.</p>
+        <p>Maritime family symbols and original artwork. Coconut is exclusive to the Dynamic R1 deck; Fixed and Classic rules are unchanged. Effects and reach are shown only in contextual inspection.</p>
         {categories.map(([tone, label]) => <Panel key={tone}><h2>{label}</h2>
             <div className="sk-next-cards" data-card-category={tone}>
                 {names.filter(name => cardTone[name] === tone).map(name => <R1Card key={name} name={name}/>)}

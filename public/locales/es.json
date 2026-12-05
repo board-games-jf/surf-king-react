@@ -309,5 +309,8 @@
     "ui.home.authUnavailable": "La identidad en línea no está disponible en este entorno.",
     "ui.home.authInitFailed": "No se pudo iniciar la autenticación. Vuelve a verificar la sesión.",
     "ui.home.retry": "Reintentar",
-    "ui.home.checkingSession": "Comprobando tu sesión…"
+    "ui.home.checkingSession": "Comprobando tu sesión…",
+    "ui.card.effect.dynamic.coconut": "Gana 1 de energía antes del efecto del terreno con cada movimiento de este turno (máx. 5), incluidos los desvíos de Cyclone y las conquistas.",
+    "ui.visual.movementEnergy": "+1 de energía por movimiento",
+    "ui.visual.thisTurn": "Este turno"
 }
