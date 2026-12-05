@@ -1,9 +1,8 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import PersonalResources, { PersonalCardCount } from './PersonalResources'
 import { resolveLocalViewerSeat } from '../../game/viewerSeat'
-import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth, surfboardTailArtwork, surfboardTailWoodMask } from './surfboardGeometry'
+import { surfboardGeometry, surfboardBand, surfboardAttackFace, surfboardRimDepth } from './surfboardGeometry'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
-import inventoryTailArt from '../../assets/cards/r1/surfboard-inventory-tail.webp'
 
 // Temporary current-review composition boundary. Legacy keeps its original
 // layout until the owner approves adoption; the game controls are shared.
@@ -25,25 +24,10 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
     const attack = bands.find(band => band.kind === 'attack')
     const face = attack && surfboardAttackFace(h, attack.start, attack.end)
     const depth = surfboardRimDepth(h)
-    const tailArt = tail > 0 ? surfboardTailArtwork(w, h) : null
     const lastCommand = commands[commands.length - 1]
-    const tailWood = tailArt && surfboardTailWoodMask(tailArt, tail, h)
     const tipStart = lastCommand?.kind.startsWith('recovery-') ? lastCommand.end : null
     const recoveryTip = nose === w && tipStart != null && tipStart > 0 && tipStart < w
         ? surfboardBand(w, h, tipStart, w) : null
-    // The full artwork is stationary. A registered wood layer supplies feedback
-    // without moving the pixels or opening gaps in the painted inlay.
-    const tailMaterial = tailArt && <>
-        {tail + Math.min(h * .36, 30) / 2 > tailArt.x + tailArt.width && <svg className="sk-surfboard-tail-extension"
-            x={tailArt.x + tailArt.width - .5} y={tailArt.y}
-            width={tail + Math.min(h * .36, 30) / 2 - tailArt.x - tailArt.width + .5} height={tailArt.height}
-            viewBox="320 0 64 256" preserveAspectRatio="none" overflow="hidden">
-            <image href={inventoryTailArt} width="384" height="256"/>
-        </svg>}
-        <image className="sk-surfboard-tail-art" href={inventoryTailArt}
-            x={tailArt.x} y={tailArt.y} width={tailArt.width} height={tailArt.height}
-            preserveAspectRatio="xMinYMid meet"/>
-    </>
     return <div className="sk-surfboard-deck-slot" aria-hidden="true">
         <svg className="sk-surfboard-deck" focusable="false" aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -100,7 +84,6 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                     <path d="M0 1 Q15 0 34 1 T47 1 M0 6 Q19 5 47 7" fill="none" stroke="#c58e50" strokeWidth=".45" opacity=".22"/>
                 </pattern>
                 {recoveryTip && <clipPath id={id('recovery-tip')}><path d={recoveryTip.path}/></clipPath>}
-                {tailWood && <clipPath id={id('tail-wood')}><path d={tailWood.path} transform={tailWood.transform}/></clipPath>}
                 {face && <clipPath id={id('attack-face')}><path d={face.path}/></clipPath>}
                 {bands.map(band => <clipPath key={band.kind} id={id(band.kind)}><path d={band.path}/></clipPath>)}
             </defs>
@@ -112,23 +95,14 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                     <path d={rail} fill={`url(#${id('recovery-tip-depth')})`}/>
                     <path d={rail} fill="none" stroke="#034650" strokeWidth={h * .07} opacity=".55"/>
                 </g>}
-                {tailArt && <g className="sk-surfboard-tail-stationary" clipPath={`url(#${id('tail')})`}>
-                    {tailMaterial}
-                </g>}
                 {bands.map(band => {
                     const { kind, start, end, seam } = band
                     const cap = kind === 'tail' || kind === 'nose' ? kind : 'command'
                     const fill = kind === 'attack' ? '#c72e23' : `url(#${id(cap === 'command' ? 'ocean' : 'ivory')})`
                     return <g key={kind} className={`sk-surfboard-${cap}-cap`} data-command={kind}
                         data-band-start={start} data-band-end={end} clipPath={`url(#${id(kind)})`}>
-                        <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={kind === 'tail' ? 'transparent' : fill}/>
-                        {kind === 'tail' ? <>
-                            <g className="sk-surfboard-panel-keycap">
-                                <g clipPath={`url(#${id('tail-wood')})`}>{tailMaterial}</g>
-                                <path className="sk-surfboard-panel-lip" d={band.path} stroke="transparent" strokeWidth={h * .065}/>
-                                {seam && <path className="sk-surfboard-panel-lip" d={seam} stroke={`url(#${id('ivory-bevel')})`} strokeWidth={h * .075}/>}
-                            </g>
-                        </> : kind !== 'attack' && <>
+                        <path className={`sk-surfboard-${cap}-fill`} d={rail} fill={fill}/>
+                        {kind !== 'attack' && <>
                             <path className="sk-surfboard-panel-socket" d={rail} fill={`url(#${id('panel-depth')})`}/>
                             <g className="sk-surfboard-panel-keycap">
                                 <g transform={`translate(${(start + end) / 2 * .018} ${h * .008}) scale(.982 .91)`}>
@@ -143,8 +117,7 @@ function SurfboardDeck({ width, height, tailEnd, noseStart, commands = [] }) {
                             </g>
                         </>}
                         {kind !== 'attack' && <path className="sk-surfboard-command-recess" d={band.path}
-                            fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}
-                            clipPath={kind === 'tail' ? `url(#${id('tail-wood')})` : undefined}/>}
+                            fill={`url(#${id('press-recess')})`} stroke={`url(#${id('press-recess')})`} strokeWidth={h * .045}/>}
                         {seam && <path className="sk-surfboard-band-seam" d={seam}/>}
                     </g>
                 })}

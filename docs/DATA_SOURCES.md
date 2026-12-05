@@ -147,6 +147,8 @@ Owner-approved generated concept e3fa2ed4, 2026-12-04, supplied again as `player
 
 ### Superseding inventory concept (PR #199)
 
-- Owner approved generated concept `fec4ba59-bfef-49d1-a85f-ba67e193868a` on 2026-12-05 (narrower keycap with contour-following shadow). This is the new visual target, not yet an integrated asset. Preserve dynamic icon/count separately; derived artwork and rendered evidence pending. The older `surfboard-inventory-tail.webp` remains the implemented asset until the replacement is validated.
+- Owner approved generated concept `fec4ba59-bfef-49d1-a85f-ba67e193868a` on 2026-12-05 (narrower keycap with contour-following shadow). This is the new visual target, not yet an integrated asset. Preserve dynamic icon/count separately; derived artwork and rendered evidence pending. The owner later restored the original inventory rail keycap from `92d014cf`; this concept and the older `surfboard-inventory-tail.webp` are historical references only, not active inventory assets.
 
-- Movement material: `src/assets/cards/r1/surfboard-wood-material.webp`, direct crop (505,265)-(940,348) of the approved 1447×1087 PNG from generation `fec4ba59-bfef-49d1-a85f-ba67e193868a`, resized to 300×57 WebP quality 84, verified blob `5ba5b62d8859e99d7c46bef16da6ab85d0053c7d`. No icon or count included. Shared movement guidance uses this crop without tiling or aspect distortion; inventory keycap integration remains pending.
+- Movement material: `src/assets/cards/r1/surfboard-wood-material.webp`, direct crop (505,265)-(940,348) of the approved 1447×1087 PNG from generation `fec4ba59-bfef-49d1-a85f-ba67e193868a`, resized to 300×57 WebP quality 84, verified blob `5ba5b62d8859e99d7c46bef16da6ab85d0053c7d`. No icon or count included. Shared movement guidance uses this crop without tiling or aspect distortion; the inventory-specific redesign was superseded by the restoration of `92d014cf`.
+
+- Inventory rollback: original shared ivory rail material restored from `92d014cf`; the historical painted-tail WebP is no longer imported by the HUD. Movement material remains active.
