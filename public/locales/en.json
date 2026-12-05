@@ -511,5 +511,18 @@
     "ui.home.roomError.NOT_READY": "Every human seat must be occupied and ready before starting.",
     "ui.home.roomError.MATCH_UNAVAILABLE": "This match action is not available in the current preview.",
     "ui.home.roomError.INVALID_ACTION": "This action is unavailable.",
-    "ui.home.roomError.COMMAND_CONFLICT": "This command has already been used with a different choice."
+    "ui.home.roomError.COMMAND_CONFLICT": "This command has already been used with a different choice.",
+    "ui.home.privateMatch": "Private match",
+    "ui.home.matchViewer": "You are Player {number}",
+    "ui.home.matchYourTurn": "Your turn",
+    "ui.home.matchWaitingTurn": "Waiting for Player {number}",
+    "ui.home.matchBotPaused": "Bot progression paused. The server could not complete its next legal action.",
+    "ui.home.matchBotPlaying": "{controller} is playing.",
+    "ui.home.matchUnavailable": "Match unavailable",
+    "ui.home.matchReconnectView": "Reconnect to receive the authorized match view.",
+    "ui.home.abandonMatch": "Abandon match",
+    "ui.home.matchWaitingRematch": "Waiting for the host to open a rematch.",
+    "ui.home.refreshMatch": "Refresh match",
+    "ui.home.abandonWithBot": "Abandon this match permanently? A Medium bot will take your place. You can start a new match immediately.",
+    "ui.home.abandonLastHuman": "Abandon this match permanently? This match will close. You can start a new match immediately."
 }

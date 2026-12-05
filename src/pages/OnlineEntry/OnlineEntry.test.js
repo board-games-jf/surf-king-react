@@ -178,7 +178,7 @@ test('unified Play configures an implicit private solo match with Hard default w
         action: 'createSolo', setup: { numPlayers: 2, ruleset: 'adaptive', positions: 'random', controllers: ['human','hard'] },
     }))
     expect(await screen.findByRole('heading', { name: 'Private match' })).toBeInTheDocument()
-    expect(screen.getByText('Hard bot is playing.')).toBeInTheDocument()
+    expect(screen.getByText('Bot · Hard is playing.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Private invitation')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ready' })).not.toBeInTheDocument()
 })
@@ -399,4 +399,27 @@ test('Resume recovery refresh remains account scoped and never creates or leaves
     expect(await screen.findByText('No active private match for this account.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(roomRequest.mock.calls.every(([subject, command]) => subject === savedIdentity.subject && command.action === 'mine')).toBe(true)
+})
+
+
+test('online match navigation refreshes only the authorized account and keeps abandonment explicit', async () => {
+    const room = { ...recoveredMatch, canAbandon: true, seats: [{ id: 0, controller: 'human', occupied: true }, { id: 1, controller: 'human', occupied: true }] }
+    const roomRequest = jest.fn(async (_subject, command) => ({ room: command.action === 'abandon' ? null : room }))
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+        mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest })
+        const abandon = await screen.findByRole('button', { name: 'Abandon match' })
+        expect(abandon).toHaveClass('sk-next-action')
+        expect(screen.getByRole('heading', { name: 'Match unavailable' })).toBeInTheDocument()
+        fireEvent.click(abandon)
+        expect(confirm).toHaveBeenCalledWith(expect.stringContaining('A Medium bot will take your place.'))
+        expect(roomRequest.mock.calls.every(([, command]) => command.action === 'mine')).toBe(true)
+        confirm.mockReturnValue(true)
+        fireEvent.click(abandon)
+        await waitFor(() => expect(roomRequest).toHaveBeenCalledWith(savedIdentity.subject, {
+            action: 'abandon', roomId: room.id, revision: room.revision, matchId: room.match.id,
+            expectedRevision: room.match.revision, confirmed: true
+        }))
+        expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument()
+    } finally { confirm.mockRestore() }
 })
