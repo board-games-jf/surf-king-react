@@ -39,6 +39,7 @@ export function EffectChip({ kind, children, tone }) {
 
 const cardEffects = {
     'Energy x2': ['energy', '+2', 'good'],
+    Coconut: ['energy', '+1 per move · This turn', 'good'],
     'Lifeguard float': ['energy', 'Recover to 3', 'good'],
     'Big wave': ['energy', 'Up to −2', 'bad'],
     Sunburn: ['energy', '−1', 'bad'],

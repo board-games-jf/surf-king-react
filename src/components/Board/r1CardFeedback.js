@@ -19,7 +19,7 @@ export function getR1CardFeedback(G, ctx, index) {
     const playerIds = playable ? r1CardPlayerTargets(G, ctx, index) : []
     const previewIds = playable && name === 'Surf Current' ?
         r1MoveTargets({ ...G, currentMove: 'current_first' }, ctx) :
-        playable && ['Energy x2', 'Lifeguard float', 'Amulet', 'Hang loose'].includes(name) ? [player.cellPosition] : targets
+        playable && ['Energy x2', 'Coconut', 'Lifeguard float', 'Amulet', 'Hang loose'].includes(name) ? [player.cellPosition] : targets
     let reason = null
     if (!playable) {
         if (G.winner != null) reason = 'Match finished.'
@@ -44,6 +44,7 @@ export function getR1CardFeedback(G, ctx, index) {
         else if (placement || name === 'Jumping') action = targets.length + ' valid ' + (targets.length === 1 ? 'hex' : 'hexes')
         else if (name === 'Surf Current') action = previewIds.length + ' possible first ' + (previewIds.length === 1 ? 'step' : 'steps')
         else if (name === 'Energy x2') action = player.energy + ' → ' + Math.min(MAX_ENERGY, player.energy + 2) + ' energy'
+        else if (name === 'Coconut') action = '+1 energy per movement this turn (max 5)'
         else if (name === 'Lifeguard float') action = '0 → 3 energy'
         else if (name === 'Amulet') action = 'Protected until your next turn'
         else if (name === 'Hang loose') action = G.boardSize ? 'Gain up to 1 energy; no Drop In until your next turn' : 'No Drop In until your next turn'

@@ -37,6 +37,7 @@ export { default as HexInspectionBody } from './HexInspectionBody'
 
 const descriptions = {
     'Energy x2': 'Gain 2 energy (max 5).',
+    Coconut: 'Gain 1 energy before terrain on every movement this turn (max 5), including Cyclone redirects and conquests.',
     'Lifeguard float': 'Recover with 3 energy.',
     'Big wave': 'Opponent within 2 hexes loses up to 2 energy (minimum 1 remaining).',
     Sunburn: 'Opponent within 3 hexes loses 1 energy (minimum 1 remaining).',
@@ -279,7 +280,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 )}
                 {feedback.playable && (
                     <div className="r1-card-guidance">
-                        {['Energy x2', 'Lifeguard float'].includes(card.Name) && (
+                        {['Energy x2', 'Lifeguard float', 'Coconut'].includes(card.Name) && (
                             <span className="r1-card-target-count">Your energy: {feedback.action}</span>
                         )}
                         {canConfirm ? (

@@ -42,6 +42,7 @@ export const cardTone = {
     'Cyclone': 'obstacle',
     'Island': 'obstacle',
     'Energy x2': 'recovery',
+    Coconut: 'recovery',
     'Lifeguard float': 'recovery',
     'Jumping': 'jump',
     'Surf Current': 'move',

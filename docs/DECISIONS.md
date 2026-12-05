@@ -132,3 +132,8 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 -   No component is deemed implemented merely because it appears in the proposed architecture.
 -   Superseded decisions retain their IDs; record the approved replacement separately.
 -   The rulebook, MVP requirements and exclusions still need separate validation and approval.
+
+
+### Dynamic scenario C playtest (#66)
+
+Accepted for experimental validation by the owner on 2026-12-05, not final balance ratification: new Dynamic matches use 68 cards (Coconut 3, Energy x2 8, Sunburn 7, Change 2, all other counts unchanged). Coconut restores one energy per actual actor relocation in the current turn, before terrain, capped at five; includes Cyclone redirects and accepted conquest swaps, no retroactive gain, no additional card or movement allowance. Fixed and Classic rules and existing match decks remain unchanged. Timing follows the exploratory simulation and remains subject to playtest review. See #66 for simulation limitations. No merge or deployment authorization.
