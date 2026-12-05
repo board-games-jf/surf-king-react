@@ -417,14 +417,7 @@ async function main() {
             if (name.includes('reconnecting')) await frame.locator('.sk-hud-feedback').getByRole('alert').waitFor()
             await settings.click()
         },{theme})
-        // Verify current local configuration before the known card-inspection timeout.
-        for (const [edition, theme, viewport, ruleset, positions] of [
-            ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
-            ['fixed', 'dark', {width:780,height:320}, 'R1', 'random'],
-            ['classic', 'light', {width:1440,height:900}, 'legacy', 'random'],
-            ['draft', 'dark', {width:1440,height:900}, 'adaptive', 'draft'],
-        ]) {
-            for (const [theme, viewport] of [['light', {width: 390, height: 500}], ['dark', {width: 1440, height: 900}]]) {
+        for (const [theme, viewport] of [['light', {width: 390, height: 500}], ['dark', {width: 1440, height: 900}]]) {
             await open('Gameplay/History', 'Online / read-only history', viewport, async page => {
                 const panel = page.getByRole('dialog', {name:'Match history'})
                 await panel.getByRole('listitem').first().waitFor()
@@ -447,8 +440,14 @@ async function main() {
                 await panel.getByRole('listitem').first().waitFor()
             }, {theme})
         }
-
-        await open('Screens/Local/Match setup', 'Configure local match', viewport, async page => {
+        // Verify current local configuration before the known card-inspection timeout.
+        for (const [edition, theme, viewport, ruleset, positions] of [
+            ['dynamic', 'light', {width:320,height:568}, 'adaptive', 'random'],
+            ['fixed', 'dark', {width:780,height:320}, 'R1', 'random'],
+            ['classic', 'light', {width:1440,height:900}, 'legacy', 'random'],
+            ['draft', 'dark', {width:1440,height:900}, 'adaptive', 'draft'],
+        ]) {
+            await open('Screens/Local/Match setup', 'Configure local match', viewport, async page => {
                 await page.getByRole('group', {name:'Game Edition'}).waitFor()
                 const play = page.getByRole('button', {name:'Play',exact:true})
                 await play.waitFor()
