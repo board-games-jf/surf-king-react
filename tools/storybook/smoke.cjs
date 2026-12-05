@@ -727,14 +727,26 @@ async function main() {
                 assert.equal(count,5)
                 const card = hand.getByRole('button', {name:/^Stone/})
                 assert.equal(await card.getAttribute('aria-disabled'),'false')
-                await card.click()
+                await card.scrollIntoViewIfNeeded()
                 const detail = page.getByLabel('Card information')
+                const beforeHover = await card.boundingBox()
+                await card.hover()
+                await detail.waitFor()
+                assert.equal(await detail.getAttribute('data-selected'),'false')
+                assert.match(await detail.innerText(), /Stone/)
+                const afterHover = await card.boundingBox()
+                assert.ok(beforeHover && afterHover &&
+                    Math.abs(beforeHover.x - afterHover.x) <= 1 &&
+                    Math.abs(beforeHover.y - afterHover.y) <= 1,
+                    'Hover information must not move the card away from the pointer')
+                await card.click()
                 await detail.waitFor()
                 assert.equal(await detail.getAttribute('data-selected'),'true')
                 assert.equal(await card.getAttribute('aria-pressed'),'true')
                 assert.equal(await cards.count(),count)
                 assert.ok(await card.isVisible())
                 await page.getByRole('button',{name:'Hide cards',exact:true}).waitFor()
+                await page.screenshot({path: path.join(output, 'stable-card-inspection-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
                 await detail.getByRole('button',{name:'Deselect card'}).click()
                 await detail.waitFor({state:'detached'})
                 assert.equal(await cards.count(),count)
@@ -819,9 +831,11 @@ async function main() {
                 await page.getByText('Last action: Close', { exact: true }).waitFor()
             })
             await open('Legacy/Local entry', 'Home', viewport, async page => {
-                await page.getByRole('heading', { name: 'Surf King' }).waitFor()
-                await page.getByRole('link', { name: 'Online', exact: true }).click()
-                await page.getByText('Story navigation only: /online', { exact: true }).waitFor()
+                // This compatibility story mounts the current HomePage, not a copied legacy screen.
+                await page.locator('.sk-next-hero h1').waitFor()
+                const privacy = page.locator('.sk-next-legal a[href="/privacy"]')
+                await privacy.click()
+                await page.getByText('Story navigation only: /privacy', { exact: true }).waitFor()
             })
             for (const [name, ruleset, positions] of [
                 ['Dynamic Setup', 'adaptive', 'random'], ['Fixed Setup', 'R1', 'random'],
