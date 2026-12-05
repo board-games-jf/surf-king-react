@@ -1567,3 +1567,14 @@
 .sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-online-match-actions .sk-next-action--danger {
     color:var(--sk-next-danger);border-color:var(--sk-next-danger);background:var(--sk-next-danger-bg);
 }
+
+/* One real scrollport for the result/decision; keep the surfboard outside it. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-tray:has(> .sk-personal-dock-detail) {
+    flex:0 1 auto; min-height:0; max-height:min(480px, 62dvh); overflow-y:auto; overflow-x:hidden;
+    pointer-events:auto; touch-action:pan-y; overscroll-behavior-y:contain; scrollbar-gutter:stable;
+}
+.sk-next-match .surf-match .sk-surfboard-tray > .sk-personal-dock-detail { overflow:visible; flex-shrink:0; }
+.sk-next-match .surf-match .sk-surfboard-tray .r1-dice-event[data-operational='true'] .r1-repeat-controls { margin-top:0; padding-top:0; border-top:0; }
+.r1-dice-option-face:has(> .sk-surfboard-die) { background:none; box-shadow:none; padding:0; display:block; }
+.r1-dice-option-face > .sk-surfboard-die { width:100%; height:100%; position:relative; display:block; }
+.r1-dice-option-face > .sk-surfboard-die > :is(img,svg) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }

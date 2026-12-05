@@ -20,7 +20,9 @@ export function pendingDiceTray(G, ctx, args) {
 export function resolvedDiceTray(cue, classic) {
     if (cue?.kind !== 'combat') return null
     return { attackerId: cue.attackerId, defenderId: cue.defenderId,
-        attackerDice: cue.attackerDice, defenderDice: cue.defenderDice, rolling: false, classic }
+        attackerDice: cue.attackerDice, defenderDice: cue.defenderDice, rolling: false, classic,
+        ...(Number.isInteger(cue.attackerLoss) && Number.isInteger(cue.defenderLoss) ?
+            { attackerLoss: cue.attackerLoss, defenderLoss: cue.defenderLoss } : {}) }
 }
 
 // The fixed six faces have opposite pairs 1/6, 2/5 and 3/4.

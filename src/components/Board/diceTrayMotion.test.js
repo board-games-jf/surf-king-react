@@ -1,4 +1,4 @@
-import { DICE_FACES, rotatePoint, topOrientation, sampleTableDie, projectTableDie } from './diceTrayMotion'
+import { DICE_FACES, rotatePoint, topOrientation, sampleTableDie, projectTableDie, confrontationPose } from './diceTrayMotion'
 
 test('every authoritative Classic and R1 result lands with its own face upward', () => {
     for (const classic of [false,true]) for(let i=0;i<6;i++) {
@@ -29,4 +29,15 @@ test('throws have visible bounce, valid polygons and bounded centers', () => {
             expect(p.faces.every(face=>!face.outline.includes('NaN'))).toBe(true)
         }
     }
+})
+
+test('paired dice approach contact, recoil and return without changing their faces; unmatched dice stay put', () => {
+    const left = sampleTableDie({side:-1,index:0,count:2,many:false,value:4,classic:false,rolling:false,progress:1})
+    const right = sampleTableDie({side:1,index:0,count:1,many:false,value:5,classic:false,rolling:false,progress:1})
+    const args = {index:0,pairCount:1,outcome:'loss',progress:.18+.45*.68}
+    const a=confrontationPose(left,{...args,side:-1}), b=confrontationPose(right,{...args,side:1})
+    expect(a.x).toBeCloseTo(-left.half*1.12); expect(b.x).toBeCloseTo(right.half*1.12)
+    expect(a.angles).toEqual(left.angles); expect(b.angles).toEqual(right.angles)
+    expect(confrontationPose(left,{...args,side:-1,progress:1})).toEqual(left)
+    expect(confrontationPose(left,{...args,side:-1,index:1})).toBe(left)
 })

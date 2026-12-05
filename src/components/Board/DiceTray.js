@@ -1,8 +1,9 @@
 import React, { useId, useLayoutEffect, useState } from 'react'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
-import { TABLE_WIDTH, TABLE_HEIGHT, SETTLE_MS, sampleTableDie, projectTableDie } from './diceTrayMotion'
+import { TABLE_WIDTH, TABLE_HEIGHT, SETTLE_MS, CONFRONT_MS, sampleTableDie, projectTableDie, confrontationPose } from './diceTrayMotion'
 import './DiceTray.css'
+import { getDicePairs } from './diceCombatPairs'
 
 function materialColor(hex, shade, shine = 0) {
     const n = parseInt((hex || '#e5e5e5').slice(1),16)
@@ -30,7 +31,7 @@ function ProjectedDie({ die, color, classic, rolling, shadowId }) {
     const id = useId()
     const { faces, bevels, shadow, half, height, valuePoint } = projectTableDie(die.pose, classic)
     const contact = Math.max(.12,.63-height*.006)
-    return <g className="sk-table-die" data-value={rolling ? undefined : die.value} data-player={die.id}>
+    return <g className="sk-table-die" data-value={rolling ? undefined : die.value} data-player={die.id} data-combat-outcome={die.outcome}>
         <ellipse cx={shadow[0]} cy={shadow[1]+3} rx={half*1.48+height*.13} ry={half*.61+height*.045}
             fill={'url(#'+shadowId+')'} opacity={Math.max(.16,.68-height*.0045)}/>
         <ellipse cx={shadow[0]} cy={shadow[1]+2} rx={half*.89} ry={half*.27}
@@ -66,20 +67,30 @@ function ProjectedDie({ die, color, classic, rolling, shadowId }) {
             </g>)}
         </g>)}
         {!rolling && <text x={valuePoint[0]} y={valuePoint[1]+15} className="sk-table-value">{die.value}</text>}
+        {die.outcome === 'loss' && <text x={valuePoint[0]} y={valuePoint[1]-45} className="sk-table-damage">−1 ⚡</text>}
     </g>
 }
 function DiceAnimation({ model, reduced }) {
     const { attackerId, defenderId, attackerDice, defenderDice, rolling, classic } = model
     const shadowId = useId()
-    const progress = useProgress(rolling ? DICE_ROLL_MS : SETTLE_MS, reduced)
+    const hasRecordedLoss = Number.isInteger(model.attackerLoss) && Number.isInteger(model.defenderLoss)
+    const pairs = rolling ? [] : getDicePairs(attackerDice, defenderDice, hasRecordedLoss ? model : null)
+    const pairCount = Math.min(attackerDice.length, defenderDice.length)
+    const progress = useProgress(rolling ? DICE_ROLL_MS : CONFRONT_MS, reduced)
+    const settle = rolling ? progress : Math.min(1, progress * CONFRONT_MS / SETTLE_MS)
     const many = Math.max(attackerDice.length,defenderDice.length)>2
     const teams = [{ id:attackerId, dice:attackerDice, side:-1, label:'Attacker' },{ id:defenderId, dice:defenderDice, side:1, label:'Defender' }]
-    const dice = teams.flatMap(({id,dice,side})=>dice.map((value,index)=>({id,value,index,side,
-        pose:sampleTableDie({side,index,count:dice.length,many,value,classic,rolling,progress})})))
+    const dice = teams.flatMap(({id,dice,side})=>dice.map((value,index)=>{
+        const pair = pairs[index]
+        const pose = sampleTableDie({side,index,count:dice.length,many,value,classic,rolling,progress:settle})
+        const compared = !rolling && hasRecordedLoss && index < pairCount && progress >= .18 + (index + .45) * .68 / pairCount
+        const outcome = compared ? (pair.result === 'tie' ? 'tie' : (side < 0 ? pair.result === 'loss' : pair.result === 'win') ? 'loss' : 'win') : undefined
+        return {id,value,index,side,outcome,pose:rolling ? pose : confrontationPose(pose,{side,index,pairCount,outcome:pair?.result,progress})}
+    }))
         .filter(d=>d.pose.visible).sort((a,b)=>a.pose.z-b.pose.z)
     return <div className="sk-table-dice" data-rolling={rolling}
         role={rolling ? undefined : 'status'} aria-hidden={rolling ? true : undefined}
-        aria-label={rolling ? undefined : 'Settled dice: Attacker, Player '+(attackerId+1)+': '+attackerDice.join(', ')+'; Defender, Player '+(defenderId+1)+': '+defenderDice.join(', ')}>
+        aria-label={rolling ? undefined : 'Settled dice: Attacker, Player '+(attackerId+1)+': '+attackerDice.join(', ')+'; Defender, Player '+(defenderId+1)+': '+defenderDice.join(', ') + (hasRecordedLoss ? '; −'+model.attackerLoss+' ⚡ / −'+model.defenderLoss+' ⚡' : '')}>
         <svg viewBox={'0 0 '+TABLE_WIDTH+' '+TABLE_HEIGHT} aria-hidden="true">
             <defs><radialGradient id={shadowId}><stop offset="0" stopColor="#001822"/><stop offset=".52" stopColor="#001822" stopOpacity=".63"/><stop offset="1" stopColor="#001822" stopOpacity="0"/></radialGradient></defs>
             {(!reduced || !rolling) && dice.map(d=><ProjectedDie key={d.side+':'+d.index} die={d} color={PLAYER_BOARD_COLORS[d.id]} classic={classic} rolling={rolling} shadowId={shadowId}/>)}

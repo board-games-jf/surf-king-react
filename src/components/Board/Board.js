@@ -654,6 +654,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     selection={r1Selection}
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
+                    tabletopResults
                     rollingDrop={Boolean(pendingRollArgs)}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
@@ -676,7 +677,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                 />
             ) : (
                 <ClassicControls G={G} ctx={ctx} moves={moves} viewSettings={{ mode: viewMode, onChange: setViewMode }} selection={botTurn ? null : classicSelection} targetHighlight={targetHighlight}
-                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} rollingDrop={Boolean(pendingRollArgs)}
+                    botTurn={botTurn} controllers={controllers} mobileEventFeedback={eventFeedback} viewerPlayerId={viewerPlayerId} victoryPending={victoryPending} tabletopResults rollingDrop={Boolean(pendingRollArgs)}
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
