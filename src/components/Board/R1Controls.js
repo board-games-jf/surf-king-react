@@ -720,10 +720,10 @@ export default function R1Controls({
                     <strong className="r1-fell-indicator">
                         <PlayerIcon playerId={G.pendingSwap.targetPlayerId} /> Knockdown!
                     </strong>
-                    <div className="r1-compact-swap-tools">
-                        {!surfboard && handToggle}
+                    {!surfboard && <div className="r1-compact-swap-tools">
+                        {handToggle}
                         {reopenDiceButton}
-                    </div>
+                    </div>}
                 </div>
             )}
             <span className="r1-sr-only">
@@ -1181,8 +1181,8 @@ export default function R1Controls({
                             <span className="sk-personal-dock-guidance">{surfboard ? intl.get('ui.hud.movementUsed').d('Movement used') : <>Movement used · {swapCard ? 'Attack, play a non-movement card or end turn.' : 'Attack or end turn.'}</>}</span>
                         )}
                         {!surfboard && compactSwap && swapPanel}
-                        {!compactSwap && !showTurnSteps && G.currentMove !== 'recover' && (!surfboard || reopenDiceButton) && (
-                            <div className="r1-action-bar">
+                        {(!compactSwap || surfboard) && !showTurnSteps && G.currentMove !== 'recover' && (!surfboard || reopenDiceButton) && (
+                            <div className={surfboard && swapChoice ? 'r1-turn-summary' : 'r1-action-bar'}>
                                 {!surfboard && handToggle}
                                 {reopenDiceButton}
                             </div>

@@ -1459,6 +1459,49 @@ test('one control dock survives normal, conquest, recovery and blocked action mo
 })
 
 
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s conquest keeps the same Dice result command in the deck', (_, setup) => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setup(ctx)
+    G.turn = 2
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    G.players[1].energy = 0
+    G.currentMove = 'swap_choice'
+    G.pendingSwap = { targetPlayerId: 1, resumeMove: 'use_card' }
+    G.atkDices = [6]
+    G.defDices = [3]
+    G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
+    const moves = { resolveSwap: jest.fn() }
+    const props = { G, ctx, moves, selection: null, setSelection: jest.fn(), onTarget: jest.fn(), viewerPlayerId: 0 }
+    render(<SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>)
+    const dock = screen.getByRole('group', { name: 'Player control dock' })
+    const core = dock.querySelector('.sk-surfboard-core')
+    const dice = within(core).getByRole('button', { name: 'Dice result' })
+    expect(dice).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Close dice result' }))
+    const decision = screen.getByRole('group', { name: 'Position conquest' })
+    expect(decision).toHaveAttribute('data-compact', 'true')
+    expect(decision).not.toContainElement(dice)
+    expect(dock.querySelector('.sk-surfboard-core')).toBe(core)
+    expect(core.querySelector('.sk-surfboard-actions')).toContainElement(dice)
+    expect(screen.getAllByRole('button', { name: 'Dice result' })).toEqual([dice])
+    expect(dice).toHaveAttribute('aria-expanded', 'false')
+    expect(dice).toBeEnabled()
+    expect(core.querySelector('.sk-personal-cards')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(within(core).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+    expect(within(core).queryByRole('button', { name: 'End turn' })).not.toBeInTheDocument()
+    fireEvent.click(dice)
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(dice).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('group', { name: 'Position conquest' })).toHaveAttribute('data-compact', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Close dice result' }))
+    expect(dice).toHaveAttribute('aria-expanded', 'false')
+    const compact = screen.getByRole('group', { name: 'Position conquest' })
+    fireEvent.click(within(compact).getByRole('button', { name: 'Swap positions' }))
+    fireEvent.click(within(compact).getByRole('button', { name: 'Stay' }))
+    expect(moves.resolveSwap.mock.calls).toEqual([[true], [false]])
+})
+
 test('surfboard core persists while recovery and post-movement actions change', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
