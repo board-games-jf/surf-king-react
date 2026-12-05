@@ -443,3 +443,13 @@
 /* Placement only: EnergyMeter owns its appearance. */
 .r1-player-badge .sk-energy-meter { width: 100%; }
 .sk-personal-resources .sk-energy-meter { flex: 0 1 auto; }
+
+/* Match composition owns layout; player content and match status are siblings. */
+.sk-match-status {display:flex;flex-direction:column;gap:4px;min-width:0;}
+.r1-floating-hud .sk-player-hud-header > .sk-player-hud-list {min-height:0;flex:0 1 auto;}
+@media (max-width:800px) and (orientation:portrait) {
+    .r1-floating-hud .sk-player-hud-header {display:grid;grid-template-columns:minmax(0,1fr);}
+    .r1-floating-hud .sk-player-hud-header .sk-match-status {display:flex;flex-direction:row;align-items:stretch;}
+    .r1-floating-hud .sk-player-hud-header .sk-match-status .r1-hud-brand {width:min(176px,46%);flex:0 0 min(176px,46%);}
+    .r1-floating-hud .sk-player-hud-header .sk-match-status .sk-roster-toggle {flex:1;}
+}

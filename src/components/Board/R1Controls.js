@@ -5,7 +5,7 @@ import { surfboardDisclosure } from './surfboardPresentation'
 import './R1Hud.css'
 import PlayerIcon from './PlayerIcon'
 import PlayerSidebar from './PlayerSidebar'
-import PlayerHud from './PlayerHud'
+import MatchHud from './MatchHud'
 import PlayerControlDock, { useSurfboardHud } from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { useViewerHand, ViewerHand, ViewerHandToggle } from './ViewerHand'
@@ -958,7 +958,7 @@ export default function R1Controls({
                 {discardOpen && <DiscardPanel cards={G.discardedCards} describe={name => describeCard(G, name)}
                     onClose={() => setDiscardOpen(false)}/>}
             </div>}
-            {showMatchChrome && <PlayerHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx} />}
+            {showMatchChrome && <MatchHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx} />}
                 players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} controllers={controllers} targetPlayerIds={highlight.playerIds || []} onFocusPlayer={onFocusPlayer} />}
                 feedback={<div className="r1-top-feedback" data-pinned={pinnedHex}>
                 {terrainNotice && (

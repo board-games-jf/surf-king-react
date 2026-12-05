@@ -1,6 +1,6 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import PlayerHud from './PlayerHud'
+import MatchHud from './MatchHud'
 import PlayerSidebar from './PlayerSidebar'
 import { BotHudContext } from './BotHud'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -24,7 +24,7 @@ test('measures only the persistent roster and cleans up the mobile spacing', () 
             : { top: 0, bottom: 800, height: 800 }
     })
     const frame = (event, show = true) => <div className="surf-match" data-testid="match">
-        {show && <PlayerHud round={<span>Round 1</span>} players={<button>Player 1</button>} event={event}/>}
+        {show && <MatchHud round={<span>Round 1</span>} players={<button>Player 1</button>} event={event}/>}
     </div>
     try {
         const { rerender, unmount } = render(frame(null))
@@ -54,7 +54,7 @@ test('measures only the persistent roster and cleans up the mobile spacing', () 
 
 test('mobile roster toggle preserves player controls and restores them with the shared chevron', () => {
     const G = { players: { 0: { position: 0 }, 1: { position: 1 }, 2: { position: 2 } } }
-    const frame = currentPlayer => <div className="surf-match"><PlayerHud G={G} ctx={{ currentPlayer }}
+    const frame = currentPlayer => <div className="surf-match"><MatchHud G={G} ctx={{ currentPlayer }}
         round={<span>Round 1</span>} players={<button>Focus player</button>} event={<div role="status">Storm</div>}/></div>
     const { rerender } = render(frame('1'))
     const toggle = screen.getByRole('button', { name: /Restore players, current Player 2/ })
@@ -62,11 +62,11 @@ test('mobile roster toggle preserves player controls and restores them with the 
     const playerControl = screen.getByRole('button', { name: 'Focus player' })
     expect(list).toContainElement(playerControl)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(toggle.querySelector('svg')).toHaveAttribute('data-direction', 'down')
+    expect(toggle.querySelector('svg[data-direction]')).toHaveAttribute('data-direction', 'down')
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(toggle).toHaveAccessibleName(/Minimize players/)
-    expect(toggle.querySelector('svg')).toHaveAttribute('data-direction', 'up')
+    expect(toggle.querySelector('svg[data-direction]')).toHaveAttribute('data-direction', 'up')
     rerender(frame('2'))
     expect(toggle).toHaveAccessibleName(/current Player 3/)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
@@ -82,7 +82,7 @@ test('collapsed mobile roster renders the identical current player card and its 
     G.players[0].energy = 2
     G.players[0].cards = []
     const focus = jest.fn()
-    const frame = currentPlayer => <PlayerHud G={G} ctx={{...ctx, currentPlayer}}
+    const frame = currentPlayer => <MatchHud G={G} ctx={{...ctx, currentPlayer}}
         players={<PlayerSidebar G={G} ctx={{...ctx, currentPlayer}} onFocusPlayer={focus}/>}/>
     const { rerender } = render(frame('0'))
     const card = screen.getByRole('button', { name: /Focus camera on Player 1, 2 of 5 energy, 0 cards/ })
@@ -103,7 +103,7 @@ test('desktop starts expanded and permits the same collapse interaction', () => 
     useMediaQuery.mockReturnValue(false)
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
-    render(<PlayerHud G={G} ctx={ctx} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={() => {}}/>}/>)
+    render(<MatchHud G={G} ctx={ctx} players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={() => {}}/>}/>)
     expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /Minimize players/ }))
     expect(screen.getAllByRole('button', { name: /Focus camera on Player/ })).toHaveLength(1)
@@ -115,7 +115,7 @@ test('expanded bot controls remain outside the scrolling player list', () => {
     const G = setupR1(ctx)
     const togglePaused = jest.fn()
     const hud = { paused: false, fast: false, activePlayerId: 1, status: 'Thinking', togglePaused, toggleFast: jest.fn() }
-    render(<BotHudContext.Provider value={hud}><PlayerHud G={G} ctx={ctx}
+    render(<BotHudContext.Provider value={hud}><MatchHud G={G} ctx={ctx}
         players={<PlayerSidebar G={G} ctx={ctx} onFocusPlayer={() => {}}/>}/></BotHudContext.Provider>)
     const list = screen.getByLabelText('Round play order')
     const controls = screen.getByRole('group', { name: 'Bot controls' })
@@ -133,7 +133,7 @@ test('expanded bot controls remain outside the scrolling player list', () => {
 test('utility panels read existing dice results and change only presentation', () => {
     const onChange = jest.fn()
     const G = { players: {0:{position:0}}, atkDices:[6,3], defDices:[4] }
-    const { container } = render(<PlayerHud G={G} ctx={{currentPlayer:'0'}} viewSettings={{mode:'2d',onChange}}/>)
+    const { container } = render(<MatchHud G={G} ctx={{currentPlayer:'0'}} viewSettings={{mode:'2d',onChange}}/>)
     const utilities = container.querySelector('.sk-roster-utilities')
     expect(utilities).toHaveAttribute('hidden')
     utilities.removeAttribute('hidden')
@@ -145,4 +145,21 @@ test('utility panels read existing dice results and change only presentation', (
     fireEvent.keyDown(screen.getByRole('button',{name:'3D'}),{key:'Escape'})
     expect(screen.queryByRole('region',{name:'Settings'})).not.toBeInTheDocument()
     expect(G.atkDices).toEqual([6,3])
+})
+
+test('isolated roster, status and utilities never mount unrelated widgets', () => {
+    const G = { players: {0:{position:0}}, atkDices:[], defDices:[] }
+    const frame = section => <MatchHud section={section} G={G} ctx={{currentPlayer:'0'}} round={<span>Round 1</span>} players={<button>Focus player</button>}/>
+    const { rerender } = render(frame('players'))
+    expect(screen.getByRole('button',{name:'Focus player'})).toBeInTheDocument()
+    expect(screen.queryByText('Round 1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group',{name:'Match utilities'})).not.toBeInTheDocument()
+    rerender(frame('status'))
+    expect(screen.getByText('Round 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Focus player'})).not.toBeInTheDocument()
+    expect(screen.queryByRole('group',{name:'Match utilities'})).not.toBeInTheDocument()
+    rerender(frame('utilities'))
+    expect(screen.getByRole('group',{name:'Match utilities'})).toBeInTheDocument()
+    expect(screen.queryByText('Round 1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Focus player'})).not.toBeInTheDocument()
 })

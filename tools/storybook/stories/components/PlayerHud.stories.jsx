@@ -20,7 +20,7 @@ export default {
         scenario: { control: 'select', options: ['opening', 'mixed', 'targeting'] },
     },
     parameters: { docs: { description: { component:
-        'Review only the actual PlayerHud, RoundStatus and PlayerSidebar. The surfboard commands are reviewed separately. Personal identity, energy, cards and initiative are independent; mixed states are explicitly visual fixtures. The same components and coastal theme are used in playable Gameplay/Match stories. Viewer identity and turn initiative are deliberately independent. Camera focus is inert in this isolated story; use the playable match for interaction with the board. Existing gameplay labels are retained pending localization.' } } },
+        'Review only PlayerHud and PlayerSidebar. Match Status and Match Utilities have separate stories. The surfboard commands are reviewed separately. Personal identity, energy, cards and initiative are independent; mixed states are explicitly visual fixtures. The same components and coastal theme are used in playable Gameplay/Match stories. Viewer identity and turn initiative are deliberately independent. Camera focus is inert in this isolated story; use the playable match for interaction with the board. Existing gameplay labels are retained pending localization.' } } },
 }
 
 export const Active = { name: 'Active viewer' }

@@ -1217,3 +1217,74 @@
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {grid-template-rows:auto minmax(0,1fr);}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {overflow-y:auto;overflow-x:hidden;}
 .sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list .r1-round-order {overflow:visible;}
+
+
+/* Match widgets are independent siblings. Shared coastal tokens govern all
+   non-art surfaces; seat identity colors and approved portrait art do not change. */
+.sk-next-match .surf-match .sk-player-hud-roster {
+    --sk-strip-ink:var(--sk-next-text);
+    --sk-strip-top:var(--sk-next-surface);
+    --sk-strip-bottom:var(--sk-next-raised);
+    --sk-strip-active:var(--sk-next-selection);
+    --sk-strip-highlight:var(--sk-next-selected-edge);
+    --sk-strip-shadow:var(--sk-next-depth);
+}
+.sk-next-match[data-theme='dark'] .surf-match .sk-player-hud-roster {
+    --sk-strip-top:var(--sk-next-raised);
+    --sk-strip-bottom:var(--sk-next-surface);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-header {display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {
+    display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr);gap:6px;flex-shrink:0;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-match-status .r1-hud-brand {width:100%;flex:initial;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list {overflow:visible;min-height:0;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-player-hud-list .r1-round-order {overflow-y:auto;overflow-x:hidden;}
+.sk-next-match .surf-match .sk-player-hud-roster[data-match-hud-section='players'] .r1-round-order {overflow:visible;}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utilities {display:block;position:relative;pointer-events:auto;flex:0 0 auto;z-index:3;}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge {
+    --hud-ink:var(--sk-strip-ink);--hud-mute:var(--sk-next-muted);--sk-energy-ink:var(--sk-strip-ink);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge::before {
+    background-color:var(--sk-strip-bottom);
+    background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-bottom));
+    box-shadow:inset 0 1px 1px var(--sk-next-edge),0 3px 4px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::before {
+    background-color:var(--sk-strip-active);background-image:linear-gradient(180deg,var(--sk-strip-top),var(--sk-strip-active));
+    border-color:var(--sk-strip-highlight);box-shadow:0 0 0 1px var(--sk-strip-highlight),0 2px 6px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-current='true']::after {
+    border-left-color:var(--sk-strip-highlight);filter:none;
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-current='true'] .r1-player-avatar {
+    border-color:var(--r1-player-color);box-shadow:0 0 0 2px var(--sk-strip-highlight),0 2px 5px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .r1-player-badge .sk-player-number {
+    color:var(--sk-next-text);background:linear-gradient(var(--sk-strip-top),var(--sk-strip-bottom));
+    text-shadow:none;box-shadow:0 2px 3px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-viewer='true'] .sk-roster-you,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .sk-bot-identity {
+    color:var(--sk-next-text);background:var(--sk-next-raised);box-shadow:0 1px 3px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge :is(.r1-sidebar-status-icon,.r1-sidebar-player-rank) {color:var(--sk-next-muted);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='now'] .r1-sidebar-status-icon,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-order-status='played'] .r1-player-played {color:var(--sk-next-positive);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-turn-status='upNext'] .r1-sidebar-status-icon {color:var(--sk-next-warning);}
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge .r1-player-compact-state,
+.sk-next-match .surf-match .sk-player-hud-roster .r1-player-badge[data-player-condition='fallen']:not([data-current='true']) .r1-player-compact-state {color:var(--sk-next-danger);}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge[data-attack-target='true']::before {
+    border-color:var(--sk-next-danger);box-shadow:0 0 0 1px var(--sk-next-danger),0 3px 5px var(--sk-strip-shadow);
+}
+.sk-next-match .surf-match .sk-player-hud-roster button.r1-player-badge:focus-visible {outline-color:var(--sk-next-focus);}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel {
+    color:var(--sk-next-text);background:var(--sk-next-surface);border-color:var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button {
+    background:var(--sk-next-raised);color:var(--sk-next-text);border-color:var(--sk-next-edge);
+}
+.sk-next-match .surf-match .sk-player-hud-roster .sk-roster-utility-panel button[aria-pressed='true'] {background:var(--sk-next-selection);border-color:var(--sk-next-selected-edge);}
+@media (max-width:800px) and (orientation:portrait) {
+    .sk-next-match .surf-match .sk-player-hud-roster .sk-match-status {grid-template-columns:repeat(2,minmax(0,85px));}
+}

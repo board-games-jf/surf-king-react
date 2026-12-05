@@ -1,13 +1,14 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import PlayerControlDock from '../../../src/components/Board/PlayerControlDock'
-import PlayerHud from '../../../src/components/Board/PlayerHud'
+import MatchHud from '../../../src/components/Board/MatchHud'
 import PlayerSidebar from '../../../src/components/Board/PlayerSidebar'
 import RoundStatus from '../../../src/components/Board/RoundStatus'
 import { initialState } from '../fixtures/gameFixtures'
 import { editionEnergyCap } from '../../../src/game/editionPresentation'
 import './isolatedPlayerHud.css'
 
-export default function HudPreview({ edition, numPlayers, waiting, roster, isolated = false, scenario = 'opening' }) {
+export default function HudPreview({ edition, numPlayers, waiting, roster, isolated = false, scenario = 'opening', section = isolated ? 'players' : 'all' }) {
+    const [mode, setMode] = useState('3d')
     const { G, ctx } = useMemo(() => {
         const seed = initialState(edition, numPlayers)
         if (scenario === 'opening') return seed
@@ -29,7 +30,7 @@ export default function HudPreview({ edition, numPlayers, waiting, roster, isola
     const targets = scenario === 'targeting' && edition !== 'classic' ? [Number(G.order[0])] : []
     return <div className={(isolated ? 'sk-isolated-player-hud ' : '') + 'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>
         <div className={'r1-floating-hud' + (edition === 'classic' ? ' sk-classic-sidebar' : '')}>
-            {roster && <PlayerHud G={G} ctx={ctx} round={<RoundStatus G={G} ctx={ctx}/>}
+            {roster && <MatchHud G={G} ctx={ctx} section={section} viewSettings={{mode, onChange:setMode}} round={<RoundStatus G={G} ctx={ctx}/>}
                 players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={viewer} controllers={controllers} targetPlayerIds={targets} onFocusPlayer={() => {}}/>}/>}
             {!isolated && <div className="r1-hud-dock">
                 <PlayerControlDock G={G} ctx={ctx} viewerPlayerId={viewer}/>

@@ -3,7 +3,7 @@ import intl from 'react-intl-universal'
 import PanelHeader from './PanelHeader'
 import { surfboardDisclosure } from './surfboardPresentation'
 import PlayerSidebar from './PlayerSidebar'
-import PlayerHud from './PlayerHud'
+import MatchHud from './MatchHud'
 import PlayerControlDock, { useSurfboardHud } from './PlayerControlDock'
 import DiscardPanel from './DiscardPanel'
 import { describeClassicCard } from './classicCardDescriptions'
@@ -68,7 +68,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     </button>
     return <>
         {showMatchChrome && <div className="r1-floating-hud sk-classic-sidebar">
-            <PlayerHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
+            <MatchHud G={G} ctx={ctx} viewSettings={viewSettings} round={<RoundStatus G={G} ctx={ctx}/>} players={<PlayerSidebar G={G} ctx={ctx} viewerPlayerId={surfboard ? viewerHand.id : undefined} onFocusPlayer={onFocusPlayer} controllers={controllers} targetPlayerIds={targetHighlight?.playerIds || []}/>} event={mobileEventFeedback}/>
         </div>}
         <section className="surf-hud sk-classic-controls" aria-label="Match controls">
             {rollingDrop && <div className="sk-dice-input-shield" data-bot-turn={botTurn} role="status" aria-label="Rolling dice"/>}
