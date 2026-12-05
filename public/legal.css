@@ -29,7 +29,7 @@
     --sk-next-accent-ink:#006477;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-review-theme]) {
     --sk-next-canvas:#0b2637;
     --sk-next-surface:#113345;
     --sk-next-raised:#193f50;
@@ -57,6 +57,33 @@
     --sk-next-accent-ink:#a0efe5;
   }
 }
+:root[data-review-theme="dark"] {
+    --sk-next-canvas:#0b2637;
+    --sk-next-surface:#113345;
+    --sk-next-raised:#193f50;
+    --sk-next-text:#f2faf9;
+    --sk-next-muted:#b8d2d8;
+    --sk-next-action:#75dfd4;
+    --sk-next-action-text:#0b2936;
+    --sk-next-focus:#f7d876;
+    --sk-next-danger:#ffb7a4;
+    --sk-next-edge:#34596a;
+    --sk-next-sun:#ffcf55;
+    --sk-next-coral:#ff947e;
+    --sk-next-sky:#16485d;
+    --sk-next-sky-end:#102e41;
+    --sk-next-depth:#00000018;
+    --sk-next-panel-shadow:#00000012;
+    --sk-next-selection:#205b65;
+    --sk-next-selected-edge:#75dfd4;
+    --sk-next-positive:#a5e9be;
+    --sk-next-positive-bg:#214c45;
+    --sk-next-warning:#ffdf91;
+    --sk-next-warning-bg:#4b4030;
+    --sk-next-danger-bg:#4d3137;
+    --sk-next-danger-text:#321b20;
+    --sk-next-accent-ink:#a0efe5;
+}
 /* END GENERATED COASTAL TOKENS */
 
 /* Standalone legal document layout; intentionally independent of app scripts. */
@@ -67,6 +94,8 @@
     background: var(--sk-next-canvas);
     text-align: left;
 }
+:root[data-review-theme="light"] { color-scheme: light; }
+:root[data-review-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; }
 header {

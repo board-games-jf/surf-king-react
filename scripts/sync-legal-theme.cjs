@@ -19,7 +19,9 @@ function tokenBlock(theme) {
     }
     const light = declarations('.sk-next, .sk-next-match {')
     const dark = declarations('.sk-next[data-theme="dark"], .sk-next-match[data-theme="dark"] {')
-    return start + '\n:root {\n' + light + '\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n' + dark + '\n  }\n}\n' + end
+    // Storybook can explicitly select a theme inside the embedded document.
+    // Public documents have no override and continue following browser preference.
+    return start + '\n:root {\n' + light + '\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-review-theme]) {\n' + dark + '\n  }\n}\n:root[data-review-theme="dark"] {\n' + dark + '\n}\n' + end
 }
 
 function sync(theme, legal) {

@@ -265,6 +265,17 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Standalone documents must follow the actual browser preference without a review override.
+        for (const theme of ['light', 'dark']) {
+            const page = await browser.newPage({ colorScheme: theme })
+            try {
+                for (const route of ['privacy', 'terms']) {
+                    await page.goto(base + '/' + route + '/index.html')
+                    assert.equal(await page.locator('html').getAttribute('data-review-theme'), null)
+                    await assertThemeText(page.locator('main'), theme === 'dark' ? 'rgb(17, 51, 69)' : 'rgb(255, 255, 255)')
+                }
+            } finally { await page.close() }
+        }
         // The legal stories embed the real no-script public documents.
         for (const [name,title,route,theme,viewport] of [
             ['Privacy policy','Privacy Policy','/privacy','light',{width:320,height:568}],
@@ -272,7 +283,10 @@ async function main() {
             ['Terms of service','Terms of Service','/terms','dark',{width:1440,height:900}],
             ['Terms of service','Terms of Service','/terms','light',{width:768,height:1024}],
         ]) await open('Screens/Legal',name,viewport,async page => {
+            // Deliberately oppose the OS preference to verify the Storybook global wins.
+            await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' })
             const frame = page.frameLocator('iframe[title="' + title + '"]')
+            await frame.locator('html[data-review-theme="' + theme + '"]').waitFor()
             await frame.getByRole('heading',{name:title,exact:true}).waitFor()
             await frame.getByText('Draft for operator review.',{exact:true}).waitFor()
             assert.equal(await frame.locator('script').count(),0)
