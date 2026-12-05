@@ -226,6 +226,17 @@ test('Fixed Board retains the original full finish topology', () => {
 })
 
 
+function grantCoconut(G) {
+    const p = G.players[0]
+    const existing = p.cards.findIndex(c => c.Name === 'Coconut')
+    if (existing >= 0) return existing
+    const index = G.deck.findIndex(c => c.Name === 'Coconut')
+    if (index >= 0) return grant(G, 'Coconut')
+    const owner = Object.values(G.players).find(q => q.cards.some(c => c.Name === 'Coconut'))
+    p.cards.push(...owner.cards.splice(owner.cards.findIndex(c => c.Name === 'Coconut'), 1))
+    return p.cards.length - 1
+}
+
 test('Coconut is active only during the current Dynamic turn and gains energy before terrain', () => {
     const { G, ctx } = fixture(2)
     const p = G.players[0]
@@ -233,7 +244,7 @@ test('Coconut is active only during the current Dynamic turn and gains energy be
     p.energy = 1
     const to = r1Neighbors(8, G).find(id => !G.cells[id].obstacle && id !== G.players[1].cellPosition)
     G.cells[to].obstacle = G.deck.splice(G.deck.findIndex(c => c.Name === 'Storm'), 1)[0]
-    const i = grant(G, 'Coconut')
+    const i = grantCoconut(G)
     useR1Card(G, ctx, i)
     expect(p.energy).toBe(1)
     expect(p.activeCard.some(c => c.Name === 'Coconut')).toBe(true)
@@ -251,9 +262,10 @@ test('Coconut counts a Cyclone redirect separately and caps energy', () => {
         p.energy = energy
         const to = r1Neighbors(8, G).find(id => !G.cells[id].obstacle && id !== G.players[1].cellPosition && r1Neighbors(id, G).some(exit => exit !== 8 && !G.cells[exit].obstacle && exit !== G.players[1].cellPosition))
         G.cells[to].obstacle = G.deck.splice(G.deck.findIndex(c => c.Name === 'Cyclone'), 1)[0]
-        const exit = r1Neighbors(to, G).filter(id => id !== 8).findIndex(id => !G.cells[id].obstacle)
-        ctx.random.Number = () => (exit + 0.1) / r1Neighbors(to, G).filter(id => id !== 8).length
-        useR1Card(G, ctx, grant(G, 'Coconut'))
+        const exits = r1Neighbors(to, G).filter(id => id !== 8 && Object.values(G.players).filter(q => q.cellPosition === id).length < 2)
+        const exit = exits.findIndex(id => !G.cells[id].obstacle)
+        ctx.random.Number = () => (exit + 0.1) / exits.length
+        useR1Card(G, ctx, grantCoconut(G))
         r1Maneuver(G, ctx, to)
         expect(p.cellPosition).not.toBe(to)
         expect(p.energy).toBe(Math.min(5, energy + 2))
