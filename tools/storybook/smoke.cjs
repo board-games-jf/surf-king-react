@@ -876,6 +876,16 @@ async function main() {
                 await assertRulesNavigationContrast(rules, theme)
                 const cards = rules.locator('.sk-rules-card-grid button.r1-card-view')
                 assert.equal(await cards.count(),edition === 'classic' ? 18 : edition === 'dynamic' ? 15 : 14)
+                const scroll = rules.locator('.sk-rules-scroll')
+                assert.equal(await scroll.evaluate(el => getComputedStyle(el).overflowY), 'auto')
+                if (viewport.height <= 568) assert.ok(await scroll.evaluate(el => el.scrollHeight > el.clientHeight))
+                await cards.last().scrollIntoViewIfNeeded()
+                assert.ok(await cards.last().evaluate(el => {
+                    const card = el.getBoundingClientRect()
+                    const panel = el.closest('.sk-rules-scroll').getBoundingClientRect()
+                    return card.bottom > panel.top && card.top < panel.bottom
+                }), 'Last library card is reachable inside the rules modal')
+                await scroll.evaluate(el => {el.scrollTop = 0})
                 const checkLibraryFaces = async locator => {
                     const invalid = await locator.evaluateAll(nodes => nodes.flatMap(card => {
                         const style = getComputedStyle(card)
@@ -972,7 +982,23 @@ async function main() {
                 assert.ok(await reference.getByText('Reach the beach to win.',{exact:true}).isVisible())
                 await reference.getByRole('button',{name:'Card library'}).click()
                 await assertRulesNavigationContrast(reference, theme)
-                assert.equal(await reference.locator('.sk-rules-card-grid button.r1-card-view').count(),edition==='classic'?18:edition==='dynamic'?15:14)
+                const cards = reference.locator('.sk-rules-card-grid button.r1-card-view')
+                assert.equal(await cards.count(),edition==='classic'?18:edition==='dynamic'?15:14)
+                const root = reference.locator('..')
+                assert.equal(await root.evaluate(el => getComputedStyle(el).overflowY), 'visible')
+                const scrollRange = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight)
+                if (viewport.height <= 568) assert.ok(scrollRange > 0, 'Short reference viewport must scroll')
+                if (scrollRange > 0) {
+                    await page.mouse.move(Math.floor(viewport.width/2), Math.floor(viewport.height/2))
+                    await page.mouse.wheel(0, Math.min(300, scrollRange))
+                    await page.waitForFunction(() => document.scrollingElement.scrollTop > 0)
+                }
+                await cards.last().scrollIntoViewIfNeeded()
+                assert.ok(await cards.last().evaluate(el => {
+                    const rect = el.getBoundingClientRect()
+                    return rect.bottom > 0 && rect.top < innerHeight
+                }), 'Last library card is reachable in the reference tab')
+                await page.evaluate(() => window.scrollTo(0, 0))
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
                 await reference.screenshot({path:path.join(output,'rules-page-'+theme+'-'+edition+'-'+viewport.width+'.png')})
             },{theme,edition})
