@@ -6,6 +6,7 @@ import OnlineMatchSetup from '../../components/CoastalHome/OnlineMatchSetup'
 import PrivateLobby from '../../components/CoastalHome/PrivateLobby'
 import { JoinForm } from '../../components/CoastalHome/CoastalProfile'
 import { Notice } from '../../components/Board/CoastalPrimitives'
+import RoomRecovery, { RoomErrorNotice } from '../../components/CoastalHome/RoomRecovery'
 import { BOT_LEVELS, botLabel, isBot } from '../../game/bots/controllers'
 import { Fab } from '../../components/Fab'
 import { createOnlineSession } from '../../components/MatchSession/createOnlineSession'
@@ -71,7 +72,8 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
     const [busy, setBusy] = useState(true)
     const [connected, setConnected] = useState(false)
     const [loaded, setLoaded] = useState(false)
-    const [error, setError] = useState('')
+    const [errorCode, setError] = useState('')
+    const error = errors[errorCode] || ''
     const active = useRef(false)
     const inFlight = useRef(null)
     const pendingCommand = useRef(null)
@@ -111,13 +113,13 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 setSettingUp(false)
                 setJoinValue('')
             }
-            if (action === 'mine') setError(previous => previous === 'Connection to the private room is unavailable.' ? '' : previous)
+            if (action === 'mine') setError(previous => previous === 'TEMPORARY_UNAVAILABLE' ? '' : previous)
             return true
         } catch (reason) {
             if (active.current) {
                 setLoaded(true)
                 setConnected(false)
-                setError(errors[reason.message] || 'Connection to the private room is unavailable.')
+                setError(Object.prototype.hasOwnProperty.call(errors, reason?.message) ? reason.message : 'TEMPORARY_UNAVAILABLE')
             }
             return false
         } finally {
@@ -149,7 +151,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
     }
 
     if (!room && !resumeOnly && (unified || joinOnly)) return <HomePage>{t => <div className="sk-next-auth-inline">
-        {error && <Notice role="alert">{error}</Notice>}
+        <RoomErrorNotice t={t} code={errorCode}/>
         {!connected && <Notice role="status">{t(loaded ? 'reconnecting' : 'checkingRooms')}</Notice>}
         {unified ? <OnlineMatchSetup t={t} onBack={onBack} disabled={busy || !connected} backDisabled={busy}
             onSubmit={setup => {
@@ -223,7 +225,7 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         const inviteLink = room.hostSeat === room.viewerSeat && invite?.roomId === room.id && invite.expires > Date.now()
             ? window.location.origin + '/#/online?invite=' + invite.code : null
         return <HomePage>{t => <div className="sk-next-auth-inline">
-            {error && <Notice role="alert">{error}</Notice>}
+            <RoomErrorNotice t={t} code={errorCode}/>
             <PrivateLobby key={room.id + ':' + room.viewerSeat} room={room} invite={inviteLink}
                 connected={connected} busy={busy} t={t} onBack={onBack}
                 onCommand={command => {
@@ -256,13 +258,15 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
                 }}/>
         </div>}</HomePage>
     }
+    if (resumeOnly) return <HomePage>{t => <RoomRecovery t={t} connected={connected} loaded={loaded}
+        busy={busy} errorCode={errorCode} onBack={onBack} onRefresh={() => request('mine')}/>}</HomePage>
+
     return <main className="sk-match-setup sk-online-entry">
         <header className="sk-setup-brand"><h1>Private room</h1></header>
         <div className="sk-setup-layout">
             <section className="sk-setup-panel sk-setup-options" aria-label="Private room">
                 {error && <p role="alert">{error}</p>}
                 {!connected && <p role="status">{loaded ? 'Reconnecting — actions are unavailable.' : 'Checking private rooms…'}</p>}
-                {resumeOnly && connected && loaded && !room?.match && !room?.rematchLobby && <p role="status">No active private match for this account.</p>}
                 {!resumeOnly && !room && loaded && <>
                     <h2>Play with Friends</h2>
                     <Fab size="medium" variant="extended" disabled={!connected || busy} onClick={() => setSettingUp(true)}>Create private room</Fab>

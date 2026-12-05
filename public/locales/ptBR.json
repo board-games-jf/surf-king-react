@@ -496,5 +496,20 @@
     "ui.home.authUnexpectedCallback": "Resposta OAuth inesperada. Reinicie o login somente após verificar a sessão.",
     "ui.home.authConsent": "Conclua o consentimento Google.",
     "ui.home.authSignedInAs": "Sessão iniciada como {account}.",
-    "ui.home.identityUnavailable": "É necessário verificar a sessão"
+    "ui.home.identityUnavailable": "É necessário verificar a sessão",
+    "ui.home.noActiveMatch": "Não há nenhuma partida privada ativa nesta conta.",
+    "ui.home.roomError.ROOM_NOT_FOUND": "Este convite ou sala está indisponível. Peça um novo convite ao anfitrião.",
+    "ui.home.roomError.ROOM_FULL": "Todas as vagas para jogadores humanos estão ocupadas.",
+    "ui.home.roomError.ALREADY_IN_ROOM": "Saia da sala atual antes de entrar em outra.",
+    "ui.home.roomError.NICKNAME_IN_USE": "Este apelido já está sendo usado na sala. Edite o perfil e tente novamente.",
+    "ui.home.roomError.INVALID_NICKNAME": "Salve primeiro um apelido válido no perfil.",
+    "ui.home.roomError.STALE_REVISION": "A sala mudou. Atualize o estado e tente novamente.",
+    "ui.home.roomError.FORBIDDEN": "Esta ação não está disponível para sua conta.",
+    "ui.home.roomError.UNAUTHENTICATED": "Não foi possível verificar sua identidade. Volte ao perfil.",
+    "ui.home.roomError.RATE_LIMITED": "Muitas solicitações. Tente novamente em instantes.",
+    "ui.home.roomError.TEMPORARY_UNAVAILABLE": "A conexão com a sala privada está indisponível.",
+    "ui.home.roomError.NOT_READY": "Todas as vagas humanas devem estar ocupadas e prontas para começar.",
+    "ui.home.roomError.MATCH_UNAVAILABLE": "Esta ação da partida não está disponível nesta versão de teste.",
+    "ui.home.roomError.INVALID_ACTION": "Esta ação está indisponível.",
+    "ui.home.roomError.COMMAND_CONFLICT": "Este comando já foi utilizado com uma escolha diferente."
 }

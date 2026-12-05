@@ -382,3 +382,21 @@ test('session restore rejection exposes the shared retry control without creatin
     expect(adapter.google).not.toHaveBeenCalled()
     expect(adapter.guest).not.toHaveBeenCalled()
 })
+
+
+test('Resume recovery refresh remains account scoped and never creates or leaves a room', async () => {
+    const roomRequest = jest.fn().mockRejectedValueOnce(Error('TEMPORARY_UNAVAILABLE'))
+        .mockRejectedValueOnce(Error('unexpected private detail')).mockResolvedValue({ room: null })
+    mount({ status: 'ready', identity: savedIdentity }, { roomsAvailable: true, roomRequest })
+    await waitFor(() => expect(roomRequest).toHaveBeenCalledTimes(1))
+    fireEvent.click(await screen.findByRole('button', { name: /Resume Game/ }))
+    expect(await screen.findByText('Connection to the private room is unavailable.')).toBeInTheDocument()
+    expect(screen.queryByText('unexpected private detail')).not.toBeInTheDocument()
+    const refresh = screen.getByRole('button', { name: 'Refresh room' })
+    expect(refresh).toHaveClass('sk-next-action')
+    await waitFor(() => expect(refresh).toBeEnabled())
+    fireEvent.click(refresh)
+    expect(await screen.findByText('No active private match for this account.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(roomRequest.mock.calls.every(([subject, command]) => subject === savedIdentity.subject && command.action === 'mine')).toBe(true)
+})
