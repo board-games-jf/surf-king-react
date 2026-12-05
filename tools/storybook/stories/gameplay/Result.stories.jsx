@@ -3,11 +3,11 @@ import MatchVictory from '../../../../src/components/Board/MatchVictory'
 import CoastalGameSurface from '../../preview/CoastalGameSurface'
 import { useReviewMode } from '../../preview/ReviewTheme'
 
-function ResultReview({ reason = 'beach', disabled = false, member = false, inspectionOnly = false, onPlayAgain, onLeave, onBackToBoard }) {
+function ResultReview({ reason = 'beach', disabled = false, member = false, inspectionOnly = false, reduced = false, onPlayAgain, onLeave, onBackToBoard }) {
     const { view } = useReviewMode()
     return <CoastalGameSurface><main className="sk-match-result-screen">
         <MatchVictory cue={{ playerId: 2, reason }} settled forceStatic={view === '2d' || reason === 'dominion'}
-            reduced viewMode={view} onBackToBoard={onBackToBoard}
+            reduced={reduced} viewMode={view} onBackToBoard={onBackToBoard}
             onPlayAgain={inspectionOnly ? undefined : onPlayAgain}
             playAgainLabelKey={member ? 'joinRematch' : 'playAgain'}
             playAgainDisabled={disabled} onLeave={inspectionOnly ? undefined : onLeave} leaveDisabled={disabled}/>
@@ -24,3 +24,5 @@ export const DominionResult = { args: { reason: 'dominion' } }
 export const OnlineMember = { args: { member: true } }
 export const Reconnecting = { args: { disabled: true } }
 export const InspectionOnly = { args: { inspectionOnly: true } }
+
+export const ReducedMotion = { args: { reduced: true } }

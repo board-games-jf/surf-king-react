@@ -1,6 +1,10 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import MatchVictory from './MatchVictory'
+import MatchVictory, { ResultReopen } from './MatchVictory'
+import { SurfboardHudContext } from './PlayerControlDock'
+import intl from 'react-intl-universal'
+import en from '../../../public/locales/en.json'
+import fr from '../../../public/locales/fr.json'
 import { saveLocalSurferProfile } from '../../map/views/Board3D/localSurferProfiles'
 
 jest.mock('../../map/views/Board3D/Board3D', () => function MockBoard({ studioTime, studioProfile, onUnavailable }) {
@@ -109,4 +113,43 @@ test('shared persistent result supports board inspection without a rematch or le
     expect(screen.queryByTestId('victory-firework-burst')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Launch fireworks' }))
     expect(screen.getAllByTestId('victory-firework-burst')).toHaveLength(1)
+})
+
+test('current result uses shared actions and respects server-supplied disabled or absent callbacks', () => {
+    const onPlayAgain = jest.fn(), onLeave = jest.fn(), onBackToBoard = jest.fn()
+    const { rerender } = render(<SurfboardHudContext.Provider value={true}>
+        <MatchVictory cue={cue} settled viewMode="2d" onBackToBoard={onBackToBoard}
+            onPlayAgain={onPlayAgain} playAgainLabelKey="joinRematch" playAgainDisabled
+            onLeave={onLeave} leaveDisabled/>
+    </SurfboardHudContext.Provider>)
+    const rematch = screen.getByRole('button', { name: 'Join rematch' })
+    expect(rematch).toHaveClass('sk-next-action', 'sk-next-action--primary')
+    expect(rematch).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Leave room' })).toBeDisabled()
+    fireEvent.click(rematch)
+    expect(onPlayAgain).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to board' }))
+    expect(onBackToBoard).toHaveBeenCalledTimes(1)
+    rerender(<SurfboardHudContext.Provider value={true}>
+        <MatchVictory cue={cue} settled viewMode="2d" onBackToBoard={onBackToBoard}/>
+        <ResultReopen onClick={onBackToBoard}/>
+    </SurfboardHudContext.Provider>)
+    expect(screen.queryByRole('button', { name: 'Join rematch' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave room' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View result' })).toHaveClass('sk-next-action')
+})
+
+test('translated result changes its labels without remounting the celebration', async () => {
+    await intl.init({ currentLocale: 'en', locales: { en, fr } })
+    const claimFireworks = jest.fn().mockReturnValue(true)
+    const result = <SurfboardHudContext.Provider value={true}><MatchVictory cue={cue} settled viewMode="2d"
+        onBackToBoard={jest.fn()} onPlayAgain={jest.fn()} onLeave={jest.fn()} claimFireworks={claimFireworks}/></SurfboardHudContext.Provider>
+    const { rerender } = render(result)
+    expect(screen.getByText('Player 3 wins!')).toBeInTheDocument()
+    await intl.init({ currentLocale: 'fr', locales: { en, fr } })
+    rerender(React.cloneElement(result, {}, React.cloneElement(result.props.children)))
+    expect(screen.getByText('Joueur 3 gagne !')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rejouer' })).toBeInTheDocument()
+    expect(claimFireworks).toHaveBeenCalledTimes(1)
+    await intl.init({ currentLocale: 'en', locales: { en, fr } })
 })
