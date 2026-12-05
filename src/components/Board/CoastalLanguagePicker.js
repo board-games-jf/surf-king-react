@@ -1,9 +1,9 @@
 import React from 'react'
+import Chevron from '../Icons/Chevron'
 import './CoastalTheme.css'
 import './CoastalPrimitives.css'
 
 export const localeOptions = [['en', 'English'], ['pt-PT', 'Português (Portugal)'], ['pt-BR', 'Português (Brasil)'], ['fr', 'Français'], ['es', 'Español']]
-import Chevron from '../Icons/Chevron'
 
 // Compact regional markers, with full language names in the native select.
 // SVG keeps flags visible even on systems without flag emoji fonts.

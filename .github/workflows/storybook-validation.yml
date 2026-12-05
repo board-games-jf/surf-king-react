@@ -2,7 +2,7 @@ name: Local Storybook validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/Routes.js', 'src/localDevelopment*', 'public/locales/**', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
 permissions:
   contents: read
 jobs:
@@ -40,6 +40,12 @@ jobs:
         run: npm test -- --watchAll=false --runInBand src/components/Board/EnergyMeter.test.js src/components/Board/PlayerIcon.test.js src/components/Board/PlayerHud.test.js src/components/Board/R1Controls.test.js src/components/Board/ClassicControls.test.js
       - name: Test shared UI primitives and touch dismissal
         run: npm test -- --watchAll=false --runInBand src/components/Board/CoastalPrimitives.test.js src/components/Board/CloseButton.test.js
+      - name: Test application match adoption and preferences
+        run: npm test -- --watchAll=false --runInBand src/components/Board/CoastalMatchSurface.test.js src/initLocale.test.js src/pages/LocalPage/index.test.js src/components/MatchSession/SessionLiveBoard.test.js
+      - name: Test Home and verified sign-in
+        run: npm test -- --watchAll=false --runInBand src/pages/HomePage/index.test.js src/pages/OnlineEntry/OnlineEntry.test.js src/auth/OnlineAuthRoute.test.js src/localDevelopment.test.js
+      - name: Build application
+        run: npm run build
       - name: Test ambient motion geometry
         run: node --test tools/storybook/preview/birdFlight.test.mjs
       - name: Build local Storybook

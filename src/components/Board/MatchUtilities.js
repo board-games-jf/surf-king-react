@@ -99,7 +99,7 @@ export function RulesReference({ G }) {
     const edition = !r1 ? 'classic' : G.boardSize ? 'dynamic' : 'fixed'
     const [page,setPage] = useState('learn')
     const [selected,setSelected] = useState(null)
-    const inventory = React.useMemo(() => rulesCardInventory(G),[G?.ruleset,G?.boardSize,G?.dynamicDeckVersion])
+    const inventory = React.useMemo(() => rulesCardInventory(G),[G])
     const card = inventory.find(entry => entry.name === selected)
     const detail = useRef(null)
     const lastCard = useRef(null)

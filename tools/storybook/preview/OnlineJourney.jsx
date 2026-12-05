@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import CoastalSignIn from '../../../src/components/CoastalHome/CoastalSignIn'
 import { Action, TextField, Notice } from '../../../src/components/Board/CoastalPrimitives'
 import { MAX_NICKNAME, normalizeNickname } from '../../../src/auth/onlineProfile'
 import { isBot } from '../../../src/game/bots/controllers'
@@ -36,25 +37,10 @@ export default function OnlineJourney({ initialIdentity = null, initialLobby, t,
         setAvatar(identity.avatar)
         setEditing(true)
     }
-    if (!identity) return <div className="sk-next-auth-inline" aria-label={t("signin")}>
-        <Action tone="secondary" onClick={() => {
-            // Illustrates the return from a successful verified OAuth callback with usable profile defaults.
-            // Production must complete the real callback and profile save before enabling play.
-            setIdentity({ nickname: 'Alex', guest: false, avatar: 'google' })
-            setGuestEntry(false)
-        }}><span className="sk-next-google-mark" aria-hidden="true">G</span>{t("google")}</Action>
-        {!guestEntry ? <Action onClick={() => setGuestEntry(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14c3 0 3-4 6-4s3 4 6 4 3-4 6-4M3 19c3 0 3-4 6-4s3 4 6 4 3-4 6-4"/><path d="m9 5 3-2 3 2"/></svg>{t("guest")}<span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action> :
-            <form className="sk-next-auth-form" onSubmit={event => {
-                event.preventDefault()
-                const name = normalizeNickname(nickname)
-                if (name) { setIdentity({ nickname: name, guest: true, avatar: 'default' }); setGuestEntry(false) }
-            }}>
-                <TextField label={t("nickname")} maxLength={MAX_NICKNAME} value={nickname} onChange={event => setNickname(event.target.value)} placeholder={t("placeholder")}/>
-                <small>{t("guestLimit")}</small>
-                <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!normalizeNickname(nickname)}>{t("playGuest")}</button>
-                <Action tone="quiet" onClick={() => setGuestEntry(false)}>{t("cancel")}</Action>
-            </form>}
-    </div>
+    if (!identity) return <CoastalSignIn t={t} guestEntry={guestEntry} setGuestEntry={setGuestEntry}
+        nickname={nickname} setNickname={setNickname}
+        onGoogle={() => { setIdentity({ nickname: 'Alex', guest: false, avatar: 'google' }); setGuestEntry(false) }}
+        onGuest={name => { setIdentity({ nickname: name, guest: true, avatar: 'default' }); setGuestEntry(false) }}/>
     return <div className="sk-next-auth-inline" aria-label={t("online")} data-game-action={submitted?.action}>
         <div className="sk-next-profile-heading"><span className="sk-next-profile-avatar" aria-hidden="true">{identity.nickname.slice(0,1).toUpperCase()}</span><div><h2>{t("welcome", { name: identity.nickname })}</h2><small>{t(identity.guest ? 'guestAccount' : 'googleAccount')}</small></div></div>
         {editing ? <form className="sk-next-auth-form" onSubmit={event => {

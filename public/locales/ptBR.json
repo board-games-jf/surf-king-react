@@ -342,6 +342,10 @@
     "ui.visual.unavailable": "Indisponível",
     "ui.match.openRulesPage": "Abrir regras completas ↗",
     "ui.match.rulesNewTab": "Abrir regras completas em uma nova aba",
+    "ui.home.authUnavailable": "A identidade online não está disponível neste ambiente.",
+    "ui.home.authInitFailed": "Não foi possível iniciar a autenticação. Verifique a sessão novamente.",
+    "ui.home.retry": "Tentar novamente",
+    "ui.home.checkingSession": "Verificando sua sessão…",
     "ui.card.effect.dynamic.coconut": "Ganhe 1 de energia antes do efeito do terreno a cada movimento deste turno (máx. 5), incluindo desvios por Cyclone e conquistas.",
     "ui.visual.movementEnergy": "+1 de energia por movimento",
     "ui.visual.thisTurn": "Neste turno"
