@@ -1898,10 +1898,20 @@ async function main() {
             await open('Components/Match/Surfboard HUD', name, viewport, async page => {
                 const dock = page.getByRole('group', { name: 'Player control dock' })
                 if (name.startsWith('Waiting')) {
-                    await dock.getByRole('button', { name: 'Hide cards', exact: true }).waitFor()
+                    const toggle = dock.getByRole('button', { name: 'Hide cards', exact: true })
+                    await toggle.waitFor()
+                    assert.equal(await toggle.getAttribute('title'), null, 'Open waiting inventory has no native overlay')
                     await page.getByRole('group', { name: /Player \d+ hand/ }).waitFor()
                     if (name.includes('detail')) await page.getByRole('status', { name: 'Card information' }).waitFor()
+                    const notice = page.locator('.sk-viewer-hand > small')
+                    await notice.waitFor()
+                    const noticeBox = await notice.boundingBox()
+                    const cardsBox = await page.locator('.sk-viewer-hand-cards').boundingBox()
+                    assert.ok(noticeBox && cardsBox && noticeBox.y + noticeBox.height <= cardsBox.y + 1,
+                        'Waiting notice belongs above the cards, not between cards and inventory')
+                    assert.ok(noticeBox.x >= 0 && noticeBox.x + noticeBox.width <= viewport.width + 1)
                     if (viewport.width >= 1200) await assertCenteredHand(page, dock, '.sk-viewer-hand-cards')
+                    await page.screenshot({path: path.join(output, 'waiting-hand-visual-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
                 } else {
                     await dock.getByRole('button', { name: 'Show cards', exact: true }).waitFor()
                     await page.locator('.r1-hand').waitFor({ state: 'detached' })

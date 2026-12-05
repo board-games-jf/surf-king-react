@@ -274,6 +274,18 @@
     padding: 3px 7px;
     overflow-wrap: anywhere;
 }
+/* Waiting status belongs to the hand, not the inventory command. */
+.sk-next-match .surf-match .sk-viewer-hand > small {
+    order: -1;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+}
 .sk-next-match .surf-match .sk-hand-card-information small { display: inline-block; }
 .sk-next-match .surf-match .sk-discard-detail { border-color: var(--sk-next-edge); }
 .sk-next-match .surf-match :is(.sk-discard-detail strong, .r1-card-detail strong, .r1-hex-information .r1-inspection-heading strong, .r1-card-detail .r1-card-description, .r1-panel-header, .r1-target-legend, .r1-turn-reason, .r1-match-event > strong) {
