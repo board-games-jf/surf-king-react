@@ -22,9 +22,9 @@ const AppRoutes = () => (
             <Route path="/obstacles" element={<ObstacleGalleryPage />} />
             <Route path="/animations" element={<BoardCatalogPage animationStudio />} />
             <Route path="/catalog" element={<BoardCatalogPage />} />
-            <Route path="/surfers" element={<Navigate to="/customize" replace />} />
-            <Route path="/customize" element={<SurferStudioPage />} />
-            <Route path="/art-review" element={<Navigate to="/customize" replace />} />
+            <Route path="/surfers" element={<Navigate to="/art-review" replace />} />
+            <Route path="/customize" element={<SurferStudioPage technicalReview={false} />} />
+            <Route path="/art-review" element={<SurferStudioPage technicalReview />} />
             <Route path="/online" element={<OnlineAuthRoute />} />
             <Route path="*" element={<ErrorPage />} />
         </Routes>

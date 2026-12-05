@@ -143,6 +143,7 @@
 .art-review-pose-tools { grid-area: pose; min-width: 0; }
 .art-review-stage { grid-area: stage; }
 .art-review-grid { grid-template-areas: "settings" "pose" "stage"; }
+.art-review-grid.is-customizing { grid-template-areas: "settings" "stage"; }
 .art-review-grid.is-posing {
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   grid-template-areas: "settings settings" "pose stage";

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict')
+const { verifyBoardMotion, verifyFingers } = require('../../scripts/surfer-webgl-checks.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
@@ -521,6 +522,33 @@ async function main() {
                 assert.ok(geometry.every(rect => rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.width + 1 && rect.bottom <= viewport.height + 1), 'Result actions stay reachable')
             }, {edition,theme,view})
         }
+        // Validate the player-facing creator separately from the technical rig tools.
+        for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+            await open('Screens/Local/Surfer customization', 'Customize surfer', viewport, async page => {
+                const save = page.getByRole('button', { name: 'Guardar visual', exact: true })
+                const stored = () => page.evaluate(() => [localStorage.getItem('surf-king-surfer-preview-v1'), localStorage.getItem('surf-king-local-surfer-profiles-v1')])
+                const before = await stored()
+                await page.getByLabel('Rotating imported GLB asset review').waitFor()
+                await page.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Guardar visual' && !el.disabled))
+                assert.equal(await page.getByRole('button', { name: 'Editar pose livre' }).count(), 0)
+                assert.equal(await page.locator('.art-review-pose-tools').count(), 0)
+                await page.getByRole('button', { name: 'fish', exact: true }).click()
+                await page.getByRole('button', { name: 'Em pé', exact: true }).click()
+                await save.click()
+                await page.getByText('Appearance saved in this review session only.', { exact: true }).waitFor()
+                assert.deepEqual(await stored(), before)
+                const players = page.getByRole('combobox', { name: 'Jogador local' })
+                await players.selectOption('1')
+                await players.selectOption('0')
+                assert.equal(await page.getByRole('button', { name: 'fish', exact: true }).getAttribute('aria-pressed'), 'true')
+                assert.equal(await page.getByRole('link', { name: 'Ver no tabuleiro' }).count(), 1)
+            })
+        }
+        // Reuse the standalone geometry and motion assertions against the real Storybook tools.
+        const captureStudio = async (page, canvas, name, settle = true) => {
+            if (settle) await page.waitForTimeout(800)
+            await canvas.screenshot({ path: path.join(output, 'studio-parity-' + name + '.png'), timeout: 60000 })
+        }
         // Validate the real development tools before the unrelated Full hand failure.
         for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
             await open('Assets & Studio/3D library', 'Obstacles', viewport, async page => {
@@ -568,6 +596,7 @@ async function main() {
                 }
                 await page.getByRole('button', { name: 'Repor pose', exact: true }).click()
                 await page.getByRole('button', { name: 'Sair da pose livre' }).click()
+                await verifyFingers(page, page.locator('.art-review-canvas canvas'), character === 'Feminina' ? 'female' : 'male', captureStudio)
                 await save.click()
                 await page.getByText('Appearance saved in this review session only.', { exact: true }).waitFor()
                 assert.deepEqual(await stored(), before)
@@ -582,6 +611,11 @@ async function main() {
             await page.getByRole('region', { name: 'Interactive 3D board catalog' }).waitFor()
             await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
             const panel = page.getByRole('complementary', { name: 'Catalog controls' })
+            const actualBoard = page.locator('canvas[data-athlete-male-ready="true"][data-athlete-female-ready="true"]')
+            await actualBoard.waitFor()
+            await verifyBoardMotion(page, actualBoard, 0, 'male', captureStudio)
+            await verifyBoardMotion(page, actualBoard, 1, 'female', captureStudio)
+            await panel.getByRole('button', { name: 'Reset showcase' }).click()
             await panel.getByRole('button', { name: 'Focus on the selected male surfer' }).click()
             await panel.getByText('Hex 2 · Surfer 1', { exact: true }).waitFor()
             const fall = panel.getByRole('button', { name: 'Fall off board' })
