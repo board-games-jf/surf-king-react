@@ -13,7 +13,7 @@ function tokenBlock(theme) {
         const rule = theme.slice(theme.indexOf(selector))
         if (!rule.startsWith(selector)) throw new Error('Missing theme rule: ' + selector)
         const tokens = rule.slice(rule.indexOf('{') + 1, rule.indexOf('}'))
-            .match(/--sk-next-[\\w-]+:[^;]+;/g)
+            .match(/--sk-next-[\w-]+:[^;]+;/g)
         if (!tokens?.length) throw new Error('Missing coastal tokens')
         return tokens.map(token => '    ' + token).join('\n')
     }
