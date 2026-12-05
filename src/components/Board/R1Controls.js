@@ -21,7 +21,7 @@ import {
     r1MaxAttackDice,
     MAX_ENERGY,
 } from '../../game/r1/SurfKingR1'
-import { HexBadge, CardEffects, FeedbackIcon, VisualCardExplanation, VisualReason } from './r1FeedbackVisuals'
+import { HexBadge, CardEffects, FeedbackIcon, VisualCardExplanation, VisualReason, visualText } from './r1FeedbackVisuals'
 import { getR1CardFeedback } from './r1CardFeedback'
 import DropInAdvantage from './DropInAdvantage'
 import PanelHeader from './PanelHeader'
@@ -206,7 +206,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
         Island: 'Stays in place; restores energy on ordinary entry.',
     }
     return (
-        <div className="r1-card-detail r1-glass" data-selected={selected} data-closable={closable} aria-label="Card information" aria-live="polite"
+        <div className="r1-card-detail r1-glass" data-selected={selected} data-closable={closable} data-visual-layout={visual || undefined} aria-label="Card information" aria-live="polite"
             onKeyDown={(event) => {
                 if (closable && event.key === 'Escape') {
                     event.stopPropagation()
@@ -218,17 +218,17 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 <div className="r1-inspection-heading">
                     <strong>{card.Name}</strong>
                     <span className="r1-card-availability" data-playable={feedback.playable}
-                        role="img" aria-label={feedback.playable ? 'Available' : 'Unavailable'}>
+                        role="img" aria-label={visual ? visualText(feedback.playable?'available':'unavailable') : feedback.playable ? 'Available' : 'Unavailable'}>
                         <FeedbackIcon kind={feedback.playable ? 'active' : 'lock'} />
                     </span>
                 </div>
-                {visual ? <VisualCardExplanation G={G} name={card.Name} description={describeCard(G,card.Name)}/> : <>
+                {visual ? <VisualCardExplanation G={G} name={card.Name} description={describeCard(G,card.Name)} energyChange={feedback.energyChange}/> : <>
                     {compactPlacement && <CardEffects name={card.Name} G={G} />}
                     <p className="r1-card-description">
                         {compactPlacement ? placementNotes[card.Name] || describeCard(G, card.Name) : describeCard(G, card.Name)}
                     </p>
                 </>}
-                {jumpEndsTurn && (!selected || !feedback.playable) && (
+                {!visual && jumpEndsTurn && (!selected || !feedback.playable) && (
                     <span className="r1-card-turn-ending">
                         <FeedbackIcon kind="clock" /> Playing this card ends your turn.
                     </span>
@@ -241,11 +241,11 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 )}
                 {feedback.playable && (
                     <div className="r1-card-guidance">
-                        {['Energy x2', 'Lifeguard float'].includes(card.Name) && (
+                        {!visual && ['Energy x2', 'Lifeguard float'].includes(card.Name) && (
                             <span className="r1-card-target-count">Your energy: {feedback.action}</span>
                         )}
                         {canConfirm ? (
-                            <button type="button" className="r1-confirm-card" onClick={onConfirm}>Use card</button>
+                            <button type="button" className="r1-confirm-card" onClick={onConfirm}>{visual ? visualText('useCard') : 'Use card'}</button>
                         ) : (
                             <span className="r1-card-next-action" data-turn-ending={selected && jumpEndsTurn}>
                                 <FeedbackIcon kind={selected && jumpEndsTurn ? 'clock' : 'move'} />

@@ -720,11 +720,14 @@ async function main() {
                 assert.ok((await rules.textContent()).includes('Maximum energy: ' + (edition === 'classic' ? 4 : 5)))
                 assert.ok((await rules.innerText()).includes(edition === 'classic' ? 'Classic' : edition === 'fixed' ? 'Fixed Board' : 'Dynamic Board'))
                 assert.equal(await rules.locator('.sk-rule-steps > li').count(),3)
-                assert.ok(await rules.locator('.sk-rule-flow').count() >= 3)
+                assert.ok(await rules.getByText('Reach the beach to win.',{exact:true}).isVisible())
+                assert.ok(await rules.locator('.sk-rule-hud-key .r1-effect-chip').count() === 3)
                 if (edition !== 'classic') {
                     const dice = rules.locator('.sk-rule-dice-example .r1-die')
                     assert.equal(await dice.count(),4)
-                    assert.deepEqual(await dice.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('[data-visible="true"]').length)),[6,2,4,3])
+                    assert.deepEqual(await dice.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('[data-visible="true"]').length)),[6,4,2,3])
+                    assert.equal(await rules.locator('[data-dice-pair]').count(),2)
+                    assert.ok(await rules.getByText('Result: both lose 1 energy.',{exact:true}).isVisible())
                 }
                 assert.equal(await rules.locator('.sk-visual-details[open]').count(),0)
                 await rules.locator('.sk-visual-details summary').first().click()

@@ -4,6 +4,7 @@ import intl from 'react-intl-universal'
 import { editionEnergyCap } from '../../game/editionPresentation'
 import './VisualGameLanguage.css'
 import CardCategoryIcon from './CardCategoryIcon'
+import Chevron from '../Icons/Chevron'
 import { CHANGE_RANGE, r1AttackRange, r1PlacementRange } from '../../game/r1/SurfKingR1'
 export { terrainArt } from './r1CardArt'
 
@@ -15,7 +16,11 @@ export function FeedbackIcon({ kind }) {
     if (kind === 'dropIn') return <CardCategoryIcon tone="attack" className="r1-feedback-icon"/>
     const paths = {
         energy: <path d="M13 2 4 14h7l-1 8 10-13h-7z" fill="currentColor" stroke="none"/>,
-        range: <><path d="m12 2 9 5v10l-9 5-9-5V7z"/><circle cx="12" cy="12" r="3"/></>,
+        range: <g data-icon="hex-range" strokeWidth="1.5">
+            <path d="M1 17l2.5-4.33h5L11 17l-2.5 4.33h-5z M8.5 12.67l2.5-4.33h5l2.5 4.33-2.5 4.33h-5z M16 8.34L18.5 4h5l2.5 4.34L23.5 12.67h-5z" transform="translate(.1 1) scale(.88)"/>
+            <path d="m4.5 16 6.6-3.8 6.6-3.8" strokeDasharray="1 2"/>
+        </g>,
+        hex: <path d="m12 2 9 5v10l-9 5-9-5V7z"/>,
         move: <><path d="M3 12h17m-6-6 6 6-6 6"/></>,
         endTurn: <path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>,
         shield: <path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/>,
@@ -131,7 +136,31 @@ const visualLabels = {
     "fallRisk": "Fall risk",
     "safe": "Safe landing",
     "finish": "Finish",
-    "oneHex": "1 hex"
+    "oneHex": "1 hex",
+    "hudEnergy": "Energy left",
+    "hudHand": "Cards in hand",
+    "hudOrder": "Turn order",
+    "drawRule": "From round 2, draw one card at the start of your turn (up to {n} in hand).",
+    "attackWhen": "From round 2, with at least {n} energy.",
+    "attackWho": "Choose a standing, unprotected rival within {n} hexes.",
+    "attackRoll": "The attacker chooses 1–{n} dice, keeping their last energy safe. The defender rolls up to {n}, limited by their energy.",
+    "compare": "Compare highest dice first, then the next pair. Each loser loses 1 energy; unpaired dice do not count.",
+    "pairLoss": "{side}: −1 energy",
+    "totalLoss": "Result: both lose 1 energy.",
+    "rangeUpTo": "Up to {n} hexes",
+    "rangeOne": "1 hex away",
+    "placeHex": "Place on a hex",
+    "entryEnergy": "{n} energy on entry",
+    "removed": "Removed after first entry",
+    "redirectEntry": "Redirects on entry",
+    "energyFloor": "At least 1 energy remains",
+    "energyChange": "Energy: {from} → {to}",
+    "zeroFall": "At 0 energy, you fall.",
+    "recoverChoice": "Choose one recovery option:",
+    "ifInHand": "If you have the card",
+    "useCard": "Use card",
+    "available": "Available",
+    "unavailable": "Unavailable"
 }
 export function visualText(key, values = {}) {
     const fallback = Object.entries(values).reduce((s,[k,v]) => s.replace('{'+k+'}',v),visualLabels[key])
@@ -141,7 +170,7 @@ export function VisualFact({ kind, label, values, tone, children }) {
     return <EffectChip kind={kind} tone={tone}>{label ? visualText(label,values) : children}</EffectChip>
 }
 export function VisualDetails({ children }) {
-    return <details className="sk-visual-details"><summary>{visualText('details')}</summary><div>{children}</div></details>
+    return <details className="sk-visual-details"><summary className="sk-chevron-summary"><span>{visualText('details')}</span><Chevron/></summary><div>{children}</div></details>
 }
 // Keep edition-specific ranges in the authoritative engine queries. The other
 // facts summarize the existing edition-aware descriptions, not a second engine.
@@ -154,15 +183,16 @@ export function visualCardFacts(G, name) {
     const good = n => amount('+'+n,'good')
     const bad = n => amount('−'+n,'bad')
     const range = r1 ? (name === 'Change' ? CHANGE_RANGE : r1AttackRange(G,name) || r1PlacementRange(G,name) || (name === 'Jumping' ? 1 : 0)) : 0
-    const reach = range ? [f('range',range===1?'oneHex':'range',{n:range})] : []
+    const reach = range ? [f('range',range===1?'rangeOne':'rangeUpTo',{n:range})] : []
     const self = f('target','self'), rival = f('target','rival')
     const max = f('energy','cap',{n:cap})
-    const place = f('range','place'), entry = f('move','entry')
+    const place = f('hex','placeHex')
+    const entryEnergy = (n,tone) => f('energy','entryEnergy',{n},tone)
     const target = r1 && r1PlacementRange(G,name) ? [place,...reach] : [place]
     if (['Big wave','Sunburn','Tsunami'].includes(name)) {
         if (!r1 && name === 'Tsunami') return [f('range','column'),f('move','back',{},'bad')]
         const n = {'Big wave':2,Sunburn:1,Tsunami:3}[name]
-        return [rival,...reach,r1 && n>1 ? f('energy','upTo',{n:'−'+n},'bad') : bad(n),...(r1 ? [f('shield','min')] : [])]
+        return [rival,...reach,r1 && n>1 ? f('energy','upTo',{n:'−'+n},'bad') : bad(n),...(r1 ? [f('shield','energyFloor')] : [])]
     }
     switch(name) {
         case 'Energy': case 'Energy x2': case 'Energy x3':
@@ -171,11 +201,11 @@ export function visualCardFacts(G, name) {
         case 'Lifeguard float': case 'Swimming fin':
             return [f('warning','fallen'),f('energy','recover',{n:name==='Swimming fin'?1:r1?3:2},'good')]
         case 'Bottled water': return [self,f('move','freeMove',{},'good')]
-        case 'Stone': return [...target,...(r1 ? [entry,bad(1),f('clock','once')] : [f('blocked','block',{},'bad')])]
-        case 'Storm': return [...target,entry,bad(1)]
-        case 'Shark': return [...target,entry,bad(2)]
-        case 'Island': return [...target,entry,good(2)]
-        case 'Cyclone': return [...target,entry,f('swirl','redirect')]
+        case 'Stone': return [...target,...(r1 ? [entryEnergy('−1','bad'),f('clock','removed')] : [f('blocked','block',{},'bad')])]
+        case 'Storm': return [...target,entryEnergy('−1','bad')]
+        case 'Shark': return [...target,entryEnergy('−2','bad')]
+        case 'Island': return [...target,entryEnergy('+2','good')]
+        case 'Cyclone': return [...target,f('swirl','redirectEntry')]
         case 'Jumping': return r1 ? [...reach,f('shield','ignore',{},'good'),f('move','movementUsed'),f('endTurn','end')] : [f('blocked','remove')]
         case 'Change': return [rival,...reach,f('move','swap'),...(r1?[f('shield','unprotected'),f('endTurn','end')]:[])]
         case 'Amulet': return [self,f('shield','protect',{},'good'),f('clock',r1?'next':'active')]
@@ -219,19 +249,20 @@ export function VisualReason({ reason }) {
         <summary title={reason}><VisualFact {...fact} tone="bad"/></summary><div>{reason}</div>
     </details>
 }
-export function VisualCardExplanation({ G, name, description }) {
+export function VisualCardExplanation({ G, name, description, energyChange }) {
     const facts = visualCardFacts(G,name)
     if (!facts.length) return <p>{description}</p>
     return <div className="sk-visual-card-explanation">
-        <CardEffects name={name} G={G} visual/>
+        <CardEffects name={name} G={G} visual energyChange={energyChange}/>
         {description && <VisualDetails><p>{description}</p></VisualDetails>}
     </div>
 }
 
 
-export function CardEffects({ name, G = {}, visual = false }) {
+export function CardEffects({ name, G = {}, visual = false, energyChange }) {
     if (visual) return <div className="r1-effect-row sk-visual-facts" data-card-effects={name}>
-        {visualCardFacts(G,name).map((fact,i) => <VisualFact key={i} {...fact}>
+        {visualCardFacts(G,name).map(fact => energyChange && fact.kind==='energy' && (fact.label==='recover' || fact.value?.startsWith('+'))
+            ? {kind:'energy',label:'energyChange',values:energyChange,tone:'good'} : fact).map((fact,i) => <VisualFact key={i} {...fact}>
             {fact.value != null && <>{fact.value}<span className="r1-sr-only"> {visualText('energy')}</span></>}
         </VisualFact>)}
     </div>
