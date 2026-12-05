@@ -37,7 +37,8 @@ export function ViewerHandToggle({ hand, cap, compact = false }) {
 export function HandInventoryToggle({ count, cap, open, onToggle, readOnly = false, disabled = false, compact = false }) {
     const expanded = count > 0 && open
     return <button type="button" className="r1-hand-toggle sk-viewer-hand-toggle" disabled={count === 0 || disabled} aria-expanded={expanded}
-        aria-label={expanded ? 'Hide cards' : 'Show cards'} title={expanded ? 'Hide cards' : 'Show cards'} onClick={onToggle}>
+        aria-label={expanded ? 'Hide cards' : 'Show cards'}
+        title={compact && readOnly && expanded ? undefined : expanded ? 'Hide cards' : 'Show cards'} onClick={onToggle}>
         <HandInventoryIcon readOnly={readOnly}/>
         <strong className="sk-compact-control-label">Cards</strong>
         <span className="r1-hand-count">{count}{cap && !compact ? '/' + cap : ''}</span>
