@@ -1,6 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import Board from './Board'
+import { DICE_HANDOFF_MS } from './DiceTray'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { setupR1 } from '../../game/r1/SurfKingR1'
 
@@ -27,6 +28,8 @@ test('Drop In effects wait until the dice animation finishes', () => {
     act(() => jest.advanceTimersByTime(1))
     expect(moves.dropIn).toHaveBeenCalledWith(4, 1, 1)
     expect(screen.queryByText('Rolling test dice')).not.toBeInTheDocument()
+    expect(document.querySelector('.sk-table-dice')).toBeInTheDocument()
+    act(() => jest.advanceTimersByTime(DICE_HANDOFF_MS))
     expect(document.querySelector('.sk-table-dice')).toBeNull()
     unmount()
     jest.useRealTimers()

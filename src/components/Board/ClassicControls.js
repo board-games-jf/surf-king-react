@@ -27,7 +27,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const inspection = useHandCardInspection(viewerHand.canAct ? player.cards : [], viewerHand.id)
     const winner = editionWinner(G)
     const [dismissedDice, setDismissedDice] = useState(null)
-    const diceKey = [ctx.currentPlayer, ctx.turn, G.turn, G.atkDices?.join(','), G.defDices?.join(',')].join(':')
+    const diceKey = [ctx.currentPlayer, ctx.turn, G.turn, G.combatVisualEvent?.id, G.atkDices?.join(','), G.defDices?.join(',')].join(':')
     const hasDice = !!G.atkDices?.length
     const [inspectedDice, setInspectedDice] = useState(null)
     const panel = surfboard ? surfboardDisclosure({

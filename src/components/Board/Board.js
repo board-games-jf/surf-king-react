@@ -137,7 +137,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const inspectedHexId = hoveredHex ?? pinnedHexId
     const mapSnapshot = projectTerrainSnapshot(createPublicMapSnapshot(G, ctx, pinnedHexId), terrainPlayback, reducedTerrainMotion, terrainPlayback.cueStartedAt)
     const terrainCue = mapSnapshot.terrainCue
-    const pendingRollArgs = rollingDrop || (botAction?.move === 'dropIn' ? botAction.args : null)
+    const pendingRollArgs = (rollingDrop && dropStartingState.current === G ? rollingDrop : null) || (botAction?.move === 'dropIn' ? botAction.args : null)
     // Fast playback of the previous bot action must never hide a human's next throw.
     const diceTrayModel = pendingRollArgs
         ? (botTurn && fastBots ? null : pendingDiceTray(G, ctx, pendingRollArgs))
@@ -655,6 +655,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     setSelection={setR1Selection}
                     onTarget={onR1Target}
                     tabletopResults
+                    combatAnimating={!!diceTrayModel && !diceTrayModel.rolling}
                     rollingDrop={Boolean(pendingRollArgs)}
                     lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
@@ -681,7 +682,8 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     onCancel={cancelClassicSelection} onCard={onCardClickHandle} onPass={onSkipHandle}
                     onFocusPlayer={id => { clearHexInspection(); setFocusPlayerRequest({ playerId: id }); setViewMode('3d') }} />
             )}
-            <DiceTray model={diceTrayModel} reduced={reducedTerrainMotion} cueKey={terrainCue?.key}/>
+            <DiceTray model={diceTrayModel} reduced={reducedTerrainMotion} cueKey={terrainCue?.key}
+                continuityKey={sessionLocked || (botTurn && fastBots) ? null : G}/>
         </div>
     )
 }

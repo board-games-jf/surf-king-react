@@ -268,6 +268,7 @@ export default function R1Controls({
     rollingDrop = false,
     diceTray,
     tabletopResults = false,
+    combatAnimating = false,
     lastDropOrigin = null,
     onRepeatDrop = () => {},
     onBackAttack = () => {},
@@ -398,9 +399,9 @@ export default function R1Controls({
         receivedCard.playerId === Number(ctx.currentPlayer) &&
         receivedCard.rollId === G.dropResult?.id &&
         hand.cards.some((card) => card.id === receivedCard.id)
-    const hasOperationalResult = !humanActionsBlocked && (!!swapChoice || repeatTarget != null || receivedThisRoll)
+    const hasOperationalResult = !combatAnimating && !humanActionsBlocked && (!!swapChoice || repeatTarget != null || receivedThisRoll)
     const panel = surfboard ? surfboardDisclosure({
-        rolling: rollingDrop, mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
+        rolling: rollingDrop || (combatAnimating && !showFullDice), mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
         result: hasDice && dismissedDice !== diceKey && (showFullDice || hasOperationalResult),
         cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
     }) : null
@@ -684,7 +685,7 @@ export default function R1Controls({
     const diceResultLabel = surfboard ? intl.get('ui.hud.diceResult').d('Dice result') : 'Reopen dice result'
     const reopenDiceButton = reopenAvailable && (
         <button type="button" className="r1-reopen-dice" aria-label={diceResultLabel} title={diceResultLabel}
-            aria-expanded={surfboard ? showDice : undefined}
+            aria-expanded={surfboard ? showDice && showFullDice : undefined}
             disabled={dropOverlay}
             onClick={() => {
                 if (surfboard) {
@@ -699,7 +700,7 @@ export default function R1Controls({
             {surfboard ? <SurfboardDiceIcon/> : <FeedbackIcon kind="dice" />}
         </button>
     )
-    const compactSwap = !!swapChoice && !showDice
+    const compactSwap = !!swapChoice && !showDice && !(tabletopResults && combatAnimating && !showFullDice)
     const swapPanel = (
         <div className="r1-swap-choice" data-compact={compactSwap} role="group" aria-label="Position conquest">
             {compactSwap && (

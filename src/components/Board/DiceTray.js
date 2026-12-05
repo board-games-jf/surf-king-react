@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useState } from 'react'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { TABLE_WIDTH, TABLE_HEIGHT, SETTLE_MS, CONFRONT_MS, sampleTableDie, projectTableDie, confrontationPose } from './diceTrayMotion'
@@ -10,21 +10,21 @@ function materialColor(hex, shade, shine = 0) {
     return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v=>
         Math.round(Math.min(255,(v*shade+9)*(1-shine)+255*shine))).join(',') + ')'
 }
-function useProgress(duration, reduced) {
+function useProgress(duration, reduced, phaseKey) {
     const [progress,setProgress] = useState(reduced ? 1 : 0)
     useLayoutEffect(()=>{
         setProgress(reduced ? 1 : 0)
         if (reduced) return
-        let start, request
+        const start = performance.now()
+        let request
         const tick = now => {
-            if (start === undefined) start = now
             const p = Math.min(1,(now-start)/duration)
             setProgress(p)
             if (p < 1) request = requestAnimationFrame(tick)
         }
         request = requestAnimationFrame(tick)
         return ()=>cancelAnimationFrame(request)
-    },[duration,reduced])
+    },[duration,reduced,phaseKey])
     return progress
 }
 function ProjectedDie({ die, color, classic, rolling, shadowId }) {
@@ -70,13 +70,13 @@ function ProjectedDie({ die, color, classic, rolling, shadowId }) {
         {die.outcome === 'loss' && <text x={valuePoint[0]} y={valuePoint[1]-45} className="sk-table-damage">−1 ⚡</text>}
     </g>
 }
-function DiceAnimation({ model, reduced }) {
+function DiceAnimation({ model, reduced, cueKey }) {
     const { attackerId, defenderId, attackerDice, defenderDice, rolling, classic } = model
     const shadowId = useId()
     const hasRecordedLoss = Number.isInteger(model.attackerLoss) && Number.isInteger(model.defenderLoss)
     const pairs = rolling ? [] : getDicePairs(attackerDice, defenderDice, hasRecordedLoss ? model : null)
     const pairCount = Math.min(attackerDice.length, defenderDice.length)
-    const progress = useProgress(rolling ? DICE_ROLL_MS : CONFRONT_MS, reduced)
+    const progress = useProgress(rolling ? DICE_ROLL_MS : CONFRONT_MS, reduced, rolling ? 'rolling' : cueKey)
     const settle = rolling ? progress : Math.min(1, progress * CONFRONT_MS / SETTLE_MS)
     const many = Math.max(attackerDice.length,defenderDice.length)>2
     const teams = [{ id:attackerId, dice:attackerDice, side:-1, label:'Attacker' },{ id:defenderId, dice:defenderDice, side:1, label:'Defender' }]
@@ -103,7 +103,23 @@ function DiceAnimation({ model, reduced }) {
     </div>
 }
 // The match root owns the animation, independent of board view and dock.
-export default function DiceTray({ model, reduced = false, cueKey }) {
-    if (!model) return null
-    return <DiceAnimation key={model.rolling ? 'rolling' : cueKey || 'settled'} model={model} reduced={reduced}/>
+export const DICE_HANDOFF_MS = 1000
+
+export default function DiceTray({ model, reduced = false, cueKey, continuityKey }) {
+    // Keep the last rolling pose across a bounded same-snapshot result gap.
+    // A changed snapshot, cancellation or new result invalidates the hold.
+    const [held, setHeld] = useState(null)
+    if (model?.rolling && continuityKey != null) {
+        if (held?.model !== model || held?.key !== continuityKey) setHeld({ model, key: continuityKey })
+    } else if (held && (model || held.key !== continuityKey)) setHeld(null)
+    const waiting = !model && held?.key === continuityKey ? held?.model : null
+    useEffect(() => {
+        if (!waiting) return
+        const timer = setTimeout(() => setHeld(null), DICE_HANDOFF_MS)
+        return () => clearTimeout(timer)
+    }, [waiting])
+    const visible = model || waiting
+    if (!visible) return null
+    // No remount on rolling -> resolved: the same keyed physical dice settle.
+    return <DiceAnimation model={visible} reduced={reduced} cueKey={cueKey}/>
 }

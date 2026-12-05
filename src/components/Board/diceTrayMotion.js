@@ -13,6 +13,7 @@ export const CONFRONT_MS = 1500
 export function confrontationPose(pose, { side, index, pairCount, outcome, progress }) {
     if (!pairCount || index >= pairCount || outcome === 'unpaired') return pose
     const t = clamp((progress - .18 - index * .68 / pairCount) / (.68 / pairCount))
+    if (t <= 0 || t >= 1) return pose
     const approach = t < .45 ? (t / .45) ** 2 : 1 - clamp((t - .45) / .55)
     const lost = side < 0 ? outcome === 'loss' : outcome === 'win'
     const recoil = lost && t > .45 ? Math.sin(Math.PI * clamp((t - .45) / .55)) : 0
