@@ -1,8 +1,7 @@
 import React, { useState } from 'react'
 import CoastalSignIn from '../../../src/components/CoastalHome/CoastalSignIn'
-import { Action, TextField } from '../../../src/components/Board/CoastalPrimitives'
 import { isBot } from '../../../src/game/bots/controllers'
-import { ProfileHeading, ProfileEditor, PlayOptions, AccountActions, GuestExitNotice } from '../../../src/components/CoastalHome/CoastalProfile'
+import { ProfileHeading, ProfileEditor, PlayOptions, AccountActions, GuestExitNotice, JoinForm } from '../../../src/components/CoastalHome/CoastalProfile'
 import OnlineMatchSetup from './OnlineMatchSetup'
 import PrivateLobby from './PrivateLobby'
 import { createLobbyScenario, applyLobbyScenario, sampleSetup } from '../fixtures/lobbyScenario'
@@ -45,14 +44,9 @@ export default function OnlineJourney({ initialIdentity = null, initialLobby, t,
                 setSubmitted({ action, setup })
                 onGameAction?.({ action, setup })
                 if (action === 'create') { setLobby(createLobbyScenario({ setup, nickname: identity.nickname })); setChoice('lobby') }
-            }}/> : choice === 'join' ? <form className="sk-next-auth-form" onSubmit={event => {
-                event.preventDefault()
-                if (invite.trim()) { setSubmitted({ action: 'join' }); onGameAction?.({ action: 'join', invite: invite.trim() }) }
-            }}>
-                <TextField label={t('invite')} value={invite} maxLength={400} onChange={event => setInvite(event.target.value)}/>
-                <button className="sk-next-action sk-next-action--primary" type="submit" disabled={!invite.trim()}>{t('join')}</button>
-                <Action tone="quiet" onClick={() => setChoice('')}>{t('cancel')}</Action>
-            </form> : choice === 'lobby' && lobby ? <PrivateLobby room={lobby.room} invite={lobby.invite} connected={lobby.connected} t={t} onCommand={command => {
+            }}/> : choice === 'join' ? <JoinForm t={t} invite={invite} onChange={setInvite} canJoin={Boolean(invite.trim())}
+                onJoin={() => { setSubmitted({ action: 'join' }); onGameAction?.({ action: 'join', invite: invite.trim() }) }}
+                onBack={() => setChoice('')}/> : choice === 'lobby' && lobby ? <PrivateLobby room={lobby.room} invite={lobby.invite} connected={lobby.connected} t={t} onCommand={command => {
                 onGameAction?.(command)
                 if (command.action === 'leave') { setLobby(null); setSubmitted(null); setChoice('') }
                 else if (command.action === 'startMatch') setSubmitted(previous => ({ ...previous, action: 'startMatch' }))

@@ -33,10 +33,10 @@ export function ProfileEditor({ t, profile, allowGoogle, busy = false, onSave, o
     </form>
 }
 
-export function PlayOptions({ t, showResume, choice, disabled = false, onPlay, onJoin, onResume }) {
+export function PlayOptions({ t, showResume, resumePrimary = showResume, choice, disabled = false, onPlay, onJoin, onResume }) {
     return <div className="sk-next-play-options" role="group" aria-label={t('playOptions')}>
-        {showResume && <Action disabled={disabled} aria-pressed={choice === 'resume'} onClick={onResume}><span>{t('resume')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>}
-        <Action disabled={disabled} tone={showResume ? 'secondary' : 'primary'} onClick={onPlay}><PlayIcon aria-hidden="true"/><span>{t('play')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
+        {showResume && <Action disabled={disabled} tone={resumePrimary ? 'primary' : 'secondary'} aria-pressed={choice === 'resume'} onClick={onResume}><span>{t('resume')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>}
+        <Action disabled={disabled} tone={resumePrimary ? 'secondary' : 'primary'} onClick={onPlay}><PlayIcon aria-hidden="true"/><span>{t('play')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
         <Action disabled={disabled} tone="secondary" onClick={onJoin}><span>{t('joinGame')}</span><span className="sk-next-menu-arrow" aria-hidden="true">→</span></Action>
         <Action disabled>{t('quick')}</Action>
     </div>
@@ -52,4 +52,15 @@ export function AccountActions({ t, busy = false, onEdit, onSignOut, children })
 
 export function GuestExitNotice({ t, busy = false, onConfirm, onCancel }) {
     return <Notice><p>{t('guestExit')}</p><div className="sk-next-row"><Action disabled={busy} tone="danger" onClick={onConfirm}>{t('confirmExit')}</Action><Action disabled={busy} tone="quiet" onClick={onCancel}>{t('cancel')}</Action></div></Notice>
+}
+
+export function JoinForm({ t, invite, onChange, onJoin, onBack, canJoin, disabled = false, backDisabled = false }) {
+    return <form className="sk-next-auth-form" onSubmit={event => {
+        event.preventDefault()
+        if (!disabled && canJoin) onJoin()
+    }}>
+        <TextField label={t('invite')} value={invite} maxLength={400} autoComplete="off" disabled={disabled} onChange={event => onChange(event.target.value)}/>
+        <Action type="submit" disabled={disabled || !canJoin}>{t('join')}</Action>
+        <Action tone="quiet" disabled={backDisabled} onClick={onBack}>{t('cancel')}</Action>
+    </form>
 }

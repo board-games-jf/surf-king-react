@@ -1,58 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import TextField from '@mui/material/TextField'
 import { Fab } from '../../components/Fab'
-import IconBot from '../../components/Icons/Bot'
-import IconPeople from '../../components/Icons/People'
-import IconOnline from '../../components/Icons/Online'
 import cardBack from '../../assets/cards/r1/cardback.webp'
 import '../LocalPage/MatchSetup.css'
 import './OnlineEntry.css'
 import PrivateRooms from './PrivateRooms'
 import HomePage from '../HomePage'
 import CoastalSignIn from '../../components/CoastalHome/CoastalSignIn'
+import { ProfileHeading, ProfileEditor, PlayOptions, AccountActions, GuestExitNotice } from '../../components/CoastalHome/CoastalProfile'
+import { Action, Notice } from '../../components/Board/CoastalPrimitives'
 
 const guestLimit = 'A Guest can only resume while this browser retains its session. A nickname cannot recover a lost session.'
-
-function Choice({ title, detail, Icon, onClick, disabled }) {
-    return <button type="button" disabled={disabled} onClick={onClick}>
-        <strong>{Icon && <Icon aria-hidden="true"/>}{title}</strong>
-        <span>{detail}</span>
-    </button>
-}
-
-function Avatar({ profile }) {
-    const [failedPhoto, setFailedPhoto] = useState(null)
-    return <div className="sk-online-avatar">
-        {profile.avatar === 'google' && profile.photo && failedPhoto !== profile.photo
-            ? <img src={profile.photo} alt="Your profile avatar" referrerPolicy="no-referrer"
-                onError={() => setFailedPhoto(profile.photo)}/>
-            : <IconPeople aria-label="Default profile avatar"/>}
-    </div>
-}
-
-function ProfileEditor({ identity, busy, onSave }) {
-    const { profile } = identity
-    const [nickname, setNickname] = useState(profile.nickname)
-    const [avatar, setAvatar] = useState(profile.avatar)
-    const dirty = nickname !== profile.nickname || avatar !== profile.avatar
-    return <form className="sk-online-profile" onSubmit={event => {
-        event.preventDefault()
-        onSave({ nickname, avatar })
-    }}>
-        <Avatar profile={{ ...profile, avatar }}/>
-        <TextField fullWidth size="small" label="Nickname" value={nickname}
-            inputProps={{ maxLength: 40 }} disabled={busy}
-            onChange={event => setNickname(event.target.value)} helperText="Choose how other players see your name."/>
-        <fieldset disabled={busy}>
-            <legend>Avatar</legend>
-            <label><input type="radio" name="avatar" checked={avatar === 'default'} onChange={() => setAvatar('default')}/>Default</label>
-            {profile.photo && <label><input type="radio" name="avatar" checked={avatar === 'google'} onChange={() => setAvatar('google')}/>Google photo</label>}
-        </fieldset>
-        <Fab variant="extended" size="medium" type="submit"
-            disabled={busy || !nickname.trim() || (!dirty && profile.saved)}>Save profile</Fab>
-    </form>
-}
 
 // The host supplies a configured Auth adapter and one-time callback. Private
 // lobby actions are available only in the explicitly enabled development entry.
@@ -60,6 +18,9 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     const [view, setView] = useState({ status: 'loading' })
     const [guestEntry, setGuestEntry] = useState(false)
     const [roomChoice, setRoomChoice] = useState(null)
+    const [editingSubject, setEditingSubject] = useState(null)
+    const [exitSubject, setExitSubject] = useState(null)
+    const [discovery, setDiscovery] = useState(null)
     const location = useLocation()
     const navigate = useNavigate()
     const [nickname, setNickname] = useState('')
@@ -82,6 +43,7 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                 result.identity.subject === previous.identity.subject && previous.message
                     ? { ...result, message: previous.message }
                     : result)
+            return mounted.current ? result : null
         } catch {
             if (mounted.current) {
                 setView({ status: 'error' })
@@ -133,12 +95,15 @@ export default function OnlineEntry({ adapter, callback = {} }) {
     const subject = profileSaved ? identity.subject : null
     const roomMode = roomChoice?.subject === subject ? roomChoice.mode : false
     const selectRoomMode = mode => setRoomChoice({ subject, mode })
+    const knownDiscovery = discovery?.subject === subject ? discovery : null
+    const showResume = !roomsAvailable || !knownDiscovery || knownDiscovery.hasMatch
     // Discover only an existing unfinished match. Never replace a deliberate
     // choice, incoming invitation, or explicit return to the profile.
     useEffect(() => {
         if (!subject || !roomsAvailable || initialInvite || roomChoice?.subject === subject) return
         let active = true
         Promise.resolve().then(() => adapter.roomRequest(subject, { action: 'mine' })).then(result => {
+            if (active) setDiscovery({ subject, hasMatch: Boolean(result.room?.match || result.room?.rematchLobby) })
             if (active && result.room?.match && result.room.canLeave === false) {
                 setRoomChoice(previous => previous?.subject === subject ? previous : { subject, mode: 'resume' })
             }
@@ -149,8 +114,8 @@ export default function OnlineEntry({ adapter, callback = {} }) {
         return () => { active = false }
     }, [adapter, subject, roomsAvailable, initialInvite, roomChoice])
     if (profileSaved && roomsAvailable && (roomMode || initialInvite)) return <PrivateRooms key={identity.subject}
-        adapter={adapter} subject={identity.subject} initialInvite={initialInvite} solo={!initialInvite && roomMode === 'bots'} resumeOnly={!initialInvite && roomMode === 'resume'}
-        onBack={() => { selectRoomMode(false); navigate('/online', { replace: true }) }}/>
+        adapter={adapter} subject={identity.subject} initialInvite={initialInvite} unified={!initialInvite && roomMode === 'play'} joinOnly={Boolean(initialInvite) || roomMode === 'join'} resumeOnly={!initialInvite && roomMode === 'resume'}
+        onBack={() => { selectRoomMode(false); setDiscovery(null); navigate(location.pathname, { replace: true }) }}/>
     if (view.status === 'signed-out' || view.status === 'loading') return <HomePage>{t => <>
         {error && <p role="alert">{error}</p>}
         {view.message && <p role="status">{view.message}</p>}
@@ -159,6 +124,37 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                 nickname={nickname} setNickname={setNickname} busy={busy}
                 onGoogle={() => run(() => adapter.google())} onGuest={name => run(() => adapter.guest(name))}/>}
     </>}</HomePage>
+    if (ready) return <HomePage>{t => <div className="sk-next-auth-inline" aria-label={t('online')}>
+        {error && <Notice role="alert">{error}</Notice>}
+        {view.message && <Notice role="status">{view.message}</Notice>}
+        <ProfileHeading t={t} profile={identity.profile} guest={identity.isGuest}/>
+        {(!profileSaved || editingSubject === identity.subject) ? <ProfileEditor
+            key={identity.subject + ':' + identity.profile.nickname + ':' + identity.profile.avatar + ':' + identity.profile.saved}
+            t={t} profile={identity.profile} allowGoogle={Boolean(identity.profile.photo)} busy={busy}
+            onSave={async profile => {
+                const result = await run(() => adapter.saveProfile(identity.subject, profile))
+                if (result?.status === 'ready' && result.identity.subject === identity.subject && result.identity.profile.saved) setEditingSubject(null)
+            }} onCancel={profileSaved ? () => setEditingSubject(null) : undefined}/>
+            : <>
+                {!roomsAvailable && <Notice role="status">{t('roomsUnavailable')}</Notice>}
+                <PlayOptions t={t} showResume={showResume} resumePrimary={Boolean(knownDiscovery?.hasMatch)} disabled={disabled || !roomsAvailable}
+                    onPlay={() => selectRoomMode('play')} onJoin={() => selectRoomMode('join')} onResume={() => selectRoomMode('resume')}/>
+            </>}
+        <AccountActions t={t} busy={busy}
+            onEdit={profileSaved && editingSubject !== identity.subject ? () => setEditingSubject(identity.subject) : undefined}
+            onSignOut={() => {
+                if (identity.isGuest) setExitSubject(identity.subject)
+                else run(() => adapter.signOut(identity.subject))
+            }}>
+            {identity.isGuest && adapter.allowLinking && profileSaved && <Action tone="quiet" disabled={busy} onClick={() => {
+                if (window.confirm(t('confirmLink'))) run(() => adapter.linkGoogle(identity.subject))
+            }}>{t('linkGoogle')}</Action>}
+            <Action tone="quiet" disabled={busy} onClick={() => run(() => adapter.refresh())}>{t('refreshSession')}</Action>
+        </AccountActions>
+        {exitSubject === identity.subject && <GuestExitNotice t={t} busy={busy}
+            onConfirm={async () => { const result = await run(() => adapter.signOut(identity.subject)); if (result?.status === 'signed-out') setExitSubject(null) }}
+            onCancel={() => setExitSubject(null)}/>}
+    </div>}</HomePage>
     return <main className="sk-match-setup sk-online-entry">
         <div className="sk-setup-scenery" aria-hidden="true"><div className="sk-setup-sun"/><div className="sk-setup-wave"/><div className="sk-setup-palm"/></div>
         <header className="sk-setup-brand"><img src={cardBack} alt="Surf King" className="sk-setup-logo"/><h1>Play Online</h1></header>
@@ -167,33 +163,6 @@ export default function OnlineEntry({ adapter, callback = {} }) {
                 {error && <p role="alert">{error}</p>}
                 {view.message && <p role="status">{view.message}</p>}
                 {view.status === 'loading' && <p role="status">Checking your session…</p>}
-                {ready && <>
-                    <h2>{identity.isGuest ? 'Guest profile' : 'Your profile'}</h2>
-                    <ProfileEditor key={identity.subject + ':' + identity.profile.nickname + ':' + identity.profile.avatar + ':' + identity.profile.saved}
-                        identity={identity} busy={busy} onSave={profile => run(() => adapter.saveProfile(identity.subject, profile))}/>
-                    {profileSaved && <>
-                        <h2>Choose how to play</h2>
-                        <div className="sk-setup-positions" role="group" aria-label="Online play options">
-                            <Choice title="Play with Friends" detail={roomsAvailable ? 'Create or join a private room.' : 'Private rooms — not connected yet.'}
-                                Icon={IconPeople} disabled={disabled || !roomsAvailable} onClick={() => selectRoomMode('friends')}/>
-                            <Choice title="Play vs Bots" detail={roomsAvailable ? 'Start a private match against bots.' : 'Online matches — not connected yet.'}
-                                Icon={IconBot} disabled={disabled || !roomsAvailable} onClick={() => selectRoomMode('bots')}/>
-                            <Choice title="Resume Game" detail={roomsAvailable ? 'Return to your authorized private match.' : 'Match recovery is not available yet.'}
-                                disabled={disabled || !roomsAvailable} onClick={() => selectRoomMode('resume')}/>
-                            <Choice title="Quick Play · Coming Soon" detail="Automatic matchmaking is deferred." Icon={IconOnline} disabled/>
-                        </div>
-                    </>}
-                    {identity.isGuest && adapter.allowLinking && profileSaved &&
-                        <Fab size="medium" variant="extended" disabled={disabled} onClick={() => {
-                            if (window.confirm('Link your Guest profile to a Google account you control?')) run(() => adapter.linkGoogle(identity.subject))
-                        }}>Link Google</Fab>}
-                    <div className="sk-online-actions">
-                        <Fab size="medium" variant="extended" disabled={disabled} onClick={() => run(() => adapter.refresh())}>Refresh session</Fab>
-                        <Fab size="medium" variant="extended" disabled={disabled} onClick={() => {
-                            if (!identity.isGuest || window.confirm('Signing out of this Guest may permanently lose access to the identity. Continue?')) run(() => adapter.signOut(identity.subject))
-                        }}>Sign out</Fab>
-                    </div>
-                </>}
                 {view.status === 'login-pending' && <Fab size="medium" variant="extended" disabled={busy} onClick={() => {
                     if (window.confirm('Confirm the earlier consent page is closed before cancelling.')) run(() => adapter.cancelGoogle())
                 }}>Cancel sign-in</Fab>}

@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { startRoomPolling } from './roomPolling'
 import MatchSetup from '../LocalPage/MatchSetup'
+import HomePage from '../HomePage'
+import OnlineMatchSetup from '../../components/CoastalHome/OnlineMatchSetup'
+import { JoinForm } from '../../components/CoastalHome/CoastalProfile'
+import { Notice } from '../../components/Board/CoastalPrimitives'
+import { isBot } from '../../game/bots/controllers'
 import { BOT_LEVELS, botLabel } from '../../game/bots/controllers'
 import { Fab } from '../../components/Fab'
 import { createOnlineSession } from '../../components/MatchSession/createOnlineSession'
@@ -58,7 +63,7 @@ function LivePrivateMatch({ match, controllers, connected, submit, onLeave, resu
 }
 
 // Actual room UI; the server supplies all membership and revision state.
-export default function PrivateRooms({ adapter, subject, initialInvite = '', solo = false, resumeOnly = false, onBack }) {
+export default function PrivateRooms({ adapter, subject, initialInvite = '', solo = false, resumeOnly = false, unified = false, joinOnly = false, onBack }) {
     const [room, setRoom] = useState(null)
     const [invite, setInvite] = useState(null)
     const [joinValue, setJoinValue] = useState(initialInvite)
@@ -142,6 +147,19 @@ export default function PrivateRooms({ adapter, subject, initialInvite = '', sol
         if (!room || busy || !connected) return
         return request(action, { roomId: room.id, revision: room.revision, ...data })
     }
+
+    if (!room && !resumeOnly && (unified || joinOnly)) return <HomePage>{t => <div className="sk-next-auth-inline">
+        {error && <Notice role="alert">{error}</Notice>}
+        {!connected && <Notice role="status">{t(loaded ? 'reconnecting' : 'checkingRooms')}</Notice>}
+        {unified ? <OnlineMatchSetup t={t} onBack={onBack} disabled={busy || !connected} backDisabled={busy}
+            onSubmit={setup => {
+                if (busy || !connected) return
+                const action = setup.controllers.slice(1).every(isBot) ? 'createSolo' : 'create'
+                request(action, { setup })
+            }}/> : <JoinForm t={t} invite={joinValue} onChange={setJoinValue}
+            disabled={busy || !connected} canJoin={Boolean(readInvite(joinValue))} backDisabled={busy}
+            onJoin={() => { const code = readInvite(joinValue); if (connected && !busy && code) request('join', { invite: code }) }} onBack={onBack}/>}
+    </div>}</HomePage>
 
     if (!resumeOnly && (settingUp || (solo && loaded)) && !room) return <>
         {error && <p role="alert">{error}</p>}
