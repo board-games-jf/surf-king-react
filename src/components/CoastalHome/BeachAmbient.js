@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createBirdFlight, birdFlightPath } from './birdFlight.mjs'
 import './beachAmbient.css'
-import BeachScene from './BeachScene'
+import BeachScene from './BeachSceneCanvas.js'
 
 // Decorative only: CSS motion paths are independent of match engines and player state.
 function Bird({ index, width, height }) {
