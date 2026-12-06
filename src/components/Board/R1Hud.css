@@ -4158,12 +4158,13 @@ button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 calc(2px * var(-
 }
 
 /* The active target prompt occupies only the space needed by the card and action. */
-.r1-card-context-details:not([hidden]) { display: grid; gap: inherit; min-width: 0; }
+.r1-card-context-details:not([hidden]) { display: contents; }
+.r1-card-detail[data-targeting='true'] .r1-card-context-details:not([hidden]) { display: grid; gap: inherit; min-width: 0; }
 .r1-card-context-details[hidden] { display: none; }
 .r1-floating-hud .r1-card-detail[data-targeting='true'] {
-    align-items: flex-start; width: max-content; max-width: 100%; padding: 5px 54px 5px 8px;
+    align-items: flex-start; max-width: 100%; padding: 5px 54px 5px 8px;
 }
-.r1-floating-hud .r1-card-detail[data-targeting='true'][data-expanded='false'] { align-items: center; }
+.r1-floating-hud .r1-card-detail[data-targeting='true'][data-expanded='false'] { align-items: center; width: max-content; flex-wrap: nowrap; }
 .r1-floating-hud .r1-card-detail[data-targeting='true'][data-expanded='false'] .r1-inspection-art {
     width: 32px; height: 32px; align-self: center;
 }

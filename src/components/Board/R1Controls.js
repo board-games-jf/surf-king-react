@@ -167,9 +167,9 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
             <R1Card name={card.Name} variant="thumbnail" className="r1-inspection-art" />
             <div className="r1-inspection-body">
                 {targeting ? <button type="button" className="r1-card-target-disclosure" aria-expanded={expanded}
-                    aria-controls={detailsId} aria-label={visualText('details')} onClick={() => setExpanded(value => !value)}>
+                    aria-controls={detailsId} aria-describedby={detailsId + '-prompt'} aria-label={visualText('details')} onClick={() => setExpanded(value => !value)}>
                     <strong>{card.Name}</strong>
-                    <span className="r1-card-target-prompt" role="status">
+                    <span id={detailsId + '-prompt'} className="r1-card-target-prompt" role="status">
                         <FeedbackIcon kind={playerTargets ? 'move' : 'hex'}/>
                         {targetPrompt}{jumpEndsTurn && <> · {visualText('end')}</>}
                     </span>
