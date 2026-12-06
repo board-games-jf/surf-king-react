@@ -8,7 +8,7 @@ jest.mock('../../map/views/Board3D/Board3D', () => ({snapshot, onCellSelect}) =>
     {snapshot.targetHighlight.cellIds.map(id => <button key={id} onClick={() => onCellSelect(id)}>Destination {id}</button>)}
 </div>)
 jest.mock('../HexGrid', () => ({ HexGrid: ({cellProps, onHexClick, activeCellIds}) => <div data-testid="map-targets">
-    {(activeCellIds || Array.from({length:56}, (_,id)=>id)).filter(id => cellProps(id).highlight).map(id => <button key={id} onClick={() => onHexClick({position:id})}>Destination {id}</button>)}
+    {(activeCellIds || jest.requireActual('../../map/layout/boardLayout').BOARD_LAYOUT.map(cell => cell.id)).filter(id => cellProps(id).highlight).map(id => <button key={id} onClick={() => onHexClick({position:id})}>Destination {id}</button>)}
 </div> }))
 jest.mock('./R1Controls', () => ({selection, setSelection}) => <button aria-pressed={selection?.kind === 'move'} onClick={() => setSelection(selection?.kind === 'move' ? null : {kind:'move'})}>Move</button>)
 
