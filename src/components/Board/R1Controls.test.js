@@ -1701,7 +1701,7 @@ test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s moveme
     for (const mock of Object.values(moves)) expect(mock).not.toHaveBeenCalled()
 })
 
-test('current surfboard shows Drop In only while the real attack query permits it', () => {
+test('current surfboard keeps temporarily unavailable Drop In visible without allowing attacks', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
     G.players[1].cellPosition = 14
@@ -1715,9 +1715,25 @@ test('current surfboard shows Drop In only while the real attack query permits i
     G.turn = 2
     rerender(frame())
     expect(within(dock).getByRole('button', { name: 'Drop In' })).toBeEnabled()
+    const attack = within(dock).getByRole('button', { name: 'Drop In' })
     G.players[0].energy = 1
     rerender(frame())
-    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', { name: 'Drop In' })).toBe(attack)
+    expect(attack).toHaveAttribute('aria-disabled', 'true')
+    expect(attack).toHaveAccessibleDescription('Drop In requires at least 2 energy.')
+    fireEvent.click(attack)
+    expect(dock.querySelector('.sk-attack-blocked-explanation')).toHaveTextContent('Drop In requires at least 2 energy.')
+    expect(dock.querySelector('.sk-surfboard-tray')).toContainElement(dock.querySelector('.sk-attack-blocked-explanation'))
+    expect(props.setSelection).not.toHaveBeenCalled()
+    G.players[0].energy = 3
+    rerender(frame())
+    expect(attack).not.toHaveAttribute('aria-disabled')
+    expect(dock.querySelector('.sk-attack-blocked-explanation')).toBeNull()
+    fireEvent.click(attack)
+    expect(props.setSelection).toHaveBeenCalledWith({kind:'drop',diceCount:2})
+    G.currentMove = 'current_first'
+    rerender(frame())
+    expect(within(dock).queryByRole('button', {name:'Drop In'})).not.toBeInTheDocument()
 })
 
 
