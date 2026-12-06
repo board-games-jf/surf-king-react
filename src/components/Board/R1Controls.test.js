@@ -4,7 +4,7 @@ import R1Controls from './R1Controls'
 import { SurfboardHudContext } from './PlayerControlDock'
 import { getR1HexFeedback } from './r1HexFeedback'
 import { getR1CardFeedback } from './r1CardFeedback'
-import { createR1Deck, setupR1, setupAdaptiveR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
+import { createR1Deck, setupR1, setupAdaptiveR1, useR1Card, recoverR1, r1MoveTargets } from '../../game/r1/SurfKingR1'
 
 test('shows distinct illustrations and current R1 effects, including Surf Current', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
@@ -1642,6 +1642,65 @@ test.each([['Fixed', setupR1, false], ['Dynamic', setupAdaptiveR1, true]])('curr
     expect(onTarget).not.toHaveBeenCalled()
 })
 
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s movement is a reversible command, not a move dispatch', (_, setup) => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setup(ctx)
+    G.turn = 2
+    G.players[0].energy = 4
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    G.players[1].cellPosition = r1MoveTargets({...G, currentMove:'maneuver'}, ctx)[0]
+    const moves = {quickManeuver:jest.fn(), maneuver:jest.fn(), pass:jest.fn(), dropIn:jest.fn(), useCard:jest.fn()}
+    const props = { G, ctx, moves, setSelection:jest.fn(), onTarget:jest.fn(), initialHandOpen:false, viewerPlayerId:0 }
+    const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls {...props} selection={selection}/></SurfboardHudContext.Provider>
+    const {rerender} = render(frame(null))
+    const dock = screen.getByRole('group',{name:'Player control dock'})
+    const core = dock.querySelector('.sk-surfboard-core')
+    const move = within(core).getByRole('button',{name:'Move'})
+    expect(core.querySelector('.sk-surfboard-finish')).toContainElement(move)
+    expect(move).toHaveAttribute('aria-pressed','false')
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    fireEvent.click(move)
+    expect(props.setSelection).toHaveBeenLastCalledWith({kind:'move'})
+    rerender(frame({kind:'move'}))
+    expect(move).toHaveAttribute('aria-pressed','true')
+    const hint = within(dock).getByText('Select a hex')
+    expect(dock.querySelector('.sk-surfboard-tray')).toContainElement(hint)
+    expect(core).not.toContainElement(hint)
+    expect(hint.querySelector('[data-icon="hex"]')).toBeInTheDocument()
+    expect(within(core).getByRole('button',{name:'Drop In'})).toBeEnabled()
+    fireEvent.click(within(core).getByRole('button',{name:'Drop In'}))
+    expect(props.setSelection).toHaveBeenLastCalledWith(expect.objectContaining({kind:'drop'}))
+    rerender(frame({kind:'drop',diceCount:1}))
+    expect(move).toHaveAttribute('aria-pressed','false')
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    fireEvent.click(move)
+    expect(props.setSelection).toHaveBeenLastCalledWith({kind:'move'})
+    rerender(frame({kind:'move'}))
+    fireEvent.click(move)
+    expect(props.setSelection).toHaveBeenLastCalledWith(null)
+    rerender(frame(null))
+    expect(move).toHaveAttribute('aria-pressed','false')
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    for (const [phase, label] of [['current_first','Choose first hex · 1/2'],['current_second','Choose final hex · 2/2']]) {
+        G.currentMove = phase
+        rerender(frame(null))
+        expect(move).toHaveAttribute('aria-pressed','true')
+        expect(move).toHaveAttribute('aria-disabled','true')
+        expect(within(dock).getByText(label)).toHaveAttribute('data-required','true')
+        props.setSelection.mockClear()
+        fireEvent.click(move)
+        expect(props.setSelection).not.toHaveBeenCalled()
+        expect(within(core).queryByRole('button',{name:'Drop In'})).not.toBeInTheDocument()
+        expect(within(core).queryByRole('button',{name:'End turn'})).not.toBeInTheDocument()
+    }
+    G.currentMove = 'swap_attack'
+    G.moved = true
+    rerender(frame(null))
+    expect(within(core).queryByRole('button',{name:'Move'})).not.toBeInTheDocument()
+    expect(within(core).getByRole('button',{name:'End turn'})).toBeEnabled()
+    for (const mock of Object.values(moves)) expect(mock).not.toHaveBeenCalled()
+})
+
 test('current surfboard shows Drop In only while the real attack query permits it', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
@@ -1651,9 +1710,8 @@ test('current surfboard shows Drop In only while the real attack query permits i
     const { rerender } = render(frame())
     const dock = screen.getByRole('group', { name: 'Player control dock' })
     expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
-    const guidance = within(dock).getByText('Select a hex')
-    expect(guidance.querySelector('[data-icon="hex"]')).toBeInTheDocument()
-    expect(guidance.querySelector('[data-icon="hex-range"]')).toBeNull()
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', {name:'Move'})).toHaveAttribute('aria-pressed','false')
     G.turn = 2
     rerender(frame())
     expect(within(dock).getByRole('button', { name: 'Drop In' })).toBeEnabled()
