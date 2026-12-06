@@ -1044,7 +1044,7 @@ async function main() {
                 await page.getByRole('button',{name:'Continue as Guest',exact:true}).waitFor()
             }, {theme})
         }
-        // Card information must coexist with the original hand in current R1.
+        // Passive inspection preserves hand geometry; active targeting clears board space.
         // Run before unrelated match chrome checks so regressions are reported independently.
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', {width:1440,height:900}],
@@ -1075,12 +1075,47 @@ async function main() {
                 await card.click()
                 await detail.waitFor()
                 assert.equal(await detail.getAttribute('data-selected'),'true')
-                assert.equal(await card.getAttribute('aria-pressed'),'true')
+                await hand.waitFor({state:'detached'})
+                const toggle = page.getByRole('button',{name:'Show cards',exact:true})
+                await toggle.waitFor()
+                assert.equal(await toggle.getAttribute('aria-expanded'),'false')
+                const disclosure = detail.getByRole('button',{name:'Details',exact:true})
+                const close = detail.getByRole('button',{name:'Deselect card'})
+                assert.equal(await disclosure.getAttribute('aria-expanded'),'false')
+                await page.mouse.move(0,0)
+                const geometry = await detail.evaluate(el => {
+                    const button = el.querySelector('.r1-card-target-disclosure')
+                    const close = el.querySelector('.r1-inspection-close')
+                    const art = el.querySelector('.r1-inspection-art')
+                    const rect = node => { const {left,right,top,bottom,width,height} = node.getBoundingClientRect(); return {left,right,top,bottom,width,height} }
+                    return {panel:rect(el), button:rect(button), close:rect(close), art:rect(art),
+                        background:getComputedStyle(button).backgroundColor, ink:getComputedStyle(button).color,
+                        closeInk:getComputedStyle(close).color, wood:getComputedStyle(el).backgroundImage}
+                })
+                assert.equal(geometry.background,'rgba(0, 0, 0, 0)')
+                assert.equal(geometry.ink,'rgb(6, 67, 75)')
+                assert.equal(geometry.closeInk,geometry.ink)
+                assert.match(geometry.wood,/surfboard-wood-material/)
+                assert.equal(geometry.close.width,44)
+                assert.equal(geometry.close.height,44)
+                assert.ok(geometry.button.left >= geometry.art.right-1 && geometry.button.right <= geometry.close.left+1,'Target row controls must not overlap')
+                assert.ok(Math.abs((geometry.close.top+geometry.close.bottom)/2-(geometry.panel.top+geometry.panel.bottom)/2)<=2,'Close aligns to the row center')
+                assert.ok(geometry.panel.right-geometry.close.right<=12,'Close is at the trailing edge')
+                assert.ok(geometry.panel.left>=0 && geometry.panel.right<=viewport.width+1,'Target prompt fits the viewport')
+                await page.screenshot({path: path.join(output, 'compact-card-targeting-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
+                await disclosure.click()
+                assert.equal(await disclosure.getAttribute('aria-expanded'),'true')
+                await detail.getByLabel('Choose target hex by number').waitFor()
+                assert.equal(await hand.count(),0)
+                await disclosure.click()
+                assert.equal(await disclosure.getAttribute('aria-expanded'),'false')
+                await toggle.click()
                 assert.equal(await cards.count(),count)
-                assert.ok(await card.isVisible())
-                await page.getByRole('button',{name:'Hide cards',exact:true}).waitFor()
-                await page.screenshot({path: path.join(output, 'stable-card-inspection-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
-                await detail.getByRole('button',{name:'Deselect card'}).click()
+                assert.equal(await card.getAttribute('aria-pressed'),'true')
+                await page.getByRole('button',{name:'Hide cards',exact:true}).click()
+                await hand.waitFor({state:'detached'})
+                assert.equal(await detail.getAttribute('data-selected'),'true')
+                await close.click()
                 await detail.waitFor({state:'detached'})
                 assert.equal(await cards.count(),count)
                 assert.equal(await card.getAttribute('aria-pressed'),'false')
@@ -3040,8 +3075,12 @@ async function main() {
                             const detail = board.getByLabel('Card information')
                             await detail.waitFor()
                             assert.equal(await detail.getAttribute('data-selected'),'true')
-                            assert.equal(await cards.count(),count)
-                            assert.ok(await hand.locator('button[aria-pressed="true"]').isVisible())
+                            if (await detail.getAttribute('data-targeting') === 'true') {
+                                await hand.waitFor({state:'detached'})
+                            } else {
+                                assert.equal(await cards.count(),count)
+                                assert.ok(await hand.locator('button[aria-pressed="true"]').isVisible())
+                            }
                             await detail.getByRole('button',{name:'Deselect card'}).click()
                             await detail.waitFor({state:'detached'})
                             assert.equal(await cards.count(),count)

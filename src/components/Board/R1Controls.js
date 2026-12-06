@@ -410,8 +410,7 @@ export default function R1Controls({
         result: hasDice && dismissedDice !== diceKey && (showFullDice || hasOperationalResult),
         cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
     }) : null
-    // Card selection belongs to the hand disclosure; only other selections
-    // (notably Drop In) replace it with a different contextual panel.
+    // Keep card information mounted independently of temporary hand visibility.
     const cardSelectionPanel = surfboard && panel === 'selection' && !!selectedCard
     const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
     const reopenAvailable = canReopenDice(
@@ -461,7 +460,7 @@ export default function R1Controls({
     const [cardHandOverrideKey, setCardHandOverrideKey] = useState(null)
     const cardHandSuppressed = targetedCardKey !== null && cardHandOverrideKey !== targetedCardKey
     const handVisible = surfboard
-        ? !humanActionsBlocked && !handHidden && (panel === 'cards' || cardSelectionPanel)
+        ? !humanActionsBlocked && !handHidden && !cardHandSuppressed && (panel === 'cards' || cardSelectionPanel)
         : !handHidden && !handSuppressed && !cardHandSuppressed
     useEffect(() => {
         if (targetedCardKey === null) setCardHandOverrideKey(null)
@@ -609,6 +608,11 @@ export default function R1Controls({
                 inspectCard(null)
                 if (surfboard) {
                     if (rollingDrop || swapChoice) return
+                    if (cardSelectionPanel && targetedCardKey !== null) {
+                        setCardHandOverrideKey(handVisible ? null : targetedCardKey)
+                        if (!handVisible) setHandHidden(false)
+                        return
+                    }
                     if (handVisible) {
                         if (cardSelectionPanel) setSelection(null)
                         setHandHidden(true)
