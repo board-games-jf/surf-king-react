@@ -40,13 +40,9 @@ export default function DiceComparison({ attackDice = [], defenseDice = [], resu
                 </span>)}
             </span>
         })}
-        <span className="r1-result-comparisons sk-dice-column">
-            {renderHeader ? <><span className="r1-result-identity" aria-hidden="true"/>{hasLoss && <span className="r1-result-consequence" aria-hidden="true"/>}</> :
-                <span className="sk-dice-heading" data-has-loss={showLoss} aria-hidden="true"/>}
-            {pairs.map((pair,i) => <span key={i} className="r1-result-die-row sk-dice-row" data-dice-pair={i+1} data-result={pair.result}
-                role="img" aria-label={describe(pair)}>
-                <span className="sk-dice-operator" aria-hidden="true">{pair.result === 'unpaired' ? '' : pair.tied ? '=' : pair.attack > pair.defense ? '>' : '<'}</span>
-            </span>)}
+        <span className="sk-dice-descriptions">
+            {pairs.map((pair,i) => <span key={i} data-dice-pair={i+1} data-result={pair.result}
+                role="img" aria-label={describe(pair)}/>)}
         </span>
     </span>
 }
