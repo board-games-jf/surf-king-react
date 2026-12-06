@@ -2668,6 +2668,8 @@ async function main() {
         }
         for (const [name, edition, theme, viewport] of [
             ['Waiting / hand open', 'dynamic', 'light', { width: 1440, height: 900 }],
+            ['Waiting / hand open', 'fixed', 'dark', { width: 780, height: 320 }],
+            ['Waiting / card detail', 'dynamic', 'light', { width: 390, height: 844 }],
             ['Waiting / card detail', 'classic', 'dark', { width: 390, height: 844 }],
             ['Active / hand collapsed (R1)', 'fixed', 'dark', { width: 1440, height: 900 }],
         ]) {
@@ -2682,6 +2684,19 @@ async function main() {
                     const notice = page.locator('.sk-viewer-hand > small')
                     await notice.waitFor()
                     const noticeBox = await notice.boundingBox()
+                    const coloredFaces = page.locator('.sk-viewer-hand .sk-readonly-card[data-card-tone]')
+                    assert.ok(await coloredFaces.count() > 0)
+                    const invalidPaint = await coloredFaces.evaluateAll(cards => cards.flatMap(card => {
+                        const family = card.querySelector('.sk-card-family')
+                        const title = card.querySelector(':scope > strong')
+                        const css = getComputedStyle(card)
+                        const valid = family && title && css.backgroundColor === getComputedStyle(family).backgroundColor &&
+                            css.backgroundImage.includes('linear-gradient') &&
+                            css.borderTopColor === 'rgb(255, 243, 220)' &&
+                            getComputedStyle(title).backgroundImage.includes('data:image/svg+xml')
+                        return valid ? [] : [{name:title?.textContent,tone:card.dataset.cardTone,background:css.backgroundColor}]
+                    }))
+                    assert.deepEqual(invalidPaint, [], 'Waiting and inspected cards retain their family-colored base and ivory title ribbon')
                     const cardsBox = await page.locator('.sk-viewer-hand-cards').boundingBox()
                     assert.ok(noticeBox && cardsBox && noticeBox.y + noticeBox.height <= cardsBox.y + 1,
                         'Waiting notice belongs above the cards, not between cards and inventory')

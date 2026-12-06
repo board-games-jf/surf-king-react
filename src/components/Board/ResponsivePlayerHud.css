@@ -423,8 +423,11 @@
 }
 .sk-hand-card-information > div {min-width:0;}
 .sk-hand-card-information > button {flex:0 0 auto;}
-.surf-match .sk-viewer-hand .sk-readonly-card {
-    cursor:pointer;padding:3px;background:#f9f2e5;border:2px solid var(--r1-card-accent);
+.surf-match .sk-viewer-hand .sk-readonly-card {cursor:pointer;}
+/* Current categorized cards take their complete face from R1Hud, like the active hand.
+   Keep the old paint only for Legacy and uncategorized faces. */
+.surf-match .sk-viewer-hand .sk-readonly-card:not(:where(.sk-next [data-card-tone], .sk-next-match [data-card-tone])) {
+    padding:3px;background:#f9f2e5;border:2px solid var(--r1-card-accent);
 }
 
 .sk-hand-card-information {background:var(--hud-glass,#103640f5);border-color:var(--hud-edge,#80b9b0);}
