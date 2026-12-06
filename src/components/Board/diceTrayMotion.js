@@ -13,12 +13,18 @@ export const CONFRONT_MS = 1500
 export function confrontationPose(pose, { side, index, pairCount, outcome, progress }) {
     if (!pairCount || index >= pairCount || ['unpaired','unknown'].includes(outcome)) return pose
     const t = clamp((progress - .18 - index * .68 / pairCount) / (.68 / pairCount))
-    if (t <= 0 || t >= 1) return pose
-    const approach = t < .45 ? (t / .45) ** 2 : 1 - clamp((t - .45) / .55)
+    if (t <= 0) return pose
+    // Each pair gets its own resting lane; unmatched dice retain the throw pose.
+    const lane = (index - (pairCount - 1) / 2) * (4 * pose.half + 26)
+    const impactX = lane + side * pose.half * 1.12
     const lost = side < 0 ? outcome === 'loss' : outcome === 'win'
-    const recoil = lost && t > .45 ? Math.sin(Math.PI * clamp((t - .45) / .55)) : 0
-    return { ...pose, x: lerp(pose.x, side * pose.half * 1.12, approach) + side * recoil * 20,
-        z: lerp(pose.z, -100, approach), h: pose.h + 9 * recoil }
+    const finalX = lane + side * (pose.half * 1.38 + (lost ? 4 : 0))
+    const approach = Math.min(1, (t / .45) ** 2)
+    const settle = clamp((t - .45) / .55)
+    const ease = 1 - (1 - settle) ** 3
+    const recoil = Math.sin(Math.PI * settle) * (1 - settle)
+    return { ...pose, x: lerp(lerp(pose.x, impactX, approach), finalX, ease) + side * recoil * (lost ? 20 : 6),
+        z: lerp(pose.z, -100, approach), h: pose.h + (lost ? 9 : 2) * recoil }
 }
 export const DICE_FACES = [
     { normal: [0,1,0], u: [1,0,0], v: [0,0,1], pips: 1 },
