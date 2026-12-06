@@ -55,10 +55,10 @@ test('multiple settled pairs occupy distinct lanes and retain their recorded fac
     for (const pairCount of [2,3,4]) {
         const pairs = Array.from({length:pairCount},(_,index) => [-1,1].map(side => {
             const pose = sampleTableDie({side,index,count:pairCount,many:pairCount>2,value:4,classic:false,rolling:false,progress:1})
-            const result = confrontationPose(pose,{side,index,pairCount,outcome:'win',progress:1})
+            const result = confrontationPose(pose,{side,index,pairCount,outcome:index%2 ? 'loss' : 'win',progress:1})
             expect(result.angles).toEqual(pose.angles)
             return result
         }))
-        for (let i=1;i<pairs.length;i++) expect(pairs[i][0].x-pairs[i-1][1].x).toBeGreaterThan(2*pairs[i][0].half)
+        for (let i=1;i<pairs.length;i++) expect(pairs[i][0].x-pairs[i-1][1].x).toBeGreaterThan(3*pairs[i][0].half)
     }
 })
