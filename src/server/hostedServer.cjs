@@ -4,6 +4,7 @@ const fs = require('node:fs/promises')
 const { createReadStream } = require('node:fs')
 const { pipeline } = require('node:stream/promises')
 const { createPrivateRoomGateway } = require('./privateRoomGateway.cjs')
+const { isHostedRoot } = require('../auth/hostedOrigin.cjs')
 
 const MIME = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -21,7 +22,7 @@ const invalid = () => { throw new Error('Invalid hosted room configuration') }
 function hostedConfig(env) {
     if (env.SURF_KING_HOSTED_ROOMS !== 'true') return null
     const base = env.REACT_APP_ONLINE_AUTH_REDIRECT_URL || ''
-    if (!/^https:\/\/[a-z0-9][a-z0-9-]*\.onrender\.com\/$/.test(base) ||
+    if (!isHostedRoot(base) ||
         env.SURF_KING_ONLINE_STORAGE !== 'postgres' ||
         env.REACT_APP_ONLINE_ROOMS_HOSTED !== 'true' ||
         env.REACT_APP_ONLINE_AUTH_ENABLED !== 'true' ||
