@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createBirdFlight, birdFlightPath } from './birdFlight.mjs'
+import { advanceScene, sunAt, tideAt, shoreAt, themeMix, WAVE_PERIOD, TIDE_AMPLITUDE, drawBeach } from '../../../src/components/CoastalHome/beachScene.mjs'
 
 const rng = seed => () => {
     seed = (Math.imul(seed,1664525) + 1013904223) >>> 0
@@ -44,4 +45,52 @@ test('new routes vary and wait offscreen before beginning', () => {
     assert.ok(flights.some(f=>f.direction===1) && flights.some(f=>f.direction===-1))
     assert.ok(flights.every(f=>f.delay>=8 && f.delay<=22))
     assert.ok(new Set(flights.map(f=>birdFlightPath(f.segments,1440,900))).size===50)
+})
+
+test('approved solar endpoints, slow waves and bounded shoreline', () => {
+    assert.deepEqual(sunAt(themeMix('light')), {x:1080,y:170,radius:72})
+    assert.deepEqual(sunAt(themeMix('dark')), {x:810,y:342,radius:52})
+    assert.deepEqual(sunAt(.5), {x:945,y:256,radius:62})
+    assert.equal(WAVE_PERIOD,23)
+    assert.equal(TIDE_AMPLITUDE,7)
+    for(let i=0;i<1000;i++) assert.ok(Math.abs(tideAt(i))<=7)
+    for(let x=0;x<=1440;x+=12) assert.ok(shoreAt(x)>=663 && shoreAt(x)<=717)
+})
+test('theme interpolation preserves the clock; pause and reduced motion freeze water', () => {
+    const start={time:3,mix:0}
+    const moving=advanceScene(start,.033,1)
+    assert.ok(moving.mix>0 && moving.mix<1)
+    assert.ok(moving.time>start.time)
+    const paused=advanceScene(moving,5,0,true)
+    assert.deepEqual(paused,{time:moving.time,mix:0})
+    const resumed=advanceScene(paused,60,1)
+    assert.ok(resumed.time-paused.time<=.051)
+    let scene=resumed
+    for(let i=0;i<180;i++) scene=advanceScene(scene,1/30,1)
+    assert.equal(scene.mix,1)
+})
+test('renderer emits finite geometry and a circular sun across supported viewports', () => {
+    const previous=globalThis.Path2D
+    globalThis.Path2D=class {
+        constructor(path){assert.ok(!/NaN|Infinity|undefined/.test(path))}
+    }
+    try {
+        for(const [width,height] of [[320,568],[780,320],[1440,900],[1920,1080]]) {
+            for(const mix of [0,.5,1]){
+                const arcs=[]
+                const gradient={addColorStop:(offset,color)=>{assert.ok(offset>=0 && offset<=1);assert.ok(color)}}
+                const context=new Proxy({}, {get(target,key){
+                    if(key==='createLinearGradient'||key==='createRadialGradient')return (...args)=>{assert.ok(args.every(Number.isFinite));return gradient}
+                    if(key==='arc')return (...args)=>{assert.ok(args.every(Number.isFinite));arcs.push(args)}
+                    return target[key] || (()=>{})
+                }})
+                drawBeach(context,width,height,3,mix)
+                const sun=sunAt(mix)
+                assert.equal(arcs.length,1)
+                assert.ok(Math.abs(arcs[0][0]-sun.x*width/1440)<1e-8)
+                assert.ok(Math.abs(arcs[0][1]-sun.y*height/900)<1e-8)
+                assert.ok(Math.abs(arcs[0][2]-sun.radius*Math.min(width/1440,height/900))<1e-8)
+            }
+        }
+    } finally {globalThis.Path2D=previous}
 })
