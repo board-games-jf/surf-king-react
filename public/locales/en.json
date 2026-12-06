@@ -160,6 +160,8 @@
     "ui.hud.attackBlocked.selection": "Close the selected card first.",
     "ui.hud.attackBlocked.range": "No opponent within {n} hexes.",
     "ui.hud.diceResult": "Dice result",
+    "ui.hud.positionKept": "Position kept",
+    "ui.hud.positionsSwapped": "Positions swapped",
     "ui.hud.chooseOpponent": "Choose an opponent",
     "ui.hud.closeDiceResult": "Close dice result",
     "ui.hud.endTurn": "End turn",

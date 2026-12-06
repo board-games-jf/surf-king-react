@@ -75,7 +75,7 @@ export function projectR1Gameplay(state, seat) {
         deckCount: G.deck.length, discardedCards: G.discardedCards.map(publicCard),
         pendingSwap: pick(G.pendingSwap, ['targetPlayerId', 'resumeMove']),
         atkDices: G.atkDices.slice(), defDices: G.defDices.slice(),
-        dropResult: pick(G.dropResult, ['id', 'attackerId', 'defenderId', 'attackerLoss', 'defenderLoss']),
+        dropResult: pick(G.dropResult, ['id', 'attackerId', 'defenderId', 'attackerLoss', 'defenderLoss', 'conquestOutcome']),
         cardVisualEvent: pick(G.cardVisualEvent, ['id', 'name', 'playerId', 'origin', 'to', 'targetId',
             'targetOrigin', 'amount', 'round', 'turnSlot', 'discarded']),
         combatVisualEvent: combat(G.combatVisualEvent),

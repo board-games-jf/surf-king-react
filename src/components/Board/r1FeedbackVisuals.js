@@ -23,6 +23,7 @@ export function FeedbackIcon({ kind }) {
         </g>,
         hex: <path data-icon="hex" d="m12 2 9 5v10l-9 5-9-5V7z"/>,
         move: doubleChevron,
+        swap: <path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/>,
         endTurn: doubleChevron,
         shield: <path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/>,
         dropInShield: <><path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="M7 13q3-5 5-1t5 0"/></>,

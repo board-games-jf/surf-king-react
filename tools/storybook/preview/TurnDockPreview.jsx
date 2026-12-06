@@ -13,7 +13,7 @@ const cardNames = ['Amulet', 'Energy x2', 'Island', 'Stone', 'Lifeguard float']
 
 // Visual fixture only: use real card definitions and the actual production HUD.
 // Board commands are deliberately inert; use Gameplay/Match for playable states.
-export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, conquest = false, recovery = false, initialHandOpen, initialInspectionIndex, movePhase, commandState, isolated = false }) {
+export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, conquest = false, conquestOutcome, recovery = false, initialHandOpen, initialInspectionIndex, movePhase, commandState, isolated = false }) {
     const { G, ctx, viewer } = useMemo(() => {
         const { G: initial, ctx } = initialState(edition, 4)
         const viewer = waiting ? (Number(ctx.currentPlayer) + 1) % 4 : Number(ctx.currentPlayer)
@@ -26,14 +26,18 @@ export default function TurnDockPreview({ edition, energy, cardCount, waiting, p
                 ...(conquest ? { [defender]: { ...initial.players[defender], energy: 0 } } : {}) },
                 ...(recovery ? { currentMove: 'recover' } : {}),
                 ...(movePhase ? { currentMove: movePhase, turn: 2 } : {}),
-                ...(conquest ? { turn: 2, currentMove: 'swap_choice', pendingSwap: { targetPlayerId: defender, resumeMove: 'use_card' },
-                    atkDices: [6], defDices: [3], dropResult: { id: 1, attackerId: Number(ctx.currentPlayer), defenderId: defender,
-                        attackerLoss: 0, defenderLoss: 1 } } : {}),
+                ...(conquest ? { turn: 2,
+                    currentMove: conquestOutcome === 'swapped' ? 'swap_card' : conquestOutcome === 'kept' ? 'use_card' : 'swap_choice',
+                    moved: conquestOutcome === 'swapped',
+                    pendingSwap: conquestOutcome ? null : { targetPlayerId: defender, resumeMove: 'use_card' },
+                    atkDices: conquestOutcome ? [4,1] : [6], defDices: conquestOutcome ? [1] : [3],
+                    dropResult: { id: 1, attackerId: Number(ctx.currentPlayer), defenderId: defender,
+                        attackerLoss: 0, defenderLoss: 1, ...(conquestOutcome ? { conquestOutcome } : {}) } } : {}),
                 ...(postMovement ? { turn: 2, currentMove: 'swap_attack', moved: true,
                     atkDices: [4], defDices: [2], dropResult: { id: 1, attackerId: Number(ctx.currentPlayer),
                         defenderId: (Number(ctx.currentPlayer) + 1) % 4, attackerLoss: 0, defenderLoss: 1 } } : {}) },
         }
-    }, [edition, energy, cardCount, waiting, postMovement, conquest, recovery, movePhase])
+    }, [edition, energy, cardCount, waiting, postMovement, conquest, conquestOutcome, recovery, movePhase])
     const [selection, setSelection] = useState(() => commandState === 'attack' ? { kind: 'drop', diceCount: 1 } : null)
     return <div className={'r1-local-history-game' + (isolated ? ' sk-isolated-surfboard-preview' : '')}>
         <div className={'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>
