@@ -341,7 +341,8 @@ async function main() {
             assert.equal(await attack.getAttribute('aria-pressed'), 'true')
             assert.equal(await dice.getAttribute('aria-expanded'), 'false')
             assert.ok(await dice.isEnabled())
-            assert.ok(await finish.isDisabled())
+            assert.ok(await finish.isEnabled())
+            assert.ok(await dock.getByRole('button',{name:'Show cards'}).isEnabled())
             assert.equal(await result.count(), 0)
             const filters = await dice.evaluate(el => [el, el.querySelector('.sk-surfboard-die'), el.closest('.sk-surfboard-core').querySelector('[data-command="dice"]')].filter(Boolean).map(node => getComputedStyle(node).filter))
             assert.ok(filters.every(filter => !filter.includes('grayscale(1)')), 'Available Dice remains colored')
@@ -359,6 +360,12 @@ async function main() {
             await result.waitFor({state:'detached'})
             assert.equal(await dice.getAttribute('aria-expanded'), 'false')
             assert.equal(await opponent.count(), 0)
+            await attack.click()
+            await opponent.waitFor()
+            await finish.click()
+            await opponent.waitFor({state:'detached'})
+            assert.equal(await attack.getAttribute('aria-pressed'),'false')
+            assert.ok(await finish.isEnabled())
         }, {edition, theme})
         // Conquest keeps the existing Dice command in the deck, never in the decision header.
         for (const [edition, theme, viewport] of [
