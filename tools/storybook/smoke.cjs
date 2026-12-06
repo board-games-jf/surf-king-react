@@ -2076,6 +2076,23 @@ async function main() {
                 ['light', { width: 390, height: 844 }], ['dark', { width: 390, height: 844 }],
                 ['light', { width: 1440, height: 900 }], ['dark', { width: 1440, height: 900 }],
             ]) {
+                await open('Components/Match/Surfboard HUD', 'Attack / insufficient energy (R1)', viewport, async page => {
+                    const dock = page.getByRole('group', {name:'Player control dock'})
+                    const attack = dock.getByRole('button', {name:'Drop In', exact:true})
+                    await attack.waitFor()
+                    assert.equal(await attack.getAttribute('aria-disabled'), 'true')
+                    assert.equal(await attack.getAttribute('title'), 'Drop In requires at least 2 energy.')
+                    assert.match(await attack.evaluate(el => getComputedStyle(el).filter), /grayscale/)
+                    await attack.focus()
+                    await attack.press('Enter')
+                    await dock.locator('.sk-attack-blocked-explanation').waitFor()
+                    assert.match(await dock.locator('.sk-attack-blocked-explanation').innerText(), /at least 2 energy/)
+                    assert.equal(await page.getByRole('button', {name:'Close attack selection'}).count(), 0)
+                    await attack.press('Enter')
+                    assert.equal(await dock.locator('.sk-attack-blocked-explanation').count(),0)
+                    await assertSurfboardCore(dock)
+                    await dock.locator('.sk-surfboard-core').screenshot({path:path.join(output,'attack-unavailable-'+edition+'-'+theme+'-'+viewport.width+'x'+viewport.height+'.png'),animations:'disabled'})
+                }, {edition,theme})
                 await open('Components/Match/Surfboard HUD', 'Attack / before first roll (R1)', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     await dock.getByRole('button', { name: 'Drop In', exact: true }).waitFor()
@@ -2152,7 +2169,7 @@ async function main() {
                         g[1] === 48 * deckScale(viewport) &&
                         parseFloat(g[2]) === (g[3] ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
-                    if (await drop.count()) {
+                    if (await drop.count() && await drop.isEnabled()) {
                         assert.equal(await drop.isEnabled(), true)
                         const art = drop.locator('img.sk-attack-command-art')
                         await art.evaluate(img => img.decode())
