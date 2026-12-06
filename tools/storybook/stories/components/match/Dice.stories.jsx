@@ -1,5 +1,6 @@
 import React from 'react'
 import DiceTray from '../../../../../src/components/Board/DiceTray'
+import DiceComparison from '../../../../../src/components/Board/DiceComparison'
 import { DICE_ROLL_MS } from '../../../../../src/game/actionPresentationTiming'
 import SurfboardDiceIcon from '../../../../../src/components/Board/SurfboardDiceIcon'
 import CoastalGameSurface from '../../../preview/CoastalGameSurface'
@@ -38,3 +39,22 @@ function ContinuousThrow() {
     </div></CoastalGameSurface>
 }
 export const ThrowToConfrontation={render:()=> <ContinuousThrow/>}
+
+function StaticDice({attackDice,defenseDice,result,density='compact'}) {
+    return <CoastalGameSurface><div className="surf-match" style={{padding:24,width:'100%',maxWidth:density==='compact'?300:420,boxSizing:'border-box'}}>
+        <DiceComparison attackDice={attackDice} defenseDice={defenseDice} result={result} attackerId={0} defenderId={2} density={density}/>
+    </div></CoastalGameSurface>
+}
+const paired = (attackDice,defenseDice,attackerLoss,defenderLoss,density='compact') => ({
+    render:StaticDice,args:{attackDice,defenseDice,result:{attackerLoss,defenderLoss},density}
+})
+export const ResultOneByOne = paired([4],[2],0,1)
+export const ResultTwoByOne = paired([6,1],[4],0,1)
+export const ResultOneByTwo = paired([4],[5,1],1,0)
+export const ResultMixed = paired([6,2],[5,3],1,1,'full')
+export const ResultMixedCompact = paired([6,2],[5,3],1,1)
+export const ResultDoubleWin = paired([6,5],[4,2],0,2)
+export const ResultDefenderTie = paired([5,3],[5,3],2,0)
+export const ResultHistoricalTie = paired([5,3],[5,3],0,0)
+export const ResultClassic = paired([5,3,1,0],[4,3,2,0],3,1)
+export const ResultUnknown = {render:StaticDice,args:{attackDice:[5,3],defenseDice:[5,2],result:null}}

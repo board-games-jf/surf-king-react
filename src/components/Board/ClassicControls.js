@@ -14,6 +14,7 @@ import R1Card from './R1Card'
 import HandCardInformation, { useHandCardInspection } from './HandCardInformation'
 import { FeedbackIcon } from './r1FeedbackVisuals'
 import SurfboardDiceIcon from './SurfboardDiceIcon'
+import DiceComparison from './DiceComparison'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
@@ -54,7 +55,16 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
                             Discard {G.discardedCards.length}
                         </button>
                     </span>
-    const dice = !rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice"><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</div>
+    const combat = G.combatVisualEvent
+    // Classic snapshots predating public combat events keep neutral faces, including zero.
+    const recorded = combat && ['attackerDice','defenderDice'].every((key,i) => Array.isArray(combat[key]) &&
+        combat[key].join(',') === (i === 0 ? G.atkDices : G.defDices)?.join(',')) ? combat : null
+    const dice = !rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice">
+        {surfboard ? <><span className="r1-sr-only">{intl.get('ui.visual.attacker').d('Attacker')} {G.atkDices.join(' · ')} / {intl.get('ui.visual.defender').d('Defender')} {G.defDices.join(' · ')}</span>
+            <DiceComparison attackDice={G.atkDices} defenseDice={G.defDices} result={recorded}
+                attackerId={recorded?.attackerId} defenderId={recorded?.defenderId} density="full"/></> :
+            <><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</>}
+    </div>
     const diceLabel = intl.get('ui.hud.diceResult').d('Dice result')
     const skipLabel = surfboard ? intl.get('ui.hud.skip').d('Skip') : 'Skip'
     const diceDetail = panel === 'result' && <div className="sk-classic-dice-result">

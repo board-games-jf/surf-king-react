@@ -1,6 +1,7 @@
 import { hexNumber } from '../map/layout/hexNumber'
 import { collectR1CycloneRoutes } from './terrainPresentation'
 import { normalizeHistoryArgs, isClassicState } from './editionPresentation'
+import { isPublicFallen } from './combatPresentation'
 
 const names = {
     quickManeuver: 'Move',
@@ -107,7 +108,7 @@ export function describeCommittedAction(state, previous, move, player, rawArgs) 
     } else if (move === 'dropIn') {
         const classic = isClassicState(previous?.G, previous?.ctx)
         const combat = state.G?.combatVisualEvent
-        const freshCombat = combat && combat.id > (previous?.G?.combatVisualEvent?.id ?? 0) &&
+        const freshCombat = previous?.G && combat && Number.isInteger(combat.id) && combat.id > (previous.G.combatVisualEvent?.id ?? 0) &&
             String(combat.attackerId) === String(player) ? combat : null
         const result = freshCombat || state.G?.dropResult
         const target = result?.defenderId ?? args[2]
@@ -124,6 +125,30 @@ export function describeCommittedAction(state, previous, move, player, rawArgs) 
             else {
                 if (result.attackerLoss > 0) details.push({ kind: 'energy', delta: -result.attackerLoss, subject: 'own' })
                 if (result.defenderLoss > 0) details.push({ kind: 'energy', delta: -result.defenderLoss, subject: 'target' })
+            }
+        }
+        // Public combat events contain the ordered faces before any terrain effect.
+        // Old local R1 snapshots can supply faces only for a demonstrably new roll.
+        const oldRoll = !classic && previous?.G && result === state.G?.dropResult &&
+            Number.isInteger(result?.id) && result.id > (previous.G.dropResult?.id ?? 0) &&
+            String(result.attackerId) === String(player) ? result : null
+        const recorded = freshCombat || oldRoll
+        const attack = freshCombat ? freshCombat.attackerDice : oldRoll ? state.G.atkDices : null
+        const defense = freshCombat ? freshCombat.defenderDice : oldRoll ? state.G.defDices : null
+        const validDice = values => Array.isArray(values) && values.length > 0 &&
+            values.length <= (classic ? 4 : 2) && values.every((n,i) => Number.isInteger(n) &&
+                n >= (classic ? 0 : 1) && n <= (classic ? 5 : 6) && (!i || values[i-1] >= n))
+        if (recorded && validDice(attack) && validDice(defense)) {
+            const losses = [recorded.attackerLoss, recorded.defenderLoss]
+            details.push({kind:'dice', attack:attack.slice(), defense:defense.slice(),
+                ...(losses.every(n => Number.isInteger(n) && n >= 0 && n <= Math.min(attack.length, defense.length))
+                    ? {attackerLoss:losses[0], defenderLoss:losses[1]} : {})})
+        }
+        if (recorded && previous?.G?.players && state.G?.players) {
+            for (const id of [recorded.attackerId, recorded.defenderId]) {
+                const before = previous.G.players[id], after = state.G.players[id]
+                if (before && after && !isPublicFallen(before, previous.G.turn) && isPublicFallen(after, state.G.turn))
+                    details.push({kind:'fall', playerId:playerId(id), text:'Fell off the board'})
             }
         }
     } else if (move === 'resolveSwap') {

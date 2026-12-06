@@ -1,7 +1,7 @@
 import React from 'react'
 import PlayerIcon from '../Board/PlayerIcon'
 import R1Card from '../Board/R1Card'
-import DiceFace from '../Board/DiceFace'
+import DiceComparison from '../Board/DiceComparison'
 import { useSurfboardHud } from '../Board/PlayerControlDock'
 import { FeedbackIcon, HexBadge, EffectChip, VisualFact, visualText } from '../Board/r1FeedbackVisuals'
 import { resolveCardArt, cardTone, terrainArt } from '../Board/r1CardArt'
@@ -18,7 +18,7 @@ const moveVisual = {
     pass: { icon: 'clock', tone: 'neutral' },
 }
 
-function HistoryDetail({ detail, activeCellIds, visual }) {
+function HistoryDetail({ detail, activeCellIds, visual, attackerId, defenderId }) {
     if (detail.kind === 'player') return (
         <span className="r1-history-detail"><FeedbackIcon kind="target" />
             <PlayerIcon playerId={detail.playerId} variant="r1-history-target" />
@@ -37,9 +37,8 @@ function HistoryDetail({ detail, activeCellIds, visual }) {
             {['own','target'].includes(detail.subject) ? ' · ' + visualText(detail.subject) : detail.subject ? ' · ' + detail.subject : ''}
         </VisualFact>
     )
-    if (visual && detail.kind === 'dice') return <span className="sk-example-dice" aria-label={visualText('attacker')+' '+detail.attack.join(', ')+' / '+visualText('defender')+' '+detail.defense.join(', ')}>
-        {detail.attack.map((value,i)=><DiceFace key={'a'+i} value={value}/>)}<FeedbackIcon kind="balanced"/>{detail.defense.map((value,i)=><DiceFace key={'d'+i} value={value}/>)}
-    </span>
+    if (visual && detail.kind === 'dice') return <DiceComparison attackDice={detail.attack} defenseDice={detail.defense}
+        result={detail} attackerId={attackerId} defenderId={defenderId}/>
     if (detail.kind === 'energy') return (
         <EffectChip kind="energy" tone={detail.delta < 0 ? 'bad' : 'good'}>
             {(detail.delta < 0 ? '−' : '+') + Math.abs(detail.delta)}{detail.subject ? ' ' + detail.subject : ''}
@@ -70,6 +69,7 @@ export function HistoryAction({ action, round, revision, activeCellIds }) {
     const hasArtwork = Boolean(resolveCardArt(action.cardName))
     const effects = action.details.filter(detail => ['terrain', 'fall'].includes(detail.kind))
     const details = action.details.filter(detail => !['terrain', 'fall'].includes(detail.kind))
+    const defenderId = details.find(detail => detail.kind === 'player')?.playerId
     return (
         <span className="r1-history-entry" data-tone={tone} aria-hidden="true">
             <span className="r1-history-identity">
@@ -84,12 +84,12 @@ export function HistoryAction({ action, round, revision, activeCellIds }) {
                     {action.cardName || action.label}
                 </strong>
                 {details.length > 0 && <span className="r1-history-details">
-                    {details.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} visual={visualFirst} />)}
+                    {details.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} visual={visualFirst} attackerId={action.playerId} defenderId={defenderId} />)}
                 </span>}
             </span>
             {hasArtwork && <R1Card name={action.cardName} variant="thumbnail" className="r1-history-card-art" />}
             {effects.length > 0 && <span className="r1-history-terrain-list">
-                {effects.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} visual={visualFirst} />)}
+                {effects.map((detail, i) => <HistoryDetail key={i} detail={detail} activeCellIds={activeCellIds} visual={visualFirst} attackerId={action.playerId} defenderId={defenderId} />)}
             </span>}
         </span>
     )

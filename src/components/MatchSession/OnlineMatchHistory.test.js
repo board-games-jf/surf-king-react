@@ -1,6 +1,7 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import OnlineMatchHistory, { mergeHistoryPage } from './OnlineMatchHistory'
+import { SurfboardHudContext } from '../Board/PlayerControlDock'
 
 const event = revision => ({ revision, seat: 0, type: 'pass', round: 1 })
 const page = (events, nextBeforeRevision, revision = events.at(-1)?.revision ?? 0) => ({ matchId: 'match', revision, events, nextBeforeRevision })
@@ -77,4 +78,14 @@ test('expanded history keeps loaded rows and is read-only, Escape restores the c
     expect(modal).not.toHaveAttribute('aria-modal')
     expect(row).toBeInTheDocument()
     expect(loadPage).toHaveBeenCalledTimes(1)
+})
+
+test('online recorded and older dice outcomes share history without inventing lost data', async () => {
+    const base={revision:1,seat:0,type:'dropIn',round:2,details:[{kind:'player',playerId:1},{kind:'dice',attack:[6,2],defense:[5,3]}]}
+    const current={...base,revision:2,details:[base.details[0],{...base.details[1],attackerLoss:1,defenderLoss:1}]}
+    const props={matchId:'match',revision:2,connected:true,loadPage:async()=>page([base,current],null),open:true,onOpenChange:jest.fn()}
+    const {container}=render(<SurfboardHudContext.Provider value={true}><OnlineMatchHistory {...props}/></SurfboardHudContext.Provider>)
+    await waitFor(()=>expect(container.querySelectorAll('.sk-dice-comparison')).toHaveLength(2))
+    expect(container.querySelectorAll('.sk-dice-mark[data-outcome="win"]')).toHaveLength(2)
+    expect(container.querySelectorAll('.r1-die[data-outcome="unknown"]')).toHaveLength(4)
 })
