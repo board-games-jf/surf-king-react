@@ -4156,3 +4156,26 @@ button.sk-card-compact:not(:disabled):hover { box-shadow: 0 0 0 calc(2px * var(-
     width: 100%; border-radius: 0; padding-inline: 12%;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath fill='%23fff3dc' d='M1 15Q4 3 22 2Q50 -1 78 2Q96 3 99 15Q91 9 88 16Q86 22 94 24Q91 29 78 28Q50 30 22 28Q9 29 6 24Q14 22 12 16Q9 9 1 15Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
 }
+
+/* The active target prompt occupies only the space needed by the card and action. */
+.r1-card-context-details:not([hidden]) { display: contents; }
+.r1-card-detail[data-targeting='true'] .r1-card-context-details:not([hidden]) { display: grid; gap: inherit; min-width: 0; }
+.r1-card-context-details[hidden] { display: none; }
+.r1-floating-hud .r1-card-detail[data-targeting='true'] {
+    align-items: flex-start; max-width: 100%; padding: 5px 54px 5px 8px;
+}
+.r1-floating-hud .r1-card-detail[data-targeting='true'][data-expanded='false'] { align-items: center; width: max-content; flex-wrap: nowrap; }
+.r1-floating-hud .r1-card-detail[data-targeting='true'][data-expanded='false'] .r1-inspection-art {
+    width: 32px; height: 32px; align-self: center;
+}
+.r1-card-target-disclosure {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;
+    min-height: 44px; min-width: 0; max-width: 100%; padding: 0;
+    border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    pointer-events: auto;
+}
+.r1-card-target-disclosure:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.r1-card-target-disclosure > strong { overflow-wrap: anywhere; }
+.r1-card-target-prompt { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; font-weight: 750; }
+.r1-card-target-disclosure > .sk-chevron { flex: 0 0 16px; }
+.r1-floating-hud .r1-card-detail[data-targeting='true'][data-expanded='false'] .r1-inspection-close { top: 50%; transform: translateY(-50%); }

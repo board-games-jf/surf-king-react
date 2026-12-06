@@ -762,6 +762,9 @@
         transform: translateX(calc(8px * var(--sk-deck-scale)));
     }
 }
+.sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'],
+.sk-next-match .surf-match .sk-surfboard-message,
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-tray > .sk-attack-blocked-explanation,
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] :is(.sk-surfboard-actions .r1-turn-guidance, .sk-surfboard-tray) > .r1-select-hex {
     display: inline-flex; align-items: center; justify-content: center;
     gap: calc(5px * var(--sk-deck-scale)); min-width: 0; max-width: 100%;
@@ -773,7 +776,7 @@
     background-position: center; background-size: cover; background-repeat: no-repeat;
     border: 1px solid #d5ad68; border-radius: 8px;
     box-shadow: inset 0 1px 0 #fffdf0, 0 1px 2px #06383f55;
-    font-weight: 750; line-height: 1.25;
+    font-weight: 750; line-height: 1.25; white-space: normal;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] :is(.sk-surfboard-actions .r1-turn-guidance, .sk-surfboard-tray) > .r1-select-hex[data-required='true'] {
     color: #60370f; background-color: #ffda91; border-color: #b57a32;
@@ -1597,8 +1600,7 @@
     filter:grayscale(1); cursor:not-allowed; transform:none;
 }
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-tray > .sk-attack-blocked-explanation {
-    max-width:min(220px,100%); background:var(--sk-next-surface); color:var(--sk-next-text); white-space:normal; overflow-wrap:anywhere; text-align:center;
-    padding:5px 8px; border:1px solid var(--sk-next-edge); border-radius:8px;
+    max-width:min(220px,100%); white-space:normal;
 }
 
 /* One real scrollport for the result/decision; keep the surfboard outside it. */
@@ -1620,3 +1622,11 @@
 .sk-match-theme-option {display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-height:44px;}
 .sk-match-theme-option svg {width:18px;height:18px;flex:none;}
 .sk-match-theme-option span {min-width:0;overflow-wrap:anywhere;}
+
+/* Share Select Hex's painted material, but preserve the card disclosure geometry. */
+.sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'] {
+    justify-content: flex-start; text-align: left; padding: 5px 54px 5px 8px;
+    scrollbar-gutter: auto; overflow: visible; flex-wrap: nowrap;
+}
+.sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'] strong { color: inherit; }
+.sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'] .r1-inspection-close { color: inherit; }

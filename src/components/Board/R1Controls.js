@@ -143,6 +143,11 @@ function DropResultDice({ result, players, attackDice, defenseDice, revealFall }
 // One card panel owns the effect, next action, and optional target shortcuts.
 function CardContextPanel({ G, card, feedback, selected, closable, nextAction, canConfirm, onConfirm, targetButtons, playerTargets, onClose }) {
     const visual = useSurfboardHud()
+    const targeting = visual && selected && feedback.playable && !!targetButtons
+    const [expanded, setExpanded] = useState(false)
+    const detailsId = useId()
+    const showDetails = !targeting || expanded
+    const targetPrompt = playerTargets ? intl.get('ui.hud.chooseOpponent').d('Choose an opponent') : intl.get('ui.hud.selectHex').d('Select a hex')
     const compactPlacement = selected && feedback.kind === 'placement'
     const jumpEndsTurn = feedback.kind === 'jump'
     const placementNotes = {
@@ -152,7 +157,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
         Island: 'Stays in place; restores energy on ordinary entry.',
     }
     return (
-        <div className="r1-card-detail r1-glass" data-selected={selected} data-closable={closable} data-visual-layout={visual || undefined} aria-label="Card information" aria-live="polite"
+        <div className="r1-card-detail r1-glass" data-selected={selected} data-closable={closable} data-visual-layout={visual || undefined} data-targeting={targeting || undefined} data-expanded={targeting ? expanded : undefined} aria-label="Card information" aria-live="polite"
             onKeyDown={(event) => {
                 if (closable && event.key === 'Escape') {
                     event.stopPropagation()
@@ -161,13 +166,22 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
             }}>
             <R1Card name={card.Name} variant="thumbnail" className="r1-inspection-art" />
             <div className="r1-inspection-body">
-                <div className="r1-inspection-heading">
+                {targeting ? <button type="button" className="r1-card-target-disclosure" aria-expanded={expanded}
+                    aria-controls={detailsId} aria-describedby={detailsId + '-prompt'} aria-label={visualText('details')} onClick={() => setExpanded(value => !value)}>
+                    <strong>{card.Name}</strong>
+                    <span id={detailsId + '-prompt'} className="r1-card-target-prompt" role="status">
+                        <FeedbackIcon kind={playerTargets ? 'move' : 'hex'}/>
+                        {targetPrompt}{jumpEndsTurn && <> · {visualText('end')}</>}
+                    </span>
+                    <Chevron direction={expanded ? 'up' : 'down'}/>
+                </button> : <div className="r1-inspection-heading">
                     <strong>{card.Name}</strong>
                     <span className="r1-card-availability" data-playable={feedback.playable}
                         role="img" aria-label={visual ? visualText(feedback.playable?'available':'unavailable') : feedback.playable ? 'Available' : 'Unavailable'}>
                         <FeedbackIcon kind={feedback.playable ? 'active' : 'lock'} />
                     </span>
-                </div>
+                </div>}
+                <div id={detailsId} hidden={!showDetails} className="r1-card-context-details">
                 {visual ? <VisualCardExplanation G={G} name={card.Name} description={describeCard(G,card.Name)} energyChange={feedback.energyChange}/> : <>
                     {compactPlacement && <CardEffects name={card.Name} G={G} />}
                     <p className="r1-card-description">
@@ -185,7 +199,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                         {feedback.reason}
                     </span>
                 )}
-                {feedback.playable && (
+                {feedback.playable && !targeting && (
                     <div className="r1-card-guidance">
                         {!visual && ['Energy x2', 'Lifeguard float'].includes(card.Name) && (
                             <span className="r1-card-target-count">Your energy: {feedback.action}</span>
@@ -211,6 +225,7 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                         {targetButtons}
                     </details>
                 ))}
+                </div>
             </div>
             {closable && (
                 <CloseButton className="r1-inspection-close"
@@ -1025,7 +1040,7 @@ export default function R1Controls({
                         {detailCard && feedback && (
                             <CardContextPanel
                                 G={G}
-                                key={detailCard.id}
+                                key={detailCard.id + ':' + (!!selectedCard && !inspectingOther)}
                                 card={detailCard}
                                 feedback={feedback}
                                 selected={!!selectedCard && !inspectingOther}
@@ -1191,7 +1206,7 @@ export default function R1Controls({
                         )}
                     </div>
                 </>}
-                {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
+                {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message" role="status">{G.message}</span>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                     showCardCount={surfboard} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null}
                     finish={surfboard && !humanActionsBlocked ? movementButton || (moveLabel === 'End turn' ? finishButton : null) : null}
