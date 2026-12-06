@@ -1191,7 +1191,7 @@ export default function R1Controls({
                         )}
                     </div>
                 </>}
-                {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message r1-glass" role="status">{G.message}</span>}
+                {surfboard && panel === 'none' && showMatchMessage && <span className="sk-surfboard-message" role="status">{G.message}</span>}
                 <PlayerControlDock G={G} ctx={ctx} controllers={controllers} viewerPlayerId={viewerHand.id}
                     showCardCount={surfboard} compact={surfboard && humanActionsBlocked} inventory={surfboard ? dockInventory : null}
                     finish={surfboard && !humanActionsBlocked ? movementButton || (moveLabel === 'End turn' ? finishButton : null) : null}

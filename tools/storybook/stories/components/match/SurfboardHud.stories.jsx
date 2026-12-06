@@ -7,8 +7,8 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
-    return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase || args.matchMessage ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.matchMessage, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -27,6 +27,7 @@ export default { tags: ['autodocs'],
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
         movePhase: { control: false },
+        matchMessage: { control: false },
         commandState: { control: { type: 'select' }, options: ['ready', 'dice', 'attack'] },
     },
     parameters: { docs: { description: { component:
@@ -98,3 +99,5 @@ export const CommandStateGallery = {
 export const AttackUnavailable = { name:'Attack / insufficient energy (R1)', args:{movePhase:'use_card',energy:1,cardCount:3,initialHandOpen:false} }
 
 export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false}, parameters:{docs:{description:{story:'The settled tabletop result opens the existing detailed comparison automatically, including the legal conquest decision. Close and reopen using the same Dice command; the tray follows the result content, independent of the deck width.'}}} }
+
+export const ContextualAlert = { name: 'Feedback / match alert (R1)', args: { movePhase: 'use_card', initialHandOpen: false, matchMessage: 'Big wave: Player 1 loses 2 energy.' }, parameters: { docs: { description: { story: 'The real transient match message shares the Select Hex material and expires using the normal production timer. Fixed and Dynamic use the same controls.' } } } }

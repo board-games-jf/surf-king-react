@@ -266,6 +266,26 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Contextual alerts reuse the same material as movement guidance.
+        for (const edition of ['dynamic', 'fixed']) {
+            for (const [theme, viewport] of [
+                ['light', {width:390,height:844}], ['dark', {width:780,height:320}],
+                ['light', {width:1440,height:900}], ['dark', {width:1920,height:1080}],
+            ]) await open('Components/Match/Surfboard HUD', 'Feedback / match alert (R1)', viewport, async page => {
+                const notice = page.locator('.sk-surfboard-message')
+                await notice.waitFor()
+                assert.equal(await notice.getAttribute('role'), 'status')
+                assert.match(await notice.innerText(), /Big wave/)
+                const box = await notice.boundingBox()
+                const deck = await page.locator('.sk-surfboard-deck-slot').boundingBox()
+                assert.ok(box && deck && box.x >= -1 && box.x + box.width <= viewport.width + 1)
+                assert.ok(box.y + box.height <= deck.y + 1)
+                await assertThemeText(notice, 'rgb(255, 240, 204)')
+                await assertMovementWood(notice)
+                await notice.screenshot({path:path.join(output,'contextual-alert-'+edition+'-'+theme+'-'+viewport.width+'.png'),animations:'disabled'})
+                await notice.waitFor({state:'detached',timeout:6000})
+            }, {edition,theme})
+        }
         // Review the actual optional movement command and the mutually exclusive targeting panels first.
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', {width:390,height:844}],
@@ -2267,6 +2287,8 @@ async function main() {
                     await attack.press('Enter')
                     await dock.locator('.sk-attack-blocked-explanation').waitFor()
                     assert.match(await dock.locator('.sk-attack-blocked-explanation').innerText(), /at least 2 energy/)
+                    await assertMovementWood(dock.locator('.sk-attack-blocked-explanation'))
+                    await assertThemeText(dock.locator('.sk-attack-blocked-explanation'), 'rgb(255, 240, 204)')
                     assert.equal(await page.getByRole('button', {name:'Close attack selection'}).count(), 0)
                     await attack.press('Enter')
                     assert.equal(await dock.locator('.sk-attack-blocked-explanation').count(),0)
