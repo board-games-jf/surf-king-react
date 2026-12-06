@@ -58,3 +58,12 @@ test('public history retains played Coconut name and excludes hidden card identi
     assert.deepEqual(publicEvent({ revision: 1, seat: 0, type: 'useCard', cardName: 'Coconut', cardId: 67 }, 2),
         { revision: 1, seat: 0, type: 'useCard', cardName: 'Coconut' })
 })
+
+test('recorded combat losses are public bounded integers and never leak nested metadata', () => {
+    const detail={kind:'dice',attack:[6,2],defense:[5,3],attackerLoss:1,defenderLoss:1,secret:'private'}
+    const event=details=>publicEvent({revision:11,seat:0,type:'dropIn',details},2)
+    assert.deepEqual(event([detail]).details,[{kind:'dice',attack:[6,2],defense:[5,3],attackerLoss:1,defenderLoss:1}])
+    for(const bad of [-1,3,'1',null,{}]) {
+        assert.deepEqual(event([{...detail,attackerLoss:bad}]).details,[{kind:'dice',attack:[6,2],defense:[5,3]}])
+    }
+})

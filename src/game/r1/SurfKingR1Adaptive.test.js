@@ -10,7 +10,15 @@ function fixture(n, adaptive = true) {
     return { G: (adaptive ? setupAdaptiveR1 : setupR1)(ctx), ctx }
 }
 function grant(G, name) {
-    G.players[0].cards.push(G.deck.splice(G.deck.findIndex(c => c.Name === name), 1)[0])
+    const index = G.deck.findIndex(c => c.Name === name)
+    if (index >= 0) G.players[0].cards.push(...G.deck.splice(index, 1))
+    else {
+        const owner = Object.values(G.players).find(p => p.cards.some(c => c.Name === name))
+        if (!owner) throw new Error(`Missing fixture card: ${name}`)
+        const heldIndex = owner.cards.findIndex(c => c.Name === name)
+        if (owner === G.players[0]) return heldIndex
+        G.players[0].cards.push(...owner.cards.splice(heldIndex, 1))
+    }
     return G.players[0].cards.length - 1
 }
 test.each([2, 3, 4, 5, 6, 7])('adaptive setup for %i players', n => {
@@ -144,6 +152,7 @@ test('adaptive Surf Current rejects voluntary stop after first step', () => {
     const { G, ctx } = fixture(2)
     const existing = G.players[0].cards.findIndex(card => card.Name === 'Surf Current')
     const i = existing >= 0 ? existing : grant(G, 'Surf Current')
+    expect(G.players[0].cards[i].Name).toBe('Surf Current')
     useR1Card(G, ctx, i)
     r1Maneuver(G, ctx, 8)
     expect(G.currentMove).toBe('current_second')

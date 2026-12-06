@@ -3,7 +3,7 @@ import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { DICE_ROLL_MS } from '../../game/actionPresentationTiming'
 import { TABLE_WIDTH, TABLE_HEIGHT, SETTLE_MS, CONFRONT_MS, sampleTableDie, projectTableDie, confrontationPose } from './diceTrayMotion'
 import './DiceTray.css'
-import { getDicePairs } from './diceCombatPairs'
+import { getDicePairs, dieOutcome } from './diceCombatPairs'
 
 function materialColor(hex, shade, shine = 0) {
     const n = parseInt((hex || '#e5e5e5').slice(1),16)
@@ -67,6 +67,7 @@ function ProjectedDie({ die, color, classic, rolling, shadowId }) {
             </g>)}
         </g>)}
         {!rolling && <text x={valuePoint[0]} y={valuePoint[1]+15} className="sk-table-value">{die.value}</text>}
+        {['win','loss'].includes(die.outcome) && <g transform={'translate('+(valuePoint[0]+23)+' '+(valuePoint[1]-27)+')'}><circle r="10" fill={die.outcome === 'win' ? '#287650' : '#a6433f'} stroke="#fff9ef" strokeWidth="1.5"/><path d={die.outcome === 'win' ? 'M-5 0 L-1 4 L5 -4' : 'M-4 -4 L4 4 M4 -4 L-4 4'} stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/></g>}
         {die.outcome === 'loss' && <text x={valuePoint[0]} y={valuePoint[1]-45} className="sk-table-damage">−1 ⚡</text>}
     </g>
 }
@@ -84,7 +85,7 @@ function DiceAnimation({ model, reduced, cueKey }) {
         const pair = pairs[index]
         const pose = sampleTableDie({side,index,count:dice.length,many,value,classic,rolling,progress:settle})
         const compared = !rolling && hasRecordedLoss && index < pairCount && progress >= .18 + (index + .45) * .68 / pairCount
-        const outcome = compared ? (pair.result === 'tie' ? 'tie' : (side < 0 ? pair.result === 'loss' : pair.result === 'win') ? 'loss' : 'win') : undefined
+        const outcome = compared ? dieOutcome(pair, side < 0) : undefined
         return {id,value,index,side,outcome,pose:rolling ? pose : confrontationPose(pose,{side,index,pairCount,outcome:pair?.result,progress})}
     }))
         .filter(d=>d.pose.visible).sort((a,b)=>a.pose.z-b.pose.z)

@@ -8,7 +8,7 @@ import { describeR1Card } from './r1CardDescriptions'
 import { describeClassicCard } from './classicCardDescriptions'
 import { resolveCardTone, freeActionCard } from './r1CardArt'
 import R1Card from './R1Card'
-import DiceFace from './DiceFace'
+import DiceComparison from './DiceComparison'
 import './RulesReference.css'
 import { FeedbackIcon, VisualFact, VisualDetails, VisualCardExplanation, visualText } from './r1FeedbackVisuals'
 import { DROP_IN_RANGE, DROP_IN_MIN_ENERGY, DROP_IN_MAX_DICE, MAX_HAND } from '../../game/r1/SurfKingR1'
@@ -137,16 +137,15 @@ export function RulesReference({ G }) {
                     <p className="sk-rule-inline"><FeedbackIcon kind="dice"/>{visualText('attackRoll',{n:DROP_IN_MAX_DICE})}</p>
                     <div className="sk-rule-dice-example" aria-label={visualText('diceExample')}>
                         <h4>{visualText('diceExample')}</h4><p>{visualText('compare')}</p>
-                        <table className="sk-rule-dice-pairs"><thead><tr><th scope="col">{visualText('attacker')}</th><th scope="col">{visualText('defender')}</th><th scope="col">{t('energy')}</th></tr></thead>
-                        <tbody>{[[6,4],[2,3]].map(([attack,defense],index)=><tr key={index} data-dice-pair={index+1}>
-                            <td><span className="sk-example-dice" aria-label={String(attack)}><DiceFace value={attack} lost={attack<=defense}/></span></td>
-                            <td><span className="sk-example-dice" aria-label={String(defense)}><DiceFace value={defense} lost={attack>defense}/></span></td>
-                            <td><VisualFact kind="energy" tone="bad">{visualText('pairLoss',{side:visualText(attack>defense?'defender':'attacker')})}</VisualFact></td>
-                        </tr>)}</tbody></table>
+                        <DiceComparison attackDice={[6,2]} defenseDice={[4,3]} result={{attackerLoss:1,defenderLoss:1}}/>
                         <p className="sk-rule-result">{visualText('totalLoss')}</p><p className="sk-rule-inline"><FeedbackIcon kind="shield"/>{visualText('tie')}</p>
                     </div>
                     <VisualDetails><p>{t('conquest')}</p></VisualDetails>
-                </> : <p>{t(copy)}</p>}
+                </> : i===1 ? <><p>{t(copy)}</p><div className="sk-rule-dice-example" aria-label={visualText('diceExample')}>
+                    <h4>{visualText('diceExample')}</h4><p>{visualText('compare')}</p>
+                    <DiceComparison attackDice={[5,0]} defenseDice={[4,0]} result={{attackerLoss:1,defenderLoss:1}}/>
+                    <p className="sk-rule-result">{visualText('totalLoss')}</p><p>{visualText('tie')}</p>
+                </div></> : <p>{t(copy)}</p>}
                 </div></li>)}</ol></section>
             <section className="sk-rule-section"><h3>{t('energy')}</h3>
                 <p>{t('energyCap',{cap:editionEnergyCap(G||{})})} {visualText('zeroFall')}</p>
