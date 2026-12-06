@@ -1992,3 +1992,16 @@ test.each([true,false])('live tabletop results automatically show recorded dice 
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(onRepeatDrop).not.toHaveBeenCalled()
 })
+
+test('surfboard terrain messages retain status semantics without legacy glass', () => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setupR1(ctx)
+    G.message = 'Big wave: Player 1 loses 2 energy.'
+    const { container } = render(<SurfboardHudContext.Provider value={true}>
+        <R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />
+    </SurfboardHudContext.Provider>)
+    const notice = container.querySelector('.sk-surfboard-message')
+    expect(notice).toHaveTextContent(G.message)
+    expect(notice).toHaveAttribute('role', 'status')
+    expect(notice).not.toHaveClass('r1-glass')
+})
