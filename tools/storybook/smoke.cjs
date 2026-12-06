@@ -341,7 +341,8 @@ async function main() {
             assert.equal(await attack.getAttribute('aria-pressed'), 'true')
             assert.equal(await dice.getAttribute('aria-expanded'), 'false')
             assert.ok(await dice.isEnabled())
-            assert.ok(await finish.isDisabled())
+            assert.ok(await finish.isEnabled())
+            assert.ok(await dock.getByRole('button',{name:'Show cards'}).isEnabled())
             assert.equal(await result.count(), 0)
             const filters = await dice.evaluate(el => [el, el.querySelector('.sk-surfboard-die'), el.closest('.sk-surfboard-core').querySelector('[data-command="dice"]')].filter(Boolean).map(node => getComputedStyle(node).filter))
             assert.ok(filters.every(filter => !filter.includes('grayscale(1)')), 'Available Dice remains colored')
@@ -359,6 +360,12 @@ async function main() {
             await result.waitFor({state:'detached'})
             assert.equal(await dice.getAttribute('aria-expanded'), 'false')
             assert.equal(await opponent.count(), 0)
+            await attack.click()
+            await opponent.waitFor()
+            await finish.click()
+            await opponent.waitFor({state:'detached'})
+            assert.equal(await attack.getAttribute('aria-pressed'),'false')
+            assert.ok(await finish.isEnabled())
         }, {edition, theme})
         // Conquest keeps the existing Dice command in the deck, never in the decision header.
         for (const [edition, theme, viewport] of [
@@ -2289,7 +2296,7 @@ async function main() {
                             assert.ok(await face.locator('.sk-surfboard-attack-bevel').count())
                         }
                         assert.equal(await dice.isEnabled(), true)
-                        assert.equal(await dock.getByRole('button', { name: 'End turn' }).isDisabled(), true)
+                        assert.equal(await dock.getByRole('button', { name: 'End turn' }).isEnabled(), true)
                         if (integrated) {
                             assert.equal(await diceFill.evaluate(el => getComputedStyle(el).fill), idleDiceFill, 'Available dice retains turquoise material')
                             assert.equal(await drop.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
@@ -2368,10 +2375,10 @@ async function main() {
                     await attack.waitFor()
                     assert.equal(await attack.getAttribute('aria-pressed'), String(selected))
                     assert.equal(await dice.isEnabled(), true)
-                    assert.equal(await finish.isDisabled(), selected)
+                    assert.equal(await finish.isEnabled(), true)
                     for (const kind of ['dice', 'nose', 'attack', 'tail']) {
                         const filter = await dock.locator('[data-command="' + kind + '"]').evaluate(el => getComputedStyle(el).filter)
-                        assert.equal(filter.includes('grayscale(1)'), selected && kind === 'nose', 'Gray only unavailable commands: ' + kind)
+                        assert.equal(filter.includes('grayscale(1)'), false, 'All legal commands retain color: ' + kind)
                     }
                     assert.equal(await dock.locator('.sk-surfboard-die-pips ellipse').count(), 3)
                     await assertSurfboardCore(dock)
