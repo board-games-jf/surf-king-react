@@ -39,19 +39,21 @@
 .sk-rule-recovery small {color:var(--sk-next-muted);}
 .sk-rules-card-info {display:grid;min-width:0;gap:10px;}
 .sk-rules-card-footer {display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}
-/* Current contextual card: header, effects and primary action in distinct rows. */
-.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true'] {
+/* Passive inspection and confirmation use full-width details below the header.
+   Targeting keeps the separate compact/expanded flex layout in R1Hud.css. */
+.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) {
     display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;
     align-items:center;width:min(380px,100%);max-width:100%;padding:12px;
 }
-.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true'][data-closable='true'] {
+.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true']:not([data-targeting='true'])[data-closable='true'] {
     grid-template-columns:44px minmax(0,1fr) 44px;
 }
-.r1-card-detail[data-visual-layout='true'] .r1-inspection-body {display:contents;}
-.r1-card-detail[data-visual-layout='true'] .r1-inspection-art {grid-row:1;grid-column:1;width:44px;height:44px;align-self:center;object-fit:cover;border-radius:8px;}
-.r1-card-detail[data-visual-layout='true'] .r1-inspection-heading {grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere;}
-.r1-card-detail[data-visual-layout='true'] .r1-inspection-body > :not(.r1-inspection-heading) {grid-column:1/-1;min-width:0;}
-.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true'] .r1-inspection-close {position:static;grid-column:3;grid-row:1;align-self:center;justify-self:end;}
-.r1-card-detail[data-visual-layout='true'] .r1-card-guidance {border-top:1px solid var(--sk-next-edge);padding-top:8px;justify-content:flex-end;gap:8px;}
-.r1-card-detail[data-visual-layout='true'] .r1-confirm-card {min-height:44px;max-width:100%;white-space:normal;}
-@media(max-height:400px) {.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true'] {padding:8px;gap:6px;}}
+.r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-inspection-body {display:contents;}
+.r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-inspection-art {grid-row:1;grid-column:1;width:44px;height:44px;align-self:center;object-fit:cover;border-radius:8px;}
+.r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-inspection-heading {grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere;}
+/* Keep details as a single spanning grid item; flattening it places its children in the art column. */
+.r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-card-context-details {grid-column:1/-1;grid-row:2;min-width:0;}
+.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-inspection-close {position:static;grid-column:3;grid-row:1;align-self:center;justify-self:end;}
+.r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-card-guidance {border-top:1px solid var(--sk-next-edge);padding-top:8px;justify-content:flex-end;gap:8px;}
+.r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) .r1-confirm-card {min-height:44px;max-width:100%;white-space:normal;}
+@media(max-height:400px) {.sk-next-match .surf-match .r1-floating-hud .r1-card-detail[data-visual-layout='true']:not([data-targeting='true']) {padding:8px;gap:6px;}}
