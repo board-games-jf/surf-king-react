@@ -44,7 +44,23 @@ export function getMixedTargetBorderPaths(radius) {
     return [vertices.slice(0, 4), [...vertices.slice(3), vertices[0]]]
 }
 
-export const HEX_HOVER_SECONDS = .15
+export const HEX_HOVER_SECONDS = .08
+export const HEX_TARGET_ENTER_SECONDS = .12
+export const HEX_TARGET_EXIT_SECONDS = .10
+export const HEX_SELECTION_RIPPLE_SECONDS = .30
+
+// Each perimeter half has a stable semantic identity; outgoing colors never mutate.
+export function getHexTargetSegments(primaryKind, attack) {
+    const primary = getTargetHighlightStyle(primaryKind) ? primaryKind : null
+    return [primary || (attack ? 'attack' : null), attack ? 'attack' : primary]
+}
+
+export function stepHexTarget(progress, active, dt, reduced) {
+    if (reduced) return active ? 1 : 0
+    const duration = active ? HEX_TARGET_ENTER_SECONDS : HEX_TARGET_EXIT_SECONDS
+    const next = progress + (active ? 1 : -1) * Math.max(0, dt) / duration
+    return next < 1e-9 ? 0 : next > 1 - 1e-9 ? 1 : next
+}
 export const HEX_HOVER_COLOR = '#f8ffff'
 export const HEX_SELECTION_COLOR = '#ffda57'
 

@@ -1,7 +1,7 @@
 /* Visual-only interaction layers: never intercept board picking. */
-.hex-hover-glow { opacity: 0; transition: opacity 150ms ease-in-out; }
+.hex-hover-glow { opacity: 0; transition: opacity 80ms ease-in-out; }
 [data-hex-hover="true"] > .hex-hover-glow { opacity: 1; }
-.hex-selection-ripple { transform-origin: 0 0; animation: hex-water-ripple 1.8s linear infinite; }
+.hex-selection-ripple { transform-origin: 0 0; animation: hex-water-ripple 250ms ease-out both; }
 @keyframes hex-water-ripple {
     from { transform: scale(.64); opacity: .28; }
     to { transform: scale(1.13); opacity: 0; }
@@ -41,3 +41,8 @@
     .finish-water-reflection { opacity: .18; }
     .finish-water-splash { display: none; }
 }
+
+/* Persistent fixed-color halves crossfade independently without changing picking. */
+.hex-target-half { opacity: 0; transition: opacity 100ms ease-out; }
+.hex-target-half[data-active="true"] { opacity: var(--hex-target-strength, 1); transition-duration: 120ms; }
+@media (prefers-reduced-motion: reduce) { .hex-target-half { transition: none; } }

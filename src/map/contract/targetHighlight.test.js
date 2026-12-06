@@ -1,4 +1,4 @@
-import { getMixedTargetBorderPaths, getHexHoverColors, stepHexHover } from './targetHighlight'
+import { getMixedTargetBorderPaths, getHexHoverColors, stepHexHover, getHexTargetSegments, stepHexTarget } from './targetHighlight'
 
 test.each([.5, 1, 3])('mixed perimeter at radius %s covers six edges without overlap', radius => {
     const [first, second] = getMixedTargetBorderPaths(radius)
@@ -14,15 +14,27 @@ test.each([.5, 1, 3])('mixed perimeter at radius %s covers six edges without ove
     }
 })
 
-test('hover takes 150 ms in either direction and honors reduced motion', () => {
-    const half = stepHexHover(0, true, .075, false)
+test('hover takes 80 ms in either direction and honors reduced motion', () => {
+    const half = stepHexHover(0, true, .04, false)
     expect(half).toBeCloseTo(.5)
-    expect(stepHexHover(half, true, .075, false)).toBe(1)
-    expect(stepHexHover(1, false, .15, false)).toBe(0)
+    expect(stepHexHover(half, true, .04, false)).toBe(1)
+    expect(stepHexHover(1, false, .08, false)).toBe(0)
     expect(stepHexHover(0, true, 0, true)).toBe(1)
     expect(stepHexHover(1, false, 0, true)).toBe(0)
     expect(getHexHoverColors('green', 'red')).toEqual(['green', 'red'])
     expect(getHexHoverColors(null, 'red')).toEqual(['red', 'red'])
     expect(getHexHoverColors(null, null, 'gray')).toEqual(['gray', 'gray'])
     expect(getHexHoverColors()).toEqual(['#f8ffff', '#f8ffff'])
+})
+
+ test('target segments retain semantics and enter/exit independently', () => {
+    expect(getHexTargetSegments('move', true)).toEqual(['move', 'attack'])
+    expect(getHexTargetSegments(null, true)).toEqual(['attack', 'attack'])
+    expect(getHexTargetSegments('move', false)).toEqual(['move', 'move'])
+    expect(getHexTargetSegments(null, false)).toEqual([null, null])
+    expect(stepHexTarget(0, true, .06, false)).toBeCloseTo(.5)
+    expect(stepHexTarget(.5, true, .06, false)).toBe(1)
+    expect(stepHexTarget(1, false, .05, false)).toBeCloseTo(.5)
+    expect(stepHexTarget(.5, false, .05, false)).toBe(0)
+    expect(stepHexTarget(.5, true, 0, true)).toBe(1)
 })
