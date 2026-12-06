@@ -2,7 +2,7 @@ name: Local Storybook validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/pages/Error/**', 'src/Routes.test.js', 'src/Routes.js', 'src/pages/ArtReviewPage/**', 'src/pages/SurferStudioPage/**', 'src/pages/BoardCatalogPage/**', 'src/pages/ObstacleGalleryPage/**', 'scripts/check-technical-route-boundary.cjs', 'scripts/surfer-webgl-checks.cjs', 'scripts/validate-surfer-webgl.cjs', 'src/localDevelopment*', 'public/locales/**', 'public/legal.css', 'public/privacy/**', 'public/terms/**', 'scripts/sync-legal-theme.cjs', 'scripts/hosted-server.test.cjs', 'src/server/hostedServer.cjs', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/pages/LocalPage/DraftBoard*', 'src/components/HexGrid/**', 'src/pages/LocalPage/LocalSetupScreen*', 'src/pages/LocalPage/setupText.js', 'src/pages/LocalPage/index.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
+    paths: ['tools/storybook/**', '.github/workflows/storybook-validation.yml', 'package.json', 'src/components/MatchSession/**', 'src/components/CoastalHome/**', 'src/pages/HomePage/**', 'src/pages/Error/**', 'src/Routes.test.js', 'src/Routes.js', 'src/pages/ArtReviewPage/**', 'src/pages/SurferStudioPage/**', 'src/pages/BoardCatalogPage/**', 'src/pages/ObstacleGalleryPage/**', 'scripts/check-technical-route-boundary.cjs', 'scripts/surfer-webgl-checks.cjs', 'scripts/validate-surfer-webgl.cjs', 'src/localDevelopment*', 'public/locales/**', 'public/legal.css', 'public/privacy/**', 'public/terms/**', 'scripts/sync-legal-theme.cjs', 'scripts/hosted-server.test.cjs', 'scripts/hosted-auth-browser-smoke.cjs', 'src/server/hostedServer.cjs', 'src/pages/LocalPage/createLocalSession*', 'src/pages/LocalPage/LocalHistoryGame.js', 'src/pages/LocalPage/useLocalBots.js', 'src/pages/OnlineEntry/**', 'src/pages/LocalPage/MatchSetup.js', 'src/pages/LocalPage/DraftBoard*', 'src/components/HexGrid/**', 'src/pages/LocalPage/LocalSetupScreen*', 'src/pages/LocalPage/setupText.js', 'src/pages/LocalPage/index.js', 'src/auth/**', 'src/components/Board/**', 'src/assets/cards/**', 'src/map/views/Board3D/createCardPiles*', 'scripts/validate-r1-card-art.cjs']
 permissions:
   contents: read
 jobs:
@@ -67,7 +67,17 @@ jobs:
       - name: Test studio placement, library, effects and victory contracts
         run: npm test -- --watchAll=false --runInBand src/pages/BoardCatalogPage
       - name: Build application
+        env:
+          REACT_APP_ONLINE_AUTH_ENABLED: 'true'
+          REACT_APP_ONLINE_ROOMS_HOSTED: 'true'
+          REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'https://surfking.com.br/'
+          REACT_APP_SUPABASE_URL: 'https://fixture.supabase.co'
+          REACT_APP_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture'
         run: npm run build
+      - name: Smoke test compiled hosted Auth in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/surf-browser" --no-save --ignore-scripts playwright-core@1.51.1
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/surf-browser/node_modules/playwright-core" node scripts/hosted-auth-browser-smoke.cjs
       - name: Test ambient motion geometry
         run: node --test tools/storybook/preview/birdFlight.test.mjs
       - name: Build local Storybook

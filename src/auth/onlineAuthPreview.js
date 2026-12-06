@@ -1,7 +1,5 @@
 import { createOnlineAuth } from './createOnlineAuth'
-import hostedOrigin from './hostedOrigin.cjs'
-
-const { isHostedRoot } = hostedOrigin
+import { isHostedRoot } from './hostedOrigin.js'
 
 const STORAGE_KEY = 'surf-king-online-auth-v1'
 const DEVELOPMENT_PROJECT = 'https://eamxnvgmdnxsafpnqaiz.supabase.co'

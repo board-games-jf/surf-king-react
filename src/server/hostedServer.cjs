@@ -4,7 +4,7 @@ const fs = require('node:fs/promises')
 const { createReadStream } = require('node:fs')
 const { pipeline } = require('node:stream/promises')
 const { createPrivateRoomGateway } = require('./privateRoomGateway.cjs')
-const { isHostedRoot } = require('../auth/hostedOrigin.cjs')
+const { isHostedRoot } = require('../auth/hostedOrigin.js')
 
 const MIME = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
