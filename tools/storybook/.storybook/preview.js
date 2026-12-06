@@ -41,7 +41,7 @@ export default {
             description: 'Surf King theme (current player-facing stories)',
             toolbar: {
                 title: 'Theme', icon: 'circlehollow',
-                items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }],
+                items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Sunset' }],
                 dynamicTitle: false,
             },
         },
