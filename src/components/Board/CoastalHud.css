@@ -1625,8 +1625,18 @@
 
 /* Share Select Hex's painted material, but preserve the card disclosure geometry. */
 .sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'] {
-    justify-content: flex-start; text-align: left; padding: 5px 54px 5px 8px;
+    justify-content: flex-start; align-items: center; text-align: left; padding: 5px 6px 5px 8px;
+    width: fit-content; max-width: 100%; min-width: 0;
     scrollbar-gutter: auto; overflow: visible; flex-wrap: nowrap;
+    --sk-next-text: #06434b;
+    --sk-next-raised: #eed29b;
+    --sk-next-selection: #e7c68b;
+    --sk-next-action: #06434b;
+    --sk-next-focus: #06434b;
+    color: var(--sk-next-text);
+}
+.sk-next-match .surf-match .r1-card-detail[data-targeting='true'] button.r1-card-target-disclosure {
+    background: none; border: 0; box-shadow: none; color: inherit; padding: 0;
 }
 .sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'] strong { color: inherit; }
 .sk-next-match .surf-match .r1-card-detail[data-targeting='true'][data-expanded='false'] .r1-inspection-close { color: inherit; }
