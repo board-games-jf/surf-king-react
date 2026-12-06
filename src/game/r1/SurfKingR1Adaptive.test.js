@@ -1,7 +1,7 @@
 import { INVALID_MOVE } from 'boardgame.io/core'
 import { setupAdaptiveR1, setupR1, r1Neighbors, r1MoveTargets, r1CardTargets,
     r1CardPlayerTargets, r1AttackRange, r1PlacementRange, r1DropIn, r1Maneuver,
-    r1QuickManeuver, useR1Card, passR1, SurfKingR1Adaptive, r1Inventory } from './SurfKingR1'
+    r1QuickManeuver, useR1Card, passR1, SurfKingR1Adaptive, r1Inventory, beginR1Turn } from './SurfKingR1'
 
 function fixture(n, adaptive = true) {
     const ctx = { numPlayers: n, currentPlayer: '0',
@@ -31,10 +31,11 @@ test.each([2, 3, 4, 5, 6, 7])('adaptive setup for %i players', n => {
         expect(G.players[id].cards).toHaveLength(2 + ((n === 3 ? slot >= 1 : n === 4 ? false : n >= 6 ? slot >= 4 : slot === n - 1) ? 1 : 0))
     })
     const deck = [...G.deck, ...Object.values(G.players).flatMap(p => p.cards)]
-    expect(deck).toHaveLength(68)
-    expect(new Set(deck.map(c => c.id)).size).toBe(68)
+    expect(G.dynamicDeckVersion).toBe(3)
+    expect(deck).toHaveLength(52)
+    expect(new Set(deck.map(c => c.id)).size).toBe(52)
     expect(r1Inventory(G).map(([card, count]) => deck.filter(c => c.Name === card.Name).length === count)).not.toContain(false)
-    expect(r1Inventory(G).map(([, count]) => count)).toEqual([8,8,6,7,2,4,5,4,4,3,2,4,4,4,3])
+    expect(r1Inventory(G).map(([, count]) => count)).toEqual([6,6,5,5,2,3,4,3,3,2,2,3,3,3,2])
 })
 test('inactive targets and atomic invalid quick movement', () => {
     const { G, ctx } = fixture(2)
@@ -272,9 +273,30 @@ test('Coconut counts a Cyclone redirect separately and caps energy', () => {
     }
 })
 
-test('legacy Dynamic inventory remains 64 and Fixed never includes Coconut', () => {
+test('saved Dynamic inventories remain 64 or 68 and Fixed never includes Coconut', () => {
     const { G } = fixture(2)
     delete G.dynamicDeckVersion
     expect(r1Inventory(G).reduce((sum, [, count]) => sum + count, 0)).toBe(64)
+    G.dynamicDeckVersion = 1
+    expect(r1Inventory(G).reduce((sum, [, count]) => sum + count, 0)).toBe(64)
+    G.dynamicDeckVersion = 2
+    expect(r1Inventory(G).map(([, count]) => count)).toEqual([8,8,6,7,2,4,5,4,4,3,2,4,4,4,3])
     expect(r1Inventory(fixture(2, false).G).some(([card]) => card.Name === 'Coconut')).toBe(false)
+})
+
+test('52-card Dominion recycles only discarded identities and preserves board cards', () => {
+    const { G, ctx } = fixture(7)
+    const stone = G.deck.splice(G.deck.findIndex(c => c.Name === 'Stone'), 1)[0]
+    G.cells[G.activeCellIds.find(id => id > 7 && id < 28)].obstacle = stone
+    G.discardedCards = G.deck.splice(0)
+    const expectedDraw = G.discardedCards[G.discardedCards.length - 1]
+    G.turn = 2
+    beginR1Turn(G, ctx)
+    expect(G.players[0].cards).toContain(expectedDraw)
+    expect(G.discardedCards).toHaveLength(0)
+    expect(G.cells.some(c => c.obstacle === stone)).toBe(true)
+    const all = [...G.deck, ...G.discardedCards, ...Object.values(G.players).flatMap(p => [...p.cards, ...p.activeCard]),
+        ...G.cells.flatMap(c => c.obstacle?.id !== undefined ? [c.obstacle] : [])]
+    expect(all).toHaveLength(52)
+    expect(new Set(all.map(c => c.id)).size).toBe(52)
 })

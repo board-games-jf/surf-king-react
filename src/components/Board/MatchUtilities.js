@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useId, useRef, useState } 
 import intl from 'react-intl-universal'
 import CloseButton from './CloseButton'
 import { editionEnergyCap } from '../../game/editionPresentation'
-import { r1Inventory } from '../../game/r1/SurfKingR1'
+import { r1Inventory, DYNAMIC_DECK_VERSION } from '../../game/r1/SurfKingR1'
 import { createDeck } from '../../game/SurfKingGame'
 import { describeR1Card } from './r1CardDescriptions'
 import { describeClassicCard } from './classicCardDescriptions'
@@ -212,7 +212,7 @@ export function RulesPageContent({ G }) {
     </main>
 }
 export function rulesReferenceState(edition,format) {
-    return edition==='classic' ? {} : {ruleset:'R1', ...(edition==='fixed'?{}:{boardSize:34,dynamicDeckVersion:2}), format:format==='Dominion'?'Dominion':'Race'}
+    return edition==='classic' ? {} : {ruleset:'R1', ...(edition==='fixed'?{}:{boardSize:34,dynamicDeckVersion:DYNAMIC_DECK_VERSION}), format:format==='Dominion'?'Dominion':'Race'}
 }
 
 export default function MatchUtilities({ G, hidden = false, settingsOnly = false }) {

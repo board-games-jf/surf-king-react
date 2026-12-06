@@ -167,3 +167,7 @@ Unique IDs and explicit statuses distinguish accepted owner direction from techn
 ### Dynamic scenario C playtest (#66)
 
 Accepted for experimental validation by the owner on 2026-12-05, not final balance ratification: new Dynamic matches use 68 cards (Coconut 3, Energy x2 8, Sunburn 7, Change 2, all other counts unchanged). Coconut restores one energy per actual actor relocation in the current turn, before terrain, capped at five; includes Cyclone redirects and accepted conquest swaps, no retroactive gain, no additional card or movement allowance. Fixed and Classic rules and existing match decks remain unchanged. Timing follows the exploratory simulation and remains subject to playtest review. See #66 for simulation limitations. No merge or deployment authorization.
+
+### 52-card Dynamic playtest (#257)
+
+Accepted for hands-on experimental validation on 2026-12-06, not final balance ratification: use a fixed 52-card deck for new Dynamic Random/Draft matches at every player count (2–7), version 3. Counts: Energy x2 6, Lifeguard Float 6, Big Wave 5, Sunburn 5, Tsunami 2, Stone 3, Storm 4, Cyclone 3, Island 3, Jumping 2, Change 2, Hang Loose 3, Amulet 3, Surf Current 3, Coconut 2. Preserve all effects, starting resources, hand limits, draw timing and recycling; v1/unversioned and v2 saved inventories retain their original quantities. This supersedes scenario C quantities for new Dynamic matches only. The 52-card target for other editions requires separate validation, including the Classic recycling defect. No merge or deployment authorization.
