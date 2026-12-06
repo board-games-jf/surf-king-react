@@ -1604,3 +1604,8 @@
 @media (max-height:520px) {
     .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-tray:has(> .sk-personal-dock-detail) { max-height:44dvh; }
 }
+
+/* Theme names may expand in translation; keep icons and text aligned without fixed widths. */
+.sk-match-theme-option {display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-height:44px;}
+.sk-match-theme-option svg {width:18px;height:18px;flex:none;}
+.sk-match-theme-option span {min-width:0;overflow-wrap:anywhere;}

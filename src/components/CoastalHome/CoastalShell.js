@@ -4,8 +4,7 @@ import { cardArt } from '../Board/r1CardArt'
 import cardBack from '../../assets/cards/r1/cardback.webp'
 import BeachAmbient from './BeachAmbient'
 import LanguagePicker from '../Board/CoastalLanguagePicker'
-import SunIcon from '@material-ui/icons/Brightness7'
-import MoonIcon from '@material-ui/icons/Brightness2'
+import { LightThemeIcon, SunsetThemeIcon } from '../Board/CoastalThemeIcons'
 import PauseIcon from '@material-ui/icons/Pause'
 import PlayIcon from '@material-ui/icons/PlayArrow'
 import './CoastalDirection.css'
@@ -26,8 +25,8 @@ export function Shell({ children, onHome, heroBrand = false, t, locale, onLocale
     return <CoastalSurface theme={theme} locale={locale} heroBrand={heroBrand} paused={paused}>{heroBrand && <BeachAmbient theme={theme} paused={paused}/>}<header className="sk-next-top">
         <Brand compact={heroBrand}/>
         <div className="sk-next-row sk-next-theme" role="group" aria-label={t("theme")}>
-            <HeaderAction icon={SunIcon} label={t("light")} aria-pressed={theme === 'light'} disabled={!setTheme} onClick={() => setTheme?.('light')}/>
-            <HeaderAction icon={MoonIcon} label={t("dark")} aria-pressed={theme === 'dark'} disabled={!setTheme} onClick={() => setTheme?.('dark')}/>
+            <HeaderAction icon={LightThemeIcon} label={t("light")} aria-pressed={theme === 'light'} disabled={!setTheme} onClick={() => setTheme?.('light')}/>
+            <HeaderAction icon={SunsetThemeIcon} label={t("dark")} aria-pressed={theme === 'dark'} disabled={!setTheme} onClick={() => setTheme?.('dark')}/>
         </div>
         {onLocaleChange && <LanguagePicker locale={locale} onChange={onLocaleChange} disabled={changingLocale} label={t("language")}/>}
         {heroBrand && <HeaderAction compact icon={paused ? PlayIcon : PauseIcon} label={t(paused ? 'resumeScenery' : 'pause')} data-scenery-control={paused ? 'play' : 'pause'} onClick={() => setPaused(value => !value)}/>}
