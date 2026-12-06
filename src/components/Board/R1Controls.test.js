@@ -1998,7 +1998,7 @@ test('surfboard terrain messages retain status semantics without legacy glass', 
     const G = setupR1(ctx)
     G.message = 'Big wave: Player 1 loses 2 energy.'
     const { container } = render(<SurfboardHudContext.Provider value={true}>
-        <R1Controls G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />
+        <R1Controls initialHandOpen={false} G={G} ctx={ctx} moves={{}} selection={null} setSelection={() => {}} onTarget={() => {}} />
     </SurfboardHudContext.Provider>)
     const notice = container.querySelector('.sk-surfboard-message')
     expect(notice).toHaveTextContent(G.message)
