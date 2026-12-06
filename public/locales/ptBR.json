@@ -160,6 +160,8 @@
     "ui.hud.attackBlocked.selection": "Feche primeiro a carta selecionada.",
     "ui.hud.attackBlocked.range": "Nenhum adversário a {n} hexágonos ou menos.",
     "ui.hud.diceResult": "Resultado dos dados",
+    "ui.hud.positionKept": "Posição mantida",
+    "ui.hud.positionsSwapped": "Posições trocadas",
     "ui.hud.chooseOpponent": "Escolha um adversário",
     "ui.hud.closeDiceResult": "Fechar resultado dos dados",
     "ui.hud.endTurn": "Encerrar turno",

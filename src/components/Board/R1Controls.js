@@ -749,6 +749,10 @@ export default function R1Controls({
         </div>
     )
 
+    function closeDiceResult() {
+        if (swapChoice) setSwapReadyKey(diceKey)
+        setDismissedDice(diceKey)
+    }
     const diceResultLabel = surfboard ? intl.get('ui.hud.diceResult').d('Dice result') : 'Reopen dice result'
     const reopenDiceButton = reopenAvailable && (
         <button type="button" className="r1-reopen-dice" aria-label={diceResultLabel} title={diceResultLabel}
@@ -760,7 +764,10 @@ export default function R1Controls({
                     closeViewerHand()
                     inspectCard(null)
                     if (moveOverlay) setSelection(null)
-                    if (showDice) return
+                    if (showDice) {
+                        closeDiceResult()
+                        return
+                    }
                 }
                 setReopenedDice(diceKey)
                 setDismissedDice(null)
@@ -797,6 +804,12 @@ export default function R1Controls({
         </div>
     )
     const dropPresentation = getDropResultPresentation(G.dropResult, resultPlayers)
+    const conquestOutcome = !swapChoice && ['kept', 'swapped'].includes(G.dropResult?.conquestOutcome)
+        ? G.dropResult.conquestOutcome : null
+    const conquestLabel = conquestOutcome === 'kept' ? intl.get('ui.hud.positionKept').d('Position kept') :
+        conquestOutcome === 'swapped' ? intl.get('ui.hud.positionsSwapped').d('Positions swapped') : null
+    const repeatsConquestMessage = surfboard && showDice && conquestLabel &&
+        /^(Kept your position\. Continue your turn\.|Swapped positions with Player \d+\.)$/.test(G.message || '')
     const showVictory = winner && !victoryPending
     const showMatchMessage = !rollingDrop && !winner && G.message &&
         G.message !== dismissedMessage &&
@@ -818,7 +831,7 @@ export default function R1Controls({
                         <span>{G.winnerReason === 'dominion' ? 'Last surfer standing.' : 'First to the beach.'}</span>
                     </>
                 ) : (
-                    showMatchMessage && <span>{G.message}</span>
+                    showMatchMessage && !repeatsConquestMessage && <span>{G.message}</span>
                 )}
                 {showDice && (
                     <PanelHeader
@@ -831,10 +844,7 @@ export default function R1Controls({
                             else if (lastDropOrigin?.kind !== 'board')
                                 setSelection({ kind: 'drop', diceCount: maxAttackDice })
                         }}
-                        onClose={() => {
-                            if (swapChoice) setSwapReadyKey(diceKey)
-                            setDismissedDice(diceKey)
-                        }}
+                        onClose={closeDiceResult}
                     />
                 )}
                 {showDice && (
@@ -846,6 +856,12 @@ export default function R1Controls({
                         defenseDice={G.defDices}
                         revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
                     />
+                )}
+                {surfboard && showDice && conquestLabel && (
+                    <div className="r1-conquest-outcome" data-outcome={conquestOutcome}>
+                        <FeedbackIcon kind={conquestOutcome === 'kept' ? 'check' : 'swap'}/>
+                        <span>{conquestLabel}</span>
+                    </div>
                 )}
                 {!humanActionsBlocked && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
                     <div className="r1-received-card" aria-label={'Received card: ' + receivedCard.name}>

@@ -536,3 +536,16 @@
     .sk-next-match .sk-match-result-screen .victory-scene-compact.victory-scene-static .victory-result img { max-height:28vh; }
     .sk-next-match .sk-match-result-screen .sk-match-result-actions .sk-next-action { padding:8px 12px; font-size:14px; }
 }
+
+/* A resolved conquest is a read-only footer, never a second decision panel. */
+.sk-next-match .surf-match .r1-dice-event .r1-conquest-outcome {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box;
+    padding: 6px 10px; border-top: 1px solid var(--sk-next-edge);
+    color: var(--sk-next-positive); background: var(--sk-next-surface);
+    font-weight: 650; font-size: .9em; line-height: 1.35;
+    text-align: center; overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .r1-conquest-outcome .r1-feedback-icon {
+    width: 18px; height: 18px; flex: 0 0 18px;
+}
