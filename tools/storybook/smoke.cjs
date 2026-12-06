@@ -266,6 +266,49 @@ async function main() {
                 throw error
             } finally { await page.close() }
         }
+        // Review the actual optional movement command and the mutually exclusive targeting panels first.
+        for (const [edition, theme, viewport] of [
+            ['dynamic', 'light', {width:390,height:844}],
+            ['fixed', 'dark', {width:780,height:320}],
+            ['dynamic', 'dark', {width:1024,height:768}],
+            ['fixed', 'light', {width:1440,height:900}],
+            ['dynamic', 'light', {width:1920,height:1080}],
+        ]) await open('Components/Match/Surfboard HUD', 'Attack / before first roll (R1)', viewport, async page => {
+            const dock = page.getByRole('group',{name:'Player control dock'})
+            const core = dock.locator('.sk-surfboard-core')
+            const move = core.getByRole('button',{name:'Move',exact:true})
+            const attack = core.getByRole('button',{name:'Drop In',exact:true})
+            const hint = dock.locator('.r1-select-hex')
+            await move.waitFor()
+            assert.equal(await move.getAttribute('aria-pressed'),'false')
+            assert.equal(await hint.count(),0)
+            const before = await core.boundingBox()
+            await move.click()
+            await hint.waitFor()
+            assert.equal(await move.getAttribute('aria-pressed'),'true')
+            assert.equal(await core.locator('.r1-select-hex').count(),0)
+            await assertThemeText(hint)
+            await page.waitForFunction(() => {
+                const cap = document.querySelector('.sk-surfboard-nose-cap .sk-surfboard-panel-keycap')
+                return cap && new DOMMatrixReadOnly(getComputedStyle(cap).transform).m42 > 1
+            })
+            const after = await core.boundingBox(), hintBox = await hint.boundingBox()
+            assert.ok(before && after && hintBox && hintBox.y + hintBox.height <= after.y + 1)
+            assert.ok(Math.abs(before.width-after.width)<=2 && Math.abs(before.height-after.height)<=2)
+            await assertSurfboardCore(dock)
+            await dock.screenshot({path:path.join(output,'move-selected-'+edition+'-'+theme+'-'+viewport.width+'.png'),animations:'disabled'})
+            await attack.click()
+            await page.getByText('Choose an opponent',{exact:true}).waitFor()
+            assert.equal(await move.getAttribute('aria-pressed'),'false')
+            assert.equal(await hint.count(),0)
+            await move.click()
+            await hint.waitFor()
+            assert.equal(await attack.getAttribute('aria-pressed'),'false')
+            assert.equal(await page.getByText('Choose an opponent',{exact:true}).count(),0)
+            await move.click()
+            await hint.waitFor({state:'detached'})
+            assert.equal(await move.getAttribute('aria-pressed'),'false')
+        }, {edition,theme})
         // Check the optional attack-to-result transition before unrelated heavy WebGL stories.
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', {width:390,height:844}],
@@ -2022,7 +2065,12 @@ async function main() {
                     assert.equal(await cards.getAttribute('aria-expanded'), 'true')
                     assert.equal(await dock.getByRole('button', { name: 'Drop In', exact: true }).count(), 0)
                     assert.equal(await dock.locator('.r1-drop-unavailable').count(), 0)
+                    const move = dock.getByRole('button', {name:'Move',exact:true})
+                    await move.waitFor()
                     const guidance = dock.locator('.r1-select-hex')
+                    assert.equal(await guidance.count(), 0)
+                    assert.equal(await move.getAttribute('aria-pressed'), 'false')
+                    await move.click()
                     await guidance.waitFor()
                     await assertThemeText(guidance)
                     assert.equal(await guidance.locator('svg.r1-feedback-icon').count(), 1)
@@ -2033,17 +2081,19 @@ async function main() {
                     const hintBox = await guidance.boundingBox()
                     assert.equal(await guidance.evaluate(el => getComputedStyle(el).backgroundColor),
                         'rgb(255, 240, 204)', 'Guidance masks the decorative stringer')
-                    const inventoryBox = await cards.boundingBox()
                     const deckBox = await dock.locator('.sk-surfboard-deck-slot').boundingBox()
-                    const wing = dock.locator('.sk-surfboard-actions')
-                    assert.ok(hintBox && inventoryBox && deckBox)
-                    assert.ok(inventoryBox.x + inventoryBox.width <= hintBox.x + 2, 'Inventory is the tail, guidance follows')
-                    assert.ok(hintBox.y >= deckBox.y && hintBox.y + hintBox.height <= deckBox.y + deckBox.height)
+                    assert.ok(hintBox && deckBox)
+                    assert.ok(hintBox.y + hintBox.height <= deckBox.y + 1, 'Guidance belongs above the deck')
+                    assert.equal(await dock.locator('.sk-surfboard-core .r1-select-hex').count(), 0)
+                    assert.equal(await move.getAttribute('aria-pressed'), 'true')
                     assert.ok(deckBox.width < 440 * deckScale(viewport), 'Opening deck uses content width even on desktop')
-                    assert.ok(inventoryBox.height >= 48 * deckScale(viewport), 'Inventory follows responsive control density')
                     assert.ok(deckBox.height >= 72 * deckScale(viewport), 'Deck grows with its actual contents')
-                    assert.equal(await dock.locator('.sk-surfboard-finish').count(), 0)
-                    assert.equal(await wing.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+                    assert.equal(await dock.locator('.sk-surfboard-finish button.r1-movement-shortcut').count(), 1)
+                    await move.click()
+                    await guidance.waitFor({state:'detached'})
+                    assert.equal(await move.getAttribute('aria-pressed'), 'false')
+                    await dock.getByRole('button', {name:'Show cards',exact:true}).click()
+                    await cards.waitFor()
                     await cards.click()
                     const show = dock.getByRole('button', { name: 'Show cards', exact: true })
                     assert.equal(await show.getAttribute('aria-expanded'), 'false')
@@ -2063,11 +2113,29 @@ async function main() {
                 ['light', { width: 390, height: 844 }], ['dark', { width: 390, height: 844 }],
                 ['light', { width: 1440, height: 900 }], ['dark', { width: 1440, height: 900 }],
             ]) {
+                await open('Components/Match/Surfboard HUD', 'Attack / insufficient energy (R1)', viewport, async page => {
+                    const dock = page.getByRole('group', {name:'Player control dock'})
+                    const attack = dock.getByRole('button', {name:'Drop In', exact:true})
+                    await attack.waitFor()
+                    assert.equal(await attack.getAttribute('aria-disabled'), 'true')
+                    assert.equal(await attack.getAttribute('title'), 'Drop In requires at least 2 energy.')
+                    assert.match(await attack.evaluate(el => getComputedStyle(el).filter), /grayscale/)
+                    await attack.focus()
+                    await attack.press('Enter')
+                    await dock.locator('.sk-attack-blocked-explanation').waitFor()
+                    assert.match(await dock.locator('.sk-attack-blocked-explanation').innerText(), /at least 2 energy/)
+                    assert.equal(await page.getByRole('button', {name:'Close attack selection'}).count(), 0)
+                    await attack.press('Enter')
+                    assert.equal(await dock.locator('.sk-attack-blocked-explanation').count(),0)
+                    await assertSurfboardCore(dock)
+                    await dock.locator('.sk-surfboard-core').screenshot({path:path.join(output,'attack-unavailable-'+edition+'-'+theme+'-'+viewport.width+'x'+viewport.height+'.png'),animations:'disabled'})
+                }, {edition,theme})
                 await open('Components/Match/Surfboard HUD', 'Attack / before first roll (R1)', viewport, async page => {
                     const dock = page.getByRole('group', { name: 'Player control dock' })
                     await dock.getByRole('button', { name: 'Drop In', exact: true }).waitFor()
                     assert.equal(await dock.getByRole('button', { name: 'Dice result', exact: true }).count(), 0)
-                    await dock.locator('.r1-select-hex').waitFor()
+                    await dock.getByRole('button', {name:'Move',exact:true}).waitFor()
+                    assert.equal(await dock.locator('.r1-select-hex').count(), 0)
                     const tail = dock.locator('.sk-surfboard-tail-cap')
                     const attack = dock.locator('.sk-surfboard-command-cap[data-command="attack"]')
                     // Narrow layouts may legitimately fall back to individual controls.
@@ -2138,7 +2206,7 @@ async function main() {
                         g[1] === 48 * deckScale(viewport) &&
                         parseFloat(g[2]) === (g[3] ? 0 : 10 * deckScale(viewport))), JSON.stringify(geometry))
                     const drop = row.getByRole('button', { name: 'Drop In', exact: true })
-                    if (await drop.count()) {
+                    if (await drop.count() && await drop.isEnabled()) {
                         assert.equal(await drop.isEnabled(), true)
                         const art = drop.locator('img.sk-attack-command-art')
                         await art.evaluate(img => img.decode())
@@ -2392,6 +2460,10 @@ async function main() {
                     await hint.waitFor()
                     assert.equal(await hint.innerText(), label)
                     assert.equal(await hint.getAttribute('data-required'), 'true')
+                    const move = page.getByRole('button',{name:'Move',exact:true})
+                    assert.equal(await move.getAttribute('aria-pressed'),'true')
+                    assert.equal(await move.getAttribute('aria-disabled'),'true')
+                    assert.equal(await page.locator('.sk-surfboard-core .r1-select-hex').count(),0)
                     assert.equal(await hint.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 218, 145)')
                     await assertMovementWood(hint)
                     assert.equal(await hint.evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(181, 122, 50)')

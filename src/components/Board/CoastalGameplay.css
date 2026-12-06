@@ -84,7 +84,7 @@
 .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .r1-hand-toggle-icon {
     background: transparent;
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:not(:disabled) {
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']) {
     background: var(--sk-next-danger);
     border-color: var(--sk-next-danger);
     color: var(--sk-next-danger-text);
@@ -92,14 +92,14 @@
 .sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut {
     min-height: 44px;
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:disabled {
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:is(:disabled,[aria-disabled='true']) {
     background: var(--sk-next-raised);
     color: var(--sk-next-muted);
     border-color: var(--sk-next-edge);
     opacity: 1;
     cursor: not-allowed;
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut[aria-pressed='true']:not(:disabled) {
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut[aria-pressed='true']:not(:disabled,[aria-disabled='true']) {
     box-shadow: inset 0 0 0 2px var(--sk-next-surface);
 }
 .sk-next-match .surf-match button:is(.r1-confirm-card, .r1-recover-button) {
