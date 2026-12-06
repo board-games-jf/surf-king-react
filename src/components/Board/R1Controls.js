@@ -253,7 +253,6 @@ export default function R1Controls({
     diceTray,
     tabletopResults = false,
     combatAnimating = false,
-    lastDropOrigin = null,
     onRepeatDrop = () => {},
     onBackAttack = () => {},
     targetHighlight,
@@ -794,14 +793,7 @@ export default function R1Controls({
                 {showDice && (
                     <PanelHeader
                         title={showFullDice ? dropPresentation.title : repeatTarget != null ? intl.get('ui.hud.repeatAttack').d('Attack again?') : swapChoice ? visualText('swapFirst') : dropPresentation.title}
-                        backLabel="Back from dice result"
                         closeLabel="Close dice result"
-                        onBack={humanActionsBlocked || swapChoice ? undefined : () => {
-                            setDismissedDice(diceKey)
-                            if (lastDropOrigin?.kind === 'hex') onBackAttack(lastDropOrigin)
-                            else if (lastDropOrigin?.kind !== 'board')
-                                setSelection({ kind: 'drop', diceCount: maxAttackDice })
-                        }}
                         onClose={closeDiceResult}
                     />
                 )}
