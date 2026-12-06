@@ -80,7 +80,7 @@ export const Commands = {
     name: 'Commands / interactive states (R1)',
     args: { postMovement: true, energy: 4, commandState: 'ready' },
     parameters: { docs: { description: { story:
-        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection keeps Dice available to reopen the previous result and closes targeting when selected. Only conflicting End turn remains disabled; all command slots stay in place. No game moves are executed.' } } },
+        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection keeps Dice available to reopen the previous result and closes targeting when selected. Legal End turn remains enabled and cancels optional targeting before passing; Cards can replace targeting too. All command slots stay in place. No game moves are executed.' } } },
 }
 
 export const CommandsAttackSelected = {
