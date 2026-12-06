@@ -1044,6 +1044,45 @@ async function main() {
                 await page.getByRole('button',{name:'Continue as Guest',exact:true}).waitFor()
             }, {theme})
         }
+        // A locked card is still inspectable; its facts must use the full content row,
+        // never the narrow thumbnail track. Exercise the exact reported hand.
+        for (const [edition, theme, viewport] of [
+            ['dynamic', 'light', {width:519,height:672}],
+            ['dynamic', 'dark', {width:320,height:568}],
+            ['fixed', 'light', {width:780,height:320}],
+            ['fixed', 'dark', {width:1440,height:900}],
+        ]) {
+            await open('Components/Match/Surfboard HUD', 'Cards / locked Jumping (R1)', viewport, async page => {
+                const hand = page.locator('.r1-hand')
+                const card = hand.getByRole('button', {name:/^Jumping/})
+                await card.waitFor()
+                assert.equal(await card.getAttribute('aria-disabled'), 'true')
+                await card.scrollIntoViewIfNeeded()
+                await card.hover()
+                const detail = page.getByLabel('Card information')
+                await detail.waitFor()
+                assert.equal(await detail.getAttribute('data-selected'), 'false')
+                const facts = detail.locator('[data-card-effects="Jumping"]')
+                await facts.waitFor()
+                const layout = await detail.evaluate(el => {
+                    const rect = node => { const {left,right,top,bottom,width,height} = node.getBoundingClientRect(); return {left,right,top,bottom,width,height} }
+                    const body = el.querySelector('.r1-card-context-details')
+                    const art = el.querySelector('.r1-inspection-art')
+                    const facts = el.querySelector('.sk-visual-facts')
+                    return {panel:rect(el), body:rect(body), art:rect(art), facts:rect(facts),
+                        chips:[...facts.querySelectorAll('.r1-effect-chip')].map(rect),
+                        display:getComputedStyle(body).display, scrollWidth:el.scrollWidth, clientWidth:el.clientWidth}
+                })
+                assert.equal(layout.display, 'grid')
+                assert.ok(layout.body.width >= layout.panel.width * .7, 'Details must span the whole panel rather than the thumbnail track')
+                assert.ok(layout.body.top >= layout.art.bottom - 1, 'Details belong below the header')
+                assert.ok(layout.facts.width >= layout.body.width - 1, 'Effects use the details row')
+                assert.ok(layout.chips.length >= 2 && layout.chips.every(chip => chip.width >= 60 && chip.height <= 65), 'Effect labels must remain readable, not wrap letter by letter')
+                assert.ok(layout.panel.left >= 0 && layout.panel.right <= viewport.width + 1, 'Inspection fits the viewport')
+                assert.ok(layout.scrollWidth <= layout.clientWidth + 1, 'No horizontal clipping')
+                await page.screenshot({path: path.join(output, 'locked-jumping-inspection-' + edition + '-' + theme + '-' + viewport.width + '.png'), animations: 'disabled'})
+            }, {edition,theme})
+        }
         // Passive inspection preserves hand geometry; active targeting clears board space.
         // Run before unrelated match chrome checks so regressions are reported independently.
         for (const [edition, theme, viewport] of [
@@ -1107,6 +1146,15 @@ async function main() {
                 assert.equal(await disclosure.getAttribute('aria-expanded'),'true')
                 await detail.getByLabel('Choose target hex by number').waitFor()
                 assert.equal(await hand.count(),0)
+                const expandedGeometry = await detail.evaluate(el => {
+                    const body = el.querySelector('.r1-inspection-body')
+                    const content = el.querySelector('.r1-card-context-details')
+                    return {body:body.getBoundingClientRect().width, content:content.getBoundingClientRect().width,
+                        display:getComputedStyle(body).display}
+                })
+                assert.equal(expandedGeometry.display, 'grid')
+                assert.ok(expandedGeometry.content >= expandedGeometry.body - 1, 'Expanded details fill the target disclosure body')
+
                 await disclosure.click()
                 assert.equal(await disclosure.getAttribute('aria-expanded'),'false')
                 await toggle.click()
