@@ -7,6 +7,19 @@ const lerp = (a, b, t) => a + (b - a) * t
 export const TABLE_WIDTH = 600
 export const TABLE_HEIGHT = 244
 export const SETTLE_MS = 240
+// Keep the complete confrontation inside the existing 1800 ms combat cue.
+export const CONFRONT_MS = 1500
+
+export function confrontationPose(pose, { side, index, pairCount, outcome, progress }) {
+    if (!pairCount || index >= pairCount || outcome === 'unpaired') return pose
+    const t = clamp((progress - .18 - index * .68 / pairCount) / (.68 / pairCount))
+    if (t <= 0 || t >= 1) return pose
+    const approach = t < .45 ? (t / .45) ** 2 : 1 - clamp((t - .45) / .55)
+    const lost = side < 0 ? outcome === 'loss' : outcome === 'win'
+    const recoil = lost && t > .45 ? Math.sin(Math.PI * clamp((t - .45) / .55)) : 0
+    return { ...pose, x: lerp(pose.x, side * pose.half * 1.12, approach) + side * recoil * 20,
+        z: lerp(pose.z, -100, approach), h: pose.h + 9 * recoil }
+}
 export const DICE_FACES = [
     { normal: [0,1,0], u: [1,0,0], v: [0,0,1], pips: 1 },
     { normal: [0,-1,0], u: [1,0,0], v: [0,0,-1], pips: 6 },

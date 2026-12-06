@@ -213,3 +213,12 @@ test('current Classic puts legal Skip in the nose and keeps inventory in the tai
     rerender(frame())
     expect(dock.querySelector('.sk-surfboard-finish')).toBeNull()
 })
+
+test('live Classic tabletop feedback is inspectable without automatically opening a report', () => {
+    const ctx={numPlayers:2,currentPlayer:'0',phase:'phaseB',random:{Number:()=>.3}}
+    const G=setup(ctx); G.atkDices=[5,0]; G.defDices=[2,0]
+    render(<SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} viewerPlayerId={0} tabletopResults/></SurfboardHudContext.Provider>)
+    expect(screen.queryByText('Attacker 5 · 0 / Defender 2 · 0')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Dice result'}))
+    expect(screen.getByText('Attacker 5 · 0 / Defender 2 · 0')).toBeInTheDocument()
+})

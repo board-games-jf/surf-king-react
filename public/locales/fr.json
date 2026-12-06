@@ -124,6 +124,7 @@
     "ui.hud.attackBlocked.selection": "Fermez d’abord la carte sélectionnée.",
     "ui.hud.attackBlocked.range": "Aucun adversaire à {n} hexagones ou moins.",
     "ui.hud.diceResult": "Résultat des dés",
+    "ui.hud.repeatAttack": "Attaquer à nouveau ?",
     "ui.hud.positionKept": "Position conservée",
     "ui.hud.positionsSwapped": "Positions échangées",
     "ui.hud.chooseOpponent": "Choisis un adversaire",

@@ -41,6 +41,7 @@ import cardBack from '../../assets/cards/r1/cardback-full.webp'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 import SurfboardDiceIcon from './SurfboardDiceIcon'
 import DiceFace from './DiceFace'
+import { getDicePairs } from './diceCombatPairs'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
 
@@ -61,23 +62,6 @@ function getDropResultPresentation(result, players) {
     return { title: 'Stand-off!', tone: 'neutral' }
 }
 
-function getDicePairs(attackDice, defenseDice, resolved) {
-    // Preserve the actual outcomes of older local history snapshots with free ties.
-    const strictLosses = attackDice.filter((die, i) => defenseDice[i] != null && die < defenseDice[i]).length
-    const tiesCostEnergy = !resolved || resolved.attackerLoss > strictLosses
-    return Array.from({ length: Math.max(attackDice.length, defenseDice.length) }, (_, i) => {
-        const attack = attackDice[i], defense = defenseDice[i]
-        const tied = attack != null && defense != null && attack === defense
-        const result = attack == null || defense == null ? 'unpaired' : tied && !tiesCostEnergy ? 'tie' : attack > defense ? 'win' : 'loss'
-        const label = tied && tiesCostEnergy ? 'Tie — defender wins, Attacker −1' :
-            { unpaired: 'Unpaired', tie: 'Tie', win: 'Defender −1', loss: 'Attacker −1' }[result]
-        return {
-            attack, defense, result, tied,
-            label: (attack == null ? 'No attacker die' : 'Attacker ' + attack) + ', ' +
-                (defense == null ? 'no defender die' : 'defender ' + defense) + ', ' + label,
-        }
-    })
-}
 
 function canReopenDice(hasResult, showDice, rolling, selection, attackerId, currentPlayer) {
     return Boolean(hasResult && !showDice && !rolling && !selection && attackerId === Number(currentPlayer))
@@ -105,7 +89,7 @@ function DiceChoices({ attackerEnergy, defenderEnergy, maxDice, selected, onSele
                         >
                             <span className="r1-dice-option-faces" aria-hidden="true">
                                 {Array.from({ length: count }, (_, i) => (
-                                    <span className="r1-dice-option-face" key={i} />
+                                    <span className="r1-dice-option-face" key={i}><SurfboardDiceIcon/></span>
                                 ))}
                             </span>
                             <span>{label}</span>
@@ -305,6 +289,8 @@ export default function R1Controls({
     onTarget,
     rollingDrop = false,
     diceTray,
+    tabletopResults = false,
+    combatAnimating = false,
     lastDropOrigin = null,
     onRepeatDrop = () => {},
     onBackAttack = () => {},
@@ -402,54 +388,8 @@ export default function R1Controls({
     const [dismissedDice, setDismissedDice] = useState(initialDiceOpen === false ? diceKey : null)
     const hasDice = G.atkDices.length > 0
     const [handHidden, setHandHidden] = useState(initialHandOpen === false)
-    const panel = surfboard ? surfboardDisclosure({
-        rolling: rollingDrop, mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
-        result: hasDice && dismissedDice !== diceKey,
-        cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
-    }) : null
-    // Card selection belongs to the hand disclosure; only other selections
-    // (notably Drop In) replace it with a different contextual panel.
-    const cardSelectionPanel = surfboard && panel === 'selection' && !!selectedCard
-    const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
-    const reopenAvailable = canReopenDice(
-        hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop, dropOverlay || moveOverlay ? null : selection, G.dropResult?.attackerId, ctx.currentPlayer
-    )
-    const closeViewerHand = viewerHand.close
-    useEffect(() => {
-        if (!surfboard || cardSelectionPanel || !['rolling', 'decision', 'selection', 'result'].includes(panel)) return
-        setHandHidden(true)
-        closeViewerHand()
-    }, [surfboard, panel, cardSelectionPanel, closeViewerHand])
-    const displayedViewerHand = surfboard ? {
-        ...viewerHand, open: panel === 'cards' && viewerHand.open,
-        toggle: () => {
-            if (rollingDrop || swapChoice) return
-            if (showDice) setDismissedDice(diceKey)
-            viewerHand.toggle()
-        },
-    } : viewerHand
     const [reopenedDice, setReopenedDice] = useState(null)
-    const resultAttackerEnergy = G.players[G.dropResult?.attackerId]?.energy
-    const resultDefenderEnergy = G.players[G.dropResult?.defenderId]?.energy
-    const [rollSnapshot, setRollSnapshot] = useState(null)
-    useEffect(() => {
-        setRollSnapshot((previous) => {
-            if (!hasDice) return null
-            if (previous?.key === diceKey) return previous
-            return { key: diceKey, attackerEnergy: resultAttackerEnergy, defenderEnergy: resultDefenderEnergy }
-        })
-    }, [hasDice, diceKey, resultAttackerEnergy, resultDefenderEnergy])
-    const resultPlayers = G.dropResult && rollSnapshot?.key === diceKey ? {
-        ...G.players,
-        [G.dropResult.attackerId]: { energy: rollSnapshot.attackerEnergy },
-        [G.dropResult.defenderId]: { energy: rollSnapshot.defenderEnergy },
-    } : G.players
-    const [swapReadyKey, setSwapReadyKey] = useState(null)
-    useEffect(() => {
-        if (!swapChoice || !showDice) return
-        const timer = setTimeout(() => setSwapReadyKey(diceKey), 900)
-        return () => clearTimeout(timer)
-    }, [swapChoice, showDice, diceKey])
+    const showFullDice = !tabletopResults || !surfboard || reopenedDice === diceKey
     const repeatTarget =
         G.dropResult &&
         Number(ctx.currentPlayer) === G.dropResult.attackerId &&
@@ -488,6 +428,54 @@ export default function R1Controls({
         receivedCard.playerId === Number(ctx.currentPlayer) &&
         receivedCard.rollId === G.dropResult?.id &&
         hand.cards.some((card) => card.id === receivedCard.id)
+    const hasOperationalResult = !combatAnimating && !humanActionsBlocked && (!!swapChoice || repeatTarget != null || receivedThisRoll)
+    const panel = surfboard ? surfboardDisclosure({
+        rolling: rollingDrop || (combatAnimating && !showFullDice), mandatory: !!swapChoice, selection: !humanActionsBlocked && !!selection,
+        result: hasDice && dismissedDice !== diceKey && (showFullDice || hasOperationalResult),
+        cards: humanActionsBlocked ? viewerHand.open : !handHidden && hand.cards.length > 0,
+    }) : null
+    // Card selection belongs to the hand disclosure; only other selections
+    // (notably Drop In) replace it with a different contextual panel.
+    const cardSelectionPanel = surfboard && panel === 'selection' && !!selectedCard
+    const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
+    const reopenAvailable = canReopenDice(
+        hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop, dropOverlay || moveOverlay ? null : selection, G.dropResult?.attackerId, ctx.currentPlayer
+    )
+    const closeViewerHand = viewerHand.close
+    useEffect(() => {
+        if (!surfboard || cardSelectionPanel || !['rolling', 'decision', 'selection', 'result'].includes(panel)) return
+        setHandHidden(true)
+        closeViewerHand()
+    }, [surfboard, panel, cardSelectionPanel, closeViewerHand])
+    const displayedViewerHand = surfboard ? {
+        ...viewerHand, open: panel === 'cards' && viewerHand.open,
+        toggle: () => {
+            if (rollingDrop || swapChoice) return
+            if (showDice) setDismissedDice(diceKey)
+            viewerHand.toggle()
+        },
+    } : viewerHand
+    const resultAttackerEnergy = G.players[G.dropResult?.attackerId]?.energy
+    const resultDefenderEnergy = G.players[G.dropResult?.defenderId]?.energy
+    const [rollSnapshot, setRollSnapshot] = useState(null)
+    useEffect(() => {
+        setRollSnapshot((previous) => {
+            if (!hasDice) return null
+            if (previous?.key === diceKey) return previous
+            return { key: diceKey, attackerEnergy: resultAttackerEnergy, defenderEnergy: resultDefenderEnergy }
+        })
+    }, [hasDice, diceKey, resultAttackerEnergy, resultDefenderEnergy])
+    const resultPlayers = G.dropResult && rollSnapshot?.key === diceKey ? {
+        ...G.players,
+        [G.dropResult.attackerId]: { energy: rollSnapshot.attackerEnergy },
+        [G.dropResult.defenderId]: { energy: rollSnapshot.defenderEnergy },
+    } : G.players
+    const [swapReadyKey, setSwapReadyKey] = useState(null)
+    useEffect(() => {
+        if (!swapChoice || !showDice) return
+        const timer = setTimeout(() => setSwapReadyKey(diceKey), 900)
+        return () => clearTimeout(timer)
+    }, [swapChoice, showDice, diceKey])
     const [handOverrideKey, setHandOverrideKey] = useState(null)
     const handSuppressed = (rollingDrop || showDice || !!swapChoice) && handOverrideKey !== diceKey
     // Target selection temporarily hides the hand without changing the user's manual preference.
@@ -756,15 +744,14 @@ export default function R1Controls({
     const diceResultLabel = surfboard ? intl.get('ui.hud.diceResult').d('Dice result') : 'Reopen dice result'
     const reopenDiceButton = reopenAvailable && (
         <button type="button" className="r1-reopen-dice" aria-label={diceResultLabel} title={diceResultLabel}
-            aria-expanded={surfboard ? showDice : undefined}
-            disabled={dropOverlay}
+            aria-expanded={surfboard ? showDice && showFullDice : undefined}
             onClick={() => {
                 if (surfboard) {
                     setHandHidden(true)
                     closeViewerHand()
                     inspectCard(null)
-                    if (moveOverlay) setSelection(null)
-                    if (showDice) {
+                    if (moveOverlay || dropOverlay) setSelection(null)
+                    if (showDice && showFullDice) {
                         closeDiceResult()
                         return
                     }
@@ -775,7 +762,7 @@ export default function R1Controls({
             {surfboard ? <SurfboardDiceIcon/> : <FeedbackIcon kind="dice" />}
         </button>
     )
-    const compactSwap = !!swapChoice && !showDice
+    const compactSwap = !!swapChoice && !showDice && !(tabletopResults && combatAnimating && !showFullDice)
     const swapPanel = (
         <div className="r1-swap-choice" data-compact={compactSwap} role="group" aria-label="Position conquest">
             {compactSwap && (
@@ -808,7 +795,7 @@ export default function R1Controls({
         ? G.dropResult.conquestOutcome : null
     const conquestLabel = conquestOutcome === 'kept' ? intl.get('ui.hud.positionKept').d('Position kept') :
         conquestOutcome === 'swapped' ? intl.get('ui.hud.positionsSwapped').d('Positions swapped') : null
-    const repeatsConquestMessage = surfboard && showDice && conquestLabel &&
+    const repeatsConquestMessage = surfboard && showDice && showFullDice && conquestLabel &&
         /^(Kept your position\. Continue your turn\.|Swapped positions with Player \d+\.)$/.test(G.message || '')
     const showVictory = winner && !victoryPending
     const showMatchMessage = !rollingDrop && !winner && G.message &&
@@ -822,6 +809,7 @@ export default function R1Controls({
                 className={'r1-match-event' + (showDice ? ' r1-dice-event' : '') + (showDice && !humanActionsBlocked ? '' : ' r1-glass')}
                 data-outcome={showDice ? dropPresentation.tone : undefined}
                 data-reopened={showDice && reopenedDice === diceKey}
+                data-operational={showDice && !showFullDice}
                 aria-live="polite"
             >
                 {showVictory ? (
@@ -835,7 +823,7 @@ export default function R1Controls({
                 )}
                 {showDice && (
                     <PanelHeader
-                        title={dropPresentation.title}
+                        title={showFullDice ? dropPresentation.title : repeatTarget != null ? intl.get('ui.hud.repeatAttack').d('Attack again?') : swapChoice ? visualText('swapFirst') : dropPresentation.title}
                         backLabel="Back from dice result"
                         closeLabel="Close dice result"
                         onBack={humanActionsBlocked || swapChoice ? undefined : () => {
@@ -847,7 +835,7 @@ export default function R1Controls({
                         onClose={closeDiceResult}
                     />
                 )}
-                {showDice && (
+                {showDice && showFullDice && (
                     <DropResultDice
                         key={diceKey}
                         result={G.dropResult}
@@ -857,13 +845,13 @@ export default function R1Controls({
                         revealFall={botTurn || !swapChoice || swapReadyKey === diceKey}
                     />
                 )}
-                {surfboard && showDice && conquestLabel && (
+                {surfboard && showDice && showFullDice && conquestLabel && (
                     <div className="r1-conquest-outcome" data-outcome={conquestOutcome}>
                         <FeedbackIcon kind={conquestOutcome === 'kept' ? 'check' : 'swap'}/>
                         <span>{conquestLabel}</span>
                     </div>
                 )}
-                {!humanActionsBlocked && showDice && receivedThisRoll && (!swapChoice || swapReadyKey === diceKey) && (
+                {!humanActionsBlocked && showDice && receivedThisRoll && (!swapChoice || !showFullDice || swapReadyKey === diceKey) && (
                     <div className="r1-received-card" aria-label={'Received card: ' + receivedCard.name}>
                         <R1Card name={receivedCard.name} variant="thumbnail" />
                         <span>
@@ -871,7 +859,7 @@ export default function R1Controls({
                         </span>
                     </div>
                 )}
-                {!humanActionsBlocked && showDice && swapChoice && swapReadyKey === diceKey && swapPanel}
+                {!humanActionsBlocked && showDice && swapChoice && (!showFullDice || swapReadyKey === diceKey) && swapPanel}
                 {!humanActionsBlocked && showDice && repeatTarget != null && (
                     <div className="r1-repeat-controls" aria-label="Repeat Drop In">
                         <div className="r1-repeat-dice" role="group" aria-label="Attack dice">

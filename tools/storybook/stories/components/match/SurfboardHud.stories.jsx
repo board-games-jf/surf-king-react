@@ -8,7 +8,7 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -80,7 +80,7 @@ export const Commands = {
     name: 'Commands / interactive states (R1)',
     args: { postMovement: true, energy: 4, commandState: 'ready' },
     parameters: { docs: { description: { story:
-        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection disables the conflicting Dice and End turn controls without removing them. No game moves are executed.' } } },
+        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection keeps Dice available to reopen the previous result and closes targeting when selected. Only conflicting End turn remains disabled; all command slots stay in place. No game moves are executed.' } } },
 }
 
 export const CommandsAttackSelected = {
@@ -96,3 +96,5 @@ export const CommandStateGallery = {
 }
 
 export const AttackUnavailable = { name:'Attack / insufficient energy (R1)', args:{movePhase:'use_card',energy:1,cardCount:3,initialHandOpen:false} }
+
+export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false} }
