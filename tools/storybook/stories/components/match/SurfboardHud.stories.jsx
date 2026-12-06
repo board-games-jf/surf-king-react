@@ -7,8 +7,8 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
-    return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase || args.matchMessage ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.matchMessage, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+    return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase || args.matchMessage || args.handNames ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.matchMessage, args.tabletopResults, args.handNames].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -26,6 +26,7 @@ export default { tags: ['autodocs'],
         recovery: { control: false },
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
+        handNames: { control: false },
         movePhase: { control: false },
         matchMessage: { control: false },
         commandState: { control: { type: 'select' }, options: ['ready', 'dice', 'attack'] },
@@ -103,3 +104,5 @@ export const OperationalConquest = { name:'Combat / operational conquest (R1)', 
 export const ContextualAlert = { name: 'Feedback / match alert (R1)', args: { movePhase: 'use_card', initialHandOpen: false, matchMessage: 'Big wave: Player 1 loses 2 energy.' }, parameters: { docs: { description: { story: 'The real transient match message shares the Select Hex material and expires using the normal production timer. Fixed and Dynamic use the same controls.' } } } }
 
 export const CardTargeting = { name: 'Cards / compact targeting (R1)', args: { movePhase: 'use_card', energy: 3, cardCount: 4, initialHandOpen: true }, parameters: { docs: { description: { story: 'Select a playable Island or Stone card. The actual R1 controls collapse the hand and show a compact target prompt by default. Inspect the transparent header, readable ink and aligned Close. Expand Details, inspect numbered shortcuts, collapse, reopen the hand and cancel independently. Switch to Energy x2 to compare the confirmation-only panel. Review both themes and viewport sizes. Use Gameplay/Match to validate actual board clicks.' } } } }
+
+export const LockedCardInspection = { name: 'Cards / locked Jumping (R1)', args: { cardCount: 3, handNames: ['Big wave', 'Jumping', 'Sunburn'], initialHandOpen: true }, parameters: { docs: { description: { story: 'Inspect the unavailable Jumping card during the opening phase. Its real effect chips and availability explanation span the entire information panel below the thumbnail header without displacing the hand. Review narrow, short and wide layouts in both themes.' } } } }
