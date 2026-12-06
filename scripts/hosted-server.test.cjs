@@ -53,9 +53,16 @@ test('hosted activation is opt-in and requires PostgreSQL plus canonical HTTPS',
         { REACT_APP_ONLINE_AUTH_ENABLED: 'false' },
         { REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'http://surf-king-fixture.onrender.com/' },
         { REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'https://example.test/' },
+        ...['http://surfking.com.br/', 'https://www.surfking.com.br/', 'https://surfking.com.br.evil.test/',
+            'https://evil-surfking.com.br/', 'https://surfking.com.br/other/', 'https://surfking.com.br/?x=1',
+            'https://surfking.com.br/#/online', 'https://surfking.com.br:443/', 'https://surfking.com.br/\n']
+            .map(base => ({ REACT_APP_ONLINE_AUTH_REDIRECT_URL: base })),
         { REACT_APP_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_fixture' },
     ]) assert.throws(() => hostedConfig({ ...env, ...patch }), { message: 'Invalid hosted room configuration' })
     assert.equal(config.origin, 'https://surf-king-fixture.onrender.com')
+    const custom = hostedConfig({ ...env, REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'https://surfking.com.br/' })
+    assert.equal(custom.origin, 'https://surfking.com.br')
+    assert.equal(custom.host, 'surfking.com.br')
 })
 test('real HTTP static service serves build assets, no private paths or API by default', async t => {
     const app = await createHostedServer({ buildDir: await fixture(t) })
@@ -100,7 +107,8 @@ test('exact public legal URLs serve readable standalone HTML and keep the allowl
     }
 })
 
-test('hosted API requires approved origin, proxy HTTPS and verified identity; shutdown stops service', async t => {
+for (const host of ['surf-king-fixture.onrender.com', 'surfking.com.br']) test(`hosted API requires approved origin, proxy HTTPS and verified identity (${host})`, async t => {
+    const config = hostedConfig({ ...env, REACT_APP_ONLINE_AUTH_REDIRECT_URL: `https://${host}/` })
     let calls = 0, stopped = false, started = false
     const service = { async start() { started = true }, async stop() { stopped = true },
         async handle(actor, input) { calls++; assert.equal(actor.subject, 'verified'); assert.equal(input.action, 'mine'); return { room: null } } }
@@ -112,7 +120,8 @@ test('hosted API requires approved origin, proxy HTTPS and verified identity; sh
     const headers = { host: config.host, origin: config.origin, 'x-forwarded-proto': 'https',
         'content-type': 'application/json', 'content-length': Buffer.byteLength(body), authorization: 'Bearer valid.token' }
     for (const patch of [{ origin: 'https://other.test' }, { host: 'other.test' },
-        { 'x-forwarded-proto': 'http' }, { 'x-forwarded-host': 'other.test' }]) {
+        { 'x-forwarded-proto': 'http' }, { 'x-forwarded-host': 'other.test' },
+        { host: 'www.surfking.com.br' }, { origin: 'https://www.surfking.com.br' }]) {
         assert.equal((await request('/api/private-rooms', { method: 'POST', headers: { ...headers, ...patch }, body })).status, 403)
     }
     assert.equal((await request('/api/private-rooms', { method: 'POST', headers: { ...headers, authorization: 'Bearer bad.token' }, body })).status, 401)

@@ -1,4 +1,5 @@
 import { createOnlineAuth } from './createOnlineAuth'
+import { isHostedRoot } from './hostedOrigin.cjs'
 
 const STORAGE_KEY = 'surf-king-online-auth-v1'
 const DEVELOPMENT_PROJECT = 'https://eamxnvgmdnxsafpnqaiz.supabase.co'
@@ -86,10 +87,10 @@ export function createConfiguredOnlineAuth({ createClient, env, browser }) {
         attemptKey: config.attemptKey,
         allowLinking: config.allowLinking,
         // Hosted rooms require a separate explicit build flag and canonical
-        // Render HTTPS root. Hosted linking remains disabled.
+        // approved hosted HTTPS root. Hosted linking remains disabled.
         roomFetch: ((config.allowLinking && env.REACT_APP_ONLINE_ROOMS_PREVIEW === 'true') ||
             (env.NODE_ENV === 'production' && env.REACT_APP_ONLINE_ROOMS_HOSTED === 'true' &&
-                /^https:\/\/[a-z0-9][a-z0-9-]*\.onrender\.com\/$/.test(config.redirectTo))) && typeof browser.fetch === 'function'
+                isHostedRoot(config.redirectTo))) && typeof browser.fetch === 'function'
             ? browser.fetch.bind(browser) : undefined,
     })
 }

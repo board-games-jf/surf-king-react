@@ -307,11 +307,11 @@ test('room preview is opt-in and never enabled for hosted auth', () => {
 })
 
 
-test('hosted room transport is explicit and limited to the configured Render HTTPS root', () => {
+test.each(['surf-king-fixture.onrender.com', 'surfking.com.br'])('hosted room transport is explicit and limited to the configured HTTPS root (%s)', host => {
     const f = fixture()
     const env = { ...hostedEnv, NODE_ENV: 'production', REACT_APP_ONLINE_ROOMS_HOSTED: 'true',
-        REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'https://surf-king-fixture.onrender.com/' }
-    const browser = { location: { origin: 'https://surf-king-fixture.onrender.com', pathname: '/' },
+        REACT_APP_ONLINE_AUTH_REDIRECT_URL: `https://${host}/` }
+    const browser = { location: { origin: `https://${host}`, pathname: '/' },
         localStorage: f.storage, fetch: jest.fn() }
     const createClient = () => ({ auth: f.auth })
     const adapter = createConfiguredOnlineAuth({ createClient, env, browser })
@@ -320,6 +320,22 @@ test('hosted room transport is explicit and limited to the configured Render HTT
     expect(createConfiguredOnlineAuth({ createClient, env: { ...env, REACT_APP_ONLINE_ROOMS_HOSTED: 'false' }, browser }).roomsAvailable).toBe(false)
     expect(createConfiguredOnlineAuth({ createClient, env: { ...hostedEnv, REACT_APP_ONLINE_ROOMS_HOSTED: 'true' },
         browser: { ...browser, location: hostedLocation } }).roomsAvailable).toBe(false)
+})
+
+test.each(['www.surfking.com.br', 'surfking.com.br.evil.test', 'evil-surfking.com.br'])('hosted room transport rejects unapproved host %s', host => {
+    const f = fixture()
+    const origin = `https://${host}`
+    const env = { ...hostedEnv, NODE_ENV: 'production', REACT_APP_ONLINE_ROOMS_HOSTED: 'true',
+        REACT_APP_ONLINE_AUTH_REDIRECT_URL: origin + '/' }
+    const browser = { location: { origin, pathname: '/' }, localStorage: f.storage, fetch: jest.fn() }
+    expect(createConfiguredOnlineAuth({ createClient: () => ({ auth: f.auth }), env, browser }).roomsAvailable).toBe(false)
+})
+
+test('custom-domain Auth refuses the old origin and the wrong callback path', () => {
+    const env = { ...hostedEnv, REACT_APP_ONLINE_AUTH_REDIRECT_URL: 'https://surfking.com.br/' }
+    expect(isOnlineAuthEnabled(env, { origin: 'https://surfking.com.br', pathname: '/' })).toBe(true)
+    expect(isOnlineAuthEnabled(env, { origin: 'https://surf-king.onrender.com', pathname: '/' })).toBe(false)
+    expect(isOnlineAuthEnabled(env, { origin: 'https://surfking.com.br', pathname: '/other/' })).toBe(false)
 })
 
 test('history has its own authorized response envelope, without a room mutation', async () => {
