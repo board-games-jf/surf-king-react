@@ -1738,15 +1738,17 @@ test('current surfboard keeps temporarily unavailable Drop In visible without al
 })
 
 
-test('current surfboard switches contextual panels without removing the attack, dice or finish commands', () => {
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s surfboard switches contextual panels without removing the attack, dice or finish commands', (_, setup) => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
-    const G = setupR1(ctx)
+    const G = setup(ctx)
     G.turn = 2
     G.currentMove = 'swap_attack'
     G.moved = true
     G.players[0].energy = 4
     G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
-    G.players[1].cellPosition = 14
+    const targetCell = r1MoveTargets({...G, currentMove:'maneuver'}, ctx)[0]
+    expect(targetCell).toBeDefined()
+    G.players[1].cellPosition = targetCell
     G.atkDices = [4]
     G.defDices = [2]
     G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
@@ -1783,13 +1785,21 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     expect(finish()).toBeDisabled()
-    expect(dice()).toBeDisabled()
+    expect(dice()).toBeEnabled()
     expect(dice()).toHaveAttribute('aria-expanded', 'false')
     expect(attack()).toHaveAttribute('aria-pressed', 'true')
     expect(attack().querySelector('img')).toHaveAttribute('src', expect.stringContaining('attack-command-reference.webp'))
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
+    props.setSelection.mockClear()
+    fireEvent.click(dice())
+    expect(props.setSelection.mock.calls).toEqual([[null]])
+    rerender(frame(null))
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    fireEvent.click(attack())
+    rerender(frame({ kind: 'drop', diceCount: 1 }))
     fireEvent.click(screen.getByRole('button', { name: 'Close attack selection' }))
     rerender(frame(null))
     expect(dice()).toBeEnabled()
@@ -1803,16 +1813,25 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(within(dock).getByRole('button', { name: 'Show cards' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
-    rerender(frame({ kind: 'drop', diceCount: 1, targetPlayerId: 1, targetCell: 14 }))
+    rerender(frame({ kind: 'drop', diceCount: 1, targetPlayerId: 1, targetCell }))
     expect(screen.getByRole('group', { name: 'Attack dice' })).toBeInTheDocument()
     expect(screen.queryByText('Choose an opponent', { selector: 'strong' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
+    expect(dice()).toBeEnabled()
+    props.setSelection.mockClear()
+    fireEvent.click(dice())
+    expect(props.setSelection.mock.calls).toEqual([[null]])
     rerender(frame(null))
-    expect(screen.queryByRole('group', { name: 'Attack dice' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Attack dice' })).toHaveClass('r1-repeat-dice')
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(dice()).toHaveAttribute('aria-expanded', 'true')
+    expect(attack()).toHaveAttribute('aria-pressed', 'false')
     expect(finish()).toBeEnabled()
+    expect(slots()).toEqual(previousSlots)
 })
 
 
