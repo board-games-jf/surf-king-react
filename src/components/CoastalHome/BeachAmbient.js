@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createBirdFlight, birdFlightPath } from './birdFlight.mjs'
 import './beachAmbient.css'
+import BeachScene from './BeachScene'
 
 // Decorative only: CSS motion paths are independent of match engines and player state.
 function Bird({ index, width, height }) {
@@ -56,8 +57,9 @@ function SkyBirds() {
     return <div ref={sky} className="sk-beach-sky-birds">{[0,1,2,3].map(index => <Bird key={index} index={index} {...size}/>)}</div>
 }
 
-export default function BeachAmbient() {
+export default function BeachAmbient({ theme = 'light', paused = false }) {
     return <div className="sk-beach" aria-hidden="true">
+        <BeachScene theme={theme} paused={paused}/>
         <div className="sk-beach-sun"/>
         <svg className="sk-beach-landscape" viewBox="0 0 1440 900" preserveAspectRatio="none">
             <defs>

@@ -8,11 +8,11 @@
     --beach-bird:#356b80; --beach-overlay:#ffffffef;
 }
 .sk-next[data-theme="dark"] {
-    --beach-sky:#183f65; --beach-horizon:#b4818b; --beach-sun:#ffd5a1;
-    --beach-island-far:#56728a; --beach-island:#395b73;
-    --beach-ocean:#17536e; --beach-water:#246f81; --beach-shallow:#438e92;
-    --beach-reflection:#b2e0df; --beach-foam:#c5e8e4;
-    --beach-sand:#7b737b; --beach-wet-sand:#59666e; --beach-foreground:#5e586a;
+    --beach-sky:#243b63; --beach-horizon:#efac8b; --beach-sun:#ffd099;
+    --beach-island-far:#77788f; --beach-island:#465b76;
+    --beach-ocean:#21536f; --beach-water:#347d8d; --beach-shallow:#659b9d;
+    --beach-reflection:#d0e4e6; --beach-foam:#e7ded2;
+    --beach-sand:#a19598; --beach-wet-sand:#777780; --beach-foreground:#756a80;
     --beach-bird:#c2d7e4; --beach-overlay:#113345f2;
 }
 .sk-next[data-beach] { position:relative; isolation:isolate; }
@@ -54,7 +54,7 @@
     7%,22% { transform:rotate(-20deg); }
     14%,29% { transform:rotate(25deg); }
 }
-@keyframes sk-beach-tide { 0%,100% { transform:translateY(-13px); } 50% { transform:translateY(17px); } }
+@keyframes sk-beach-tide { 0%,100% { transform:translateY(-7px); } 50% { transform:translateY(7px); } }
 @keyframes sk-beach-ripples { 0%,100% { transform:translateX(-12px); opacity:.5; } 50% { transform:translateX(12px); opacity:.9; } }
 .sk-next[data-motion="paused"] .sk-beach * { animation-play-state:paused!important; }
 @media(prefers-reduced-motion:reduce) {
@@ -67,3 +67,12 @@
 
 /* Static fine grain softens flat color fields without animated filters. */
 .sk-beach-grain { position:absolute; inset:0; opacity:.085; pointer-events:none; background-size:160px 160px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E"); }
+
+/* The original SVG remains available if Canvas cannot paint. */
+.sk-beach-canvas { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; pointer-events:none; }
+.sk-beach-canvas[data-ready="true"] { visibility:visible; }
+.sk-beach-canvas[data-ready="true"] ~ .sk-beach-sun,
+.sk-beach-canvas[data-ready="true"] ~ .sk-beach-landscape { visibility:hidden; }
+.sk-beach-canvas[data-ready="true"] ~ .sk-beach-landscape * { animation-play-state:paused!important; }
+.sk-beach-sun { top:18.89%; left:75%; right:auto; transform:translate(-50%,-50%); width:10vmin; }
+.sk-next[data-theme="dark"] .sk-beach-sun { top:38%; left:56.25%; width:8vmin; }

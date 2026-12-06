@@ -23,7 +23,7 @@ export function CoastalSurface({ theme, locale, heroBrand = false, paused = fals
 
 export function Shell({ children, onHome, heroBrand = false, t, locale, onLocaleChange, changingLocale = false, theme = 'light', setTheme }) {
     const [paused, setPaused] = useState(false)
-    return <CoastalSurface theme={theme} locale={locale} heroBrand={heroBrand} paused={paused}>{heroBrand && <BeachAmbient/>}<header className="sk-next-top">
+    return <CoastalSurface theme={theme} locale={locale} heroBrand={heroBrand} paused={paused}>{heroBrand && <BeachAmbient theme={theme} paused={paused}/>}<header className="sk-next-top">
         <Brand compact={heroBrand}/>
         <div className="sk-next-row sk-next-theme" role="group" aria-label={t("theme")}>
             <HeaderAction icon={SunIcon} label={t("light")} aria-pressed={theme === 'light'} disabled={!setTheme} onClick={() => setTheme?.('light')}/>

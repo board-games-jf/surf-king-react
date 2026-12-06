@@ -961,6 +961,49 @@ async function main() {
             await page.getByRole('button', { name: 'Animation Studio', exact: true }).click()
             await page.locator('canvas[aria-label="Interactive Surf King 3D board"]').waitFor()
         })
+        // Verify the live shared Home before unrelated gameplay smoke checks.
+        for (const [theme, viewport] of [
+            ['light', {width:1440,height:900}],
+            ['dark', {width:1920,height:1080}],
+            ['dark', {width:390,height:844}],
+            ['light', {width:780,height:320}],
+        ]) {
+            await open('Screens/Home', 'Public home', viewport, async page => {
+                await page.emulateMedia({ reducedMotion: 'no-preference' })
+                const scene = page.locator('.sk-beach-canvas[data-ready="true"]')
+                await scene.waitFor()
+                const read = () => scene.evaluate(el => ({time:Number(el.dataset.sceneTime),mix:Number(el.dataset.sceneMix)}))
+                const initial = await read()
+                assert.equal(initial.mix,theme === 'dark' ? 1 : 0)
+                await page.waitForFunction(time => Number(document.querySelector('.sk-beach-canvas').dataset.sceneTime) > time,initial.time)
+                const next = theme === 'dark' ? 0 : 1
+                await page.getByRole('button',{name:next ? /Dark/ : /Light/}).click()
+                await page.waitForFunction(target => {
+                    const value = Number(document.querySelector('.sk-beach-canvas').dataset.sceneMix)
+                    return value > 0 && value < 1 && Math.abs(value-target) > .01
+                },next)
+                await page.waitForFunction(target => Number(document.querySelector('.sk-beach-canvas').dataset.sceneMix) === target,next)
+                assert.ok((await read()).time > initial.time)
+                await page.getByRole('button',{name:'Pause scenery'}).click()
+                await page.waitForTimeout(100)
+                const paused = await read()
+                await page.waitForTimeout(200)
+                assert.deepEqual(await read(),paused)
+                await page.getByRole('button',{name:'Resume scenery'}).click()
+                await page.waitForFunction(time => Number(document.querySelector('.sk-beach-canvas').dataset.sceneTime) > time,paused.time)
+                await page.emulateMedia({reducedMotion:'reduce'})
+                await page.waitForTimeout(100)
+                const reduced = await read()
+                await page.waitForTimeout(200)
+                assert.deepEqual(await read(),reduced)
+                await page.getByRole('button',{name:theme === 'dark' ? /Dark/ : /Light/}).click()
+                await page.waitForFunction(target => Number(document.querySelector('.sk-beach-canvas').dataset.sceneMix) === target,initial.mix)
+                assert.equal((await read()).time,reduced.time)
+                assert.ok(await scene.evaluate(el => el.width > 0 && el.height > 0 && el.clientWidth === innerWidth && el.clientHeight === innerHeight))
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+                await page.getByRole('button',{name:'Continue as Guest',exact:true}).waitFor()
+            }, {theme})
+        }
         // Card information must coexist with the original hand in current R1.
         // Run before unrelated match chrome checks so regressions are reported independently.
         for (const [edition, theme, viewport] of [
@@ -1200,7 +1243,7 @@ async function main() {
                 const resumeScenery = page.getByRole('button', { name: 'Resume scenery' })
                 assert.equal(await resumeScenery.getAttribute('data-scenery-control'), 'play')
                 await resumeScenery.click()
-                assert.equal(await shore.evaluate(el => getComputedStyle(el).animationPlayState), 'running')
+                assert.equal(await shore.evaluate(el => getComputedStyle(el).animationPlayState), 'paused', 'Hidden SVG fallback does not consume animation work while Canvas paints')
                 await page.emulateMedia({ reducedMotion: 'reduce' })
                 assert.equal(await shore.evaluate(el => getComputedStyle(el).animationName), 'none')
                 assert.equal(await birds.first().evaluate(el => getComputedStyle(el).animationName), 'none')
