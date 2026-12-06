@@ -176,3 +176,22 @@ test.each([[2, 22], [4, 34], [6, 50]])('narrow course hides removed row and rend
     expect(container.querySelectorAll('[data-cell-id]')).toHaveLength(53)
     expect(container.querySelectorAll('[data-finish-gate]')).toHaveLength(0)
 })
+
+ test('persistent SVG target halves keep identity and outgoing color when filters change', () => {
+    const props = {onHexClick:jest.fn(),renderCell:()=>null}
+    const move = {kind:'move',color:'#9bf4d4'}
+    const attack = {color:'#ff9882'}
+    const {container,rerender} = render(<HexGrid {...props} cellProps={id=>id===7 ? {highlight:move,attackHighlight:attack}: {}}/>)
+    const cell = container.querySelector('[data-cell-id="7"]').parentElement
+    const active = kind => Array.from(cell.querySelectorAll('.hex-target-half[data-active="true"]')).filter(g=>g.firstChild.getAttribute('stroke')===kind)
+    const shared = active(move.color)[0], outgoing = active(attack.color)[0]
+    expect(shared).toBeDefined()
+    expect(outgoing).toBeDefined()
+    rerender(<HexGrid {...props} cellProps={id=>id===7 ? {highlight:move}: {}}/>)
+    expect(active(move.color)).toContain(shared)
+    expect(outgoing).toHaveAttribute('data-active','false')
+    expect(outgoing.firstChild).toHaveAttribute('stroke',attack.color)
+    rerender(<HexGrid {...props} cellProps={()=>({})}/>)
+    expect(shared).toHaveAttribute('data-active','false')
+    expect(cell.querySelector('[data-target-highlight]')).toBeNull()
+})

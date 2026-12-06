@@ -35,7 +35,7 @@ jobs:
       - name: Test shared match setup and participant chooser
         run: npm test -- --watchAll=false --runInBand src/pages/LocalPage/MatchSetup.test.js src/pages/LocalPage/ControllerCarousel.test.js src/pages/LocalPage/LocalSetupScreen.test.js src/pages/LocalPage/DraftBoard.test.js
       - name: Test shared hex inspection and target semantics
-        run: npm test -- --watchAll=false --runInBand src/components/Board/HexInspector.test.js src/components/Board/editionHexInspection.test.js src/components/Board/r1HexActions.test.js src/components/Board/r1TargetHighlight.test.js src/components/Board/BoardMovementSelection.test.js src/map/contract/targetHighlight.test.js src/map/views/Board3D/createTargetHighlights.test.js
+        run: npm test -- --watchAll=false --runInBand src/components/Board/HexInspector.test.js src/components/Board/editionHexInspection.test.js src/components/Board/r1HexActions.test.js src/components/Board/r1TargetHighlight.test.js src/components/Board/BoardMovementSelection.test.js src/map/contract/targetHighlight.test.js src/map/views/Board3D/createTargetHighlights.test.js src/components/HexGrid/HexGrid.test.js
       - name: Test authoritative conquest and public online projection
         run: npm test -- --watchAll=false --runInBand src/game/r1/SurfKingR1.test.js src/game/r1/SurfKingR1Adaptive.test.js src/server/createOnlineMatch.test.js
       - name: Test shared energy presentation

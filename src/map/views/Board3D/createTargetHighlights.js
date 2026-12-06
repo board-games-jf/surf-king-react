@@ -59,18 +59,14 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
     const mixedPaths = getMixedTargetBorderPaths(layoutManifest.hexRadius)
     const mixedCoreGeometries = mixedPaths.map(path => createBorderRibbon(path, .045))
     const mixedGlowGeometries = mixedPaths.map(path => createBorderRibbon(path, .11))
-    const mixedCore = [new THREE.MeshBasicMaterial({ color: '#9bf4d4', side: THREE.DoubleSide,
-        transparent: true, depthWrite: false, toneMapped: false }), new THREE.MeshBasicMaterial({
-        color: getTargetHighlightStyle('attack').color, side: THREE.DoubleSide, transparent: true,
-        depthWrite: false, toneMapped: false })]
-    const mixedGlow = mixedCore.map(material => { const glow = material.clone(); glow.opacity = .22; return glow })
     const interactionGroup = new THREE.Group()
     interactionGroup.name = 'hex-interaction-effects'
     const hover = new THREE.Group()
     hover.name = 'hex-hover-glow'
     hover.visible = false
-    const hoverMaterials = mixedCore.map(material => material.clone())
-    const hoverGlowMaterials = mixedGlow.map(material => material.clone())
+    const hoverMaterials = mixedPaths.map(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide,
+        transparent: true, depthWrite: false, toneMapped: false }))
+    const hoverGlowMaterials = hoverMaterials.map(material => material.clone())
     mixedPaths.forEach((_, i) => {
         const glow = new THREE.Mesh(mixedGlowGeometries[i], hoverGlowMaterials[i])
         glow.renderOrder = 7

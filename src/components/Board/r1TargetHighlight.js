@@ -40,7 +40,7 @@ export function getR1TargetHighlight(G, ctx, selection, previewCardId = null, ex
         R1_PLACEMENT_RANGE[name] ? 'placement' : name === 'Jumping' ? 'jump' : 'move'
     const preview = !selection && G.currentMove === 'use_card'
     const cellIds = preview ? r1QuickMoveTargets(G, ctx) :
-        r1SelectionTargets(G, ctx, selection, false)
+        selection ? r1SelectionTargets(G, ctx, selection, explicitMovement) : r1MoveTargets(G, ctx)
     if (selection?.kind === 'card') {
         const feedback = getR1CardFeedback(G, ctx, selection.index)
         if (feedback) return withBlocks({ kind, cellIds: cellIds.length ? cellIds : feedback.previewIds,
