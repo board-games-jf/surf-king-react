@@ -8,7 +8,7 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -22,6 +22,7 @@ export default { tags: ['autodocs'],
         waiting: { control: 'boolean' },
         postMovement: { control: 'boolean' },
         conquest: { control: false },
+        conquestOutcome: { control: false },
         recovery: { control: false },
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
@@ -44,6 +45,15 @@ export const ConquestDecision = {
     name: 'Conquest / Swap or Stay (R1)',
     args: { conquest: true, energy: 3, cardCount: 3, initialHandOpen: false },
     parameters: { docs: { description: { story: 'Close the dice result to inspect the mandatory compact conquest decision. The existing Dice command stays on the rail, unpressed while the result is closed and pressed while it is open. The header has no duplicate command, and Swap/Stay retain legible contrast in both themes. Uses the real shared HUD and a deterministic R1 presentation fixture; game commands are inert.' } } },
+}
+
+export const ConquestKept = {
+    name: 'Conquest / Position kept (R1)',
+    args: { conquest: true, conquestOutcome: 'kept', energy: 3, cardCount: 5, initialHandOpen: false },
+}
+export const ConquestSwapped = {
+    name: 'Conquest / Positions swapped (R1)',
+    args: { conquest: true, conquestOutcome: 'swapped', energy: 3, cardCount: 5, initialHandOpen: false },
 }
 
 // Entry states use the real controls' initial presentation state. No

@@ -378,12 +378,43 @@ async function main() {
             assert.equal(await reopen.getAttribute('aria-expanded'), 'true')
             assert.equal(await decision.getByRole('button', {name:'Dice result',exact:true}).count(), 0)
             for (const name of ['Swap positions', 'Stay']) await assertThemeText(decision.getByRole('button', {name,exact:true}))
-            await close.click()
+            await reopen.click()
             await result.waitFor({state:'detached'})
             assert.equal(await decision.getAttribute('data-compact'), 'true')
             assert.equal(await reopen.getAttribute('aria-expanded'), 'false')
             await decision.getByRole('button', {name:'Stay',exact:true}).click({trial:true})
         }, {edition, theme})
+        // Resolved conquest outcomes are read-only and use the same toggle and artwork.
+        for (const [edition, theme, viewport] of [
+            ['dynamic','light',{width:390,height:844}],
+            ['fixed','dark',{width:780,height:320}],
+            ['dynamic','dark',{width:1440,height:900}],
+            ['fixed','light',{width:1920,height:1080}],
+        ]) for (const label of ['Position kept','Positions swapped']) {
+            await open('Components/Match/Surfboard HUD', 'Conquest / '+label+' (R1)', viewport, async page => {
+                const dock = page.getByRole('group',{name:'Player control dock'})
+                const dice = dock.getByRole('button',{name:'Dice result',exact:true})
+                const result = page.getByLabel('Drop In dice results')
+                const footer = dock.locator('.r1-conquest-outcome')
+                await result.waitFor()
+                await footer.scrollIntoViewIfNeeded()
+                assert.equal(await footer.innerText(),label)
+                await assertThemeText(footer)
+                assert.equal(await page.getByRole('group',{name:'Position conquest'}).count(),0)
+                assert.equal(await dice.getAttribute('aria-expanded'),'true')
+                await dock.screenshot({path:path.join(output,'conquest-'+label.replaceAll(' ','-').toLowerCase()+'-'+edition+'-'+theme+'-'+viewport.width+'.png'),animations:'disabled'})
+                await dice.click()
+                await result.waitFor({state:'detached'})
+                assert.equal(await footer.count(),0)
+                assert.equal(await dice.getAttribute('aria-expanded'),'false')
+                await dice.click()
+                await result.waitFor()
+                assert.equal(await footer.innerText(),label)
+                assert.equal(await dice.getAttribute('aria-expanded'),'true')
+                await page.getByRole('button',{name:'Close dice result'}).click()
+                await result.waitFor({state:'detached'})
+            },{edition,theme})
+        }
         // Standalone documents must follow the actual browser preference without a review override.
         for (const theme of ['light', 'dark']) {
             const page = await browser.newPage({ colorScheme: theme })
@@ -2131,7 +2162,11 @@ async function main() {
                     assert.equal(await dice.getAttribute('aria-expanded'), 'true')
                     assert.equal(await page.locator('.r1-hand').count(), 0)
                     await dice.click()
-                    assert.equal(await result.isVisible(), true, 'An already open result stays open')
+                    await result.waitFor({state:'detached'})
+                    assert.equal(await dice.getAttribute('aria-expanded'),'false')
+                    await dice.click()
+                    await result.waitFor()
+                    assert.equal(await dice.getAttribute('aria-expanded'),'true')
                     const trayBox = await dock.locator('.sk-surfboard-tray').boundingBox()
                     assert.ok(trayBox && Math.abs(trayBox.x + trayBox.width / 2 - before.x - before.width / 2) <= 3)
                     await dock.getByRole('button', { name: 'Show cards', exact: true }).click()

@@ -504,7 +504,10 @@ describe('R1 rules', () => {
         expect(r1MoveTargets(G, ctx)).toEqual([])
         expect(useR1Card(G, ctx, energyIndex)).toBe(INVALID_MOVE)
         expect(passR1(G, ctx)).toBe(INVALID_MOVE)
+        const roll = { ...G.dropResult }
+        expect(roll.conquestOutcome).toBeUndefined()
         expect(r1ResolveSwap(G, ctx, true)).toBeUndefined()
+        expect(G.dropResult).toEqual({ ...roll, conquestOutcome: 'swapped' })
         expect(G.players[0].cellPosition).toBe(14)
         expect(G.players[1].cellPosition).toBe(0)
         expect(G.players[1].energy).toBe(0)
@@ -544,7 +547,12 @@ describe('R1 rules', () => {
         const rolls = [6, 1]
         ctx.random.D6 = () => rolls.shift()
         r1DropIn(G, ctx, 14, 1)
+        const roll = { ...G.dropResult }
+        expect(roll.conquestOutcome).toBeUndefined()
         expect(r1ResolveSwap(G, ctx, false)).toBeUndefined()
+        expect(G.dropResult).toEqual({ ...roll, conquestOutcome: 'kept' })
+        expect(r1ResolveSwap(G, ctx, true)).toBe(INVALID_MOVE)
+        expect(G.dropResult.conquestOutcome).toBe('kept')
         expect(G.players[0].cellPosition).toBe(0)
         expect(G.players[1].cellPosition).toBe(14)
         expect(G.currentMove).toBe('use_card')
@@ -1067,6 +1075,7 @@ describe('Chained conquest', () => {
         expect(r1QuickManeuver(G, ctx, 21)).toBe(INVALID_MOVE)
         expect(r1Maneuver(G, ctx, 21)).toBe(INVALID_MOVE)
         expect(r1DropIn(G, ctx, 21, 1, 2)).toBeUndefined()
+        expect(G.dropResult.conquestOutcome).toBeUndefined()
         expect(G.pendingSwap.resumeMove).toBe(phase)
         expect(r1ResolveSwap(G, ctx, true)).toBeUndefined()
         expect(G.players[0].cellPosition).toBe(21)
@@ -1113,4 +1122,22 @@ test.each([
     expect(G.players[0].energy).toBe(after)
     expect(G.players[0].activeCard.map(card => card.Name)).toContain('Hang loose')
     expect(G.cardVisualEvent).toMatchObject({ name: 'Hang loose', playerId: 0, amount, discarded: false })
+})
+
+test.each([false, true])('Dynamic conquest records only the accepted outcome (%s)', accept => {
+    const { ctx } = fixture(3)
+    const G = setupAdaptiveR1(ctx)
+    G.turn = 2
+    G.players[0].energy = 3
+    G.players[1].energy = 1
+    const to = r1MoveTargets({...G,currentMove:'maneuver'},ctx)[0]
+    expect(to).toBeDefined()
+    relocate(G, 1, to)
+    const rolls = [6, 1]
+    ctx.random.D6 = () => rolls.shift()
+    expect(r1DropIn(G,ctx,to,1,1)).toBeUndefined()
+    const result = {...G.dropResult}
+    expect(result.conquestOutcome).toBeUndefined()
+    expect(r1ResolveSwap(G,ctx,accept)).toBeUndefined()
+    expect(G.dropResult).toEqual({...result, conquestOutcome:accept?'swapped':'kept'})
 })
