@@ -38,7 +38,7 @@
 .sk-rule-objective {font-weight:750;}
 .sk-rule-hud-key {display:flex;gap:8px;flex-wrap:wrap;}
 .sk-rule-inline {display:flex;gap:8px;align-items:flex-start;}
-.sk-rule-inline > svg {margin-top:3px;flex:0 0 18px;width:18px;height:18px;}
+.sk-rule-inline > :is(svg,.r1-feedback-icon) {margin-top:3px;flex:0 0 18px;width:18px;height:18px;}
 .sk-rule-dice-example h4 {margin:0;font-size:14px;}
 .sk-rule-dice-pairs {border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;}
 .sk-rule-dice-pairs th {text-align:start;font-weight:650;color:var(--sk-next-muted);}

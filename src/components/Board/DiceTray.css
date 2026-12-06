@@ -22,3 +22,8 @@
 
 /* Bot moves are already guarded by the board; let the viewer open their hand. */
 .surf-match .sk-dice-input-shield[data-bot-turn='true'] { pointer-events:none; }
+
+/* Keep the authoritative faces and player colors; impact feedback does not alter a die value. */
+.sk-table-die[data-combat-outcome='loss'] { opacity:.78; }
+.sk-table-die[data-combat-outcome='win'] { filter:drop-shadow(0 0 3px #ffe4a8); }
+.sk-table-dice text.sk-table-damage { fill:#ffb6a4; font-size:17px; }

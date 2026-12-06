@@ -40,6 +40,8 @@ jobs:
         run: npm test -- --watchAll=false --runInBand src/game/r1/SurfKingR1.test.js src/game/r1/SurfKingR1Adaptive.test.js src/server/createOnlineMatch.test.js
       - name: Test shared energy presentation
         run: npm test -- --watchAll=false --runInBand src/components/Board/EnergyMeter.test.js src/components/Board/PlayerIcon.test.js src/components/Board/PlayerHud.test.js src/components/Board/R1Controls.test.js src/components/Board/ClassicControls.test.js
+      - name: Test dice presentation and roll continuity
+        run: npm test -- --watchAll=false --runInBand src/components/Board/DiceTray.test.js src/components/Board/diceTrayMotion.test.js src/components/Board/diceTrayModel.test.js src/components/Board/BoardDropTiming.test.js src/game/combatPresentation.test.js
       - name: Test shared UI primitives and touch dismissal
         run: npm test -- --watchAll=false --runInBand src/components/Board/CoastalPrimitives.test.js src/components/Board/CloseButton.test.js
       - name: Test application match adoption and preferences

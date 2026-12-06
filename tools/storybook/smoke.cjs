@@ -208,7 +208,7 @@ async function main() {
         'Actions/Button', 'Actions/Icon button', 'Actions/Close button', 'Forms & Selection/Text field',
         'Forms & Selection/Selection control', 'Forms & Selection/Participant controller', 'Forms & Selection/Language picker',
         'Feedback/Status badge', 'Feedback/Notice', 'Surfaces & Overlays/Panel', 'Players/Energy', 'Players/Player HUD',
-        'Cards/Faces', 'Cards/Inspection', 'Match/Status', 'Match/Utilities', 'Match/Surfboard HUD', 'Match/Hex inspection',
+        'Cards/Faces', 'Cards/Inspection', 'Match/Dice', 'Match/Status', 'Match/Utilities', 'Match/Surfboard HUD', 'Match/Hex inspection',
     ].map(name => 'Components/' + name)
     const actualComponents = [...new Set(stories.map(entry => entry.title).filter(title => title.startsWith('Components/')))]
     assert.deepEqual(actualComponents.sort(), expectedComponents.sort())
@@ -309,6 +309,20 @@ async function main() {
             await hint.waitFor({state:'detached'})
             assert.equal(await move.getAttribute('aria-pressed'),'false')
         }, {edition,theme})
+        // Validate the real shared dice presentation before unrelated heavy stories.
+        for (const [theme, viewport] of [['light',{width:390,height:844}],['dark',{width:1440,height:900}]]) {
+            await open('Components/Match/Dice', 'Trading Blows', viewport, async page => {
+                const tray = page.locator('.sk-table-dice')
+                await tray.waitFor()
+                await page.waitForFunction(() => document.querySelectorAll('.sk-table-die[data-combat-outcome="win"]').length === 2 && document.querySelectorAll('.sk-table-die[data-combat-outcome="loss"]').length === 2)
+                assert.equal(await tray.locator('.sk-table-die').count(),4)
+                for (const id of ['0','2']) {
+                    assert.equal(await tray.locator('.sk-table-die[data-player="'+id+'"][data-combat-outcome="win"]').count(),1)
+                    assert.equal(await tray.locator('.sk-table-die[data-player="'+id+'"][data-combat-outcome="loss"]').count(),1)
+                }
+                await tray.screenshot({path:path.join(output,'dice-trading-blows-'+theme+'.png'),animations:'disabled'})
+            }, {theme})
+        }
         // Check the optional attack-to-result transition before unrelated heavy WebGL stories.
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', {width:390,height:844}],

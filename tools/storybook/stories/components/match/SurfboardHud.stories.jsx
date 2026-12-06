@@ -8,7 +8,7 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -96,3 +96,5 @@ export const CommandStateGallery = {
 }
 
 export const AttackUnavailable = { name:'Attack / insufficient energy (R1)', args:{movePhase:'use_card',energy:1,cardCount:3,initialHandOpen:false} }
+
+export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false} }

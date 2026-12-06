@@ -124,6 +124,7 @@
     "ui.hud.attackBlocked.selection": "Fecha primeiro a carta selecionada.",
     "ui.hud.attackBlocked.range": "Nenhum adversário a {n} hexágonos ou menos.",
     "ui.hud.diceResult": "Resultado dos dados",
+    "ui.hud.repeatAttack": "Atacar novamente?",
     "ui.hud.positionKept": "Posição mantida",
     "ui.hud.positionsSwapped": "Posições trocadas",
     "ui.hud.chooseOpponent": "Escolhe um adversário",
