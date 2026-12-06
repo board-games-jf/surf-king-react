@@ -89,7 +89,7 @@ function DiceAnimation({ model, reduced, cueKey }) {
         return {id,value,index,side,outcome,pose:rolling ? pose : confrontationPose(pose,{side,index,pairCount,outcome:pair?.result,progress})}
     }))
         .filter(d=>d.pose.visible).sort((a,b)=>a.pose.z-b.pose.z)
-    return <div className="sk-table-dice" data-rolling={rolling}
+    return <div className="sk-table-dice" data-rolling={rolling} data-confrontation-settled={!rolling && progress >= .86}
         role={rolling ? undefined : 'status'} aria-hidden={rolling ? true : undefined}
         aria-label={rolling ? undefined : 'Settled dice: Attacker, Player '+(attackerId+1)+': '+attackerDice.join(', ')+'; Defender, Player '+(defenderId+1)+': '+defenderDice.join(', ') + (hasRecordedLoss ? '; −'+model.attackerLoss+' ⚡ / −'+model.defenderLoss+' ⚡' : '')}>
         <svg viewBox={'0 0 '+TABLE_WIDTH+' '+TABLE_HEIGHT} aria-hidden="true">

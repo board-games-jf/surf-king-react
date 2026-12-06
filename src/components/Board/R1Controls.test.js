@@ -1969,10 +1969,10 @@ test.each([
     expect(moves.resolveSwap).toHaveBeenCalledTimes(1)
 })
 
-test('live tabletop results keep only the legal repeat decision until explicitly inspected', () => {
+test.each([true,false])('live tabletop results automatically show recorded dice after confrontation (repeat eligible: %s)', canRepeat => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
-    G.turn = 2; G.players[0].energy = 3; G.players[1].cellPosition = 14
+    G.turn = 2; G.players[0].energy = canRepeat ? 3 : 1; G.players[1].cellPosition = 14
     G.atkDices = [3]; G.defDices = [3]
     G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 1, defenderLoss: 0 }
     const onRepeatDrop = jest.fn()
@@ -1980,14 +1980,13 @@ test('live tabletop results keep only the legal repeat decision until explicitly
     const frame = combatAnimating => <SurfboardHudContext.Provider value={true}><R1Controls {...props} combatAnimating={combatAnimating}/></SurfboardHudContext.Provider>
     const {rerender}=render(frame(true))
     expect(screen.queryByRole('button', { name: 'Attack again' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     rerender(frame(false))
     const dice = screen.getByRole('button', { name: 'Dice result' })
-    expect(dice).toHaveAttribute('aria-expanded','false')
-    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Attack again' })).toBeEnabled()
-    fireEvent.click(dice)
-    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
     expect(dice).toHaveAttribute('aria-expanded','true')
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    if (canRepeat) expect(screen.getByRole('button', { name: 'Attack again' })).toBeEnabled()
+    else expect(screen.queryByRole('button', { name: 'Attack again' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back from dice result' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close dice result' }))
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()

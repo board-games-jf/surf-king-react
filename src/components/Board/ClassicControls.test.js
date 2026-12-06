@@ -214,11 +214,17 @@ test('current Classic puts legal Skip in the nose and keeps inventory in the tai
     expect(dock.querySelector('.sk-surfboard-finish')).toBeNull()
 })
 
-test('live Classic tabletop feedback is inspectable without automatically opening a report', () => {
+test('live Classic tabletop feedback automatically opens the report after confrontation', () => {
     const ctx={numPlayers:2,currentPlayer:'0',phase:'phaseB',random:{Number:()=>.3}}
     const G=setup(ctx); G.atkDices=[5,0]; G.defDices=[2,0]
-    render(<SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} viewerPlayerId={0} tabletopResults/></SurfboardHudContext.Provider>)
+    const frame = combatAnimating => <SurfboardHudContext.Provider value={true}><ClassicControls G={G} ctx={ctx} moves={{}} viewerPlayerId={0} tabletopResults combatAnimating={combatAnimating}/></SurfboardHudContext.Provider>
+    const {rerender}=render(frame(true))
     expect(screen.queryByText('Attacker 5 · 0 / Defender 2 · 0')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button',{name:'Dice result'}))
+    rerender(frame(false))
+    expect(screen.getByText('Attacker 5 · 0 / Defender 2 · 0')).toBeInTheDocument()
+    const dice = screen.getByRole('button',{name:'Dice result'})
+    fireEvent.click(dice)
+    expect(screen.queryByText('Attacker 5 · 0 / Defender 2 · 0')).not.toBeInTheDocument()
+    fireEvent.click(dice)
     expect(screen.getByText('Attacker 5 · 0 / Defender 2 · 0')).toBeInTheDocument()
 })

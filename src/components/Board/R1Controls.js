@@ -350,7 +350,7 @@ export default function R1Controls({
     const hasDice = G.atkDices.length > 0
     const [handHidden, setHandHidden] = useState(initialHandOpen === false)
     const [reopenedDice, setReopenedDice] = useState(null)
-    const showFullDice = !tabletopResults || !surfboard || reopenedDice === diceKey
+    const showFullDice = !tabletopResults || !surfboard || !combatAnimating
     const repeatTarget =
         G.dropResult &&
         Number(ctx.currentPlayer) === G.dropResult.attackerId &&
@@ -400,7 +400,7 @@ export default function R1Controls({
     const cardSelectionPanel = surfboard && panel === 'selection' && !!selectedCard
     const showDice = surfboard ? panel === 'result' : hasDice && dismissedDice !== diceKey
     const reopenAvailable = canReopenDice(
-        hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop, dropOverlay || moveOverlay ? null : selection, G.dropResult?.attackerId, ctx.currentPlayer
+        hasDice && !!G.dropResult, surfboard ? false : showDice, rollingDrop || (surfboard && tabletopResults && combatAnimating), dropOverlay || moveOverlay ? null : selection, G.dropResult?.attackerId, ctx.currentPlayer
     )
     const closeViewerHand = viewerHand.close
     useEffect(() => {

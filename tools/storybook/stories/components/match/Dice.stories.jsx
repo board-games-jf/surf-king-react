@@ -15,7 +15,7 @@ function DiceReview({model,reduced}) {
 }
 export default {tags:['autodocs'],title:'Components/Match/Dice',component:DiceReview,args:{model:base,reduced:false}}
 export const OfficialIcon={render:()=> <CoastalGameSurface><div className="surf-match" style={{padding:24}}><span className="r1-dice-option-face" style={{width:64,height:68}}><SurfboardDiceIcon/></span></div></CoastalGameSurface>}
-export const Confrontation={}
+export const Confrontation={parameters:{docs:{description:{story:'Paired physical dice stay near their impact positions after a small damped recoil. Unmatched dice remain at rest. Replay uses the same recorded values.'}}}}
 export const TradingBlows={args:{model:{...base,attackerDice:[6,2],defenderDice:[5,4],attackerLoss:1,defenderLoss:1}}}
 export const DefenderWinsTie={args:{model:{...base,attackerDice:[4],defenderDice:[4]}}}
 export const HistoricalFreeTie={args:{model:{...base,attackerDice:[4],defenderDice:[4],attackerLoss:0}}}

@@ -320,6 +320,10 @@ async function main() {
                     assert.equal(await tray.locator('.sk-table-die[data-player="'+id+'"][data-combat-outcome="win"]').count(),1)
                     assert.equal(await tray.locator('.sk-table-die[data-player="'+id+'"][data-combat-outcome="loss"]').count(),1)
                 }
+                await page.waitForFunction(() => document.querySelector('.sk-table-dice')?.dataset.confrontationSettled === 'true')
+                const centers = await tray.locator('.sk-table-die > ellipse:first-child').evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('cx'))).sort((a,b) => a-b))
+                assert.equal(centers.length,4)
+                assert.ok(centers[1]-centers[0]<90 && centers[3]-centers[2]<90 && centers[2]-centers[1]>58, 'Each pair stays near its impact without overlapping the next pair')
                 await tray.screenshot({path:path.join(output,'dice-trading-blows-'+theme+'.png'),animations:'disabled'})
             }, {theme})
         }
@@ -2314,6 +2318,8 @@ async function main() {
                     assert.equal(await dice.getAttribute('aria-expanded'),'true')
                     const trayBox = await dock.locator('.sk-surfboard-tray').boundingBox()
                     assert.ok(trayBox && Math.abs(trayBox.x + trayBox.width / 2 - before.x - before.width / 2) <= 3)
+                    const eventBox = await dock.locator('.r1-dice-event').boundingBox()
+                    assert.ok(eventBox && trayBox.width - eventBox.width <= 40 && trayBox.width <= 370, 'Result tray fits its contents rather than desktop deck scale')
                     await dock.getByRole('button', { name: 'Show cards', exact: true }).click()
                     await page.locator('.r1-hand').waitFor()
                     await result.waitFor({ state: 'detached' })

@@ -18,7 +18,7 @@ import DiceComparison from './DiceComparison'
 import { editionWinner, classicCardOptions } from '../../game/editionPresentation'
 
 // Classic keeps its original phase/dispatch semantics; only the presentation is shared.
-export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, tabletopResults = false, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex, showMatchChrome = true, viewSettings }) {
+export default function ClassicControls({ G, ctx, moves, selection, onCancel, onCard, onPass, onFocusPlayer, targetHighlight, botTurn = false, controllers, mobileEventFeedback, rollingDrop = false, diceTray, tabletopResults = false, combatAnimating = false, victoryPending = false, viewerPlayerId, initialHandOpen, initialInspectionIndex, showMatchChrome = true, viewSettings }) {
     const [discardOpen, setDiscardOpen] = useState(false)
     const [activeHandHidden, setActiveHandHidden] = useState(initialHandOpen === false)
     const surfboard = useSurfboardHud()
@@ -30,9 +30,8 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const [dismissedDice, setDismissedDice] = useState(null)
     const diceKey = [ctx.currentPlayer, ctx.turn, G.turn, G.combatVisualEvent?.id, G.atkDices?.join(','), G.defDices?.join(',')].join(':')
     const hasDice = !!G.atkDices?.length
-    const [inspectedDice, setInspectedDice] = useState(null)
     const panel = surfboard ? surfboardDisclosure({
-        rolling: rollingDrop, selection: viewerHand.canAct && !!selection, result: hasDice && dismissedDice !== diceKey && (!tabletopResults || inspectedDice === diceKey),
+        rolling: rollingDrop || (tabletopResults && combatAnimating), selection: viewerHand.canAct && !!selection, result: hasDice && dismissedDice !== diceKey,
         cards: viewerHand.canAct ? player.cards.length > 0 && !activeHandHidden : viewerHand.open,
     }) : null
     const activeHandOpen = viewerHand.canAct && player.cards.length > 0 && !activeHandHidden && !selection &&
@@ -72,9 +71,9 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
             onClose={() => setDismissedDice(diceKey)}/>
         {dice}
     </div>
-    const diceButton = surfboard && hasDice && !rollingDrop && !selection && <button type="button"
+    const diceButton = surfboard && hasDice && !rollingDrop && !(tabletopResults && combatAnimating) && !selection && <button type="button"
         className="r1-reopen-dice" aria-label={diceLabel} title={diceLabel} aria-expanded={panel === 'result'}
-        onClick={() => { inspection.clear(); setActiveHandHidden(true); closeViewerHand(); setInspectedDice(diceKey); setDismissedDice(panel === 'result' ? diceKey : null) }}>
+        onClick={() => { inspection.clear(); setActiveHandHidden(true); closeViewerHand(); setDismissedDice(panel === 'result' ? diceKey : null) }}>
         <SurfboardDiceIcon/>
     </button>
     return <>
