@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createBirdFlight, birdFlightPath } from './birdFlight.mjs'
 import { advanceScene, sunAt, tideAt, shoreAt, themeMix, WAVE_PERIOD, TIDE_AMPLITUDE, drawBeach } from '../../../src/components/CoastalHome/beachScene.mjs'
 
@@ -93,4 +94,17 @@ test('renderer emits finite geometry and a circular sun across supported viewpor
             }
         }
     } finally {globalThis.Path2D=previous}
+})
+
+test('BeachAmbient resolves its canvas component unambiguously on case-insensitive file systems', () => {
+    const dir = new URL('../../../src/components/CoastalHome/', import.meta.url)
+    const files = readdirSync(dir)
+    const candidates = files.filter(name => /\.(?:mjs|js|jsx|ts|tsx)$/i.test(name))
+    for (const basename of ['beachscenecanvas', 'beachscene']) {
+        assert.equal(candidates.filter(name => name.replace(/\.[^.]+$/, '').toLowerCase() === basename).length, 1)
+    }
+    const source = readFileSync(new URL('BeachAmbient.js', dir), 'utf8')
+    assert.match(source, /import BeachScene from '\.\/BeachSceneCanvas\.js'/)
+    assert.ok(files.includes('BeachSceneCanvas.js'))
+    assert.ok(files.includes('beachScene.mjs'))
 })
