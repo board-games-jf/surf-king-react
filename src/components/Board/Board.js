@@ -74,7 +74,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const [r1Selection, setR1Selection] = useState(null)
     const [classicSelection, setClassicSelection] = useState(null)
     const [rollingDrop, setRollingDrop] = useState(false)
-    const [lastDropOrigin, setLastDropOrigin] = useState(null)
     const dropTimer = useRef(null)
     const dropStartingState = useRef(null)
     useEffect(() => () => clearTimeout(dropTimer.current), [])
@@ -89,7 +88,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         if (sessionLocked || dropTimer.current !== null) return
         dropStartingState.current = G
         setRollingDrop([cell, dice, target])
-        if (r1Selection?.kind === 'drop') setLastDropOrigin(r1Selection.returnTo || { kind: 'opponents' })
         setR1Selection(null)
         dropTimer.current = setTimeout(() => {
             dropTimer.current = null
@@ -666,7 +664,6 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
                     tabletopResults
                     combatAnimating={!!diceTrayModel && !diceTrayModel.rolling}
                     rollingDrop={Boolean(pendingRollArgs)}
-                    lastDropOrigin={lastDropOrigin}
                     onRepeatDrop={startDrop}
                     onBackAttack={backToHexInspection}
                     onFocusPlayer={(id) => {
