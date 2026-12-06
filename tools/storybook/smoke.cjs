@@ -2666,6 +2666,8 @@ async function main() {
         }
         for (const [name, edition, theme, viewport] of [
             ['Waiting / hand open', 'dynamic', 'light', { width: 1440, height: 900 }],
+            ['Waiting / hand open', 'fixed', 'dark', { width: 780, height: 320 }],
+            ['Waiting / card detail', 'dynamic', 'light', { width: 390, height: 844 }],
             ['Waiting / card detail', 'classic', 'dark', { width: 390, height: 844 }],
             ['Active / hand collapsed (R1)', 'fixed', 'dark', { width: 1440, height: 900 }],
         ]) {
