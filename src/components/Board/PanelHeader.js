@@ -5,11 +5,7 @@ export default function PanelHeader({ title, onBack, backLabel, onClose, closeLa
     return (
         <div className="r1-panel-header">
             {onBack ? (
-                <button type="button" className="r1-panel-header-action" aria-label={backLabel} onClick={onBack}>
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M19 12H5m6-6-6 6 6 6" />
-                    </svg>
-                </button>
+                <CloseButton className="r1-panel-header-action" icon="back" label={backLabel} onClick={onBack} />
             ) : (
                 <span aria-hidden="true" />
             )}

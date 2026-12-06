@@ -323,6 +323,30 @@ async function main() {
                 await tray.screenshot({path:path.join(output,'dice-trading-blows-'+theme+'.png'),animations:'disabled'})
             }, {theme})
         }
+        // Static outcomes use the same pair semantics in both densities.
+        for (const [name, theme, viewport, count, wins, losses] of [
+            ['Result One By One','light',{width:390,height:844},2,1,1],
+            ['Result Two By One','dark',{width:390,height:844},3,1,1],
+            ['Result One By Two','light',{width:780,height:320},3,1,1],
+            ['Result Mixed','dark',{width:1440,height:900},4,2,2],
+            ['Result Mixed Compact','light',{width:1920,height:1080},4,2,2],
+            ['Result Double Win','light',{width:390,height:844},4,2,2],
+            ['Result Defender Tie','dark',{width:780,height:320},4,2,2],
+            ['Result Historical Tie','light',{width:390,height:844},4,0,0],
+            ['Result Classic','dark',{width:1440,height:900},8,4,4],
+            ['Result Unknown','light',{width:390,height:844},4,0,0],
+        ]) await open('Components/Match/Dice',name,viewport,async page => {
+            const comparison=page.locator('.sk-dice-comparison')
+            await comparison.waitFor()
+            assert.equal(await comparison.locator('.r1-die[data-empty="false"]').count(),count)
+            assert.equal(await comparison.locator('.sk-dice-mark[data-outcome="win"]').count(),wins)
+            assert.equal(await comparison.locator('.sk-dice-mark[data-outcome="loss"]').count(),losses)
+            assert.ok(await comparison.evaluate(el=>el.scrollWidth <= el.clientWidth + 1))
+            for (const die of await comparison.locator('.r1-die[data-empty="false"]').all()) {
+                const b=await die.boundingBox(); assert.ok(b && Math.abs(b.width-b.height)<=1)
+            }
+            await comparison.screenshot({path:path.join(output,'dice-'+name.toLowerCase().replace(/ /g,'-')+'-'+theme+'.png'),animations:'disabled'})
+        },{theme})
         // Check the optional attack-to-result transition before unrelated heavy WebGL stories.
         for (const [edition, theme, viewport] of [
             ['dynamic', 'light', {width:390,height:844}],
@@ -341,7 +365,8 @@ async function main() {
             assert.equal(await attack.getAttribute('aria-pressed'), 'true')
             assert.equal(await dice.getAttribute('aria-expanded'), 'false')
             assert.ok(await dice.isEnabled())
-            assert.ok(await finish.isDisabled())
+            assert.ok(await finish.isEnabled())
+            assert.ok(await dock.getByRole('button',{name:'Show cards'}).isEnabled())
             assert.equal(await result.count(), 0)
             const filters = await dice.evaluate(el => [el, el.querySelector('.sk-surfboard-die'), el.closest('.sk-surfboard-core').querySelector('[data-command="dice"]')].filter(Boolean).map(node => getComputedStyle(node).filter))
             assert.ok(filters.every(filter => !filter.includes('grayscale(1)')), 'Available Dice remains colored')
@@ -359,6 +384,12 @@ async function main() {
             await result.waitFor({state:'detached'})
             assert.equal(await dice.getAttribute('aria-expanded'), 'false')
             assert.equal(await opponent.count(), 0)
+            await attack.click()
+            await opponent.waitFor()
+            await finish.click()
+            await opponent.waitFor({state:'detached'})
+            assert.equal(await attack.getAttribute('aria-pressed'),'false')
+            assert.ok(await finish.isEnabled())
         }, {edition, theme})
         // Conquest keeps the existing Dice command in the deck, never in the decision header.
         for (const [edition, theme, viewport] of [
@@ -1547,7 +1578,7 @@ async function main() {
                 if (edition !== 'classic') {
                     const dice = rules.locator('.sk-rule-dice-example .r1-die')
                     assert.equal(await dice.count(),4)
-                    assert.deepEqual(await dice.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('[data-visible="true"]').length)),[6,4,2,3])
+                    assert.deepEqual(await dice.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('[data-visible="true"]').length)),[6,2,4,3])
                     assert.equal(await rules.locator('[data-dice-pair]').count(),2)
                     assert.ok(await rules.getByText('Result: both lose 1 energy.',{exact:true}).isVisible())
                 }
@@ -2293,7 +2324,7 @@ async function main() {
                             assert.ok(await face.locator('.sk-surfboard-attack-bevel').count())
                         }
                         assert.equal(await dice.isEnabled(), true)
-                        assert.equal(await dock.getByRole('button', { name: 'End turn' }).isDisabled(), true)
+                        assert.equal(await dock.getByRole('button', { name: 'End turn' }).isEnabled(), true)
                         if (integrated) {
                             assert.equal(await diceFill.evaluate(el => getComputedStyle(el).fill), idleDiceFill, 'Available dice retains turquoise material')
                             assert.equal(await drop.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
@@ -2372,10 +2403,10 @@ async function main() {
                     await attack.waitFor()
                     assert.equal(await attack.getAttribute('aria-pressed'), String(selected))
                     assert.equal(await dice.isEnabled(), true)
-                    assert.equal(await finish.isDisabled(), selected)
+                    assert.equal(await finish.isEnabled(), true)
                     for (const kind of ['dice', 'nose', 'attack', 'tail']) {
                         const filter = await dock.locator('[data-command="' + kind + '"]').evaluate(el => getComputedStyle(el).filter)
-                        assert.equal(filter.includes('grayscale(1)'), selected && kind === 'nose', 'Gray only unavailable commands: ' + kind)
+                        assert.equal(filter.includes('grayscale(1)'), false, 'All legal commands retain color: ' + kind)
                     }
                     assert.equal(await dock.locator('.sk-surfboard-die-pips ellipse').count(), 3)
                     await assertSurfboardCore(dock)

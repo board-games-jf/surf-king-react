@@ -1,6 +1,7 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import CloseButton from './CloseButton'
+import PanelHeader from './PanelHeader'
 
 function touch(button, type) {
     // JSDOM may not provide PointerEvent; React reads pointerType from the native event.
@@ -47,4 +48,28 @@ test('disabling during a touch clears the state and prevents activation', () => 
     expect(onClick).not.toHaveBeenCalled()
     rerender(<CloseButton label="Dismiss" onClick={onClick}/>)
     expect(button).not.toHaveAttribute('data-touch-pressed')
+})
+
+test('panel Back and Close share transient touch feedback and distinct actions', () => {
+    const onBack = jest.fn(), onClose = jest.fn()
+    const { rerender } = render(<PanelHeader title="Choose dice" backLabel="Go back" onBack={onBack} closeLabel="Dismiss" onClose={onClose}/>)
+    const back = screen.getByRole('button', { name: 'Go back' })
+    const close = screen.getByRole('button', { name: 'Dismiss' })
+    for (const button of [back, close]) {
+        expect(button).toHaveClass('r1-close-button', 'r1-panel-header-action')
+        touch(button, 'pointerdown')
+        expect(button).toHaveAttribute('data-touch-pressed', 'true')
+        touch(button, 'pointercancel')
+        expect(button).not.toHaveAttribute('data-touch-pressed')
+    }
+    expect(onBack).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(back)
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(<PanelHeader title="Knockdown!" closeLabel="Dismiss" onClose={onClose}/>)
+    expect(screen.queryByRole('button', { name: 'Go back' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled()
 })

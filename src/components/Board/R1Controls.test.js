@@ -1752,7 +1752,7 @@ test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s surfbo
     G.atkDices = [4]
     G.defDices = [2]
     G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
-    const props = { G, ctx, moves: {}, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
+    const props = { G, ctx, moves: { pass: jest.fn(), dropIn: jest.fn() }, selection: null, setSelection: jest.fn(), onTarget: jest.fn() }
     const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls {...props} selection={selection}/></SurfboardHudContext.Provider>
     const { rerender } = render(frame(null))
     const dock = screen.getByRole('group', { name: 'Player control dock' })
@@ -1784,7 +1784,8 @@ test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s surfbo
     rerender(frame({ kind: 'drop', diceCount: 1 }))
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
-    expect(finish()).toBeDisabled()
+    expect(finish()).toBeEnabled()
+    expect(within(dock).getByRole('button', { name: 'Show cards' })).toBeEnabled()
     expect(dice()).toBeEnabled()
     expect(dice()).toHaveAttribute('aria-expanded', 'false')
     expect(attack()).toHaveAttribute('aria-pressed', 'true')
@@ -1832,6 +1833,19 @@ test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s surfbo
     expect(attack()).toHaveAttribute('aria-pressed', 'false')
     expect(finish()).toBeEnabled()
     expect(slots()).toEqual(previousSlots)
+    // Both optional targeting steps allow legal End turn, without attacking.
+    for (const selection of [{kind:'drop',diceCount:1}, {kind:'drop',diceCount:1,targetPlayerId:1,targetCell}]) {
+        fireEvent.click(attack())
+        rerender(frame(selection))
+        props.setSelection.mockClear()
+        props.moves.pass.mockClear()
+        expect(finish()).toBeEnabled()
+        fireEvent.click(finish())
+        expect(props.setSelection.mock.calls).toEqual([[null]])
+        expect(props.moves.pass).toHaveBeenCalledTimes(1)
+        expect(props.moves.dropIn).not.toHaveBeenCalled()
+        rerender(frame(null))
+    }
 })
 
 
