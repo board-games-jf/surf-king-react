@@ -545,8 +545,16 @@ export default function R1Controls({
             noMoveAvailable)
     const finishLabel = surfboard ? intl.get(moveLabel === 'End turn' ? 'ui.hud.endTurn' : 'ui.hud.continue').d(moveLabel) : moveLabel
     const finishButton = showFinishControl && (!surfboard || (canPass && (!selection || dropOverlay) && !rollingDrop)) && (
-        <button type="button" className="r1-move-button" disabled={!canPass || !!selection}
-            aria-label={finishLabel} title={finishLabel} onClick={() => { inspectCard(null); moves.pass() }}>
+        <button type="button" className="r1-move-button" disabled={!canPass || (!!selection && !dropOverlay)}
+            aria-label={finishLabel} title={finishLabel} onClick={() => {
+                inspectCard(null)
+                if (dropOverlay) {
+                    setSelection(null)
+                    onClearHex()
+                    setDismissedDice(diceKey)
+                }
+                moves.pass()
+            }}>
             <span className="r1-board-action-icon"><FeedbackIcon kind={surfboard && moveLabel === 'End turn' ? 'endTurn' : 'move'}/></span>
             {!surfboard && <span className="r1-move-label">{finishLabel}</span>}
         </button>
