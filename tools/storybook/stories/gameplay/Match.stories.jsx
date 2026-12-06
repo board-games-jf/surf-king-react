@@ -28,4 +28,4 @@ export const SevenPlayers = { name: 'Seven players / compact roster', args: { nu
 export const SoloWithBots = { name: 'Solo with bots', args: { bots: true } }
 
 // Review live legal targets and command filtering in either renderer.
-export const HexEffects = { name: 'Hex effects / action filters', args: { numPlayers: 4, bots: false }, parameters: { docs: { description: { story: 'Use Move and Attack to toggle legal target filters. Advance to round 2 for attack eligibility. Review independent color fades, shared borders, hover and water-level selection in both views.' } } } }
+export const HexEffects = { name: 'Hex effects / action filters', args: { numPlayers: 4, bots: false }, parameters: { docs: { description: { story: 'Use Move and Attack to toggle legal target filters. Advance to round 2 for attack eligibility. Review independent color fades, shared borders, subtle translucent relief, reduced occupied-cell height, hover lift and water reflections in 3D; compare the planar relief cue and selection in 2D.' } } } }
