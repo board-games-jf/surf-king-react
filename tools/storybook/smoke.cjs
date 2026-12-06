@@ -987,11 +987,13 @@ async function main() {
                 const scene = page.locator('.sk-beach-canvas[data-ready="true"]')
                 await scene.waitFor()
                 const read = () => scene.evaluate(el => ({time:Number(el.dataset.sceneTime),mix:Number(el.dataset.sceneMix)}))
+                assert.equal(await page.getByRole('button',{name:'Sunset',exact:true}).locator('svg').getAttribute('data-theme-icon'),'sunset')
+                assert.equal(await page.getByRole('button',{name:'Light',exact:true}).locator('svg').getAttribute('data-theme-icon'),'light')
                 const initial = await read()
                 assert.equal(initial.mix,theme === 'dark' ? 1 : 0)
                 await page.waitForFunction(time => Number(document.querySelector('.sk-beach-canvas').dataset.sceneTime) > time,initial.time)
                 const next = theme === 'dark' ? 0 : 1
-                await page.getByRole('button',{name:next ? /Dark/ : /Light/}).click()
+                await page.getByRole('button',{name:next ? /Sunset/ : /Light/}).click()
                 await page.waitForFunction(target => {
                     const value = Number(document.querySelector('.sk-beach-canvas').dataset.sceneMix)
                     return value > 0 && value < 1 && Math.abs(value-target) > .01
@@ -1010,7 +1012,7 @@ async function main() {
                 const reduced = await read()
                 await page.waitForTimeout(200)
                 assert.deepEqual(await read(),reduced)
-                await page.getByRole('button',{name:theme === 'dark' ? /Dark/ : /Light/}).click()
+                await page.getByRole('button',{name:theme === 'dark' ? /Sunset/ : /Light/}).click()
                 await page.waitForFunction(target => Number(document.querySelector('.sk-beach-canvas').dataset.sceneMix) === target,initial.mix)
                 assert.equal((await read()).time,reduced.time)
                 assert.ok(await scene.evaluate(el => el.width > 0 && el.height > 0 && el.clientWidth === innerWidth && el.clientHeight === innerHeight))
@@ -1179,9 +1181,9 @@ async function main() {
             await open('Components/Actions/Icon button', 'Variants', viewport, async page => {
                 assert.equal(await page.getByRole('button', {name:'Light'}).getAttribute('aria-pressed'),'true')
                 assert.equal(await page.getByRole('button', {name:'Disabled example'}).isDisabled(),true)
-                await page.getByRole('button', {name:'Dark',exact:true}).click()
+                await page.getByRole('button', {name:'Sunset',exact:true}).click()
                 await page.waitForFunction(()=>document.querySelector('[data-review-canvas]').dataset.theme === 'dark')
-                assert.equal(await page.getByRole('button', {name:'Dark',exact:true}).getAttribute('aria-pressed'),'true')
+                assert.equal(await page.getByRole('button', {name:'Sunset',exact:true}).getAttribute('aria-pressed'),'true')
             })
             await open('Components/Forms & Selection/Selection control', 'Interactive', viewport, async page => {
                 await page.getByRole('button', { name: 'Bots', exact: true }).click()
@@ -1273,7 +1275,7 @@ async function main() {
                 assert.equal(await page.getByRole('button', { name: 'Play local' }).count(), 0)
                 assert.equal(await page.getByRole('button', { name: 'Play online', exact: true }).count(), 0)
                 assert.equal(await page.locator('.sk-next').getAttribute('data-theme'), 'light')
-                await page.getByRole('button', { name: /Dark/ }).click()
+                await page.getByRole('button', { name: /Sunset/ }).click()
                 await page.locator('.sk-next[data-theme="dark"]').waitFor()
                 assert.equal(await logo.getAttribute('src'), originalSrc)
                 assert.equal(await primary.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(117, 223, 212)')
@@ -1724,9 +1726,9 @@ async function main() {
                 await utility.getByRole('button',{name:'Settings',exact:true}).click()
                 const settings = shell.getByRole('region',{name:'Settings',exact:true})
                 assert.equal(await settings.getByRole('button',{name:'2D',exact:true}).count(),0)
-                const next = theme === 'light' ? 'Dark' : 'Light'
+                const next = theme === 'light' ? 'Sunset' : 'Light'
                 await settings.getByRole('button',{name:next,exact:true}).click()
-                await page.waitForFunction(value => document.querySelector('.sk-next-match').dataset.theme === value,next.toLowerCase())
+                await page.waitForFunction(value => document.querySelector('.sk-next-match').dataset.theme === value,next === 'Sunset' ? 'dark' : 'light')
                 await settings.getByRole('combobox',{name:'Language'}).selectOption('pt-PT')
                 await shell.getByRole('region',{name:'Definições',exact:true}).waitFor()
                 await shell.getByRole('combobox',{name:'Idioma'}).selectOption('en')
@@ -1914,7 +1916,7 @@ async function main() {
             assert.ok(await choices.evaluateAll(nodes => nodes.every(node => node.offsetWidth === 48 && node.offsetHeight === 48)))
             const compactFaces = page.locator('[data-compact-catalog] [data-card-variant="compact"]')
             assert.equal(new Set(await compactFaces.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor))).size, 6)
-            for (const theme of ['Light', 'Dark']) {
+            for (const theme of ['Light', 'Sunset']) {
                 await page.getByRole('button', { name: theme, exact: true }).click()
                 for (const group of [choices, compactFaces]) {
                     assert.ok(await group.evaluateAll(nodes => nodes.every(node => {
@@ -1943,7 +1945,7 @@ async function main() {
             const backs = page.locator('[data-card-side="back"]')
             await backs.first().waitFor()
             assert.equal(await backs.count(), 2)
-            for (const theme of ['Light', 'Dark']) {
+            for (const theme of ['Light', 'Sunset']) {
                 await page.getByRole('button', { name: theme, exact: true }).click()
                 for (const back of await backs.all()) {
                     assert.equal(await back.locator('.sk-card-family, .sk-recovery-energy, strong').count(), 0)
@@ -1968,7 +1970,7 @@ async function main() {
                 const variants = page.locator('[data-recovery-variants] img, [data-recovery-compact-variants] img')
                 await variants.first().waitFor()
                 assert.equal(await variants.count(), 4)
-                for (const theme of ['Light', 'Dark']) {
+                for (const theme of ['Light', 'Sunset']) {
                     await page.getByRole('button', { name: theme, exact: true }).click()
                     const art = await variants.evaluateAll(async nodes => {
                         await Promise.all(nodes.map(img => img.decode()))
@@ -1988,9 +1990,9 @@ async function main() {
             await open('Components/Cards/Faces', 'All R1 artwork', viewport, async page => {
                 const cards = page.locator('[data-card-category] .r1-card-view')
                 await cards.first().waitFor()
-                for (const theme of ['Light', 'Dark']) {
+                for (const theme of ['Light', 'Sunset']) {
                     await page.getByRole('button', { name: theme, exact: true }).click()
-                    await page.locator('.sk-next[data-theme="' + theme.toLowerCase() + '"]').waitFor()
+                    await page.locator('.sk-next[data-theme="' + (theme === 'Sunset' ? 'dark' : 'light') + '"]').waitFor()
                     await assertUniformCards(cards, 15)
                     const groups = await page.locator('[data-card-category]').evaluateAll(nodes => nodes.map(el => ({
                         tone: el.dataset.cardCategory, cards: [...el.children].map(card => card.dataset.cardTone),
@@ -3047,7 +3049,7 @@ async function main() {
             const toolbar = manager.getByRole('button', { name: 'Theme', exact: true })
                 .or(manager.getByText('Theme', { exact: true })).first()
             await toolbar.click()
-            await manager.getByText('Dark', { exact: true }).click()
+            await manager.getByText('Sunset', { exact: true }).click()
             await frame.locator('.sk-next-match[data-theme="dark"]').waitFor()
             assert.equal(await card.getAttribute('aria-label'), selected)
             assert.equal(await card.getAttribute('aria-pressed'), 'true')

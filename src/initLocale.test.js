@@ -1,4 +1,9 @@
 import axios from 'axios'
+import en from '../public/locales/en.json'
+import ptPT from '../public/locales/ptPT.json'
+import ptBR from '../public/locales/ptBR.json'
+import fr from '../public/locales/fr.json'
+import es from '../public/locales/es.json'
 import intl from 'react-intl-universal'
 import initLocale, { normalizeLocale, preferredLocale, SUPPORTED_LOCALES } from './initLocale'
 import { localeKey, themeKey, storePreference, preferredTheme } from './appPreferences'
@@ -43,4 +48,12 @@ test('missing legacy messages fall back to English without overriding translated
         ? { hello: 'Hello', legacy: 'Go home' } : { hello: 'Bonjour' } }))
     await initLocale('fr')
     expect(intl.init).toHaveBeenCalledWith({ currentLocale: 'fr', locales: { fr: { hello: 'Bonjour', legacy: 'Go home' } } })
+})
+
+test.each([['en',en,'Sunset'],['pt-PT',ptPT,'Pôr do sol'],['pt-BR',ptBR,'Pôr do sol'],['fr',fr,'Coucher de soleil'],['es',es,'Atardecer']])('Home and match use the same localized theme labels (%s)', (locale,catalog,label) => {
+    expect(catalog['ui.home.dark']).toBe(label)
+    expect(catalog['ui.match.dark']).toBe(label)
+    expect(catalog['ui.home.light']).toBe(catalog['ui.match.light'])
+    storePreference(themeKey,'dark')
+    expect(preferredTheme()).toBe('dark')
 })
