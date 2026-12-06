@@ -166,15 +166,13 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
             }}>
             <R1Card name={card.Name} variant="thumbnail" className="r1-inspection-art" />
             <div className="r1-inspection-body">
-                {targeting ? <button type="button" className="r1-card-target-disclosure" aria-expanded={expanded}
-                    aria-controls={detailsId} aria-describedby={detailsId + '-prompt'} aria-label={visualText('details')} onClick={() => setExpanded(value => !value)}>
+                {targeting ? <div className="r1-card-target-heading">
                     <strong>{card.Name}</strong>
                     <span id={detailsId + '-prompt'} className="r1-card-target-prompt" role="status">
                         <FeedbackIcon kind={playerTargets ? 'move' : 'hex'}/>
                         {targetPrompt}{jumpEndsTurn && <> · {visualText('end')}</>}
                     </span>
-                    <Chevron direction={expanded ? 'up' : 'down'}/>
-                </button> : <div className="r1-inspection-heading">
+                </div> : <div className="r1-inspection-heading">
                     <strong>{card.Name}</strong>
                     <span className="r1-card-availability" data-playable={feedback.playable}
                         role="img" aria-label={visual ? visualText(feedback.playable?'available':'unavailable') : feedback.playable ? 'Available' : 'Unavailable'}>
@@ -227,7 +225,13 @@ function CardContextPanel({ G, card, feedback, selected, closable, nextAction, c
                 ))}
                 </div>
             </div>
-            {closable && (
+            {targeting ? <div className="r1-card-target-actions">
+                <CloseButton className="r1-card-target-disclosure" icon={expanded ? 'minimize' : 'expand'}
+                    label={visualText('details')} ariaExpanded={expanded} ariaControls={detailsId}
+                    ariaDescribedBy={detailsId + '-prompt'} onClick={() => setExpanded(value => !value)} />
+                {closable && <CloseButton className="r1-inspection-close"
+                    label={selected ? 'Deselect card' : 'Close card information'} onClick={onClose} />}
+            </div> : closable && (
                 <CloseButton className="r1-inspection-close"
                     label={selected ? 'Deselect card' : 'Close card information'} onClick={onClose} />
             )}

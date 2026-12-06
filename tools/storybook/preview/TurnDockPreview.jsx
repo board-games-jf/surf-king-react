@@ -13,12 +13,12 @@ const cardNames = ['Amulet', 'Energy x2', 'Island', 'Stone', 'Lifeguard float']
 
 // Visual fixture only: use real card definitions and the actual production HUD.
 // Board commands are deliberately inert; use Gameplay/Match for playable states.
-export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, conquest = false, conquestOutcome, recovery = false, initialHandOpen, initialInspectionIndex, movePhase, commandState, matchMessage, tabletopResults = false, isolated = false }) {
+export default function TurnDockPreview({ edition, energy, cardCount, waiting, postMovement, conquest = false, conquestOutcome, recovery = false, initialHandOpen, initialInspectionIndex, movePhase, commandState, matchMessage, tabletopResults = false, isolated = false, handNames = cardNames }) {
     const { G, ctx, viewer } = useMemo(() => {
         const { G: initial, ctx } = initialState(edition, 4)
         const viewer = waiting ? (Number(ctx.currentPlayer) + 1) % 4 : Number(ctx.currentPlayer)
         const deck = edition === 'classic' ? createDeck(() => 0.5) : createR1Deck(edition === 'dynamic')
-        const cards = cardNames.slice(0, cardCount).map(name => deck.find(card => card.Name === name))
+        const cards = handNames.slice(0, cardCount).map(name => deck.find(card => card.Name === name))
         const defender = (Number(ctx.currentPlayer) + 1) % 4
         return {
             ctx, viewer,
@@ -38,7 +38,7 @@ export default function TurnDockPreview({ edition, energy, cardCount, waiting, p
                     atkDices: [4], defDices: [2], dropResult: { id: 1, attackerId: Number(ctx.currentPlayer),
                         defenderId: (Number(ctx.currentPlayer) + 1) % 4, attackerLoss: 0, defenderLoss: 1 } } : {}) },
         }
-    }, [edition, energy, cardCount, waiting, postMovement, conquest, conquestOutcome, recovery, movePhase, matchMessage])
+    }, [edition, energy, cardCount, waiting, postMovement, conquest, conquestOutcome, recovery, movePhase, matchMessage, handNames])
     const [selection, setSelection] = useState(() => commandState === 'attack' ? { kind: 'drop', diceCount: 1 } : null)
     return <div className={'r1-local-history-game' + (isolated ? ' sk-isolated-surfboard-preview' : '')}>
         <div className={'surf-match ' + (edition === 'classic' ? 'surf-match-classic' : 'surf-match-r1')}>
