@@ -4,6 +4,7 @@ import en from '../../../public/locales/en.json'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import HomePage from './index'
+import { AppPreferencesContext } from '../../appPreferences'
 
 jest.mock('../../components/CoastalHome/BeachAmbient', () => () => null)
 beforeAll(() => intl.init({ currentLocale: 'en', locales: { en } }))
@@ -32,4 +33,19 @@ test('development Home keeps player customization but no technical studio naviga
     expect(screen.queryByRole('button', { name: 'Explore Animation studio' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Explore Customize' }))
     expect(screen.getByText('/customize')).toBeInTheDocument()
+})
+
+test('Home presents Light and Sunset without changing stored preference identifiers', () => {
+    const setTheme = jest.fn()
+    render(<MemoryRouter><AppPreferencesContext.Provider value={{theme:'dark',locale:'en',setTheme}}>
+        <HomePage development={false}/>
+    </AppPreferencesContext.Provider></MemoryRouter>)
+    const sunset = screen.getByRole('button',{name:'Sunset'})
+    expect(sunset).toHaveAttribute('aria-pressed','true')
+    expect(sunset.querySelector('svg')).toHaveAttribute('data-theme-icon','sunset')
+    expect(screen.queryByRole('button',{name:'Dark'})).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Light'}))
+    expect(setTheme).toHaveBeenCalledWith('light')
+    fireEvent.click(sunset)
+    expect(setTheme).toHaveBeenCalledWith('dark')
 })

@@ -183,3 +183,5 @@ Accepted for hands-on experimental validation on 2026-12-06, not final balance r
 ### SK-DEC-122 — Calm Day/Sunset Home scenery (Accepted)
 
 Owner approved #262 on 2026-12-06: preserve the current coastal Home and refine only ambient water and lighting using the approved procedural preview. Five slow 23-second wave fronts, subtle foam, a 7-unit tidal amplitude, high daytime sun and low sunset sun with a warm elongated reflection; interpolate the lighting and solar position without resetting the ocean. Keep current birds, controls and layout. The Canvas renderer ports the preview, with the original SVG as fallback, no external media or video. Explicit pause and reduced-motion freeze water; theme changes in those states update immediately. This supersedes the abandoned illustrated video experiment (#220 / #221). Actual rendered review, merge and deploy remain separate.
+
+Owner clarified the presentation in #266: name the themes Light / Sunset and use a shared setting-sun icon instead of the moon. Localize both names consistently in all five catalogs; retain the internal `light` / `dark` values, stored preferences, URLs and theme behavior.

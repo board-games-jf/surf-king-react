@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import intl from 'react-intl-universal'
 import CloseButton from './CloseButton'
+import { LightThemeIcon, SunsetThemeIcon } from './CoastalThemeIcons'
 import { editionEnergyCap } from '../../game/editionPresentation'
 import { r1Inventory, DYNAMIC_DECK_VERSION } from '../../game/r1/SurfKingR1'
 import { createDeck } from '../../game/SurfKingGame'
@@ -27,7 +28,7 @@ const defaults = {
     "close": "Close match utility",
     "appearance": "Appearance",
     "light": "Light",
-    "dark": "Dark",
+    "dark": "Sunset",
     "language": "Language",
     "leave": "Leave match",
     "classic": "Classic",
@@ -239,7 +240,7 @@ export default function MatchUtilities({ G, hidden = false, settingsOnly = false
                 {preferences?.setTheme && <div className="sk-match-preference-row">
                     <span>{t('appearance')}</span>
                     <div className="sk-roster-utility-options" role="group" aria-label={t('appearance')}>
-                        {['light','dark'].map(theme => <button key={theme} type="button" aria-pressed={preferences.theme === theme} onClick={() => preferences.setTheme(theme)}>{t(theme)}</button>)}
+                        {[['light',LightThemeIcon],['dark',SunsetThemeIcon]].map(([theme,Icon]) => <button className="sk-match-theme-option" key={theme} type="button" aria-pressed={preferences.theme === theme} onClick={() => preferences.setTheme(theme)}><Icon/><span>{t(theme)}</span></button>)}
                     </div>
                 </div>}
                 {preferences?.languagePicker && <div className="sk-match-preference-row"><span>{t('language')}</span>{preferences.languagePicker(t('language'))}</div>}
