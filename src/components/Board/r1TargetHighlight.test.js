@@ -2,22 +2,24 @@ import { setupR1, setupAdaptiveR1, r1MoveTargets, r1CardTargets, r1DropTargets, 
 import { getR1CardFeedback } from './r1CardFeedback'
 import { getR1TargetHighlight, r1SelectionTargets } from './r1TargetHighlight'
 
-test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s selects movement only on demand and preserves mandatory steps', (_, setup) => {
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s previews idle legal movement without enabling dispatch and preserves mandatory steps', (_, setup) => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setup(ctx)
     const before = JSON.stringify(G)
     const destinations = r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx)
     const selection = { kind: 'move' }
     expect(destinations.length).toBeGreaterThan(0)
-    expect(getR1TargetHighlight(G, ctx, null, null, true)).toEqual({kind:'move', cellIds:[], preview:false})
+    expect(getR1TargetHighlight(G, ctx, null, null, true)).toEqual({kind:'move', cellIds:destinations, preview:true})
     expect(r1SelectionTargets(G, ctx, null, true)).toEqual([])
     expect(getR1TargetHighlight(G, ctx, selection, null, true)).toEqual({kind:'move', cellIds:destinations, preview:false})
     expect(r1SelectionTargets(G, ctx, selection, true)).toEqual(destinations)
     expect(JSON.stringify(G)).toBe(before)
     G.turn = 2
-    expect(getR1TargetHighlight(G, ctx, null, null, true).attackCellIds).toBeUndefined()
+    expect(getR1TargetHighlight(G, ctx, null, null, true).attackCellIds || []).toEqual(r1DropTargets(G, ctx))
     const attack = {kind:'drop', diceCount:1}
     expect(getR1TargetHighlight(G, ctx, attack, null, true)).toMatchObject({kind:'attack', cellIds:r1DropTargets(G, ctx), preview:false})
+    expect(getR1TargetHighlight(G, ctx, selection, null, true).attackCellIds).toBeUndefined()
+    expect(getR1TargetHighlight(G, ctx, null, null, true).cellIds).toEqual(destinations)
     G.currentMove = 'maneuver'
     expect(r1SelectionTargets(G, ctx, null, true)).toEqual([])
     expect(r1SelectionTargets(G, ctx, selection, true)).toEqual(r1MoveTargets(G, ctx))

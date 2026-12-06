@@ -3,7 +3,7 @@ import { FINISH_POST_OFFSETS, hasFinishGate } from '../../map/layout/finishGate'
 import React, { useId } from 'react'
 import { BOARD_LAYOUT } from '../../map/layout/boardLayout'
 import manifest from '../../map/layout/board-layout.json'
-import { TARGET_BLOCK_SYMBOL_PATHS, getMixedTargetBorderPaths, getHexHoverColors, HEX_SELECTION_COLOR } from '../../map/contract/targetHighlight'
+import { TARGET_BLOCK_SYMBOL_PATHS, getMixedTargetBorderPaths, getHexHoverColors, HEX_SELECTION_COLOR, TARGET_HIGHLIGHT_STYLES, getHexTargetSegments } from '../../map/contract/targetHighlight'
 import { HEX_STATUS_COLORS, HEX_HAZARD_GLYPHS } from '../../map/contract/hexStatus'
 import { seaColor } from '../../constants/Colors'
 import './HexGrid.css'
@@ -27,6 +27,7 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                 const { backgroundImage, style, highlight, attackHighlight, blocked, status } = cellProps(id)
                 const patternId = `${gridId}-cell-${id}`
                 const mixed = !!(highlight && attackHighlight)
+                const segments = getHexTargetSegments(highlight?.kind, !!attackHighlight)
                 const hoverColors = getHexHoverColors(highlight?.color, attackHighlight?.color, blocked?.color)
                 const selected = selectedCellId === id
 
@@ -65,32 +66,28 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                             {(status.activeDanger || selected || hoveredCellId === id) && <circle r={radius * .75} fill="none"
                                 stroke={HEX_STATUS_COLORS.danger} strokeWidth=".035" className="hex-danger-ripple"/>}
                         </g>}
-                        {highlight && !mixed && (
-                            <polygon points={points} transform="scale(.91)"
-                                fill={highlight.color} fillOpacity={highlight.preview ? .24 : .32}
-                                stroke={highlight.color} strokeOpacity={highlight.preview ? .9 : 1}
-                                strokeWidth=".10" strokeDasharray={highlight.preview ? '.12 .09' : undefined}
-                                pointerEvents="none" data-target-highlight={highlight.kind}
-                                data-target-preview={highlight.preview ? 'true' : 'false'} />
-                        )}
-                        {attackHighlight && !mixed && <polygon points={points} transform={highlight ? 'scale(.76)' : 'scale(.91)'}
-                            fill={attackHighlight.color} fillOpacity={highlight ? .18 : .36} stroke={attackHighlight.color} strokeOpacity="1"
-                            strokeWidth=".10" pointerEvents="none" data-target-highlight="attack"/>}
-                        {mixed && <g transform="scale(.91)" pointerEvents="none" data-mixed-target-border="true">
-                            {[highlight, { ...attackHighlight, kind: 'attack' }].map((option, index) =>
-                                <React.Fragment key={index}>
-                                    <polyline points={mixedBorderPaths[index]} fill="none" stroke={option.color}
-                                        strokeWidth=".20" strokeOpacity=".24" strokeLinejoin="round"/>
-                                    <polyline points={mixedBorderPaths[index]} fill="none" stroke={option.color}
-                                        strokeWidth=".075" strokeLinejoin="round" pointerEvents="none"
-                                        data-target-highlight={option.kind} data-target-preview={option.preview ? 'true' : 'false'}/>
-                                </React.Fragment>)}
-                        </g>}
+                        <g transform="scale(.91)" pointerEvents="none"
+                            data-mixed-target-border={mixed ? 'true' : undefined}
+                            data-target-highlight={!mixed ? highlight?.kind || (attackHighlight ? 'attack' : undefined) : undefined}
+                            data-target-preview={!mixed && (highlight || attackHighlight) ? String(!!highlight?.preview) : undefined}>
+                            {Object.entries(TARGET_HIGHLIGHT_STYLES).flatMap(([kind, {color}]) =>
+                                mixedBorderPaths.map((path, half) => {
+                                    const active = segments[half] === kind
+                                    const preview = active && highlight?.kind === kind && !!highlight.preview
+                                    return <g key={kind + half} className="hex-target-half" data-active={String(active)}
+                                        style={{'--hex-target-strength': preview ? .9 : 1}}>
+                                        <polyline points={path} fill="none" stroke={color} strokeWidth=".20" strokeOpacity=".22" strokeLinejoin="round"/>
+                                        <polyline points={path} fill="none" stroke={color} strokeWidth=".075" strokeLinejoin="round"
+                                            pointerEvents="none" data-target-highlight={mixed && active ? kind : undefined}
+                                            data-target-preview={mixed && active ? String(preview) : undefined}/>
+                                    </g>
+                                }))}
+                        </g>
                         {blocked && <polygon points={points} transform={mixed ? "scale(.81)" : "scale(.91)"} fill={blocked.color}
                             fillOpacity=".07" stroke={blocked.color} strokeOpacity=".85" strokeWidth=".075"
                             strokeDasharray=".14 .10" pointerEvents="none" data-target-blocked={blocked.code}/>}
                         {selected && <g pointerEvents="none" data-hex-selection="true">
-                            {[0, 1].map(i => <circle key={i} cx="0" cy="0" r={radius * .75} fill="none" stroke="#d8fff2" strokeWidth=".025" className="hex-selection-ripple" style={{ animationDelay: i ? '-.9s' : '0s' }}/>)}
+                            {[0, 1].map(i => <circle key={i} cx="0" cy="0" r={radius * .75} fill="none" stroke="#d8fff2" strokeWidth=".025" className="hex-selection-ripple" style={{ animationDelay: i ? '50ms' : '0ms' }}/>)}
                             <polygon points={points} fill="none" stroke={HEX_SELECTION_COLOR} strokeWidth=".19" strokeOpacity=".22"/>
                             <polygon points={points} fill="none" stroke={HEX_SELECTION_COLOR} strokeWidth=".065"/>
                         </g>}

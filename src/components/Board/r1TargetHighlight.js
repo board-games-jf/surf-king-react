@@ -38,9 +38,9 @@ export function getR1TargetHighlight(G, ctx, selection, previewCardId = null, ex
     const name = selection?.kind === 'card' ? G.players[ctx.currentPlayer]?.cards[selection.index]?.Name : null
     const kind = selection?.kind === 'drop' || r1PlayerCard(name) ? 'attack' :
         R1_PLACEMENT_RANGE[name] ? 'placement' : name === 'Jumping' ? 'jump' : 'move'
-    const preview = !explicitMovement && !selection && G.currentMove === 'use_card'
+    const preview = !selection && G.currentMove === 'use_card'
     const cellIds = preview ? r1QuickMoveTargets(G, ctx) :
-        r1SelectionTargets(G, ctx, selection, explicitMovement)
+        r1SelectionTargets(G, ctx, selection, false)
     if (selection?.kind === 'card') {
         const feedback = getR1CardFeedback(G, ctx, selection.index)
         if (feedback) return withBlocks({ kind, cellIds: cellIds.length ? cellIds : feedback.previewIds,
@@ -48,7 +48,7 @@ export function getR1TargetHighlight(G, ctx, selection, previewCardId = null, ex
     }
     if (selection?.kind === 'drop') return withBlocks({ kind, cellIds, preview },
         r1AttackTargetBlocks(G, ctx, DROP_IN_RANGE, cellIds, 'drop', r1DropPlayerTargets(G, ctx)), r1DropPlayerTargets(G, ctx))
-    if (!explicitMovement && !selection && ['use_card', 'maneuver', 'swap_card', 'swap_attack'].includes(G.currentMove)) {
+    if (!selection && ['use_card', 'maneuver', 'swap_card', 'swap_attack'].includes(G.currentMove)) {
         const attackPlayerIds = r1DropPlayerTargets(G, ctx)
         if (attackPlayerIds.length) return { kind, cellIds, preview, attackCellIds: r1DropTargets(G, ctx) }
     }
