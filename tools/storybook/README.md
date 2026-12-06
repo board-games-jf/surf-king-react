@@ -91,7 +91,7 @@ Technical WebGL validation uses the real Storybook asset story (`STORYBOOK_URL`,
 
 Surfboard HUD / Attack / insufficient energy (R1) demonstrates the original gray Attack slot with the authoritative localized reason exposed by hover title, accessible description and tap. The explanation is informational only; no attack selection or command is dispatched. Opening/mandatory/waiting states remain compact.
 
-Components/Match/Dice reviews the actual painted icon and shared DiceTray with recorded pair fixtures, including unequal counts, mixed outcomes, ties, Classic and reduced motion. Replay is a presentation-only remount; no game moves or random values are produced. Review live rolling and resulting operational decisions in Gameplay/Match; the full result remains explicitly inspectable via the deck.
+Components/Match/Dice reviews the actual painted icon and shared DiceTray with recorded pair fixtures, including unequal counts, mixed outcomes, ties, Classic and reduced motion. Replay is a presentation-only remount; no game moves or random values are produced. Review live rolling and resulting operational decisions in Gameplay/Match; the full result opens automatically when the combat cue ends and remains inspectable via the deck. Paired dice stay near impact in distinct lanes after recoil; the result tray follows its content width.
 
 The Dice / Throw to confrontation story exercises a deliberate 120 ms gap before the recorded outcome; the same dice stay mounted. Operational conquest is available in the Surfboard HUD catalog; full inspection is explicit. Actual browser review remains required.
 

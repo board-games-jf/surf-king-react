@@ -287,7 +287,7 @@
     position: static;
     transform: none;
     margin: 0 auto;
-    width: min(360px, 100%);
+    width: 100%;
     max-width: 100%;
     border: 0;
     box-shadow: none;
@@ -471,7 +471,18 @@
 .sk-next-match .surf-match .r1-hud-dock > .r1-dock-scroll .r1-hud-context[data-attack-open='true'] {
     align-self: center; padding-top: 8px;
 }
-.sk-next-match .surf-match .sk-classic-dice-result { width: 100%; text-align: center; }
+.sk-next-match .surf-match .sk-classic-dice-result { width: 300px; max-width:100%; min-width:0; text-align:center; }
+/* Only combat disclosures shrink to their own useful content width. The
+   surfboard and other contextual panels retain their independent sizing. */
+.sk-next-match .surf-match .sk-surfboard-tray:has(> :is(.sk-personal-dock-detail, .sk-classic-dice-result):only-child) {
+    width:fit-content; max-width:100%;
+}
+.sk-next-match .surf-match .sk-surfboard-tray > .r1-dock-scroll.sk-personal-dock-detail {
+    width:320px; max-width:100%; box-sizing:border-box;
+}
+.sk-next-match .surf-match .sk-surfboard-tray :is(.sk-personal-dock-detail,.sk-classic-dice-result) .r1-panel-header strong {
+    min-width:0; overflow-wrap:anywhere; white-space:normal;
+}
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance:empty { display: none; }
 .sk-next-match .surf-match .sk-surfboard-actions .r1-turn-guidance > span,
 .sk-next-match .surf-match .sk-surfboard-actions > .sk-personal-dock-guidance,

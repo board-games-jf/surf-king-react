@@ -31,13 +31,34 @@ test('throws have visible bounce, valid polygons and bounded centers', () => {
     }
 })
 
-test('paired dice approach contact, recoil and return without changing their faces; unmatched dice stay put', () => {
+test('paired dice approach contact, recoil and remain close without changing their faces; unmatched dice stay put', () => {
     const left = sampleTableDie({side:-1,index:0,count:2,many:false,value:4,classic:false,rolling:false,progress:1})
     const right = sampleTableDie({side:1,index:0,count:1,many:false,value:5,classic:false,rolling:false,progress:1})
     const args = {index:0,pairCount:1,outcome:'loss',progress:.18+.45*.68}
     const a=confrontationPose(left,{...args,side:-1}), b=confrontationPose(right,{...args,side:1})
     expect(a.x).toBeCloseTo(-left.half*1.12); expect(b.x).toBeCloseTo(right.half*1.12)
     expect(a.angles).toEqual(left.angles); expect(b.angles).toEqual(right.angles)
-    expect(confrontationPose(left,{...args,side:-1,progress:1})).toEqual(left)
+    const endA=confrontationPose(left,{...args,side:-1,progress:1})
+    const endB=confrontationPose(right,{...args,side:1,progress:1})
+    expect(endA.x).toBeGreaterThan(left.x)
+    expect(endB.x).toBeLessThan(right.x)
+    expect(endB.x-endA.x).toBeLessThan(3*left.half)
+    expect(endA.z).toBe(endB.z)
+    expect(endA.h).toBe(0)
+    expect(endA.angles).toEqual(left.angles)
+    expect(confrontationPose(left,{...args,side:-1,progress:.9})).toEqual(endA)
     expect(confrontationPose(left,{...args,side:-1,index:1})).toBe(left)
+})
+
+
+test('multiple settled pairs occupy distinct lanes and retain their recorded faces', () => {
+    for (const pairCount of [2,3,4]) {
+        const pairs = Array.from({length:pairCount},(_,index) => [-1,1].map(side => {
+            const pose = sampleTableDie({side,index,count:pairCount,many:pairCount>2,value:4,classic:false,rolling:false,progress:1})
+            const result = confrontationPose(pose,{side,index,pairCount,outcome:index%2 ? 'loss' : 'win',progress:1})
+            expect(result.angles).toEqual(pose.angles)
+            return result
+        }))
+        for (let i=1;i<pairs.length;i++) expect(pairs[i][0].x-pairs[i-1][1].x).toBeGreaterThan(3*pairs[i][0].half)
+    }
 })

@@ -97,4 +97,4 @@ export const CommandStateGallery = {
 
 export const AttackUnavailable = { name:'Attack / insufficient energy (R1)', args:{movePhase:'use_card',energy:1,cardCount:3,initialHandOpen:false} }
 
-export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false} }
+export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false}, parameters:{docs:{description:{story:'The settled tabletop result opens the existing detailed comparison automatically, including the legal conquest decision. Close and reopen using the same Dice command; the tray follows the result content, independent of the deck width.'}}} }
