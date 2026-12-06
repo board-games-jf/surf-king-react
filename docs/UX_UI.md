@@ -42,7 +42,7 @@ The approved visual reference is Storybook **Screens / Home / Public home** and 
 - Legal footer: discreet centered Privacy Policy and Terms of Service links on the landscape, no duplicate branding, large footer panel or fictitious social links. Preserve real legal routes and notices. The current legal documents still require operator review.
 - Keep player-facing copy concise. Storybook explanations, fixture status, debug data and implementation notes belong in story documentation/Controls, not the player screen. Component/foundation reference stories may describe their examples. Actual safety, recovery, consent, error and legal information must remain visible when relevant.
 
-[BeachAmbient.js](../src/components/CoastalHome/BeachAmbient.js) is the current decorative implementation. The #262 refinement ports the owner-approved Day/Sunset Canvas preview in `BeachScene.js` and `beachScene.mjs`; the existing SVG/CSS landscape is the fallback and the bird/grain layers remain shared. No external media or video assets. Explicit pause/reduced motion freezes water; theme changes in those states update lighting immediately. Actual rendered screen review remains pending.
+[BeachAmbient.js](../src/components/CoastalHome/BeachAmbient.js) is the current decorative implementation. The #262 refinement ports the owner-approved Day/Sunset Canvas preview in `BeachSceneCanvas.js` and `beachScene.mjs`; the existing SVG/CSS landscape is the fallback and the bird/grain layers remain shared. No external media or video assets. Explicit pause/reduced motion freezes water; theme changes in those states update lighting immediately. Actual rendered screen review remains pending.
 
 ## 4. Player journey and environment
 
