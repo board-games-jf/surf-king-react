@@ -143,6 +143,8 @@ sequenceDiagram
 - Use full sanitized snapshots initially (small turn-based state); optimize deltas only with measurements. Never expose deck order, opponent hands, RNG seed/state, plugin internals, undo/redo snapshots, raw action log, credentials or private bot strategy inputs. Server projections must cover REST, sockets, reconnection, history, errors, caches and logs. No security reliance on hidden CSS or on a boardgame.io default playerView. Server-side legal query results must be scoped and not reveal hidden state through reason text.
 - Shared presentation consumes authoritative ordered events with stable IDs, deduplicates replayed IDs, preserves card/dice/terrain/conquest/fall/victory sequence, and recovers after skipped events via current snapshot. Animation timing is local; no animation acknowledgement required to progress server state. Disable action input until local presentation allows it, but server legality never depends on client animations. Independent camera/2D/3D. Online history is read-only and uses safe public events, not restorable private snapshots. Existing local RESET/fork remains local.
 
+The public R1 gameplay projection includes the optional `dropResult.conquestOutcome` (`kept` or `swapped`) only after the authoritative acting player's valid `resolveSwap`. It is visible to every seat, survives checkpoint/reconnect for the current roll, and is replaced on a new attack or cleared at turn start. Old snapshots omit it. The HUD toggle is local presentation state; it submits no command and does not change server authorization, retries, or revisions.
+
 ## 7. Persistence, reconnection and failure behavior
 
 Proposed logical data model (not migrations; choose store after spike):

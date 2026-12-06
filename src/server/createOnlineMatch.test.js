@@ -1,5 +1,7 @@
 /** @jest-environment node */
 import { createOnlineMatch, supportsOnlineMatch, restoreOnlineMatch } from './createOnlineMatch'
+import { projectR1Gameplay } from './r1OnlineContract'
+import { setupAdaptiveR1 } from '../game/r1/SurfKingR1'
 import { onlinePresentation } from '../components/MatchSession/createOnlineSession'
 import { r1DecisionView } from '../game/bots/controllers'
 import { chooseR1BotAction } from '../game/bots/r1Policy'
@@ -319,3 +321,18 @@ test.each([[2, 23, 22, 2], [4, 37, 34, 4], [6, 53, 50, 6]])(
             expect(match.checkpoint().record.state.G.winner).toBe(actor)
         }
     })
+
+test.each(['kept', 'swapped', undefined])('conquest outcome %s is public without exposing private state', conquestOutcome => {
+    const ctx = {numPlayers:3,currentPlayer:'0',random:{Number:()=>0,Shuffle:xs=>xs.slice()}}
+    const G = setupAdaptiveR1(ctx)
+    G.dropResult = {id:1,attackerId:0,defenderId:1,attackerLoss:0,defenderLoss:1,
+        ...(conquestOutcome ? {conquestOutcome} : {}), privateMarker:'not public'}
+    const expected = {id:1,attackerId:0,defenderId:1,attackerLoss:0,defenderLoss:1,
+        ...(conquestOutcome ? {conquestOutcome} : {})}
+    for (const seat of [0,1,2]) {
+        const view = projectR1Gameplay({G,ctx},seat)
+        expect(view.G.dropResult).toEqual(expected)
+        expect(view.G.players[(seat+1)%3].hand).toBeUndefined()
+        expect(view.G.deck).toBeUndefined()
+    }
+})

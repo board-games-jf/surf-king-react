@@ -1494,8 +1494,9 @@ test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s conque
     expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
     expect(dice).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('group', { name: 'Position conquest' })).toHaveAttribute('data-compact', 'false')
-    fireEvent.click(screen.getByRole('button', { name: 'Close dice result' }))
+    fireEvent.click(dice)
     expect(dice).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     const compact = screen.getByRole('group', { name: 'Position conquest' })
     fireEvent.click(within(compact).getByRole('button', { name: 'Swap positions' }))
     fireEvent.click(within(compact).getByRole('button', { name: 'Stay' }))
@@ -1758,6 +1759,9 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(dice()).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     fireEvent.click(dice())
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(dice()).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(dice())
     expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
     fireEvent.click(within(dock).getByRole('button', { name: 'Show cards' }))
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
@@ -1880,4 +1884,52 @@ test('current inspection can present one structured recovery outcome without cha
     expect(getR1CardFeedback(G,ctx,0).energyChange).toEqual({from:0,to:3})
     expect(G.players[0].energy).toBe(0)
     expect(G.players[0].cards).toHaveLength(1)
+})
+
+test.each([
+    ['Fixed',setupR1,'kept','Position kept'],
+    ['Fixed',setupR1,'swapped','Positions swapped'],
+    ['Dynamic',setupAdaptiveR1,'kept','Position kept'],
+    ['Dynamic',setupAdaptiveR1,'swapped','Positions swapped'],
+])('%s (%p) reopens the resolved %s conquest without decision buttons', (_,setup,outcome,label) => {
+    const ctx = {numPlayers:2,currentPlayer:'0',random:{Number:()=>0,Shuffle:xs=>xs.slice()}}
+    const G = setup(ctx)
+    G.turn = 2
+    G.players[0].cards = [createR1Deck().find(card=>card.Name==='Amulet')]
+    G.players[1].energy = 0
+    G.currentMove = 'swap_choice'
+    G.pendingSwap = {targetPlayerId:1,resumeMove:'use_card'}
+    G.atkDices = [4,1]
+    G.defDices = [1]
+    G.dropResult = {id:1,attackerId:0,defenderId:1,attackerLoss:0,defenderLoss:1}
+    const moves = {resolveSwap:jest.fn()}
+    const props = {G,ctx,moves,selection:null,setSelection:jest.fn(),onTarget:jest.fn(),viewerPlayerId:0,initialHandOpen:false}
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const {rerender} = render(frame())
+    const dice = () => screen.getByRole('button',{name:'Dice result'})
+    fireEvent.click(dice())
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+    const choice = screen.getByRole('group',{name:'Position conquest'})
+    fireEvent.click(within(choice).getByRole('button',{name:outcome==='kept'?'Stay':'Swap positions'}))
+    expect(moves.resolveSwap).toHaveBeenCalledWith(outcome==='swapped')
+    G.pendingSwap = null
+    G.currentMove = outcome==='kept'?'use_card':'swap_card'
+    G.moved = outcome==='swapped'
+    G.dropResult = {...G.dropResult,conquestOutcome:outcome}
+    rerender(frame())
+    expect(dice()).toHaveAttribute('aria-expanded','false')
+    expect(screen.queryByRole('group',{name:'Position conquest'})).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByText(label).closest('.r1-conquest-outcome')).toHaveAttribute('data-outcome',outcome)
+    expect(screen.queryByRole('button',{name:'Stay'})).not.toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Swap positions'})).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByText(label)).toBeInTheDocument()
+    G.dropResult = {...G.dropResult,id:2}
+    delete G.dropResult.conquestOutcome
+    rerender(frame())
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+    expect(moves.resolveSwap).toHaveBeenCalledTimes(1)
 })
