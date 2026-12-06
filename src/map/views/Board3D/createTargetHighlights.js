@@ -32,6 +32,41 @@ function createBlockTexture(symbol, color, medallion = false) {
     return texture
 }
 
+// A soft radial texture gives the floating plate a reflection on the water.
+function createReflectionTexture() {
+    const size = 64
+    const pixels = new Uint8Array(size * size * 4)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const distance = Math.hypot((x + .5) / size * 2 - 1, (y + .5) / size * 2 - 1)
+        const alpha = Math.pow(Math.max(0, 1 - distance), 2) * 150
+        pixels.set([255, 255, 255, Math.round(alpha)], (y * size + x) * 4)
+    }
+    const texture = new THREE.DataTexture(pixels, size, size)
+    texture.magFilter = texture.minFilter = THREE.LinearFilter
+    texture.needsUpdate = true
+    return texture
+}
+
+function createPlateSides(outlineGeometry) {
+    const outline = outlineGeometry.getAttribute('position')
+    const vertices = []
+    if (outline) for (let i = 0; i + 1 < outline.count; i++) {
+        const x1 = outline.getX(i), z1 = outline.getZ(i)
+        const x2 = outline.getX(i + 1), z2 = outline.getZ(i + 1)
+        vertices.push(x1, 0, z1, x2, 0, z2, x2, -.07, z2, x1, 0, z1, x2, -.07, z2, x1, -.07, z1)
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
+    geometry.computeVertexNormals()
+    return geometry
+}
+
+// Relief uses neutral glass and a fixed water reflection, independent of action hue.
+const WATER_LEVEL = .205
+const TARGET_LIFT = .20
+const OCCUPIED_LIFT = .025
+const HOVER_LIFT = .035
+
 // A flat ribbon has a predictable world-space width (WebGL line widths do not).
 // The two halves meet exactly, with shared geometry/materials for every cell.
 function createBorderRibbon(path, halfWidth) {
@@ -59,6 +94,9 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
     const mixedPaths = getMixedTargetBorderPaths(layoutManifest.hexRadius)
     const mixedCoreGeometries = mixedPaths.map(path => createBorderRibbon(path, .045))
     const mixedGlowGeometries = mixedPaths.map(path => createBorderRibbon(path, .11))
+    const sideGeometry = createPlateSides(outlineGeometry)
+    const reflectionGeometry = new THREE.PlaneGeometry(3.2, 3.2)
+    const reflectionTexture = createReflectionTexture()
     const interactionGroup = new THREE.Group()
     interactionGroup.name = 'hex-interaction-effects'
     const hover = new THREE.Group()
@@ -186,7 +224,7 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
     const icons = ['protected', 'hangloose', 'minimum', 'range'].map(materials)
     const markers = new Map(cells.map(cell => {
         const marker = new THREE.Group()
-        marker.position.set(cell.x, .205, cell.z)
+        marker.position.set(cell.x, WATER_LEVEL, cell.z)
         marker.scale.set(.91, 1, .91)
         marker.visible = false
         const layers = []
@@ -210,6 +248,31 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
                 layers.push({ kind, half, layer, coreMaterial, glowMaterial, progress: 0, active: false, strength: 1 })
             })
         }
+        // One translucent plate per cell, never one per action. Its neutral tint
+        // cannot change when a different semantic half enters or exits.
+        const relief = new THREE.Group()
+        relief.name = 'target-relief'
+        const topMaterial = new THREE.MeshPhysicalMaterial({
+            color: '#bdf7eb', transparent: true, opacity: 0, depthWrite: false,
+            roughness: .28, metalness: .04, clearcoat: .55, side: THREE.DoubleSide, toneMapped: false,
+        })
+        const top = new THREE.Mesh(shapeGeometry, topMaterial)
+        top.rotation.x = -Math.PI / 2
+        top.position.y = -.006
+        top.renderOrder = 1
+        const sideMaterial = new THREE.MeshBasicMaterial({ color: '#b4e8df', transparent: true,
+            opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+        const sides = new THREE.Mesh(sideGeometry, sideMaterial)
+        sides.renderOrder = 1
+        const reflectionMaterial = new THREE.MeshBasicMaterial({ color: '#d8fff2', map: reflectionTexture,
+            transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+        const reflection = new THREE.Mesh(reflectionGeometry, reflectionMaterial)
+        reflection.rotation.x = -Math.PI / 2
+        reflection.renderOrder = 0
+        relief.add(top, sides, reflection)
+        relief.visible = false
+        marker.add(relief)
+        marker.userData.relief = { group: relief, top, sides, reflection, progress: 0 }
         const block = new THREE.Group()
         block.name = 'target-blocked'
         const surface = new THREE.Mesh(shapeGeometry, icons[0].fill)
@@ -262,7 +325,7 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
             selectedId = next
             halo.visible = ripples.visible = next !== null
         },
-        update(highlight, useIndividualLabels = false) {
+        update(highlight, useIndividualLabels = false, occupiedCells = new Set()) {
             const style = getTargetHighlightStyle(highlight?.kind)
             const ids = new Set(style ? highlight.cellIds : [])
             const attackIds = new Set(highlight?.attackCellIds || [])
@@ -276,6 +339,7 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
                 const legal = valid || attackable
                 marker.userData.active = legal || !!code
                 marker.userData.legal = legal
+                marker.userData.occupied = occupiedCells.has(id)
                 marker.userData.blocked = code
                 marker.userData.hoverColors = getHexHoverColors(valid ? style?.color : null,
                     attackable ? getTargetHighlightStyle('attack').color : null, code ? getTargetBlockStyle(code).color : null)
@@ -298,20 +362,40 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
                         resources.add(new THREE.Mesh(shapeGeometry, m.fill), new THREE.LineLoop(outlineGeometry, m.stroke), new THREE.Sprite(m.icon))
                     }
                 }
-                marker.visible = marker.userData.active || marker.userData.layers.some(entry => entry.progress > 0)
+                marker.visible = marker.userData.active || marker.userData.relief.progress > 0 || marker.userData.layers.some(entry => entry.progress > 0)
             })
         },
         animate(elapsed, reduced) {
             const dt = lastElapsed === null ? 0 : Math.max(0, elapsed - lastElapsed)
             lastElapsed = elapsed
-            markers.forEach(marker => {
+            if (requestedHover !== null && requestedHover !== shownHover) {
+                shownHover = requestedHover
+                hoverProgress = 0
+            }
+            hoverProgress = stepHexHover(hoverProgress, requestedHover !== null, dt, reduced)
+            markers.forEach((marker, id) => {
+                const { relief, legal, occupied, block } = marker.userData
+                relief.progress = stepHexTarget(relief.progress, legal, dt, reduced)
+                const progress = relief.progress
+                const eased = progress * progress * (3 - 2 * progress)
+                const extra = reduced || shownHover !== id ? 0 : hoverProgress * (occupied ? .008 : HOVER_LIFT)
+                const lift = eased * ((occupied ? OCCUPIED_LIFT : TARGET_LIFT) + extra)
+                marker.position.y = WATER_LEVEL + lift
+                relief.group.visible = progress > 0
+                relief.top.material.opacity = .10 * progress
+                relief.sides.material.opacity = .34 * progress
+                // Keep reflection and blocked glyphs at water level as the plate rises.
+                relief.reflection.position.y = -.008 - lift
+                relief.reflection.material.opacity = .26 * progress
+                relief.reflection.scale.setScalar(.85 + .15 * eased)
+                block.position.y = -lift
                 for (const entry of marker.userData.layers) {
                     entry.progress = stepHexTarget(entry.progress, entry.active, dt, reduced)
                     entry.layer.visible = entry.progress > 0
                     entry.coreMaterial.opacity = entry.progress * entry.strength
                     entry.glowMaterial.opacity = entry.progress * entry.strength * .22
                 }
-                marker.visible = marker.userData.active || marker.userData.layers.some(entry => entry.progress > 0)
+                marker.visible = marker.userData.active || marker.userData.relief.progress > 0 || marker.userData.layers.some(entry => entry.progress > 0)
             })
             const hazard = sampleHexDanger(elapsed, reduced)
             hazardMaterial.opacity = hazard.opacity
@@ -324,18 +408,13 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
                 const size = .48 * (.8 + .2 * entry.progress)
                 entry.occupancy.scale.set(size, size, 1)
             })
-            if (requestedHover !== null && requestedHover !== shownHover) {
-                shownHover = requestedHover
-                hoverProgress = 0
-            }
-            hoverProgress = stepHexHover(hoverProgress, requestedHover !== null, dt, reduced)
             hover.visible = shownHover !== null && hoverProgress > 0
             if (hover.visible) {
                 const cell = cellById.get(shownHover)
                 const marker = markers.get(shownHover)
                 const active = marker.userData.active
                 const colors = marker.userData.hoverColors || getHexHoverColors()
-                hover.position.set(cell.x, Math.max(.215, active ? marker.position.y + .025 : .215), cell.z)
+                hover.position.set(cell.x, Math.max(.215, marker.visible ? marker.position.y + .025 : .215), cell.z)
                 hover.scale.set(active ? .91 : .97, 1, active ? .91 : .97)
                 colors.forEach((color, i) => {
                     hoverMaterials[i].color.set(color)
@@ -347,7 +426,7 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
             if (selectedId !== null) {
                 const cell = cellById.get(selectedId)
                 const marker = markers.get(selectedId)
-                halo.position.set(cell.x, Math.max(.235, marker.userData.active ? marker.position.y + .025 : .235), cell.z)
+                halo.position.set(cell.x, Math.max(.235, marker.visible ? marker.position.y + .025 : .235), cell.z)
                 halo.scale.set(1.015, 1, 1.015)
                 ripples.position.set(cell.x, .21, cell.z)
                 if (!reduced) selectedElapsed += dt
