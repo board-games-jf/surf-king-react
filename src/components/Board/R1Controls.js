@@ -131,9 +131,9 @@ function DropResultDice({ result, players, attackDice, defenseDice, revealFall }
                         {result && <EnergyMeter energy={energy} cap={MAX_ENERGY} lost={loss}/>}
                     </span>
                     {hasLoss && <span className="r1-result-consequence">
-                        {!attacker && loss > 0 && energy === 0 && revealFall ? <strong className="r1-dice-energy" data-fell="true">Fell!</strong> :
+                        {!attacker && loss > 0 && energy === 0 && revealFall ? <strong className="r1-dice-energy" data-fell="true">{visualText('diceFell')}</strong> :
                             loss > 0 ? <strong className="r1-dice-energy" data-loss="true" aria-hidden="true"><FeedbackIcon kind="energy"/>−{loss}</strong> :
-                                <span className="r1-no-energy-lost">No energy lost</span>}
+                                <span className="r1-no-energy-lost">{visualText('diceNoLoss')}</span>}
                     </span>}
                 </>
             }}/>

@@ -14,6 +14,7 @@ export default function DiceFace({ value, lost, outcome }) {
         <span className="r1-die" data-lost={outcome ? outcome === 'loss' : lost} data-outcome={outcome} data-empty={value == null} data-value={value} aria-hidden="true">
             {value == null
                 ? '–'
+                : value === 0 ? <span className="sk-dice-zero">0</span>
                 : Array.from({ length: 9 }, (_, index) => (
                       <i key={index} className="r1-die-pip" data-visible={DIE_PIPS[value]?.includes(index) || false} />
                   ))}

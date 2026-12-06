@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import LocalHistoryGame, { restoreState, describe, describeAction, HistoryAction } from './LocalHistoryGame'
 import { Client } from 'boardgame.io/client'
 import LocalPage from './index'
+import { SurfboardHudContext } from '../../components/Board/PlayerControlDock'
 import { LOCAL_MATCH_KEY, LOCAL_MATCH_SCHEMA, LOCAL_MATCH_RULES, loadLocalMatch, localMatchHead, saveLocalMatch } from './localMatchStorage'
 import { r1DecisionView } from '../../game/bots/controllers'
 import { chooseR1BotAction } from '../../game/bots/r1Policy'
@@ -591,4 +592,16 @@ test('expanded local history preserves selected state and can fork without losin
     fireEvent.click(within(modal).getByRole('button', { name: 'Play from here' }))
     expect(within(modal).getByLabelText('Timeline')).toHaveValue('1')
     expect(within(modal).getByRole('option', { name: 'Original' })).toBeInTheDocument()
+})
+
+test('local history renders a fresh public 2×2 roll and does not replay stale dice', () => {
+    const previous = {G:{ruleset:'R1',turn:2,players:{0:{energy:3},1:{energy:3}}},ctx:{currentPlayer:'0'}}
+    const combatVisualEvent={id:1,attackerId:0,defenderId:1,attackerLoss:1,defenderLoss:1,attackerDice:[6,2],defenderDice:[5,3]}
+    const state={G:{...previous.G,combatVisualEvent},deltalog:[{action:{type:'MAKE_MOVE',payload:{type:'dropIn',playerID:'0',args:[7,2,1]}}}]}
+    const action=describeAction(state,previous)
+    expect(action.details).toContainEqual({kind:'dice',attack:[6,2],defense:[5,3],attackerLoss:1,defenderLoss:1})
+    const {container}=render(<SurfboardHudContext.Provider value={true}><HistoryAction action={action} round={2}/></SurfboardHudContext.Provider>)
+    expect(container.querySelectorAll('.sk-dice-mark[data-outcome="win"]')).toHaveLength(2)
+    expect(container.querySelectorAll('.sk-dice-mark[data-outcome="loss"]')).toHaveLength(2)
+    expect(describeAction(state,{...previous,G:{...previous.G,combatVisualEvent}}).details.some(d=>d.kind==='dice')).toBe(false)
 })

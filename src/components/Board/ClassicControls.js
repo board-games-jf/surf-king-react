@@ -60,7 +60,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     const recorded = combat && ['attackerDice','defenderDice'].every((key,i) => Array.isArray(combat[key]) &&
         combat[key].join(',') === (i === 0 ? G.atkDices : G.defDices)?.join(',')) ? combat : null
     const dice = !rollingDrop && !!G.atkDices?.length && <div className="sk-classic-dice">
-        {surfboard ? <><span className="r1-sr-only">Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</span>
+        {surfboard ? <><span className="r1-sr-only">{intl.get('ui.visual.attacker').d('Attacker')} {G.atkDices.join(' · ')} / {intl.get('ui.visual.defender').d('Defender')} {G.defDices.join(' · ')}</span>
             <DiceComparison attackDice={G.atkDices} defenseDice={G.defDices} result={recorded}
                 attackerId={recorded?.attackerId} defenderId={recorded?.defenderId} density="full"/></> :
             <><FeedbackIcon kind="dice"/> Attacker {G.atkDices.join(' · ')} / Defender {G.defDices.join(' · ')}</>}
