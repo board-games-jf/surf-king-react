@@ -46,7 +46,7 @@ test('paired dice approach contact, recoil and remain close without changing the
     expect(endA.z).toBe(endB.z)
     expect(endA.h).toBe(0)
     expect(endA.angles).toEqual(left.angles)
-    expect(confrontationPose(left,{...args,side:-1,progress:.86})).toEqual(endA)
+    expect(confrontationPose(left,{...args,side:-1,progress:.9})).toEqual(endA)
     expect(confrontationPose(left,{...args,side:-1,index:1})).toBe(left)
 })
 

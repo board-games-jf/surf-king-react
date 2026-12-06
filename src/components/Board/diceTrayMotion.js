@@ -15,7 +15,7 @@ export function confrontationPose(pose, { side, index, pairCount, outcome, progr
     const t = clamp((progress - .18 - index * .68 / pairCount) / (.68 / pairCount))
     if (t <= 0) return pose
     // Each pair gets its own resting lane; unmatched dice retain the throw pose.
-    const lane = (index - (pairCount - 1) / 2) * (4 * pose.half + 26)
+    const lane = (index - (pairCount - 1) / 2) * (4 * pose.half + 30)
     const impactX = lane + side * pose.half * 1.12
     const lost = side < 0 ? outcome === 'loss' : outcome === 'win'
     const finalX = lane + side * (pose.half * 1.38 + (lost ? 4 : 0))
