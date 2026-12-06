@@ -338,6 +338,11 @@ async function main() {
         ]) await open('Components/Match/Dice',name,viewport,async page => {
             const comparison=page.locator('.sk-dice-comparison')
             await comparison.waitFor()
+            assert.equal(await comparison.locator('.sk-dice-column').count(),2)
+            assert.equal(await comparison.locator('.sk-dice-operator').count(),0)
+            assert.ok(await comparison.locator('.sk-dice-row').evaluateAll(rows => rows.every(row => getComputedStyle(row).backgroundColor === 'rgba(0, 0, 0, 0)')))
+            assert.ok(await comparison.locator('.sk-dice-descriptions').evaluate(el => el.getBoundingClientRect().width <= 1))
+            assert.ok(await comparison.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length === 2))
             assert.equal(await comparison.locator('.r1-die[data-empty="false"]').count(),count)
             assert.equal(await comparison.locator('.sk-dice-mark[data-outcome="win"]').count(),wins)
             assert.equal(await comparison.locator('.sk-dice-mark[data-outcome="loss"]').count(),losses)
