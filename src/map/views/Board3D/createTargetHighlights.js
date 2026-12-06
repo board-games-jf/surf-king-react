@@ -362,7 +362,7 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
                         resources.add(new THREE.Mesh(shapeGeometry, m.fill), new THREE.LineLoop(outlineGeometry, m.stroke), new THREE.Sprite(m.icon))
                     }
                 }
-                marker.visible = marker.userData.active || marker.userData.layers.some(entry => entry.progress > 0)
+                marker.visible = marker.userData.active || marker.userData.relief.progress > 0 || marker.userData.layers.some(entry => entry.progress > 0)
             })
         },
         animate(elapsed, reduced) {
@@ -395,7 +395,7 @@ export function createTargetHighlights(cells, shapeGeometry, outlineGeometry) {
                     entry.coreMaterial.opacity = entry.progress * entry.strength
                     entry.glowMaterial.opacity = entry.progress * entry.strength * .22
                 }
-                marker.visible = marker.userData.active || marker.userData.layers.some(entry => entry.progress > 0)
+                marker.visible = marker.userData.active || marker.userData.relief.progress > 0 || marker.userData.layers.some(entry => entry.progress > 0)
             })
             const hazard = sampleHexDanger(elapsed, reduced)
             hazardMaterial.opacity = hazard.opacity
