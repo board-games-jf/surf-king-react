@@ -109,9 +109,15 @@ export const r1PlacementRange = (G, name) => (G.boardSize && name === 'Cyclone' 
 const attackDamage = { 'Big wave': 2, Sunburn: 1, Tsunami: 3 }
 const LEGACY_ADAPTIVE_COUNTS = [9, 8, 6, 6, 2, 4, 5, 4, 4, 3, 1, 4, 4, 4]
 const LEGACY_ADAPTIVE_INVENTORY = R1_INVENTORY.map(([card], index) => [card, LEGACY_ADAPTIVE_COUNTS[index]])
-const ADAPTIVE_COUNTS = [8, 8, 6, 7, 2, 4, 5, 4, 4, 3, 2, 4, 4, 4]
-export const R1_ADAPTIVE_INVENTORY = [...R1_INVENTORY.map(([card], index) => [card, ADAPTIVE_COUNTS[index]]), [CardCoconut, 3]]
-export const r1Inventory = (G) => (G.boardSize ? (G.dynamicDeckVersion === 2 ? R1_ADAPTIVE_INVENTORY : LEGACY_ADAPTIVE_INVENTORY) : R1_INVENTORY)
+const SCENARIO_C_COUNTS = [8, 8, 6, 7, 2, 4, 5, 4, 4, 3, 2, 4, 4, 4]
+const SCENARIO_C_INVENTORY = [...R1_INVENTORY.map(([card], index) => [card, SCENARIO_C_COUNTS[index]]), [CardCoconut, 3]]
+export const DYNAMIC_DECK_VERSION = 3
+const ADAPTIVE_COUNTS = [6, 6, 5, 5, 2, 3, 4, 3, 3, 2, 2, 3, 3, 3]
+export const R1_ADAPTIVE_INVENTORY = [...R1_INVENTORY.map(([card], index) => [card, ADAPTIVE_COUNTS[index]]), [CardCoconut, 2]]
+// Saved matches retain their original inventory; only new matches use the playtest deck.
+export const r1Inventory = (G) => !G.boardSize ? R1_INVENTORY :
+    G.dynamicDeckVersion === DYNAMIC_DECK_VERSION ? R1_ADAPTIVE_INVENTORY :
+    G.dynamicDeckVersion === 2 ? SCENARIO_C_INVENTORY : LEGACY_ADAPTIVE_INVENTORY
 const placementNames = Object.keys(R1_PLACEMENT_RANGE)
 const attackNames = Object.keys(R1_ATTACK_RANGE)
 const validCell = (id) => Number.isInteger(id) && id >= 0 && id < ADJ.length
@@ -165,7 +171,7 @@ function setupMatch(ctx, adaptive, startingPositions = 'random') {
         ...(adaptive
             ? {
                   boardSize: size,
-                  dynamicDeckVersion: 2,
+                  dynamicDeckVersion: DYNAMIC_DECK_VERSION,
                   activeCellIds: adaptiveGraphs[size].ids.slice(),
                   format: info.format,
                   winnerReason: null,
