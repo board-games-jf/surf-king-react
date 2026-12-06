@@ -1126,8 +1126,9 @@ async function main() {
                     const button = el.querySelector('.r1-card-target-disclosure')
                     const close = el.querySelector('.r1-inspection-close')
                     const art = el.querySelector('.r1-inspection-art')
+                    const heading = el.querySelector('.r1-card-target-heading')
                     const rect = node => { const {left,right,top,bottom,width,height} = node.getBoundingClientRect(); return {left,right,top,bottom,width,height} }
-                    return {panel:rect(el), button:rect(button), close:rect(close), art:rect(art),
+                    return {panel:rect(el), button:rect(button), close:rect(close), art:rect(art), heading:rect(heading),
                         background:getComputedStyle(button).backgroundColor, ink:getComputedStyle(button).color,
                         closeInk:getComputedStyle(close).color, wood:getComputedStyle(el).backgroundImage}
                 })
@@ -1137,7 +1138,10 @@ async function main() {
                 assert.match(geometry.wood,/surfboard-wood-material/)
                 assert.equal(geometry.close.width,44)
                 assert.equal(geometry.close.height,44)
-                assert.ok(geometry.button.left >= geometry.art.right-1 && geometry.button.right <= geometry.close.left+1,'Target row controls must not overlap')
+                assert.equal(geometry.button.width,44)
+                assert.equal(geometry.button.height,44)
+                assert.ok(geometry.heading.left >= geometry.art.right-1 && geometry.heading.right <= geometry.button.left+1,'Target heading must not overlap controls')
+                assert.ok(Math.abs(geometry.button.right-geometry.close.left)<=1 && Math.abs(geometry.button.top-geometry.close.top)<=1,'Minimize and Close are adjacent and aligned')
                 assert.ok(Math.abs((geometry.close.top+geometry.close.bottom)/2-(geometry.panel.top+geometry.panel.bottom)/2)<=2,'Close aligns to the row center')
                 assert.ok(geometry.panel.right-geometry.close.right<=12,'Close is at the trailing edge')
                 assert.ok(geometry.panel.left>=0 && geometry.panel.right<=viewport.width+1,'Target prompt fits the viewport')
@@ -1147,13 +1151,16 @@ async function main() {
                 await detail.getByLabel('Choose target hex by number').waitFor()
                 assert.equal(await hand.count(),0)
                 const expandedGeometry = await detail.evaluate(el => {
-                    const body = el.querySelector('.r1-inspection-body')
-                    const content = el.querySelector('.r1-card-context-details')
-                    return {body:body.getBoundingClientRect().width, content:content.getBoundingClientRect().width,
-                        display:getComputedStyle(body).display}
+                    const content = el.querySelector('.r1-card-context-details').getBoundingClientRect()
+                    const button = el.querySelector('.r1-card-target-disclosure').getBoundingClientRect()
+                    const close = el.querySelector('.r1-inspection-close').getBoundingClientRect()
+                    return {panel:el.getBoundingClientRect().width, content:content.width,
+                        adjacent:Math.abs(button.right-close.left)<=1 && Math.abs(button.top-close.top)<=1,
+                        below:content.top>=button.bottom-1}
                 })
-                assert.equal(expandedGeometry.display, 'grid')
-                assert.ok(expandedGeometry.content >= expandedGeometry.body - 1, 'Expanded details fill the target disclosure body')
+                assert.ok(expandedGeometry.content >= expandedGeometry.panel * .7, 'Expanded details span the full target panel')
+                assert.ok(expandedGeometry.adjacent && expandedGeometry.below, 'Header actions remain adjacent above expanded details')
+                assert.equal(await disclosure.locator('path').getAttribute('d'),'M6 12h12')
 
                 await disclosure.click()
                 assert.equal(await disclosure.getAttribute('aria-expanded'),'false')
