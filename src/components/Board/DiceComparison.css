@@ -9,6 +9,8 @@
 }
 .sk-dice-comparison[data-density="full"] { --dice-size:clamp(36px, 9vw, 48px); max-width:300px; }
 .sk-dice-comparison .sk-dice-column { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0 2px; min-width:0; }
+.sk-dice-comparison.r1-result-duel > .sk-dice-column[data-role="attacker"] { grid-column:1; grid-row:1; }
+.sk-dice-comparison.r1-result-duel > .sk-dice-column[data-role="defender"] { grid-column:2; grid-row:1; }
 .sk-dice-comparison .sk-dice-heading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:42px; flex:0 0 42px; font-size:11px; line-height:1.15; text-align:center; overflow-wrap:anywhere; color:var(--sk-next-text,inherit); }
 .sk-dice-comparison .sk-dice-heading .r1-player-avatar { width:21px; height:21px; flex:0 0 21px; font-size:12px; }
 .sk-dice-comparison .sk-dice-row { height:var(--dice-row); flex:0 0 var(--dice-row); width:100%; display:grid; place-items:center; border-radius:0; background:transparent; }
@@ -43,8 +45,14 @@
 
 /* Match result styles loaded by other screens must not override shared geometry. */
 .r1-floating-hud .r1-dice-results .sk-dice-comparison > .sk-dice-column { gap:4px; padding:0 2px; border:0; }
+.sk-next-match .surf-match .r1-floating-hud .r1-dice-event .sk-dice-comparison > .sk-dice-column {
+    background:transparent; border:0;
+}
 .r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row { height:var(--dice-row); flex-basis:var(--dice-row); background:transparent; border:0; }
-.r1-floating-hud .r1-dice-results .sk-dice-comparison .r1-die[data-outcome="unpaired"] { opacity:1; }
+.r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row .r1-die[data-outcome="unpaired"] { opacity:1; }
+.r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row .r1-die[data-outcome="win"] {
+    box-shadow:inset 0 1px 2px #fffdf6, 0 3px 0 #a89678, 0 0 0 2px color-mix(in srgb,var(--dice-player) 35%,transparent), 0 0 9px color-mix(in srgb,var(--dice-player) 30%,transparent);
+}
 .sk-dice-comparison .sk-dice-loss { color:var(--sk-next-text,inherit); font-size:11px; font-weight:700; }
 .sk-dice-comparison .sk-dice-heading[data-has-loss="true"] { height:58px; flex-basis:58px; }
 .sk-classic-dice > .sk-dice-comparison { flex:1 1 100%; }
