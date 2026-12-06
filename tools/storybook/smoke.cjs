@@ -338,6 +338,11 @@ async function main() {
         ]) await open('Components/Match/Dice',name,viewport,async page => {
             const comparison=page.locator('.sk-dice-comparison')
             await comparison.waitFor()
+            assert.equal(await comparison.locator('.sk-dice-column').count(),2)
+            assert.equal(await comparison.locator('.sk-dice-operator').count(),0)
+            assert.ok(await comparison.locator('.sk-dice-row').evaluateAll(rows => rows.every(row => getComputedStyle(row).backgroundColor === 'rgba(0, 0, 0, 0)')))
+            assert.ok(await comparison.locator('.sk-dice-descriptions').evaluate(el => el.getBoundingClientRect().width <= 1))
+            assert.ok(await comparison.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length === 2))
             assert.equal(await comparison.locator('.r1-die[data-empty="false"]').count(),count)
             assert.equal(await comparison.locator('.sk-dice-mark[data-outcome="win"]').count(),wins)
             assert.equal(await comparison.locator('.sk-dice-mark[data-outcome="loss"]').count(),losses)
@@ -375,6 +380,15 @@ async function main() {
             await dock.screenshot({path:path.join(output, 'attack-dice-available-' + edition + '-' + theme + '-' + viewport.width + '.png'),animations:'disabled'})
             await dice.click()
             await result.waitFor()
+            const comparison = result.locator('.sk-dice-comparison')
+            assert.ok(await comparison.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length === 2))
+            assert.ok(await comparison.locator('.sk-dice-column').evaluateAll(cols => cols.every(col => getComputedStyle(col).backgroundColor === 'rgba(0, 0, 0, 0)')))
+            assert.ok(await comparison.evaluate(el => {
+                const [a,d] = el.querySelectorAll('.sk-dice-column')
+                const left = [...a.querySelectorAll('.sk-dice-row')]
+                const right = [...d.querySelectorAll('.sk-dice-row')]
+                return left.length === right.length && left.every((row,i) => Math.abs(row.getBoundingClientRect().top - right[i].getBoundingClientRect().top) <= 1)
+            }))
             await opponent.waitFor({state:'detached'})
             assert.equal(await attack.getAttribute('aria-pressed'), 'false')
             assert.equal(await dice.getAttribute('aria-expanded'), 'true')

@@ -2,35 +2,40 @@
 .sk-dice-comparison.r1-result-duel {
     --dice-size:clamp(28px, 8vw, 36px);
     --dice-row:calc(var(--dice-size) + 10px);
-    display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);
-    gap:0; width:100%; min-width:0; max-width:280px; align-items:stretch;
+    position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px; width:100%; min-width:0; max-width:240px; align-items:stretch;
     box-sizing:border-box; border-radius:12px; padding:5px;
     background:var(--sk-next-raised, #ffffff0d);
 }
-.sk-dice-comparison[data-density="full"] { --dice-size:clamp(36px, 9vw, 48px); max-width:340px; }
+.sk-dice-comparison[data-density="full"] { --dice-size:clamp(36px, 9vw, 48px); max-width:300px; }
 .sk-dice-comparison .sk-dice-column { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0 2px; min-width:0; }
+.sk-dice-comparison.r1-result-duel > .sk-dice-column[data-role="attacker"] { grid-column:1; grid-row:1; }
+.sk-dice-comparison.r1-result-duel > .sk-dice-column[data-role="defender"] { grid-column:2; grid-row:1; }
 .sk-dice-comparison .sk-dice-heading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:42px; flex:0 0 42px; font-size:11px; line-height:1.15; text-align:center; overflow-wrap:anywhere; color:var(--sk-next-text,inherit); }
 .sk-dice-comparison .sk-dice-heading .r1-player-avatar { width:21px; height:21px; flex:0 0 21px; font-size:12px; }
-.sk-dice-comparison .sk-dice-row { height:var(--dice-row); flex:0 0 var(--dice-row); width:100%; display:grid; place-items:center; border-radius:8px; background:var(--sk-next-surface,#ffffff08); }
-.sk-dice-comparison .sk-dice-operator { font-size:17px; font-weight:800; color:var(--sk-next-text,inherit); }
+.sk-dice-comparison .sk-dice-row { height:var(--dice-row); flex:0 0 var(--dice-row); width:100%; display:grid; place-items:center; border-radius:0; background:transparent; }
+.sk-dice-comparison .sk-dice-descriptions {
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0;
+}
 .sk-dice-comparison .r1-die, .r1-floating-hud .r1-dice-results .sk-dice-comparison .r1-die {
     position:relative; box-sizing:border-box; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); place-items:center;
     width:var(--dice-size); height:var(--dice-size); padding:calc(var(--dice-size) * .15); border:1px solid #c7b9a2; border-radius:8px;
-    background:linear-gradient(145deg,#fff9ee,#e9dbc0); box-shadow:0 3px 0 #ac9a7c,0 4px 5px #16343a25;
+    background:linear-gradient(145deg,#fff9ee,#e9dbc0); box-shadow:inset 0 1px 2px #fffdf6, inset 0 -2px 3px #a28b6430, 0 3px 0 #ac9a7c, 0 5px 6px #16343a25;
     opacity:1; color:#194650;
 }
 .sk-dice-comparison .r1-die-pip, .r1-floating-hud .r1-dice-results .sk-dice-comparison .r1-die-pip { width:clamp(4px,calc(var(--dice-size) / 7),7px); height:clamp(4px,calc(var(--dice-size) / 7),7px); border-radius:50%; animation:none; }
-.sk-dice-comparison .r1-die-pip[data-visible="true"] { background:#194650; }
+.sk-dice-comparison .r1-die-pip[data-visible="true"] { background:#194650; box-shadow:inset 0 1px 2px #092b35a0; }
 .sk-dice-comparison .r1-die-pip[data-visible="false"] { background:transparent; }
 .sk-dice-comparison .r1-die[data-outcome="win"], .r1-floating-hud .r1-dice-results .sk-dice-comparison .r1-die[data-outcome="win"] {
-    border:2px solid var(--dice-player); background:linear-gradient(145deg,#fff9ee,color-mix(in srgb,var(--dice-player) 38%,#fff5dc)); box-shadow:0 3px 0 #a89678,0 0 0 3px color-mix(in srgb,var(--dice-player) 35%,transparent);
+    border:2px solid var(--dice-player); background:linear-gradient(145deg,#fff9ee,color-mix(in srgb,var(--dice-player) 38%,#fff5dc)); box-shadow:inset 0 1px 2px #fffdf6, 0 3px 0 #a89678, 0 0 0 2px color-mix(in srgb,var(--dice-player) 35%,transparent), 0 0 9px color-mix(in srgb,var(--dice-player) 30%,transparent);
 }
 .sk-dice-comparison .r1-die[data-outcome="loss"], .r1-floating-hud .r1-dice-results .sk-dice-comparison .r1-die[data-outcome="loss"] {
-    background:linear-gradient(145deg,#ecebe4,#d6d5ca); border-color:#a6a69c; box-shadow:0 3px 0 #a6a69c;
+    background:linear-gradient(145deg,#ecebe4,#d6d5ca); border-color:#a6a69c; box-shadow:inset 0 1px 2px #fffdf6a0, 0 3px 0 #a6a69c, 0 4px 5px #16343a18;
 }
 .sk-dice-comparison .r1-die[data-empty="true"] { visibility:hidden; }
 .sk-dice-comparison .r1-die:not([data-empty="true"])::after { display:none !important; }
-.sk-dice-mark { position:absolute; top:-5px; right:-5px; width:15px; height:15px; box-sizing:border-box; border:1px solid #fff9ef; border-radius:50%; color:#fff; font:800 11px/13px system-ui,sans-serif; text-align:center; z-index:1; }
+.sk-dice-mark { position:absolute; top:-5px; right:-5px; width:15px; height:15px; box-sizing:border-box; border:1px solid #fff9ef; border-radius:50%; color:#fff; font:800 11px/13px system-ui,sans-serif; text-align:center; z-index:1; box-shadow:0 1px 3px #16343a30; }
 .sk-dice-mark[data-outcome="win"] { background:#287650; }
 .sk-dice-mark[data-outcome="loss"] { background:#a6433f; }
 .sk-dice-comparison[data-density="full"] .sk-dice-mark { width:18px; height:18px; font-size:13px; line-height:16px; }
@@ -40,8 +45,14 @@
 
 /* Match result styles loaded by other screens must not override shared geometry. */
 .r1-floating-hud .r1-dice-results .sk-dice-comparison > .sk-dice-column { gap:4px; padding:0 2px; border:0; }
-.r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row { height:var(--dice-row); flex-basis:var(--dice-row); }
-.r1-floating-hud .r1-dice-results .sk-dice-comparison .r1-die[data-outcome="unpaired"] { opacity:1; }
+.sk-next-match .surf-match .r1-floating-hud .r1-dice-event .sk-dice-comparison > .sk-dice-column {
+    background:transparent; border:0;
+}
+.r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row { height:var(--dice-row); flex-basis:var(--dice-row); background:transparent; border:0; }
+.r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row .r1-die[data-outcome="unpaired"] { opacity:1; }
+.r1-floating-hud .r1-dice-results .sk-dice-comparison .sk-dice-row .r1-die[data-outcome="win"] {
+    box-shadow:inset 0 1px 2px #fffdf6, 0 3px 0 #a89678, 0 0 0 2px color-mix(in srgb,var(--dice-player) 35%,transparent), 0 0 9px color-mix(in srgb,var(--dice-player) 30%,transparent);
+}
 .sk-dice-comparison .sk-dice-loss { color:var(--sk-next-text,inherit); font-size:11px; font-weight:700; }
 .sk-dice-comparison .sk-dice-heading[data-has-loss="true"] { height:58px; flex-basis:58px; }
 .sk-classic-dice > .sk-dice-comparison { flex:1 1 100%; }

@@ -39,3 +39,14 @@ test('zero is not a missing die, unmatched and unknown faces are not marked as l
     expect(container.querySelectorAll('.r1-die[data-outcome="unknown"]')).toHaveLength(4)
     expect(dieOutcome({result:'loss'},false)).toBe('win')
 })
+
+test('one surface retains accessible pair descriptions without visible comparison operators', () => {
+    const {container}=render(<DiceComparison attackDice={[4,1]} defenseDice={[1]}
+        result={{attackerLoss:0,defenderLoss:1}} attackerId={0} defenderId={2}/>)
+    expect(container.querySelectorAll('.sk-dice-column')).toHaveLength(2)
+    expect(container.querySelector('.sk-dice-operator')).toBeNull()
+    expect(container.querySelectorAll('[data-dice-pair]')).toHaveLength(2)
+    expect(screen.getByRole('img',{name:'Attacker 4, defender 1, Defender −1'})).toBeInTheDocument()
+    expect(container.querySelector('.sk-dice-descriptions [data-result="unpaired"]')).toHaveAttribute('aria-label')
+    expect(container.querySelector('.r1-die[data-value="1"][data-outcome="unpaired"]')).not.toHaveAttribute('data-lost','true')
+})
