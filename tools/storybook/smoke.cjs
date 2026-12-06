@@ -380,6 +380,15 @@ async function main() {
             await dock.screenshot({path:path.join(output, 'attack-dice-available-' + edition + '-' + theme + '-' + viewport.width + '.png'),animations:'disabled'})
             await dice.click()
             await result.waitFor()
+            const comparison = result.locator('.sk-dice-comparison')
+            assert.ok(await comparison.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length === 2))
+            assert.ok(await comparison.locator('.sk-dice-column').evaluateAll(cols => cols.every(col => getComputedStyle(col).backgroundColor === 'rgba(0, 0, 0, 0)')))
+            assert.ok(await comparison.evaluate(el => {
+                const [a,d] = el.querySelectorAll('.sk-dice-column')
+                const left = [...a.querySelectorAll('.sk-dice-row')]
+                const right = [...d.querySelectorAll('.sk-dice-row')]
+                return left.length === right.length && left.every((row,i) => Math.abs(row.getBoundingClientRect().top - right[i].getBoundingClientRect().top) <= 1)
+            }))
             await opponent.waitFor({state:'detached'})
             assert.equal(await attack.getAttribute('aria-pressed'), 'false')
             assert.equal(await dice.getAttribute('aria-expanded'), 'true')
