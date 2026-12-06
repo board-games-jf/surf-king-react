@@ -44,7 +44,7 @@ export const PostMovement = { name: 'Post-movement decision (R1)', args: { postM
 export const ConquestDecision = {
     name: 'Conquest / Swap or Stay (R1)',
     args: { conquest: true, energy: 3, cardCount: 3, initialHandOpen: false },
-    parameters: { docs: { description: { story: 'Close the dice result to inspect the mandatory compact conquest decision. The existing Dice command stays on the rail, unpressed while the result is closed and pressed while it is open. The header has no duplicate command, and Swap/Stay retain legible contrast in both themes. Uses the real shared HUD and a deterministic R1 presentation fixture; game commands are inert.' } } },
+    parameters: { docs: { description: { story: 'Close the dice result to inspect the mandatory compact conquest decision. The existing Dice command stays on the rail, unpressed while the result is closed and pressed while it is open. The header has no Back action for the terminal result and no duplicate command, and Swap/Stay retain legible contrast in both themes. Uses the real shared HUD and a deterministic R1 presentation fixture; game commands are inert.' } } },
 }
 
 export const ConquestKept = {
