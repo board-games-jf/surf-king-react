@@ -46,3 +46,9 @@
 .hex-target-half { opacity: 0; transition: opacity 100ms ease-out; }
 .hex-target-half[data-active="true"] { opacity: var(--hex-target-strength, 1); transition-duration: 120ms; }
 @media (prefers-reduced-motion: reduce) { .hex-target-half { transition: none; } }
+
+/* Planar counterpart to the 3D glass relief; no extra target or picking area. */
+.hex-target-relief { opacity: 0; transform: translateY(0); transition: opacity 100ms ease-out, transform 100ms ease-out; }
+.hex-target-relief[data-active="true"] { opacity: 1; transform: translateY(-.035px); transition-duration: 120ms; }
+.hex-target-relief[data-active="true"][data-occupied="true"] { opacity: .65; transform: none; }
+@media (prefers-reduced-motion: reduce) { .hex-target-relief { transition: none; } }

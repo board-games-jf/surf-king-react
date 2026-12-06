@@ -195,3 +195,22 @@ test.each([[2, 22], [4, 34], [6, 50]])('narrow course hides removed row and rend
     expect(shared).toHaveAttribute('data-active','false')
     expect(cell.querySelector('[data-target-highlight]')).toBeNull()
 })
+
+test('one neutral relief persists across filters without changing picking', () => {
+    const props = {onHexClick:jest.fn(),renderCell:()=>null}
+    const move = {kind:'move',color:'#9bf4d4'}
+    const attack = {color:'#ff9882'}
+    const {container,rerender} = render(<HexGrid {...props} cellProps={id=>id===7 ? {highlight:move,attackHighlight:attack}: {}}/>)
+    const cell = container.querySelector('[data-cell-id="7"]').parentElement
+    const relief = cell.querySelector('.hex-target-relief')
+    expect(relief).toHaveAttribute('data-active','true')
+    expect(relief).toHaveAttribute('pointer-events','none')
+    rerender(<HexGrid {...props} cellProps={id=>id===7 ? {attackHighlight:attack,status:{count:1}}: {}}/>)
+    expect(cell.querySelector('.hex-target-relief')).toBe(relief)
+    expect(relief).toHaveAttribute('data-active','true')
+    expect(relief).toHaveAttribute('data-occupied','true')
+    rerender(<HexGrid {...props} cellProps={()=>({})}/>)
+    expect(relief).toHaveAttribute('data-active','false')
+    fireEvent.click(cell.querySelector('[data-cell-id="7"]'))
+    expect(props.onHexClick).toHaveBeenCalledWith({position:7})
+})

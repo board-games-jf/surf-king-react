@@ -66,6 +66,11 @@ const HexGrid = ({ cellProps, renderCell, onHexClick, onHexHover, inspectedCellI
                             {(status.activeDanger || selected || hoveredCellId === id) && <circle r={radius * .75} fill="none"
                                 stroke={HEX_STATUS_COLORS.danger} strokeWidth=".035" className="hex-danger-ripple"/>}
                         </g>}
+                        <g className="hex-target-relief" data-active={String(!!(highlight || attackHighlight))}
+                            data-occupied={String(!!status?.count)} pointerEvents="none" aria-hidden="true">
+                            <polygon points={points} transform="translate(0 .07) scale(.91)" fill="#123d49" fillOpacity=".22"/>
+                            <polygon points={points} transform="scale(.91)" fill="#bdf7eb" fillOpacity=".10" stroke="#dcfff2" strokeOpacity=".20" strokeWidth=".035"/>
+                        </g>
                         <g transform="scale(.91)" pointerEvents="none"
                             data-mixed-target-border={mixed ? 'true' : undefined}
                             data-target-highlight={!mixed ? highlight?.kind || (attackHighlight ? 'attack' : undefined) : undefined}
