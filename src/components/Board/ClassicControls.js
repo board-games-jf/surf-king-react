@@ -64,7 +64,7 @@ export default function ClassicControls({ G, ctx, moves, selection, onCancel, on
     </div>
     const diceButton = surfboard && hasDice && !rollingDrop && !selection && <button type="button"
         className="r1-reopen-dice" aria-label={diceLabel} title={diceLabel} aria-expanded={panel === 'result'}
-        onClick={() => { inspection.clear(); setActiveHandHidden(true); closeViewerHand(); setInspectedDice(diceKey); setDismissedDice(null) }}>
+        onClick={() => { inspection.clear(); setActiveHandHidden(true); closeViewerHand(); setInspectedDice(diceKey); setDismissedDice(panel === 'result' ? diceKey : null) }}>
         <SurfboardDiceIcon/>
     </button>
     return <>

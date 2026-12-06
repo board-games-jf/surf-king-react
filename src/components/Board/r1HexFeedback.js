@@ -1,15 +1,15 @@
 import { hexNumber } from '../../map/layout/hexNumber'
-import { isBeach, r1DropTargets, r1MoveTargets, R1_ATTACK_RANGE, R1_PLACEMENT_RANGE, r1Occupants, HEX_CAPACITY, r1PlayerCard, r1DropPlayerTargets, r1CardPlayerTargets } from '../../game/r1/SurfKingR1'
+import { isBeach, r1DropTargets, R1_ATTACK_RANGE, R1_PLACEMENT_RANGE, r1Occupants, HEX_CAPACITY, r1PlayerCard, r1DropPlayerTargets, r1CardPlayerTargets } from '../../game/r1/SurfKingR1'
 import { getTargetBlockStyle } from '../../map/contract/targetHighlight'
-import { getR1TargetHighlight, r1SelectionTargets } from './r1TargetHighlight'
+import { getR1TargetHighlight, r1SelectionTargets, r1QuickMoveTargets } from './r1TargetHighlight'
 
 import { HEX_TERRAIN as terrain } from '../../map/contract/hexStatus'
 
 // Read-only presentation. All executable target decisions come from the engine.
-export function getR1HexFeedback(G, ctx, id, selection, highlight = null) {
+export function getR1HexFeedback(G, ctx, id, selection, highlight = null, explicitMovement = false) {
     const number = hexNumber(id, G.activeCellIds)
     if (number == null || !G.cells[id]) return null
-    highlight = highlight || getR1TargetHighlight(G, ctx, selection)
+    highlight = highlight || getR1TargetHighlight(G, ctx, selection, null, explicitMovement)
     const cell = G.cells[id]
     const player = G.players[ctx.currentPlayer]
     const occupants = r1Occupants(G, id)
@@ -27,7 +27,7 @@ export function getR1HexFeedback(G, ctx, id, selection, highlight = null) {
             occupant.activeCard.some(c => c.Name === 'Amulet') ? ' · Protected' : occupant.activeCard.some(c => c.Name === 'Hang loose') ? ' · Drop In shield' : '') : null
     let entry = effect?.text || (isBeach(id) ? 'First to reach the beach wins immediately.' : 'No terrain penalty.')
     const card = selection?.kind === 'card' ? player.cards[selection.index]?.Name : null
-    const legal = r1SelectionTargets(G, ctx, selection).includes(id)
+    const legal = r1SelectionTargets(G, ctx, selection, explicitMovement).includes(id)
     let action
     let status = 'blocked'
     if (G.winner != null) action = 'Match finished.'
@@ -61,7 +61,7 @@ export function getR1HexFeedback(G, ctx, id, selection, highlight = null) {
         status = 'preview'
         action = 'Select Drop In to attack this opponent.'
     } else if (full) action = 'Hex full.'
-    else if (G.currentMove === 'use_card' && r1MoveTargets({ ...G, currentMove: 'maneuver' }, ctx).includes(id)) {
+    else if ((G.currentMove === 'use_card' || (explicitMovement && G.currentMove === 'maneuver')) && r1QuickMoveTargets(G, ctx).includes(id)) {
         status = 'preview'
         action = 'Select this hex to move.'
     } else if (['swap_card', 'swap_attack'].includes(G.currentMove)) action = 'Movement already used; attack or end turn.'
@@ -79,7 +79,7 @@ export function getR1HexFeedback(G, ctx, id, selection, highlight = null) {
         if (highlight.kind === 'jump') entry = 'Safe landing: ignore this terrain effect.'
         status = 'preview'
     }
-    const ordinaryMove = !selection && (legal || status === 'preview') && !full && !own && (!highlight || highlight.kind === 'move')
+    const ordinaryMove = (!selection || selection.kind === 'move') && (legal || status === 'preview') && !full && !own && (!highlight || highlight.kind === 'move')
     const risk = ordinaryMove && effect?.damage >= player.energy ? 'Entering will cause a fall.' : null
     return { id, number, title, entry, occupantText, action, status, risk, full, occupants: occupants.map(p => {
         const rejected = highlight?.blocked?.find(b => b.playerId === p.position)

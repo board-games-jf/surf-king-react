@@ -733,6 +733,10 @@ export function r1ResolveSwap(G, ctx, accept) {
         q.cellPosition === p.cellPosition
     )
         return INVALID_MOVE
+    // Record the accepted public decision on this roll, not in transient UI text.
+    if (G.dropResult?.attackerId === p.position && G.dropResult?.defenderId === q.position) {
+        G.dropResult = { ...G.dropResult, conquestOutcome: accept ? 'swapped' : 'kept' }
+    }
     G.pendingSwap = null
     if (!accept) {
         G.currentMove = pending.resumeMove

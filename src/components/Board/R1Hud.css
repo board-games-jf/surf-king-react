@@ -3299,7 +3299,7 @@
     font-weight: 700;
     white-space: nowrap;
 }
-.r1-floating-hud .r1-drop-shortcut:disabled {
+.r1-floating-hud .r1-drop-shortcut:is(:disabled,[aria-disabled='true']) {
     background: #273f46;
     color: #9eb4b7;
     border-color: #546c75;

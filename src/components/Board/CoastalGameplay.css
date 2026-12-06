@@ -84,7 +84,7 @@
 .sk-next-match .surf-match .sk-personal-dock button.r1-hand-toggle .r1-hand-toggle-icon {
     background: transparent;
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:not(:disabled) {
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']) {
     background: var(--sk-next-danger);
     border-color: var(--sk-next-danger);
     color: var(--sk-next-danger-text);
@@ -92,14 +92,14 @@
 .sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut {
     min-height: 44px;
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:disabled {
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut:is(:disabled,[aria-disabled='true']) {
     background: var(--sk-next-raised);
     color: var(--sk-next-muted);
     border-color: var(--sk-next-edge);
     opacity: 1;
     cursor: not-allowed;
 }
-.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut[aria-pressed='true']:not(:disabled) {
+.sk-next-match .surf-match .sk-personal-dock button.r1-drop-shortcut[aria-pressed='true']:not(:disabled,[aria-disabled='true']) {
     box-shadow: inset 0 0 0 2px var(--sk-next-surface);
 }
 .sk-next-match .surf-match button:is(.r1-confirm-card, .r1-recover-button) {
@@ -535,4 +535,17 @@
     .sk-next-match .sk-match-result-screen .victory-scene-compact.victory-scene-static .victory-result { top:40%; }
     .sk-next-match .sk-match-result-screen .victory-scene-compact.victory-scene-static .victory-result img { max-height:28vh; }
     .sk-next-match .sk-match-result-screen .sk-match-result-actions .sk-next-action { padding:8px 12px; font-size:14px; }
+}
+
+/* A resolved conquest is a read-only footer, never a second decision panel. */
+.sk-next-match .surf-match .r1-dice-event .r1-conquest-outcome {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box;
+    padding: 6px 10px; border-top: 1px solid var(--sk-next-edge);
+    color: var(--sk-next-positive); background: var(--sk-next-surface);
+    font-weight: 650; font-size: .9em; line-height: 1.35;
+    text-align: center; overflow-wrap: anywhere;
+}
+.sk-next-match .surf-match .r1-conquest-outcome .r1-feedback-icon {
+    width: 18px; height: 18px; flex: 0 0 18px;
 }

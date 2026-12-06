@@ -14,7 +14,8 @@ import HexInspector from './HexInspector'
 import { placeHexInspector } from './r1HexActions'
 import { getEditionHexInspection, getClassicHexCommand } from './editionHexInspection'
 import { getR1HexFeedback } from './r1HexFeedback'
-import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets } from './r1TargetHighlight'
+import { getR1TargetHighlight, r1SelectionTargets, r1SelectionPlayerTargets, r1MandatoryMovement } from './r1TargetHighlight'
+import { useSurfboardHud } from './PlayerControlDock'
 import { r1Occupants, r1MaxAttackDice, HEX_CAPACITY } from '../../game/r1/SurfKingR1'
 import { PLAYER_BOARD_COLORS } from '../../constants/playerBoardColors'
 import { getTargetHighlightStyle, getTargetBlockStyle } from '../../map/contract/targetHighlight'
@@ -66,6 +67,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
     const reducedTerrainMotion = terrainPlayback.reducedMotion
     const visualG = !reducedTerrainMotion ? terrainPlayback.queue[0]?.visualFrame ?? G : G
     const isR1 = G.ruleset === 'R1'
+    const explicitMovement = useSurfboardHud()
     const cycloneResolving = isR1CycloneResolving(terrainPlayback)
     const winner = editionWinner(G)
     const energyCap = editionEnergyCap(G)
@@ -101,9 +103,10 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         r1CardPreview?.playerId === ctx.currentPlayer && r1CardPreview?.turn === G.turn ? r1CardPreview.cardId : null
     const previewCard = (cardId) =>
         setR1CardPreview(cardId == null ? null : { cardId, playerId: ctx.currentPlayer, turn: G.turn })
-    const r1Targets = isR1 && !sessionLocked ? r1SelectionTargets(G, ctx, r1Selection) : []
-    const r1PlayerTargets = isR1 && !sessionLocked ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
-    const targetHighlight = sessionLocked ? { kind: 'move', cellIds: [], preview: false } : isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId) :
+    const targetingLocked = sessionLocked || (isR1 && explicitMovement && (botTurn || rollingDrop || cycloneResolving))
+    const r1Targets = isR1 && !targetingLocked ? r1SelectionTargets(G, ctx, r1Selection, explicitMovement) : []
+    const r1PlayerTargets = isR1 && !targetingLocked ? r1SelectionPlayerTargets(G, ctx, r1Selection) : []
+    const targetHighlight = targetingLocked ? { kind: 'move', cellIds: [], preview: false } : isR1 ? getR1TargetHighlight(G, ctx, r1Selection, previewId, explicitMovement) :
         classicTargetHighlight(G, ctx, classicSelection)
     const hexStatuses = isR1
         ? visualG.cells.map((cell, id) =>
@@ -152,7 +155,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         setHoveredHex(null)
     }
     const hexFeedback =
-        isR1 && contextualHexId == null ? getR1HexFeedback(G, ctx, inspectedHexId, r1Selection, targetHighlight) : null
+        isR1 && contextualHexId == null ? getR1HexFeedback(G, ctx, inspectedHexId, r1Selection, targetHighlight, explicitMovement) : null
     const inspection = getEditionHexInspection(G, ctx, contextualHexId, classicSelection, targetHighlight)
     const inspectorInfo = sessionLocked && inspection?.info ? { ...inspection.info,
         action: 'Read only · No available action.', status: 'blocked', risk: null,
@@ -216,6 +219,7 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
             if (chosen === undefined) moves.useCard(r1Selection.index, id)
             else moves.useCard(r1Selection.index, id, chosen)
         } else if (r1Selection?.kind === 'drop') startDrop(id, r1Selection.diceCount, chosen)
+        else if (r1Selection?.kind === 'move') moves.quickManeuver(id)
         else moves.maneuver(id)
         setR1CardPreview(null)
         setR1Selection(null)
@@ -435,6 +439,11 @@ const Board = ({ G, ctx, moves, viewMode: controlledViewMode, onViewModeChange, 
         if (botTurn || rollingDrop || cycloneResolving) { setHoveredHex(cell.position); return }
         if (winner != null) return
         if (G.activeCellIds && !G.activeCellIds.includes(cell.position)) return
+        if (isR1 && explicitMovement && !r1Selection && r1MandatoryMovement(G) && r1Targets.includes(cell.position)) {
+            clearHexInspection()
+            onR1Target(cell.position)
+            return
+        }
         if (!isR1 || !r1Selection) {
             const rect = mapRef.current?.getBoundingClientRect()
             if (rect) {

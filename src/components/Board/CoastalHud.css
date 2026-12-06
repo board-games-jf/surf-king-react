@@ -255,6 +255,11 @@
     gap: 6px;
 }
 .sk-next-match .surf-match .sk-surfboard-tray:empty { display: none; }
+/* Contextual guidance sits above the command rail, never inside it. */
+.sk-next-match .surf-match .sk-surfboard-tray:has(> :is(.r1-select-hex, .sk-attack-blocked-explanation):only-child) {
+    width: fit-content; max-width: 100%; padding: 0; border: 0;
+    background: transparent; box-shadow: none; overflow: visible;
+}
 .sk-next-match .surf-match .sk-surfboard-tray > :is(.r1-dock-scroll, .r1-recovery-actions, .r1-swap-choice) {
     position: static;
     width: 100%;
@@ -529,14 +534,14 @@
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice[aria-expanded='true']) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
     filter: none;
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:disabled,[aria-disabled='true'])) .sk-surfboard-command-cap[data-command='attack'] .sk-surfboard-command-fill {
     filter: brightness(.8) saturate(.55);
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='attack'],
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-command-cap[data-command='dice'] {
     filter: brightness(1.1);
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not([aria-disabled='true']):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='attack'],
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-command-cap[data-command='dice'] {
     filter: brightness(.92);
 }
@@ -566,7 +571,7 @@
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-fill {
     filter: brightness(.86) saturate(1.1);
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-attack-fill {
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:disabled,[aria-disabled='true'])) .sk-surfboard-attack-fill {
     opacity: .85;
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-fill {
@@ -629,14 +634,14 @@
 .sk-next-match .surf-match .sk-surfboard-attack-focus {
     stroke: transparent; stroke-width: 2; stroke-linejoin: round; pointer-events: none;
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-attack-face {
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']):is(:hover, :where([data-command-review-state='hover'] *))) .sk-surfboard-attack-face {
     filter: brightness(1.09);
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-attack-face,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-attack-face,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-face {
     filter: none;
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-attack-cap,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-attack-cap,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut[aria-pressed='true']) .sk-surfboard-attack-cap {
     transform: translateY(calc(5px * var(--sk-deck-scale)));
     transition-duration: 75ms;
@@ -645,14 +650,14 @@
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:focus-visible, :where([data-command-review-state='focus'] *))) .sk-surfboard-attack-focus {
     stroke: #fff3cc;
 }
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-attack-face {
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:disabled,[aria-disabled='true'])) .sk-surfboard-attack-face {
     filter: grayscale(1) brightness(.98);
 }
 .sk-next-match .surf-match .sk-surfboard-core:not([data-integrated-commands='true']) button.r1-drop-shortcut {
     box-shadow: inset 0 2px 2px #ffcf91, inset 0 -4px 3px #661a15, 0 3px 2px #59191080;
     border: 2px solid #a32c21;
 }
-.sk-next-match .surf-match .sk-surfboard-core:not([data-integrated-commands='true']) button.r1-drop-shortcut:is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-pressed='true']) {
+.sk-next-match .surf-match .sk-surfboard-core:not([data-integrated-commands='true']) button.r1-drop-shortcut:not([aria-disabled='true']):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-pressed='true']) {
     box-shadow: inset 0 3px 4px #661a15, 0 1px 1px #59191080;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -746,9 +751,11 @@
         transform: translateX(calc(8px * var(--sk-deck-scale)));
     }
 }
-.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-turn-guidance > .r1-select-hex {
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] :is(.sk-surfboard-actions .r1-turn-guidance, .sk-surfboard-tray) > .r1-select-hex {
     display: inline-flex; align-items: center; justify-content: center;
-    gap: calc(5px * var(--sk-deck-scale)); min-width: 0;
+    gap: calc(5px * var(--sk-deck-scale)); min-width: 0; max-width: 100%;
+    box-sizing: border-box; text-align: center; overflow-wrap: anywhere;
+    font-weight: 750; font-size: calc(13px * var(--sk-deck-scale)); line-height: 1.3;
     padding: calc(5px * var(--sk-deck-scale)) calc(8px * var(--sk-deck-scale));
     color: #06434b; background-color: #fff0cc;
     background-image: url('../../assets/cards/r1/surfboard-wood-material.webp');
@@ -757,7 +764,7 @@
     box-shadow: inset 0 1px 0 #fffdf0, 0 1px 2px #06383f55;
     font-weight: 750; line-height: 1.25;
 }
-.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-actions .r1-turn-guidance > .r1-select-hex[data-required='true'] {
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] :is(.sk-surfboard-actions .r1-turn-guidance, .sk-surfboard-tray) > .r1-select-hex[data-required='true'] {
     color: #60370f; background-color: #ffda91; border-color: #b57a32;
     box-shadow: inset 0 0 0 1px #b57a3255, inset 0 1px 0 #fffdf0, 0 1px 2px #06383f55;
 }
@@ -785,7 +792,7 @@
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-panel-keycap,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:is(:active, :where([data-command-review-state='pressed'] *)),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-panel-keycap,
-.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *), [aria-pressed='true'])) .sk-surfboard-nose-cap .sk-surfboard-panel-keycap {
     transform: translateY(calc(5px * var(--sk-deck-scale)));
     transition-duration: 75ms;
     filter: none;
@@ -822,6 +829,12 @@
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button:not(:disabled) {
     color: #155c40;
 }
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button.r1-movement-shortcut:not(:disabled) {
+    color: #06434b;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button.r1-movement-shortcut[aria-disabled='true'] {
+    cursor: default;
+}
 .sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-core .sk-surfboard-finish > button:disabled {
     color: #68716e; opacity: .8;
 }
@@ -838,14 +851,14 @@
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-tail-cap .sk-surfboard-command-recess,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] .sk-surfboard-command-recess,
-.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap .sk-surfboard-command-recess,
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face .sk-surfboard-command-recess {
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *), [aria-pressed='true'])) .sk-surfboard-nose-cap .sk-surfboard-command-recess,
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face .sk-surfboard-command-recess {
     opacity: 1; transition-duration: 75ms;
 }
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-tail-cap :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true'])) .sk-surfboard-command-cap[data-command='dice'] :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
-.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *))) .sk-surfboard-nose-cap :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel) {
+.sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *), [aria-pressed='true'])) .sk-surfboard-nose-cap :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel),
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:not(:disabled,[aria-disabled='true']):is(:active, :where([data-command-review-state='pressed'] *),[aria-pressed='true'])) .sk-surfboard-attack-face :is(.sk-surfboard-panel-lip, .sk-surfboard-attack-bevel) {
     opacity: .24;
 }
 .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle > *,
@@ -855,10 +868,10 @@
 }
 .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']),
 .sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']),
-.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) { transform: none; }
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *), [aria-pressed='true']) { transform: none; }
 .sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-inventory button.r1-hand-toggle:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > *,
 .sk-next-match .surf-match .sk-surfboard-core button.r1-reopen-dice:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *),[aria-expanded='true']) > *,
-.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *)) > * {
+.sk-next-match .surf-match .sk-surfboard-core .sk-surfboard-finish button:not(:disabled):is(:active, :where([data-command-review-state='pressed'] *), [aria-pressed='true']) > * {
     translate: 0 calc(3px * var(--sk-deck-scale));
     transition-duration: 75ms;
 }
@@ -898,7 +911,7 @@
    surrounding deck, passive inventory and enabled neighbors keep their art. */
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-inventory button.r1-hand-toggle:disabled) .sk-surfboard-tail-cap,
 .sk-next-match .surf-match .sk-surfboard-core:has(button.r1-reopen-dice:disabled) .sk-surfboard-command-cap[data-command='dice'],
-.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:disabled) .sk-surfboard-command-cap[data-command='attack'],
+.sk-next-match .surf-match .sk-surfboard-core:has(button.r1-drop-shortcut:is(:disabled,[aria-disabled='true'])) .sk-surfboard-command-cap[data-command='attack'],
 .sk-next-match .surf-match .sk-surfboard-core:has(.sk-surfboard-finish button:disabled) .sk-surfboard-nose-cap {
     filter: grayscale(1);
 }
@@ -1566,6 +1579,15 @@
 .sk-next-match .sk-online-match-actions .sk-next-action:disabled {opacity:.55;cursor:not-allowed;}
 .sk-next-match :is(.surf-match .sk-player-hud-roster,.sk-online-result-utilities) .sk-online-match-actions .sk-next-action--danger {
     color:var(--sk-next-danger);border-color:var(--sk-next-danger);background:var(--sk-next-danger-bg);
+}
+
+/* An unavailable Attack remains a focusable information target; its click never dispatches a move. */
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] button.r1-drop-shortcut[aria-disabled='true'] {
+    filter:grayscale(1); cursor:not-allowed; transform:none;
+}
+.sk-next-match .surf-match .sk-personal-dock[data-hud-layout='surfboard'] .sk-surfboard-tray > .sk-attack-blocked-explanation {
+    max-width:min(220px,100%); background:var(--sk-next-surface); color:var(--sk-next-text); white-space:normal; overflow-wrap:anywhere; text-align:center;
+    padding:5px 8px; border:1px solid var(--sk-next-edge); border-radius:8px;
 }
 
 /* One real scrollport for the result/decision; keep the surfboard outside it. */

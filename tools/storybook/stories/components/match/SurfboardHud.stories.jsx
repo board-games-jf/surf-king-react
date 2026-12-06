@@ -8,7 +8,7 @@ import SurfboardCommandStates from '../../../preview/SurfboardCommandStates'
 function TurnDockReview(args) {
     const { edition } = useReviewMode()
     return <ReviewApplicability editions={args.postMovement || args.conquest || args.recovery || args.movePhase ? ['dynamic', 'fixed'] : ['dynamic', 'fixed', 'classic']}>
-        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
+        <CoastalGameSurface><TurnDockPreview isolated key={[edition, args.energy, args.cardCount, args.waiting, args.postMovement, args.conquest, args.conquestOutcome, args.recovery, args.initialHandOpen, args.initialInspectionIndex, args.movePhase, args.commandState, args.tabletopResults].join(':')} {...args} edition={edition}/></CoastalGameSurface>
     </ReviewApplicability>
 }
 
@@ -22,6 +22,7 @@ export default { tags: ['autodocs'],
         waiting: { control: 'boolean' },
         postMovement: { control: 'boolean' },
         conquest: { control: false },
+        conquestOutcome: { control: false },
         recovery: { control: false },
         initialHandOpen: { control: false },
         initialInspectionIndex: { control: false },
@@ -29,7 +30,7 @@ export default { tags: ['autodocs'],
         commandState: { control: { type: 'select' }, options: ['ready', 'dice', 'attack'] },
     },
     parameters: { docs: { description: { component:
-        'The actual surfboard HUD and edition-specific controls, centered on a neutral themed canvas without the map, roster, round progress or public card piles. Only the deck and its own disclosures are included. The intrinsic-width deck restores the original curved ivory inventory rail keycap and its interaction states from the pre-redesign reference 92d014cf, with the original compact centering when inventory is the only command. Original card icon and count remain dynamic; a legal end-turn nose is independent. Only available commands are rendered; empty inventory remains visible and disabled. Free and card-funded recovery reuse the original artwork in stationary measured rail bands, with equal-width narrow energy capsules containing one or three separate yellow lightning symbols and no visible number. Press feedback uses cavity shading without shifting the art, corner or energy capsule; the outer rail and curved seams remain. The remaining nose is a recessed turquoise surface, not an extra command. Compact fallback remains available when wrapping; only the real card consumes inventory. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Desktop command controls use 54px or 60px at the existing two-axis thresholds; full R1 hand cards use independent 120px or 132px widths to avoid covering the board. Compact controls retain 48px. Opening turn preserves the selected edition rules. The movement hint and required Current steps reuse the approved wood texture, with a distinct required border. The post-movement decision is R1-only. Selecting a card keeps its original hand and selected face visible beside the pinned information, including targeted cards; closing the information deselects without closing the hand. Explicitly hiding Cards cancels its selection. Drop In still replaces the disclosure. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. The production source is PlayerControlDock and the shared edition controls; scenario args belong to the review adapter. Preserve accessible names, keyboard focus, pointer feedback and stable geometry. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
+        'The actual surfboard HUD and edition-specific controls, centered on a neutral themed canvas without the map, roster, round progress or public card piles. Only the deck and its own disclosures are included. The intrinsic-width deck restores the original curved ivory inventory rail keycap and its interaction states from the pre-redesign reference 92d014cf, with the original compact centering when inventory is the only command. Original card icon and count remain dynamic; a legal end-turn nose is independent. Only phase-relevant commands are rendered; temporarily unavailable Attack remains visible and gray, with an explanation on hover, focus or tap. Empty inventory remains visible and disabled. Free and card-funded recovery reuse the original artwork in stationary measured rail bands, with equal-width narrow energy capsules containing one or three separate yellow lightning symbols and no visible number. Press feedback uses cavity shading without shifting the art, corner or energy capsule; the outer rail and curved seams remain. The remaining nose is a recessed turquoise surface, not an extra command. Compact fallback remains available when wrapping; only the real card consumes inventory. Each story shows a distinct disclosure or turn state; use the global theme, mode and viewport controls. Desktop command controls use 54px or 60px at the existing two-axis thresholds; full R1 hand cards use independent 120px or 132px widths to avoid covering the board. Compact controls retain 48px. Opening turn preserves the selected edition rules. The Move nose toggles optional destinations and the movement hint appears above the deck only during targeting. Required Current steps reuse the approved wood texture, with a distinct required border and a non-cancellable pressed Move command. The post-movement decision is R1-only. Selecting a card keeps its original hand and selected face visible beside the pinned information, including targeted cards; closing the information deselects without closing the hand. Explicitly hiding Cards cancels its selection. Drop In still replaces the disclosure. Hand disclosure and card inspection use real UI interactions; board commands are inert and resource overrides are visual fixtures, not legal match snapshots. The production source is PlayerControlDock and the shared edition controls; scenario args belong to the review adapter. Preserve accessible names, keyboard focus, pointer feedback and stable geometry. Use Gameplay/Match for rule execution, Strategic Draft and real map rendering.' } } },
 }
 
 export const RoundOne = { name: 'Opening turn' }
@@ -37,12 +38,22 @@ export const EmptyHand = { name: 'Empty hand', args: { cardCount: 0 } }
 export const WaitingEmptyHand = { name: 'Waiting / empty hand', args: { waiting: true, cardCount: 0, initialHandOpen: true } }
 export const FullHand = { name: 'Full hand', args: { cardCount: 5, energy: 5 } }
 export const Waiting = { name: 'Waiting viewer', args: { waiting: true } }
-export const AttackBeforeDice = { name: 'Attack / before first roll (R1)', args: { movePhase: 'use_card', energy: 4, cardCount: 3, initialHandOpen: false } }
+export const AttackBeforeDice = { name: 'Attack / before first roll (R1)', args: { movePhase: 'use_card', energy: 4, cardCount: 3, initialHandOpen: false },
+    parameters: { docs: { description: { story: 'The existing double-chevron Move command occupies the pointed nose. Toggle it to show the contextual hint above the deck; Attack replaces movement selection and vice versa. The real board highlights and movement dispatch are tested in the shared Board; isolated fixture commands are inert.' } } } }
 export const PostMovement = { name: 'Post-movement decision (R1)', args: { postMovement: true, energy: 4 } }
 export const ConquestDecision = {
     name: 'Conquest / Swap or Stay (R1)',
     args: { conquest: true, energy: 3, cardCount: 3, initialHandOpen: false },
     parameters: { docs: { description: { story: 'Close the dice result to inspect the mandatory compact conquest decision. The existing Dice command stays on the rail, unpressed while the result is closed and pressed while it is open. The header has no duplicate command, and Swap/Stay retain legible contrast in both themes. Uses the real shared HUD and a deterministic R1 presentation fixture; game commands are inert.' } } },
+}
+
+export const ConquestKept = {
+    name: 'Conquest / Position kept (R1)',
+    args: { conquest: true, conquestOutcome: 'kept', energy: 3, cardCount: 5, initialHandOpen: false },
+}
+export const ConquestSwapped = {
+    name: 'Conquest / Positions swapped (R1)',
+    args: { conquest: true, conquestOutcome: 'swapped', energy: 3, cardCount: 5, initialHandOpen: false },
 }
 
 // Entry states use the real controls' initial presentation state. No
@@ -69,7 +80,7 @@ export const Commands = {
     name: 'Commands / interactive states (R1)',
     args: { postMovement: true, energy: 4, commandState: 'ready' },
     parameters: { docs: { description: { story:
-        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection disables the conflicting Dice and End turn controls without removing them. No game moves are executed.' } } },
+        'Review enabled, hover, keyboard focus and pressed feedback directly on the real command buttons. Select ready, dice or attack in Controls to start with the closed deck, an open result or active opponent selection. Attack selection keeps Dice available to reopen the previous result and closes targeting when selected. Only conflicting End turn remains disabled; all command slots stay in place. No game moves are executed.' } } },
 }
 
 export const CommandsAttackSelected = {
@@ -83,5 +94,7 @@ export const CommandStateGallery = {
     parameters: { controls: { disable: true }, docs: { description: { story:
         'Compare Normal, Hover, Pressed, Disabled and Keyboard focus across the real Cards, Dice, Attack, End turn and Recovery controls. Uses shared CSS selectors and native disabled fieldsets, not cloned artwork or fabricated rule outcomes. Fixed and Dynamic use the same presentation; Classic has no R1 command set.' } } },
 }
+
+export const AttackUnavailable = { name:'Attack / insufficient energy (R1)', args:{movePhase:'use_card',energy:1,cardCount:3,initialHandOpen:false} }
 
 export const OperationalConquest = { name:'Combat / operational conquest (R1)', args:{conquest:true,tabletopResults:true,energy:3,cardCount:3,initialHandOpen:false} }

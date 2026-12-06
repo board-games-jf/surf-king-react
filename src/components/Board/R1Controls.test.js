@@ -4,7 +4,7 @@ import R1Controls from './R1Controls'
 import { SurfboardHudContext } from './PlayerControlDock'
 import { getR1HexFeedback } from './r1HexFeedback'
 import { getR1CardFeedback } from './r1CardFeedback'
-import { createR1Deck, setupR1, setupAdaptiveR1, useR1Card, recoverR1 } from '../../game/r1/SurfKingR1'
+import { createR1Deck, setupR1, setupAdaptiveR1, useR1Card, recoverR1, r1MoveTargets } from '../../game/r1/SurfKingR1'
 
 test('shows distinct illustrations and current R1 effects, including Surf Current', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: (xs) => xs.slice() } }
@@ -1494,8 +1494,9 @@ test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s conque
     expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
     expect(dice).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('group', { name: 'Position conquest' })).toHaveAttribute('data-compact', 'false')
-    fireEvent.click(screen.getByRole('button', { name: 'Close dice result' }))
+    fireEvent.click(dice)
     expect(dice).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     const compact = screen.getByRole('group', { name: 'Position conquest' })
     fireEvent.click(within(compact).getByRole('button', { name: 'Swap positions' }))
     fireEvent.click(within(compact).getByRole('button', { name: 'Stay' }))
@@ -1642,7 +1643,66 @@ test.each([['Fixed', setupR1, false], ['Dynamic', setupAdaptiveR1, true]])('curr
     expect(onTarget).not.toHaveBeenCalled()
 })
 
-test('current surfboard shows Drop In only while the real attack query permits it', () => {
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s movement is a reversible command, not a move dispatch', (_, setup) => {
+    const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
+    const G = setup(ctx)
+    G.turn = 2
+    G.players[0].energy = 4
+    G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
+    G.players[1].cellPosition = r1MoveTargets({...G, currentMove:'maneuver'}, ctx)[0]
+    const moves = {quickManeuver:jest.fn(), maneuver:jest.fn(), pass:jest.fn(), dropIn:jest.fn(), useCard:jest.fn()}
+    const props = { G, ctx, moves, setSelection:jest.fn(), onTarget:jest.fn(), initialHandOpen:false, viewerPlayerId:0 }
+    const frame = selection => <SurfboardHudContext.Provider value={true}><R1Controls {...props} selection={selection}/></SurfboardHudContext.Provider>
+    const {rerender} = render(frame(null))
+    const dock = screen.getByRole('group',{name:'Player control dock'})
+    const core = dock.querySelector('.sk-surfboard-core')
+    const move = within(core).getByRole('button',{name:'Move'})
+    expect(core.querySelector('.sk-surfboard-finish')).toContainElement(move)
+    expect(move).toHaveAttribute('aria-pressed','false')
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    fireEvent.click(move)
+    expect(props.setSelection).toHaveBeenLastCalledWith({kind:'move'})
+    rerender(frame({kind:'move'}))
+    expect(move).toHaveAttribute('aria-pressed','true')
+    const hint = within(dock).getByText('Select a hex')
+    expect(dock.querySelector('.sk-surfboard-tray')).toContainElement(hint)
+    expect(core).not.toContainElement(hint)
+    expect(hint.querySelector('[data-icon="hex"]')).toBeInTheDocument()
+    expect(within(core).getByRole('button',{name:'Drop In'})).toBeEnabled()
+    fireEvent.click(within(core).getByRole('button',{name:'Drop In'}))
+    expect(props.setSelection).toHaveBeenLastCalledWith(expect.objectContaining({kind:'drop'}))
+    rerender(frame({kind:'drop',diceCount:1}))
+    expect(move).toHaveAttribute('aria-pressed','false')
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    fireEvent.click(move)
+    expect(props.setSelection).toHaveBeenLastCalledWith({kind:'move'})
+    rerender(frame({kind:'move'}))
+    fireEvent.click(move)
+    expect(props.setSelection).toHaveBeenLastCalledWith(null)
+    rerender(frame(null))
+    expect(move).toHaveAttribute('aria-pressed','false')
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    for (const [phase, label] of [['current_first','Choose first hex · 1/2'],['current_second','Choose final hex · 2/2']]) {
+        G.currentMove = phase
+        rerender(frame(null))
+        expect(move).toHaveAttribute('aria-pressed','true')
+        expect(move).toHaveAttribute('aria-disabled','true')
+        expect(within(dock).getByText(label)).toHaveAttribute('data-required','true')
+        props.setSelection.mockClear()
+        fireEvent.click(move)
+        expect(props.setSelection).not.toHaveBeenCalled()
+        expect(within(core).queryByRole('button',{name:'Drop In'})).not.toBeInTheDocument()
+        expect(within(core).queryByRole('button',{name:'End turn'})).not.toBeInTheDocument()
+    }
+    G.currentMove = 'swap_attack'
+    G.moved = true
+    rerender(frame(null))
+    expect(within(core).queryByRole('button',{name:'Move'})).not.toBeInTheDocument()
+    expect(within(core).getByRole('button',{name:'End turn'})).toBeEnabled()
+    for (const mock of Object.values(moves)) expect(mock).not.toHaveBeenCalled()
+})
+
+test('current surfboard keeps temporarily unavailable Drop In visible without allowing attacks', () => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
     const G = setupR1(ctx)
     G.players[1].cellPosition = 14
@@ -1651,27 +1711,44 @@ test('current surfboard shows Drop In only while the real attack query permits i
     const { rerender } = render(frame())
     const dock = screen.getByRole('group', { name: 'Player control dock' })
     expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
-    const guidance = within(dock).getByText('Select a hex')
-    expect(guidance.querySelector('[data-icon="hex"]')).toBeInTheDocument()
-    expect(guidance.querySelector('[data-icon="hex-range"]')).toBeNull()
+    expect(within(dock).queryByText('Select a hex')).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', {name:'Move'})).toHaveAttribute('aria-pressed','false')
     G.turn = 2
     rerender(frame())
     expect(within(dock).getByRole('button', { name: 'Drop In' })).toBeEnabled()
+    const attack = within(dock).getByRole('button', { name: 'Drop In' })
     G.players[0].energy = 1
     rerender(frame())
-    expect(within(dock).queryByRole('button', { name: 'Drop In' })).not.toBeInTheDocument()
+    expect(within(dock).getByRole('button', { name: 'Drop In' })).toBe(attack)
+    expect(attack).toHaveAttribute('aria-disabled', 'true')
+    expect(attack).toHaveAccessibleDescription('Drop In requires at least 2 energy.')
+    fireEvent.click(attack)
+    expect(dock.querySelector('.sk-attack-blocked-explanation')).toHaveTextContent('Drop In requires at least 2 energy.')
+    expect(dock.querySelector('.sk-surfboard-tray')).toContainElement(dock.querySelector('.sk-attack-blocked-explanation'))
+    expect(props.setSelection).not.toHaveBeenCalled()
+    G.players[0].energy = 3
+    rerender(frame())
+    expect(attack).not.toHaveAttribute('aria-disabled')
+    expect(dock.querySelector('.sk-attack-blocked-explanation')).toBeNull()
+    fireEvent.click(attack)
+    expect(props.setSelection).toHaveBeenCalledWith({kind:'drop',diceCount:2})
+    G.currentMove = 'current_first'
+    rerender(frame())
+    expect(within(dock).queryByRole('button', {name:'Drop In'})).not.toBeInTheDocument()
 })
 
 
-test('current surfboard switches contextual panels without removing the attack, dice or finish commands', () => {
+test.each([['Fixed', setupR1], ['Dynamic', setupAdaptiveR1]])('current %s surfboard switches contextual panels without removing the attack, dice or finish commands', (_, setup) => {
     const ctx = { numPlayers: 2, currentPlayer: '0', random: { Number: () => 0, Shuffle: xs => xs.slice() } }
-    const G = setupR1(ctx)
+    const G = setup(ctx)
     G.turn = 2
     G.currentMove = 'swap_attack'
     G.moved = true
     G.players[0].energy = 4
     G.players[0].cards = [createR1Deck().find(card => card.Name === 'Amulet')]
-    G.players[1].cellPosition = 14
+    const targetCell = r1MoveTargets({...G, currentMove:'maneuver'}, ctx)[0]
+    expect(targetCell).toBeDefined()
+    G.players[1].cellPosition = targetCell
     G.atkDices = [4]
     G.defDices = [2]
     G.dropResult = { id: 1, attackerId: 0, defenderId: 1, attackerLoss: 0, defenderLoss: 1 }
@@ -1683,6 +1760,9 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(dice().querySelector('img')).toHaveAttribute('src', expect.stringContaining('dice-command-reference.webp'))
     expect(dice()).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
+    expect(dice()).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(dice())
     expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
     fireEvent.click(within(dock).getByRole('button', { name: 'Show cards' }))
@@ -1705,13 +1785,21 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     expect(finish()).toBeDisabled()
-    expect(dice()).toBeDisabled()
+    expect(dice()).toBeEnabled()
     expect(dice()).toHaveAttribute('aria-expanded', 'false')
     expect(attack()).toHaveAttribute('aria-pressed', 'true')
     expect(attack().querySelector('img')).toHaveAttribute('src', expect.stringContaining('attack-command-reference.webp'))
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(within(dock).queryByText('Choose an opponent')).not.toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
+    props.setSelection.mockClear()
+    fireEvent.click(dice())
+    expect(props.setSelection.mock.calls).toEqual([[null]])
+    rerender(frame(null))
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    fireEvent.click(attack())
+    rerender(frame({ kind: 'drop', diceCount: 1 }))
     fireEvent.click(screen.getByRole('button', { name: 'Close attack selection' }))
     rerender(frame(null))
     expect(dice()).toBeEnabled()
@@ -1725,16 +1813,25 @@ test('current surfboard switches contextual panels without removing the attack, 
     expect(within(dock).getByRole('button', { name: 'Show cards' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText('Choose an opponent')).toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
-    rerender(frame({ kind: 'drop', diceCount: 1, targetPlayerId: 1, targetCell: 14 }))
+    rerender(frame({ kind: 'drop', diceCount: 1, targetPlayerId: 1, targetCell }))
     expect(screen.getByRole('group', { name: 'Attack dice' })).toBeInTheDocument()
     expect(screen.queryByText('Choose an opponent', { selector: 'strong' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Drop In dice results')).not.toBeInTheDocument()
     expect(slots()).toEqual(previousSlots)
+    expect(dice()).toBeEnabled()
+    props.setSelection.mockClear()
+    fireEvent.click(dice())
+    expect(props.setSelection.mock.calls).toEqual([[null]])
     rerender(frame(null))
-    expect(screen.queryByRole('group', { name: 'Attack dice' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Choose an opponent')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Attack dice' })).toHaveClass('r1-repeat-dice')
     expect(screen.queryByLabelText('Player 1 hand')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Drop In dice results')).toBeInTheDocument()
+    expect(dice()).toHaveAttribute('aria-expanded', 'true')
+    expect(attack()).toHaveAttribute('aria-pressed', 'false')
     expect(finish()).toBeEnabled()
+    expect(slots()).toEqual(previousSlots)
 })
 
 
@@ -1806,6 +1903,54 @@ test('current inspection can present one structured recovery outcome without cha
     expect(getR1CardFeedback(G,ctx,0).energyChange).toEqual({from:0,to:3})
     expect(G.players[0].energy).toBe(0)
     expect(G.players[0].cards).toHaveLength(1)
+})
+
+test.each([
+    ['Fixed',setupR1,'kept','Position kept'],
+    ['Fixed',setupR1,'swapped','Positions swapped'],
+    ['Dynamic',setupAdaptiveR1,'kept','Position kept'],
+    ['Dynamic',setupAdaptiveR1,'swapped','Positions swapped'],
+])('%s (%p) reopens the resolved %s conquest without decision buttons', (_,setup,outcome,label) => {
+    const ctx = {numPlayers:2,currentPlayer:'0',random:{Number:()=>0,Shuffle:xs=>xs.slice()}}
+    const G = setup(ctx)
+    G.turn = 2
+    G.players[0].cards = [createR1Deck().find(card=>card.Name==='Amulet')]
+    G.players[1].energy = 0
+    G.currentMove = 'swap_choice'
+    G.pendingSwap = {targetPlayerId:1,resumeMove:'use_card'}
+    G.atkDices = [4,1]
+    G.defDices = [1]
+    G.dropResult = {id:1,attackerId:0,defenderId:1,attackerLoss:0,defenderLoss:1}
+    const moves = {resolveSwap:jest.fn()}
+    const props = {G,ctx,moves,selection:null,setSelection:jest.fn(),onTarget:jest.fn(),viewerPlayerId:0,initialHandOpen:false}
+    const frame = () => <SurfboardHudContext.Provider value={true}><R1Controls {...props}/></SurfboardHudContext.Provider>
+    const {rerender} = render(frame())
+    const dice = () => screen.getByRole('button',{name:'Dice result'})
+    fireEvent.click(dice())
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+    const choice = screen.getByRole('group',{name:'Position conquest'})
+    fireEvent.click(within(choice).getByRole('button',{name:outcome==='kept'?'Stay':'Swap positions'}))
+    expect(moves.resolveSwap).toHaveBeenCalledWith(outcome==='swapped')
+    G.pendingSwap = null
+    G.currentMove = outcome==='kept'?'use_card':'swap_card'
+    G.moved = outcome==='swapped'
+    G.dropResult = {...G.dropResult,conquestOutcome:outcome}
+    rerender(frame())
+    expect(dice()).toHaveAttribute('aria-expanded','false')
+    expect(screen.queryByRole('group',{name:'Position conquest'})).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByText(label).closest('.r1-conquest-outcome')).toHaveAttribute('data-outcome',outcome)
+    expect(screen.queryByRole('button',{name:'Stay'})).not.toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Swap positions'})).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+    fireEvent.click(dice())
+    expect(screen.getByText(label)).toBeInTheDocument()
+    G.dropResult = {...G.dropResult,id:2}
+    delete G.dropResult.conquestOutcome
+    rerender(frame())
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+    expect(moves.resolveSwap).toHaveBeenCalledTimes(1)
 })
 
 test('live tabletop results keep only the legal repeat decision until explicitly inspected', () => {
