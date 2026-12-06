@@ -18,7 +18,12 @@ function publicDetail(d, seatCount) {
     if (d.kind === 'hex' && hex(d.id)) return { kind: 'hex', id: d.id, landed: d.landed === true, origin: d.origin === true }
     if (d.kind === 'energy' && integer(d.delta, -5, 5)) return { kind: 'energy', delta: d.delta,
         ...(['own', 'target'].includes(d.subject) ? { subject: d.subject } : {}) }
-    if (d.kind === 'dice' && dice(d.attack) && dice(d.defense)) return { kind: 'dice', attack: d.attack.slice(), defense: d.defense.slice() }
+    if (d.kind === 'dice' && dice(d.attack) && dice(d.defense)) {
+        const bound = Math.min(d.attack.length, d.defense.length)
+        const losses = integer(d.attackerLoss, 0, bound) && integer(d.defenderLoss, 0, bound)
+        return { kind: 'dice', attack: d.attack.slice(), defense: d.defense.slice(),
+            ...(losses ? { attackerLoss: d.attackerLoss, defenderLoss: d.defenderLoss } : {}) }
+    }
     if (d.kind === 'result' && d.text === 'Tie') return { kind: 'result', text: 'Tie' }
     if (d.kind === 'fall' && d.text === 'Fell off the board') return { kind: 'fall', text: 'Fell off the board',
         ...(player(d.playerId) ? { playerId: d.playerId } : {}) }

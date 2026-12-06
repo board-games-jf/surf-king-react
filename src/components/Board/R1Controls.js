@@ -40,8 +40,7 @@ import { describeR1Card as describeCard } from './r1CardDescriptions'
 import cardBack from '../../assets/cards/r1/cardback-full.webp'
 import attackCommandArt from '../../assets/cards/r1/attack-command-reference.webp'
 import SurfboardDiceIcon from './SurfboardDiceIcon'
-import DiceFace from './DiceFace'
-import { getDicePairs } from './diceCombatPairs'
+import DiceComparison from './DiceComparison'
 
 export { default as HexInspectionBody } from './HexInspectionBody'
 
@@ -110,72 +109,35 @@ function DiceChoices({ attackerEnergy, defenderEnergy, maxDice, selected, onSele
 }
 
 function DropResultDice({ result, players, attackDice, defenseDice, revealFall }) {
-    const pairs = getDicePairs(attackDice, defenseDice, result)
     const hasLoss = Boolean(result && (result.attackerLoss || result.defenderLoss))
-    return (
-        <div className="r1-dice-results" aria-label="Drop In dice results">
-            <div className="r1-result-duel" data-has-loss={hasLoss} data-has-players={Boolean(result)}>
-                {['Attacker', 'Defender'].map((role) => {
-                    const isAttack = role === 'Attacker'
-                    const id = isAttack ? result?.attackerId : result?.defenderId
-                    const loss = isAttack ? result?.attackerLoss : result?.defenderLoss
-                    const otherLoss = isAttack ? result?.defenderLoss : result?.attackerLoss
-                    const energy = players[id]?.energy ?? 0
-                    return (
-                        <div
-                            className="r1-dice-side"
-                            key={role}
-                            data-role={role.toLowerCase()}
-                            data-edge={Boolean(result && otherLoss > loss)}
-                            aria-label={result ? role + ', Player ' + (id + 1) + ', ' + loss + ' energy lost' : role}
-                        >
-                            {result && (
-                                <div className="r1-result-identity">
-                                    <PlayerIcon playerId={id} />
-                                    <span className="r1-dice-role" aria-hidden="true">
-                                        {role}
-                                    </span>
-                                    <EnergyMeter energy={energy} cap={MAX_ENERGY} lost={loss} />
-                                </div>
-                            )}
-                            {hasLoss && (
-                                <div className="r1-result-consequence">
-                                    {!isAttack && loss > 0 && energy === 0 && revealFall ? (
-                                        <strong className="r1-dice-energy" data-fell="true">Fell!</strong>
-                                    ) : loss > 0 ? (
-                                        <strong className="r1-dice-energy" data-loss="true" aria-hidden="true">
-                                            <FeedbackIcon kind="energy" />−{loss}
-                                        </strong>
-                                    ) : (
-                                        <span className="r1-no-energy-lost">No energy lost</span>
-                                    )}
-                                </div>
-                            )}
-                            {pairs.map((pair, i) => (
-                                <div className="r1-result-die-row" key={i} data-result={pair.result}
-                                    data-won={isAttack ? pair.result === 'win' : pair.result === 'loss'}>
-                                    <DiceFace value={isAttack ? pair.attack : pair.defense}
-                                        lost={isAttack ? pair.result === 'loss' : pair.result === 'win'} />
-                                </div>
-                            ))}
-                        </div>
-                    )
-                })}
-                <div className="r1-result-comparisons">
-                    {result && <div className="r1-result-identity" aria-hidden="true" />}
-                    {hasLoss && <div className="r1-result-consequence" aria-hidden="true" />}
-                    {pairs.map((pair, i) => (
-                        <div className="r1-result-die-row" key={i} data-result={pair.result}
-                            role="img" aria-label={pair.label}>
-                            <span className="r1-dice-versus" aria-hidden="true">
-                                {pair.result === 'unpaired' ? '' : pair.tied ? '=' : '·'}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </div>
-    )
+    const side = attacker => {
+        const id = attacker ? result?.attackerId : result?.defenderId
+        const loss = attacker ? result?.attackerLoss : result?.defenderLoss
+        return { id, loss, energy:players[id]?.energy ?? 0, role:visualText(attacker ? 'attacker' : 'defender') }
+    }
+    return <div className="r1-dice-results" aria-label="Drop In dice results">
+        <DiceComparison attackDice={attackDice} defenseDice={defenseDice} result={result}
+            attackerId={result?.attackerId} defenderId={result?.defenderId} density="full" hasLoss={hasLoss}
+            sideLabel={attacker => {
+                const {id, loss, role} = side(attacker)
+                return result ? role + ', ' + visualText('dicePlayer',{n:id+1}) + ', ' + visualText('diceEnergyLost',{n:loss}) : role
+            }}
+            renderHeader={attacker => {
+                const {id, loss, energy, role} = side(attacker)
+                return <>
+                    <span className="r1-result-identity">
+                        {result && <PlayerIcon playerId={id}/>}
+                        <span className="r1-dice-role" aria-hidden="true">{role}</span>
+                        {result && <EnergyMeter energy={energy} cap={MAX_ENERGY} lost={loss}/>}
+                    </span>
+                    {hasLoss && <span className="r1-result-consequence">
+                        {!attacker && loss > 0 && energy === 0 && revealFall ? <strong className="r1-dice-energy" data-fell="true">Fell!</strong> :
+                            loss > 0 ? <strong className="r1-dice-energy" data-loss="true" aria-hidden="true"><FeedbackIcon kind="energy"/>−{loss}</strong> :
+                                <span className="r1-no-energy-lost">No energy lost</span>}
+                    </span>}
+                </>
+            }}/>
+    </div>
 }
 
 // One card panel owns the effect, next action, and optional target shortcuts.

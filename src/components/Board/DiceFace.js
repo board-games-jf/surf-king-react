@@ -9,14 +9,15 @@ const DIE_PIPS = {
     6: [0, 2, 3, 5, 6, 8],
 }
 
-export default function DiceFace({ value, lost }) {
+export default function DiceFace({ value, lost, outcome }) {
     return (
-        <span className="r1-die" data-lost={lost} data-empty={value == null} data-value={value} aria-hidden="true">
+        <span className="r1-die" data-lost={outcome ? outcome === 'loss' : lost} data-outcome={outcome} data-empty={value == null} data-value={value} aria-hidden="true">
             {value == null
                 ? '–'
                 : Array.from({ length: 9 }, (_, index) => (
                       <i key={index} className="r1-die-pip" data-visible={DIE_PIPS[value]?.includes(index) || false} />
                   ))}
+            {value != null && ['win','loss'].includes(outcome) && <span className="sk-dice-mark" data-outcome={outcome}>{outcome === 'win' ? '✓' : '×'}</span>}
         </span>
     )
 }
