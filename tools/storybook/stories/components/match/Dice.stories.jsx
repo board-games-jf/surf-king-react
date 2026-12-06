@@ -12,7 +12,7 @@ function DiceReview({model,reduced}) {
         <button type="button" onClick={()=>setPlay(p=>p+1)}>Replay</button>
     </div></CoastalGameSurface>
 }
-export default {title:'Components/Match/Dice',component:DiceReview,args:{model:base,reduced:false}}
+export default {tags:['autodocs'],title:'Components/Match/Dice',component:DiceReview,args:{model:base,reduced:false}}
 export const OfficialIcon={render:()=> <CoastalGameSurface><div className="surf-match" style={{padding:24}}><span className="r1-dice-option-face" style={{width:64,height:68}}><SurfboardDiceIcon/></span></div></CoastalGameSurface>}
 export const Confrontation={}
 export const TradingBlows={args:{model:{...base,attackerDice:[6,2],defenderDice:[5,4],attackerLoss:1,defenderLoss:1}}}
